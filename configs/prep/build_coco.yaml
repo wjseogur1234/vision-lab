@@ -2,8 +2,8 @@
 defaults:
   - common
   # configs/data/의 분할 파일을 split_plan 키로 읽는다.
-  # 바꾸기: data@split_plan=aihub101-ped-v2.splits
-  - /data@split_plan: aihub101-ped-v1.splits
+  # 바꾸기: data@split_plan=aihub101-ped-v1.splits
+  - /data@split_plan: aihub101-ped-v2.splits
   - _self_
 
 hydra:
@@ -11,7 +11,7 @@ hydra:
   searchpath:
     - file://configs
 
-name: aihub101-ped-v1
+name: aihub101-ped-v2
 manifest: data/interim/raw-manifests/101/manifest.csv
 raw_dir: data/raw
 dataset_folder: 101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)

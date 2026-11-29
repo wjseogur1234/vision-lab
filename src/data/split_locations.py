@@ -23,12 +23,6 @@ def location_stats(manifest):
     return dict(stats)
 
 
-def covers(stats, locations, kinds, heights):
-    seen_kinds = set().union(*(stats[name]["kinds"] for name in locations))
-    seen_heights = set().union(*(stats[name]["heights"] for name in locations))
-    return kinds <= seen_kinds and heights <= seen_heights
-
-
 def score(stats, groups, targets, kinds, heights, min_locations, min_person_images):
     penalty = 0
     for index, group in enumerate(groups):
