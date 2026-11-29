@@ -4,10 +4,12 @@
 
 ```bash
 cp .env.example .env            # RAW_DATA_DIR에 원본 데이터 경로를 적는다
+ln -s "<RAW_DATA_DIR>/<데이터셋 폴더>" data/raw/
 docker compose build
 ```
 
 호스트에 NVIDIA 드라이버와 NVIDIA Container Toolkit이 필요하다.
+`data/raw/` 아래 항목은 직접 마운트하지 않고 `.env`의 `RAW_DATA_DIR` 경로를 가리키는 심볼릭 링크로 둔다.
 
 ## 데이터셋 만들기
 
