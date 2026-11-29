@@ -3,14 +3,14 @@ type: analysis
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0002-scripts-by-output-stage.md"]
 created: 2026-11-26
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 # Phase 1 학습 구조 설계
 
-> [!note] 상태: 제안 (2026-11-26)
-> 구현 전 설계안이다. 사용자 검토 후 확정한다.
-> 확정되면 되돌리기 어려운 결정은 ADR로 남긴다.
+> [!note] 상태: 확정 (2026-11-29)
+> 사용자 검토로 12절의 미결 항목을 모두 확정했다.
+> MLflow 기록 규격은 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)에 적는다.
 
 ## 1. 요구사항
 
@@ -74,6 +74,7 @@ updated: 2026-11-27
 
 ```
 configs/
+├── common.yaml            # + configs/prep/common.yaml에서 이동. 전처리·학습 공통
 ├── data/                  # build_coco 산출물 (기존)
 ├── prep/                  # 전처리 설정 (기존)
 └── train/                 # +
@@ -220,7 +221,7 @@ flowchart TB
 
 ```yaml
 defaults:
-  - /prep/common@_here_        # 로그 설정, Hydra 출력 끄기 재사용
+  - /common@_here_             # configs/common.yaml. 로그 설정, Hydra 출력 끄기 공유
   - model: yolox-s
   - tracking: mlflow
   - _self_
@@ -262,10 +263,7 @@ log_checkpoints: true
 - `experiment/smoke.yaml`은 `data`, `train.epochs`만 덮어쓴다.
 - 최종 설정은 `--cfg job`으로 본다. MLflow params에도 남는다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
-
-> [!question] `configs/prep/common.yaml` 공유
-> 전처리와 학습이 같은 공통 설정을 쓸지 정해야 한다.
-> 나누면 `configs/common.yaml`로 옮긴다.
+- 전처리와 학습은 `configs/common.yaml`을 공유한다(`hydra.searchpath`에 `file://configs` 지정).
 
 ## 10. LibreYOLO 연동 지점
 
@@ -386,15 +384,15 @@ flowchart TB
     LY --> FS
 ```
 
-## 12. 정해야 할 것
+## 12. 결정 사항
 
 - [x] MLflow 저장소: compose `mlflow` 서비스 + SQLite. artifact는 `outputs/mlflow/artifacts/` (2026-11-26).
 - [x] 컨테이너 git: 설치한다 (2026-11-26, 커밋 `0a8a18b`).
 - [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27, 10.3절).
 - [x] tag 목록: `git_branch`, `model` 추가 (2026-11-27, 10.3절).
-- [ ] run 이름 규칙. 안: `<모델>_<데이터셋>`, 겹치면 `-vN`.
-- [ ] 첫 기준 모델. 안: `yolox-s` (학습 확인됨).
-- [ ] `configs/prep/common.yaml`을 공유할지.
-- [ ] git 수정 상태에서 학습을 막을지, tag만 남길지.
+- [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29).
+- [x] 첫 기준 모델: `yolox-s` (2026-11-29).
+- [x] 공통 설정: `configs/common.yaml`로 옮겨 전처리·학습이 공유한다 (2026-11-29).
+- [x] git 수정 상태: 학습을 막지 않고 `git_dirty=true` tag만 남긴다 (2026-11-29).
 
-관련 페이지: [libreyolo-models](libreyolo-models.md), [libreyolo-mlflow](libreyolo-mlflow.md), [libreyolo-dataset-formats](../../phase_0/concepts/libreyolo-dataset-formats.md)
+관련 페이지: [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md), [libreyolo-models](libreyolo-models.md), [libreyolo-mlflow](libreyolo-mlflow.md), [libreyolo-dataset-formats](../../phase_0/concepts/libreyolo-dataset-formats.md)

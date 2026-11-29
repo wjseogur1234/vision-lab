@@ -3,13 +3,13 @@ type: analysis
 tags: [libreyolo, mlflow, experiment-tracking]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-24
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 # LibreYOLO MLflow 연동
 
 LibreYOLO의 MLflow 지원 여부와 도입 방법을 조사했다.
-기록 규격은 아직 정하지 않았다.
+확정한 기록 규격은 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)에 적는다.
 
 > [!note] 근거 (2026-11-24)
 > 설치된 `libreyolo==1.8.0` 코드와 [Experiment loggers 문서](https://www.libreyolo.com/docs/train/loggers)를 확인했다.
@@ -91,12 +91,12 @@ model.train(
 - [x] artifact 위치: `outputs/mlflow/artifacts/`.
 - [x] experiment 이름: `<과제>/<데이터셋>/<단계>`. ([training-architecture 10.3절](training-architecture.md#103-experiment-이름과-tag))
 - [x] tag 목록: training-architecture 10.3절.
-- [ ] run 이름 규칙.
+- [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29).
 - [ ] `smoke-mini` 결과를 MLflow에 다시 올릴지.
 
-규격이 정해지면 `requirements/`에 기록 규격 페이지를 만든다. 이 페이지가 그 근거가 된다.
+확정한 기록 규격은 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)에 정리했다. 이 페이지가 그 근거다.
 
 > [!question] `libreyolo monitor`
 > run 파일을 읽어 보여 주는 읽기 전용 대시보드다. MLflow를 대신하지 못한다. 쓰임은 확인하지 않았다.
 
-관련 페이지: [libreyolo-models](libreyolo-models.md), [분할 계획 8.2절](../../phase_0/analyses/dataset-split-plan.md#82-학습-확인)
+관련 페이지: [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md), [libreyolo-models](libreyolo-models.md), [분할 계획 8.2절](../../phase_0/analyses/dataset-split-plan.md#82-학습-확인)
