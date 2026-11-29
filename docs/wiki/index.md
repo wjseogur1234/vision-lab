@@ -15,7 +15,7 @@
 
 ### 전처리
 - [raw-manifest](phase_0/analyses/raw-manifest.md) — 원본 CSV 열, 파일 대응 결과, 누락 확인 방법
-- [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) — 분할 계획. 장소 단위 분할, 장소별 수, COCO JSON 결과 구조, mini 검증 결과 (일부 미정)
+- [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) — 분할 계획. 장소 단위 분할(`v2`), 장소별 수, COCO JSON 결과 구조, mini·`v2` 검증 결과 (일부 미정)
 - [libreyolo-dataset-formats](phase_0/concepts/libreyolo-dataset-formats.md) — 작업별 라벨, YAML, 파일 구조
 
 ### 결정
