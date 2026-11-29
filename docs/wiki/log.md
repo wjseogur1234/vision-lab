@@ -2,6 +2,11 @@
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
 
+## [2026-11-29] query | Phase 1 설계 확정과 MLflow 기록 규격 작성
+- 결정: run 이름 `<모델>_<데이터셋>`(-vN), 첫 기준 모델 `yolox-s`, 공통 설정 `configs/common.yaml` 공유, `git_dirty=true` 시 학습 허용·tag 기록.
+- 생성: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md), [libreyolo-mlflow](phase_1/analyses/libreyolo-mlflow.md), [overview](overview.md), [index](index.md)
+
 ## [2026-11-29] lint | `v2` 분할과 `smoke-v2` 결과 반영
 - 근거: `configs/data/aihub101-ped-v2.splits.yaml`, `data/processed/aihub101-ped-v2/metadata.yaml`, `outputs/runs/smoke-v2/`.
 - 추가: `v2` 배정 표(4.1절, 4.2절), 전체 `v2` 생성·1 epoch HDD 속도 검증 결과(8.4절).
