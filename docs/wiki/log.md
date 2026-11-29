@@ -2,6 +2,11 @@
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
 
+## [2026-11-29] lint | `v2` 분할과 `smoke-v2` 결과 반영
+- 근거: `configs/data/aihub101-ped-v2.splits.yaml`, `data/processed/aihub101-ped-v2/metadata.yaml`, `outputs/runs/smoke-v2/`.
+- 추가: `v2` 배정 표(4.1절, 4.2절), 전체 `v2` 생성·1 epoch HDD 속도 검증 결과(8.4절).
+- 갱신: [dataset-split-plan](phase_0/analyses/dataset-split-plan.md), [overview](overview.md), [index](index.md)
+
 ## [2026-11-27] query | MLflow experiment 이름과 tag
 - 근거: MLflow 공식 문서, Databricks 문서, 실험 관리 가이드.
 - 결정: experiment 이름 `<과제>/<데이터셋>/<단계>`. tag에 `git_branch`, `model` 추가.
