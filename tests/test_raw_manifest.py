@@ -1,5 +1,6 @@
 import csv
 import json
+import logging
 from pathlib import Path
 
 import pytest
@@ -47,6 +48,27 @@ def test_bbox_labels_parses_persons_and_metadata(tmp_path: Path):
     assert label1.metadata["weather"] == "unknown"
     assert label1.metadata["time_of_day"] == "unknown"
     assert label1.metadata["num_persons"] == 0
+
+
+def test_bbox_labels_logs_unknown_time_space_once_per_file(tmp_path: Path, caplog):
+    label_path = tmp_path / "LocA" / "BC01" / "labels.json"
+    label_path.parent.mkdir(parents=True)
+    payload = {
+        "meta": [{"id": 1, "weather": "sunny", "time_space": "야간"}],
+        "images": [
+            {"id": 1, "file_name": "a.jpg", "meta_id": 1},
+            {"id": 2, "file_name": "b.jpg", "meta_id": 1},
+        ],
+        "annotations": [],
+    }
+    label_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING, logger="data.raw_manifest"):
+        items = list(bbox_labels(label_path, {"낮": "day"}))
+
+    assert [label.metadata["time_of_day"] for _, label in items] == ["unknown", "unknown"]
+    warnings = [rec.message for rec in caplog.records if "야간" in rec.message]
+    assert len(warnings) == 1
 
 
 def test_voc_label_counts_person_case_insensitively(tmp_path: Path):
