@@ -1,5 +1,6 @@
 import csv
 import json
+import logging
 import os
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
@@ -9,6 +10,8 @@ from typing import NamedTuple
 
 from PIL import Image
 from tqdm import tqdm
+
+logger = logging.getLogger(__name__)
 
 
 class Label(NamedTuple):
@@ -42,10 +45,18 @@ def bbox_labels(path, time_of_day):
     for annotation in data["annotations"]:
         counts[annotation["image_id"]] += annotation["category_id"].count(7)
     location, camera = path.parent.parent.name, path.parent.name
+    unknown_times = set()
     for image in data["images"]:
         image_id = image["id"]
         filename = image["file_name"].replace("\\", "/").rsplit("/", 1)[-1]
         meta = meta_by_id.get(image.get("meta_id"), {})
+        raw_time = meta.get("time_space")
+        mapped_time = time_of_day.get(raw_time)
+        if mapped_time is None:
+            if raw_time not in (None, "") and raw_time not in unknown_times:
+                unknown_times.add(raw_time)
+                logger.warning("알 수 없는 time_space 값(%s): %s", raw_time, path)
+            mapped_time = "unknown"
         yield (location.casefold(), camera.casefold(), filename.casefold()), Label(
             path,
             {
@@ -53,7 +64,7 @@ def bbox_labels(path, time_of_day):
                 "location": location,
                 "camera": camera,
                 "weather": str(meta.get("weather") or "").strip().lower() or "unknown",
-                "time_of_day": time_of_day.get(meta.get("time_space"), "unknown"),
+                "time_of_day": mapped_time,
                 "num_persons": counts[image_id],
             },
         )

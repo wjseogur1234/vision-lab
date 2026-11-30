@@ -55,13 +55,13 @@ def main(cfg):
                 },
                 overwrite=args.overwrite,
             )
+            write_config(
+                args.config_dir / f"{args.name}.yaml", destination, args.raw_dir,
+                split_names, args.class_name,
+            )
     except (OSError, ValueError, KeyError) as error:
         logger.error("%s", error)
         sys.exit(1)
-    write_config(
-        args.config_dir / f"{args.name}.yaml", destination, args.raw_dir,
-        split_names, args.class_name,
-    )
     for split, counts in metadata["summary"].items():
         logger.info("%s 결과: %s", split, counts)
 
