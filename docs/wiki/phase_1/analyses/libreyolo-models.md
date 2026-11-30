@@ -3,7 +3,7 @@ type: analysis
 tags: [libreyolo, object-detection]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-19
-updated: 2026-11-24
+updated: 2026-11-30
 ---
 
 # LibreYOLO 모델
@@ -13,15 +13,29 @@ updated: 2026-11-24
 
 ## 프로젝트 환경
 
-- `train` 그룹은 `libreyolo==1.8.0`를 지정한다. [pyproject.toml](../../../../pyproject.toml)
+- `train` 그룹은 `libreyolo[fast-eval,mlflow]==1.8.0`를 지정한다. [pyproject.toml](../../../../pyproject.toml)
+- `fast-eval` 옵션으로 `faster-coco-eval`을 함께 설치한다. 검증 시 `pycocotools` 폴백 경고가 나오지 않는다.
 - 확인일 기준 PyPI 최신 버전은 1.8.0이다. [libreyolo-model-reference](../sources/libreyolo-model-reference.md)
 - 의존성은 프로젝트의 `uv.lock`에 잠겨 있다.
 - Docker의 `lab` 서비스에서 학습 환경을 실행한다.
 - `lab`은 호스트와 같은 UID(기본 1000)의 `lab` 계정으로 실행한다. 결과 파일이 root 소유가 되지 않는다.
-- 가중치는 프로젝트 루트의 `weights/`에 내려받는다.
+- 가중치는 프로젝트 루트의 `weights/`에 내려받는다. 파일이 없으면 LibreYOLO가 자동으로 내려받는다.
 - YOLOX-s(`yolox-s`)로 COCO JSON 학습 1 epoch를 확인했다(2026-11-24). 결과는 [분할 계획 8.2절](../../phase_0/analyses/dataset-split-plan.md#82-학습-확인)에 있다.
-- 다른 모델의 로딩과 학습은 실행하지 않았다.
+- 다른 모델의 학습은 아직 실행하지 않았다.
 - 실험 기록 도구 연동은 [libreyolo-mlflow](libreyolo-mlflow.md)에 있다.
+
+## Phase 1 설정 모델
+
+`configs/train/model/`에 등록한 모델 설정이다. `model=<ID>`로 고른다.
+
+| 모델 ID | 가중치 경로 | 용도 |
+|---|---|---|
+| `yolox-s` | `weights/LibreYOLOXs.pt` | 첫 기준 모델(기본값) |
+| `yolox-m` | `weights/LibreYOLOXm.pt` | YOLOX 계열 상위 크기 비교 |
+| `yolo9-t` | `weights/LibreYOLO9t.pt` | 경량 후보(공식 기본 예제) |
+| `yolo9-s` | `weights/LibreYOLO9s.pt` | `yolox-s` 동급 크기 비교 |
+| `yolo9_p2-s` | `weights/LibreYOLO9P2s.pt` | 작은 보행자(`mAP_small`) 개선 후보 |
+| `dfine-s` | `weights/LibreDFINEs.pt` | Transformer 계열 비교 후보 |
 
 ## 보행자 박스 검출 후보
 

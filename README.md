@@ -51,10 +51,17 @@ docker compose run --rm lab python scripts/train.py [키=값 ...]
 # 예: mini 데이터셋 1 epoch 확인 학습
 docker compose run --rm lab python scripts/train.py experiment=smoke
 
+# 예: v2 기준 모델 학습 (yolox-s, 100 epoch)
+docker compose run --rm lab python scripts/train.py experiment=baseline
+
+# 예: 후보 모델로 학습 (yolox-m, yolo9-t, yolo9-s, yolo9_p2-s, dfine-s)
+docker compose run --rm lab python scripts/train.py experiment=baseline model=yolo9_p2-s
+
 # 예: MLflow 없이 학습
 docker compose run --rm lab python scripts/train.py experiment=smoke tracking=none
 ```
 
 설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
+`weights/`에 가중치 파일이 없으면 LibreYOLO가 공식 가중치를 자동으로 내려받는다.
 `cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
 MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
