@@ -2,8 +2,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 import hydra
-from _common import CONFIG_PATH, to_args
 
+from _common import CONFIG_PATH, to_args
 from data.raw_manifest import find_dataset_root, write_manifest
 
 

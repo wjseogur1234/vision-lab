@@ -2,10 +2,10 @@ import logging
 import sys
 
 import hydra
-from _common import CONFIG_PATH, setup_logging, to_args
 from hydra.core.hydra_config import HydraConfig
 from tqdm.contrib.logging import logging_redirect_tqdm
 
+from _common import CONFIG_PATH, setup_logging, to_args
 from data.build_coco import collect, free_name, load_splits, select, write_config, write_dataset
 
 logger = logging.getLogger(__name__)

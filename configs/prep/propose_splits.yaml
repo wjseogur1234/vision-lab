@@ -1,7 +1,11 @@
 # python scripts/propose_splits.py
 defaults:
-  - common
+  - /common@_here_
   - _self_
+
+hydra:
+  searchpath:
+    - file://configs
 
 manifest: data/interim/raw-manifests/101/manifest.csv
 output: configs/data/aihub101-ped-v2.splits.yaml
