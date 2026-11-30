@@ -1,0 +1,32 @@
+# python scripts/train.py
+defaults:
+  - /common@_here_
+  - model: yolox-s
+  - tracking: mlflow
+  - _self_
+  - optional experiment: null
+
+hydra:
+  searchpath:
+    - file://configs
+
+# configs/data/<data>.yaml
+data: aihub101-ped-v2
+data_config_dir: configs/data
+raw_dir: data/raw
+# run 이름. 겹치면 -v2, -v3으로 올린다.
+name: ${model.id}_${data}
+purpose: manual
+# MLflow run이 열린 채 fork하면 worker가 멈춘다. forkserver를 쓴다.
+workers_start: forkserver
+project: outputs/runs
+resume: false
+seed: 0
+# LibreYOLO train()에 그대로 넘긴다. cache는 false로 고정한다.
+train:
+  epochs: 100
+  batch: 16
+  imgsz: 640
+  workers: 4
+  amp: true
+  patience: 50
