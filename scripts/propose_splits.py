@@ -1,8 +1,8 @@
 import logging
 
 import hydra
-from _common import CONFIG_PATH, setup_logging, to_args
 
+from _common import CONFIG_PATH, setup_logging, to_args
 from data.split_locations import group_summary, location_stats, propose, write_split_plan
 
 logger = logging.getLogger(__name__)

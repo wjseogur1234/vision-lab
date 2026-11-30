@@ -1,6 +1,6 @@
 # python scripts/build_coco.py
 defaults:
-  - common
+  - /common@_here_
   # configs/data/의 분할 파일을 split_plan 키로 읽는다.
   # 바꾸기: data@split_plan=aihub101-ped-v1.splits
   - /data@split_plan: aihub101-ped-v2.splits
