@@ -20,12 +20,13 @@ def test_free_run_name_increments_version(tmp_path: Path):
 def test_runner_train_validates_weights_and_enforces_cache_false(tmp_path: Path, monkeypatch):
     data_yaml = tmp_path / "data.yaml"
     data_yaml.write_text("", encoding="utf-8")
-    weights = tmp_path / "model.pt"
+    weights_dir = tmp_path / "weights"
+    weights_dir.mkdir()
 
-    with pytest.raises(FileNotFoundError):
-        runner.train(weights, data_yaml, {}, [])
+    with pytest.raises(ValueError, match="파일이 아닙니다"):
+        runner.train(weights_dir, data_yaml, {}, [])
 
-    weights.write_bytes(b"pt")
+    weights = tmp_path / "nested" / "model.pt"
     with pytest.raises(ValueError, match="cache"):
         runner.train(weights, data_yaml, {"cache": "disk"}, [])
 
@@ -42,6 +43,7 @@ def test_runner_train_validates_weights_and_enforces_cache_false(tmp_path: Path,
     monkeypatch.setattr(runner, "LibreYOLO", FakeModel)
 
     result = runner.train(weights, data_yaml, {"epochs": 1, "resume": False}, ["L"])
+    assert weights.parent.is_dir()
     assert result == {"best_epoch": 1, "best_mAP50": 0.5}
     assert calls[0][0] == str(weights)
     assert calls[0][1]["cache"] is False

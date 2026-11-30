@@ -2,6 +2,10 @@
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
 
+## [2026-11-30] query | Phase 1 검증 패키지(`faster-coco-eval`)와 후보 모델 설정 추가
+- 변경: `pyproject.toml`에 `libreyolo[fast-eval,mlflow]==1.8.0` 적용, `configs/train/model/`에 후보 모델 5개(`yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`) 추가, `src/training/runner.py` 가중치 자동 다운로드 허용.
+- 갱신: [libreyolo-models](phase_1/analyses/libreyolo-models.md)
+
 ## [2026-11-29] query | Phase 1 설계 확정과 MLflow 기록 규격 작성
 - 결정: run 이름 `<모델>_<데이터셋>`(-vN), 첫 기준 모델 `yolox-s`, 공통 설정 `configs/common.yaml` 공유, `git_dirty=true` 시 학습 허용·tag 기록.
 - 생성: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
