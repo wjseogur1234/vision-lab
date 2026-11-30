@@ -34,17 +34,27 @@ docker compose run --rm lab python scripts/build_coco.py name=aihub101-ped-v3 da
 
 ## 학습
 
+MLflow 서버를 먼저 띄운다.
+
 ```bash
-docker compose run --rm lab libreyolo train --data configs/data/<데이터셋>.yaml \
-  --model <모델> --cache false --project outputs/runs --name <실행 이름> [옵션 ...]
+mkdir -p outputs/mlflow
+docker compose up -d mlflow
+```
+
+학습을 실행한다.
+
+```bash
+docker compose run --rm lab python scripts/train.py [키=값 ...]
 ```
 
 ```bash
-# 예
-docker compose run --rm lab libreyolo train --data configs/data/aihub101-ped-mini.yaml \
-  --model yolox-s --cache false --project outputs/runs --name smoke-mini --epochs 1
+# 예: mini 데이터셋 1 epoch 확인 학습
+docker compose run --rm lab python scripts/train.py experiment=smoke
+
+# 예: MLflow 없이 학습
+docker compose run --rm lab python scripts/train.py experiment=smoke tracking=none
 ```
 
-`<데이터셋>`은 `build_coco`가 만든 이름이다.
-
-`--cache disk`는 쓰지 않는다. 원본이 읽기 전용이라 실패한다.
+설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
+`cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
+MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.

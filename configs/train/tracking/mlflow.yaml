@@ -1,0 +1,5 @@
+kind: mlflow
+uri: http://mlflow:5000
+experiment: ped/aihub101/phase1
+log_artifacts: true
+log_checkpoints: true
