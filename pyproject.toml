@@ -48,4 +48,7 @@ explicit = true
 
 [tool.ruff]
 line-length = 100
-src = ["src", "scripts"]
+src = ["src", "scripts", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
