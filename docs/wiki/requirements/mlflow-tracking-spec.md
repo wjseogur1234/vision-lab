@@ -3,7 +3,7 @@ type: requirements
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-architecture.md"]
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-04
 ---
 
 # MLflow 실험 기록 규격
@@ -60,6 +60,9 @@ updated: 2026-11-29
 
 ### 5.3 Artifacts
 
+- MLflow run을 열면 Hydra 실행 설정을 `config.yaml`로 올린다.
+  `tracking.log_config`와 `tracking.log_artifacts`가 모두 `true`일 때 적용한다.
+  두 설정의 기본값은 `true`다.
 - 학습 종료 시 아래 파일을 올린다.
   - `train_config.yaml`
   - `metrics.jsonl`
