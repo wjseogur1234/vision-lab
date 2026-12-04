@@ -65,3 +65,18 @@ docker compose run --rm lab python scripts/train.py experiment=smoke tracking=no
 `weights/`에 가중치 파일이 없으면 LibreYOLO가 공식 가중치를 자동으로 내려받는다.
 `cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
 MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
+
+## DVC 데이터 관리
+
+DVC는 전체 v2 가공 데이터, 학습용 YAML, 초기 가중치를 추적한다.
+원본 이미지는 `RAW_DATA_DIR`에 연결한다.
+파일이 바뀌면 해당 경로에 `dvc add`를 다시 실행한다.
+
+```bash
+docker compose run --rm lab dvc status
+docker compose run --rm lab dvc add weights/LibreYOLOXs.pt
+```
+
+Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
+팀 저장소를 DVC 원격으로 설정한 뒤 `dvc push`로 업로드한다.
+다른 환경에서는 같은 Git 버전에서 `dvc pull`로 복원한다.

@@ -9,3 +9,7 @@ data
 docs
 .vscode
 .claude
+
+.dvc
+weights
+outputs
