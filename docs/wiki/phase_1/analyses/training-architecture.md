@@ -1,5 +1,6 @@
 ---
 type: analysis
+version: "0.1.0"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0002-scripts-by-output-stage.md"]
 created: 2026-11-26

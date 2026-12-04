@@ -1,9 +1,10 @@
 ---
 type: analysis
+version: "0.1.0"
 tags: [dataset, manifest, preprocessing]
 sources: ["wiki/phase_0/entities/aihub-095-accident.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md"]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 # 원본 manifest — AI Hub 095·101·110

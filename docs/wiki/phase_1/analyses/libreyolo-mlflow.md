@@ -1,9 +1,10 @@
 ---
 type: analysis
+version: "0.1.0"
 tags: [libreyolo, mlflow, experiment-tracking]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-24
-updated: 2026-11-29
+updated: 2026-12-04
 ---
 
 # LibreYOLO MLflow 연동

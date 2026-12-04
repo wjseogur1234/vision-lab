@@ -1,9 +1,10 @@
 ---
 type: analysis
+version: "0.1.0"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md"]
 created: 2026-11-16
-updated: 2026-11-29
+updated: 2026-12-04
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110

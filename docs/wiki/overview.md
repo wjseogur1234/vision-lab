@@ -1,9 +1,10 @@
 ---
 type: overview
+version: "0.1.0"
 tags: []
 sources: []
 created: 2026-11-16
-updated: 2026-11-29
+updated: 2026-12-04
 ---
 
 # Overview — vision-lab

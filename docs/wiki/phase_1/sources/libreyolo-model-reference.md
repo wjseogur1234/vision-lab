@@ -1,12 +1,13 @@
 ---
 type: source
+version: "0.1.0"
 tags: [libreyolo, object-detection]
 sources: []
 authors: LibreYOLO Team
 year: 2026
 url: https://www.libreyolo.com/docs/models
 created: 2026-11-19
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 # LibreYOLO 공식 모델 목록

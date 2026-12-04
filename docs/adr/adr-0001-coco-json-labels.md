@@ -1,11 +1,12 @@
 ---
 type: adr
+version: "0.1.0"
 status: 승인
 superseded_by:
 tags: [dataset, label-format, coco, libreyolo]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_0/concepts/libreyolo-dataset-formats.md"]
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-04
 ---
 
 # ADR-0001 라벨 형식은 COCO JSON

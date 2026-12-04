@@ -1,11 +1,12 @@
 ---
 type: adr
+version: "0.1.0"
 status: 승인
 superseded_by:
 tags: [code-structure, scripts, hydra, preprocessing]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_0/analyses/raw-manifest.md"]
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-04
 ---
 
 # ADR-0002 실행 스크립트는 산출물 단계로 나눈다

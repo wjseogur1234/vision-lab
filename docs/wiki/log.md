@@ -1,6 +1,19 @@
+---
+version: "0.1.0"
+---
+
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-04] schema | 문서 전체에 SemVer 적용
+
+- 기존 문서에 버전 관리 기준선을 표시했다. 초안과 템플릿에는 초안 버전을 적용했다. [문서 작성 지침](../AGENTS.md)
+
+## [2026-12-04] query | 실행 기록 설계 문서 버전 표기
+
+- 생성: [설계 규격 템플릿](.templates/design-spec-template.md)에 SemVer 기준을 정했다.
+- 갱신: [실행 기록 설계](phase_1/analyses/training-logging-design.md)의 첫 초안을 `0.1.0-draft.1`로 표시했다.
 
 ## [2026-12-04] query | 실행 기록 설계 1차 초안
 
