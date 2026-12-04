@@ -1,0 +1,5 @@
+outs:
+- md5: a8a2bb47988c1ae879c43af79e63ed51
+  size: 285
+  hash: md5
+  path: aihub101-ped-v2.yaml
