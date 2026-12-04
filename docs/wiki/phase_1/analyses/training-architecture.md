@@ -306,8 +306,28 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 `hydra/job_logging=none`이면 자체 로거가 콘솔 출력을 맡는다.
 따라서 경로만 전환하면 새 폴더는 비어 있을 수 있다.
 
-현재 학습 결과는 `outputs/runs/<실행명>/`에 쓴다.
-MLflow에 올리는 설정은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
+### 현재 학습 실행의 기록 형식
+
+LibreYOLO는 `outputs/runs/<실행명>/`에 쓴다.
+아래는 완료된 `smoke-v2` 실행에서 확인한 파일이다.
+
+| 실행 폴더 안의 경로 | 내용 |
+|---|---|
+| `train.log` | LibreYOLO의 진행 메시지와 경고 |
+| `metrics.jsonl` | 한 줄에 한 에폭의 지표를 담은 JSON 객체 |
+| `status.json` | 학습 실행 상태 |
+| `train_config.yaml` | LibreYOLO 학습 설정 |
+| `val/config.yaml` | 검증 설정 |
+| `weights/best.pt`, `weights/last.pt` | 최고 성능과 마지막 체크포인트 |
+
+기본 설정에서는 MLflow에도 기록한다.
+MLflow run을 열면 조합된 Hydra 설정을 `config.yaml`로 올린다.
+학습 중에는 지표를 기록한다.
+종료 시 업로드하는 파일은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
+데이터 검사에서 실패하면 MLflow run을 열기 전에 종료한다.
+이때 오류는 콘솔에 남는다. [학습 스크립트](../../../../scripts/train.py)
+
+전환안은 [실행 기록 설계 1차 초안](training-logging-design.md)에 정리했다.
 
 ## 10. LibreYOLO 연동 지점
 
