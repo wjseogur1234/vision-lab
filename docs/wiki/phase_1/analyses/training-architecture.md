@@ -277,9 +277,34 @@ log_checkpoints: true
 | 작업 로그 | 콘솔과 `<작업명>.log`에 기록 | 자체 로거로 콘솔에 기록 |
 | 작업 디렉터리 | `version_base=None`이면 실행 위치 유지 | `hydra.job.chdir=false` |
 
-기본값에서 `.hydra/config.yaml`은 작업 설정을 담는다.
-`hydra.yaml`은 Hydra 설정을 담는다.
-`overrides.yaml`은 명령줄에서 바꾼 작업 설정을 담는다.
+Hydra 1.3.8 기본값으로 `train.py`를 실행하면 다음 파일이 생긴다.
+
+```text
+outputs/YYYY-MM-DD/HH-MM-SS/
+├── train.log              # 작업 로그
+└── .hydra/
+    ├── config.yaml        # 조합된 작업 설정
+    ├── hydra.yaml         # Hydra 자체 설정
+    └── overrides.yaml     # 명령줄에서 바꾼 작업 설정
+```
+
+`build_coco.py`의 작업 로그 이름은 `build_coco.log`다.
+다중 실행에서는 작업 번호가 0부터 시작한다.
+각 작업 폴더에 해당 설정과 로그를 쓴다.
+
+**출력 경로 전환 예정**
+
+전처리와 학습의 단일 실행에 기본 경로를 적용할 예정이다.
+현재 공통 설정은 `hydra.run.dir=.`이다.
+이 값을 제거하면 Hydra가 실행 시각으로 폴더를 만든다.
+예를 들어 2026년 12월 4일 14시 30분 5초에 실행하면
+`outputs/2026-12-04/14-30-05/`가 생긴다.
+다중 실행은 이미 위 표의 기본 경로를 쓴다.
+
+폴더 안에 쓰는 파일은 별도 설정을 따른다.
+`hydra.output_subdir=null`이면 `.hydra/` 저장을 생략한다.
+`hydra/job_logging=none`이면 자체 로거가 콘솔 출력을 맡는다.
+따라서 경로만 전환하면 새 폴더는 비어 있을 수 있다.
 
 현재 학습 결과는 `outputs/runs/<실행명>/`에 쓴다.
 MLflow에 올리는 설정은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.

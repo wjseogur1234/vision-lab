@@ -23,6 +23,23 @@ MLflow에서 experiment는 관련 run을 묶는다.
 설정 파일과 가중치는 artifact로 저장할 수 있다.
 아래 서버 구성과 이름 규칙은 이 프로젝트에서 정한다. [MLflow Tracking](https://mlflow.org/docs/latest/ml/tracking/)
 
+### MLflow 서버 기본값
+
+프로젝트가 쓰는 버전은 MLflow 3.18.0이다.
+아래 경로는 빈 폴더에서 옵션 없이
+`mlflow server`를 시작할 때 적용된다.
+경로의 기준은 서버를 시작한 폴더다. [MLflow 서버 CLI](https://mlflow.org/docs/latest/api_reference/cli.html)
+
+| 생성 조건 | 기본 경로 | 내용 |
+|---|---|---|
+| 새 서버 시작 | `./mlflow.db` | 실험, run ID, 파라미터, 지표, 태그를 담는 SQLite DB |
+| run에 파일 업로드 | `./mlartifacts/` 아래 | 학습 코드나 로거가 등록한 파일 |
+
+새 서버는 3.7.0부터 SQLite를 기본으로 쓴다.
+기존 파일 저장소 `./mlruns/`가 있으면 계속 쓸 수 있다. [MLflow 저장소 변경 안내](https://mlflow.org/docs/latest/self-hosting/)
+
+### 프로젝트 서버 설정
+
 - `compose.yaml`의 `mlflow` 서비스 1개가 SQLite DB에 쓴다.
 - 학습 컨테이너는 `http://mlflow:5000`으로 기록을 보낸다.
 - DB 파일은 `outputs/mlflow/mlflow.db`에 둔다.
@@ -64,6 +81,10 @@ MLflow에서 experiment는 관련 run을 묶는다.
 - git에 수정된 파일이 있어도 학습을 막지 않는다. `git_dirty=true`로 기록한다.
 
 ### 5.3 Artifacts
+
+파일 이름과 업로드 시점은 학습 코드와 로거가 정한다.
+예를 들어 `mlflow.log_dict(cfg, "config.yaml")`은
+현재 run에 `config.yaml`을 저장한다. [MLflow log_dict](https://mlflow.org/docs/latest/api_reference/python_api/mlflow.html#mlflow.log_dict)
 
 - MLflow run을 열면 Hydra 실행 설정을 `config.yaml`로 올린다.
   `tracking.log_config`와 `tracking.log_artifacts`가 모두 `true`일 때 적용한다.
