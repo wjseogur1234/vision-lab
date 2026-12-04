@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.0"
+version: "0.1.1"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0002-scripts-by-output-stage.md"]
 created: 2026-11-26
@@ -328,7 +328,7 @@ MLflow run을 열면 조합된 Hydra 설정을 `config.yaml`로 올린다.
 데이터 검사에서 실패하면 MLflow run을 열기 전에 종료한다.
 이때 오류는 콘솔에 남는다. [학습 스크립트](../../../../scripts/train.py)
 
-전환안은 [실행 기록 설계 1차 초안](training-logging-design.md)에 정리했다.
+전환안은 [실행 기록 설계 초안](training-logging-design.md)에 정리했다.
 
 ## 10. LibreYOLO 연동 지점
 
