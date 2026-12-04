@@ -120,9 +120,6 @@ created: YYYY-MM-DD
 updated: YYYY-MM-DD
 ---
 ```
-- 모든 Markdown 문서와 템플릿의 YAML에 `version`을 문자열로 적는다.
-- 기존 문서의 첫 관리 기준은 `0.1.0`이다. 새 초안은 `0.1.0-draft.1`에서 시작한다.
-- 설계와 일반 문서의 버전 변경 기준은 [공통 템플릿 안내](wiki/.templates/design-spec-template.md)를 따른다.
 - `sources`에는 `docs/` 기준 파일 경로를 적는다.
 - source 페이지 추가 필드: `raw: raw/파일명`, `authors`, `year`, `url`.
 - 주장에는 출처 링크를 붙인다.
@@ -134,11 +131,23 @@ updated: YYYY-MM-DD
 - 수치에는 **기준**을 함께 적는다. 예: "라벨에 등록된 이미지 18,212장"과 "실제 이미지 파일 16,911장".
 - 같은 사실은 한 페이지에만 자세히 적고, 다른 페이지는 링크로 가리킨다.
 
+### 문서 버전
+
+`docs/wiki/`, `docs/adr/`, `docs/.templates/`의 Markdown 파일에 적용한다.
+YAML 프런트매터에 `version`을 문자열로 적는다.
+
+| 문서 상태 | 시작 버전 |
+|---|---|
+| 기존 문서를 처음 관리할 때 | `"0.1.0"` |
+| 새 초안을 작성할 때 | `"0.1.0-draft.1"` |
+
+버전을 변경할 때는 [공통 템플릿 안내](.templates/design-spec-template.md)를 따른다.
+
 ## 결정 기록 (ADR)
 
 설계 결정의 이유를 남긴다. 위키 페이지는 무엇을 했는지 적는다. ADR은 왜 그렇게 했는지 적는다.
 
-- 위치: `docs/adr/`. 템플릿: `wiki/.templates/adr-template.md`.
+- 위치: `docs/adr/`. [ADR 템플릿](.templates/adr-template.md)을 쓴다.
 - 파일명: `adr-NNNN-<키워드>.md`. 번호는 4자리로 차례로 붙인다. 쓴 번호는 다시 쓰지 않는다.
 - 결정 1개당 파일 1개를 쓴다.
 - 아래 세 조건을 모두 만족할 때만 쓴다.
