@@ -1,7 +1,3 @@
----
-version: "0.1.0"
----
-
 # LLM Wiki 스키마
 
 `docs/`는 이 프로젝트(vision-lab)의 **LLM Wiki**다.
