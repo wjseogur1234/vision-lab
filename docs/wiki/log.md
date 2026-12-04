@@ -2,6 +2,10 @@
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
 
+## [2026-12-04] lint | Hydra 설정 기록과 MLflow 저장 규격
+
+- 갱신: [MLflow 기록 규격](requirements/mlflow-tracking-spec.md), [학습 구조](phase_1/analyses/training-architecture.md), [프로젝트 작업 지침](../../AGENTS.md)
+
 ## [2026-11-30] query | Phase 1 검증 패키지(`faster-coco-eval`)와 후보 모델 설정 추가
 - 변경: `pyproject.toml`에 `libreyolo[fast-eval,mlflow]==1.8.0` 적용, `configs/train/model/`에 후보 모델 5개(`yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`) 추가, `src/training/runner.py` 가중치 자동 다운로드 허용.
 - 갱신: [libreyolo-models](phase_1/analyses/libreyolo-models.md)

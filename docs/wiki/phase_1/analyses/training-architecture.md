@@ -3,7 +3,7 @@ type: analysis
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0002-scripts-by-output-stage.md"]
 created: 2026-11-26
-updated: 2026-11-29
+updated: 2026-12-04
 ---
 
 # Phase 1 학습 구조 설계
@@ -261,7 +261,7 @@ log_checkpoints: true
 - `tracking/none.yaml`은 MLflow 없이 학습한다. 서버가 꺼져 있을 때 쓴다.
 - `train:` 아래 키는 LibreYOLO `train()` 키워드와 같은 이름을 쓴다. 스크립트가 해석하지 않고 넘긴다.
 - `experiment/smoke.yaml`은 `data`, `train.epochs`만 덮어쓴다.
-- 최종 설정은 `--cfg job`으로 본다. MLflow params에도 남는다.
+- Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
 - 전처리와 학습은 `configs/common.yaml`을 공유한다(`hydra.searchpath`에 `file://configs` 지정).
 
@@ -300,6 +300,26 @@ log_checkpoints: true
 > [!note] LibreYOLO 버전을 올릴 때
 > 1번, 2번, 3번을 다시 확인한다. 고쳐졌으면 우회 코드를 지운다.
 
+### 10.2 MLflow 서버 구성
+
+```yaml
+# compose.yaml에 추가할 서비스 안
+mlflow:
+  image: ghcr.io/mlflow/mlflow:<버전>
+  command: >
+    mlflow server --backend-store-uri sqlite:////mlflow/mlflow.db
+    --artifacts-destination /mlflow/artifacts --host 0.0.0.0 --port 5000
+  volumes:
+    - ./outputs/mlflow:/mlflow
+  ports:
+    - "127.0.0.1:5000:5000"
+```
+
+- DB에 쓰는 프로세스는 서버 1개다. 학습을 여러 개 동시에 돌려도 SQLite가 충돌하지 않는다.
+- 포트는 `127.0.0.1`에만 연다. 원격에서는 SSH 포트 포워딩으로 접속한다.
+  예: `ssh -N -L 5000:127.0.0.1:5000 <계정>@<서버>`
+- 서버 이미지 버전은 학습 쪽 `mlflow` 버전과 맞춘다.
+
 ### 10.3 experiment 이름과 tag
 
 근거: MLflow 공식 문서와 Databricks 문서, 실험 관리 가이드 (2026-11-27 조사).
@@ -321,26 +341,6 @@ log_checkpoints: true
 
 - `provenance`는 데이터와 코드 출처만 만든다. `model`과 `purpose`는 설정에서 온다.
 - `scripts/train.py`가 두 dict를 합쳐 `make_loggers`에 넘긴다.
-
-### 10.2 MLflow 서버 구성
-
-```yaml
-# compose.yaml에 추가할 서비스 안
-mlflow:
-  image: ghcr.io/mlflow/mlflow:<버전>
-  command: >
-    mlflow server --backend-store-uri sqlite:////mlflow/mlflow.db
-    --artifacts-destination /mlflow/artifacts --host 0.0.0.0 --port 5000
-  volumes:
-    - ./outputs/mlflow:/mlflow
-  ports:
-    - "127.0.0.1:5000:5000"
-```
-
-- DB에 쓰는 프로세스는 서버 1개다. 학습을 여러 개 동시에 돌려도 SQLite가 충돌하지 않는다.
-- 포트는 `127.0.0.1`에만 연다. 원격에서는 SSH 포트 포워딩으로 접속한다.
-  예: `ssh -N -L 5000:127.0.0.1:5000 <계정>@<서버>`
-- 서버 이미지 버전은 학습 쪽 `mlflow` 버전과 맞춘다.
 
 ## 11. 소프트웨어 아키텍처
 
