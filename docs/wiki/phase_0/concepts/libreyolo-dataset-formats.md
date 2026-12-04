@@ -1,9 +1,10 @@
 ---
 type: concept
+version: "0.1.0"
 tags: [libreyolo, dataset, annotation]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-21
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 # LibreYOLO 데이터셋 형식
@@ -80,7 +81,27 @@ names:
 
 `channels: 1`은 이미지를 읽을 때 회색조로 바꾼다.
 학습, 검증, 추론에 모두 적용한다.
-지원 모델은 YOLO9, YOLO9-E2E, YOLO9-P2, YOLOv7, YOLOX, YOLO-NAS, RTMDet, PP-YOLOE, PicoDet, D-FINE, DEIM, DEIMv2, RT-DETR, RT-DETRv2, RT-DETRv4, RF-DETR, EC, FOMO다.
+지원 모델은 다음과 같다.
+
+- YOLO9
+- YOLO9-E2E
+- YOLO9-P2
+- YOLOv7
+- YOLOX
+- YOLO-NAS
+- RTMDet
+- PP-YOLOE
+- PicoDet
+- D-FINE
+- DEIM
+- DEIMv2
+- RT-DETR
+- RT-DETRv2
+- RT-DETRv4
+- RF-DETR
+- EC
+- FOMO
+
 다른 모델은 `ValueError`를 낸다.
 
 ## 텍스트 라벨 공통 규칙

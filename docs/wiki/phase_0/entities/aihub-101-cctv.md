@@ -1,9 +1,10 @@
 ---
 type: entity
+version: "0.1.0"
 tags: [dataset, aihub, cctv, bbox, tracking, segmentation]
 sources: []
 created: 2026-11-16
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 # AI Hub 101 — 교통문제 해결을 위한 CCTV 교통 데이터(시내도로)

@@ -1,5 +1,6 @@
 ---
 type: analysis
+version: "0.1.0-draft.1"
 tags: [training, logging, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-12-04
@@ -11,6 +12,8 @@ updated: 2026-12-04
 목표는 두 가지다. 실패한 실행의 설정을 찾을 수 있어야 한다.
 성공한 실행에서는 지표와 가중치를 함께 찾을 수 있어야 한다.
 현재 배치는 [학습 실행의 기록 형식](training-architecture.md#현재-학습-실행의-기록-형식)을 참고한다.
+
+기존 도구가 같은 경로에서 같은 의미의 값을 읽을 수 있으면 호환성을 유지한다.
 
 ## 제안 경로
 

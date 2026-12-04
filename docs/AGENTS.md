@@ -1,3 +1,7 @@
+---
+version: "0.1.0"
+---
+
 # LLM Wiki 스키마
 
 `docs/`는 이 프로젝트(vision-lab)의 **LLM Wiki**다.
@@ -113,12 +117,16 @@ phase_N/
 ```yaml
 ---
 type: source | entity | concept | analysis | requirements | overview | adr
+version: "0.1.0-draft.1"
 tags: []
 sources: ["wiki/phase_0/sources/source-page.md"]  # docs/ 기준 경로 목록
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
 ---
 ```
+- 모든 Markdown 문서와 템플릿의 YAML에 `version`을 문자열로 적는다.
+- 기존 문서의 첫 관리 기준은 `0.1.0`이다. 새 초안은 `0.1.0-draft.1`에서 시작한다.
+- 설계와 일반 문서의 버전 변경 기준은 [공통 템플릿 안내](wiki/.templates/design-spec-template.md)를 따른다.
 - `sources`에는 `docs/` 기준 파일 경로를 적는다.
 - source 페이지 추가 필드: `raw: raw/파일명`, `authors`, `year`, `url`.
 - 주장에는 출처 링크를 붙인다.

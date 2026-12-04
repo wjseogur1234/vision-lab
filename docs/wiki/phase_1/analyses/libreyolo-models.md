@@ -1,9 +1,10 @@
 ---
 type: analysis
+version: "0.1.0"
 tags: [libreyolo, object-detection]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-19
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
 # LibreYOLO 모델

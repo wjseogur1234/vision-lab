@@ -1,9 +1,10 @@
 ---
 type: entity
+version: "0.1.0"
 tags: [dataset, aihub, cctv, bbox, video]
 sources: []
 created: 2026-11-16
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 # AI Hub 110 — 어린이 보호구역 내 어린이 도로보행 위험행동 영상 데이터

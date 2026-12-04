@@ -1,9 +1,10 @@
 ---
 type: entity
+version: "0.1.0"
 tags: [dataset, aihub, video, accident]
 sources: []
 created: 2026-11-16
-updated: 2026-11-20
+updated: 2026-12-04
 ---
 
 # AI Hub 095 — 교통사고 영상 데이터

@@ -1,5 +1,6 @@
 ---
 type: requirements
+version: "0.1.0"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-architecture.md"]
 created: 2026-11-29

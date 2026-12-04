@@ -1,5 +1,6 @@
 ---
 type: adr
+version: "0.1.0-draft.1"
 status: 제안   # 제안 | 승인 | 폐기 | 대체됨
 superseded_by:  # 대체됨일 때만: adr-NNNN-....md 경로
 tags: []
