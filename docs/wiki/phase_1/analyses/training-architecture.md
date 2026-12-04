@@ -265,6 +265,25 @@ log_checkpoints: true
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
 - 전처리와 학습은 `configs/common.yaml`을 공유한다(`hydra.searchpath`에 `file://configs` 지정).
 
+### Hydra 실행 기록
+
+전처리와 학습에 같은 규칙을 적용한다. 아래 기본값은 프로젝트가 쓰는 Hydra 1.3 계열 기준이다. [공통 설정](../../../configs/common.yaml) · [Hydra 출력 디렉터리](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) · [다중 실행 경로](https://hydra.cc/docs/1.3/configure_hydra/workdir/) · [로그 설정](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/logging/)
+
+| 항목 | Hydra 1.3 기본값 | 프로젝트 설정 |
+|---|---|---|
+| 단일 실행 경로 | `outputs/YYYY-MM-DD/HH-MM-SS/` | `hydra.run.dir=.` |
+| 다중 실행 경로 (`-m`) | `multirun/YYYY-MM-DD/HH-MM-SS/<작업번호>/` | 기본 경로 사용 |
+| 설정 파일 | 실행 경로 아래 `.hydra/`에 저장 | `hydra.output_subdir=null`로 저장 생략 |
+| 작업 로그 | 콘솔과 `<작업명>.log`에 기록 | 자체 로거로 콘솔에 기록 |
+| 작업 디렉터리 | `version_base=None`이면 실행 위치 유지 | `hydra.job.chdir=false` |
+
+기본값에서 `.hydra/config.yaml`은 작업 설정을 담는다.
+`hydra.yaml`은 Hydra 설정을 담는다.
+`overrides.yaml`은 명령줄에서 바꾼 작업 설정을 담는다.
+
+현재 학습 결과는 `outputs/runs/<실행명>/`에 쓴다.
+MLflow에 올리는 설정은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
+
 ## 10. LibreYOLO 연동 지점
 
 | 지점 | LibreYOLO API | 우리 쪽 | 비고 |

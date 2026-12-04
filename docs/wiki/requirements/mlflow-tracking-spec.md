@@ -18,6 +18,11 @@ updated: 2026-12-04
 
 ## 2. 서버와 저장소
 
+MLflow에서 experiment는 관련 run을 묶는다.
+각 run은 파라미터, 지표, 태그를 기록한다.
+설정 파일과 가중치는 artifact로 저장할 수 있다.
+아래 서버 구성과 이름 규칙은 이 프로젝트에서 정한다. [MLflow Tracking](https://mlflow.org/docs/latest/ml/tracking/)
+
 - `compose.yaml`의 `mlflow` 서비스 1개가 SQLite DB에 쓴다.
 - 학습 컨테이너는 `http://mlflow:5000`으로 기록을 보낸다.
 - DB 파일은 `outputs/mlflow/mlflow.db`에 둔다.
@@ -63,6 +68,10 @@ updated: 2026-12-04
 - MLflow run을 열면 Hydra 실행 설정을 `config.yaml`로 올린다.
   `tracking.log_config`와 `tracking.log_artifacts`가 모두 `true`일 때 적용한다.
   두 설정의 기본값은 `true`다.
+  자체 로거가 설정의 참조값을 풀어 받은 뒤
+  `mlflow.log_dict`로 현재 run에 기록한다.
+  이 경로는 Hydra의 로컬 설정 파일 생성과 독립적이다.
+  [학습 스크립트](../../../scripts/train.py) · [자체 로거](../../../src/training/tracking.py) · [MLflow log_dict](https://mlflow.org/docs/latest/api_reference/python_api/mlflow.html#mlflow.log_dict)
 - 학습 종료 시 아래 파일을 올린다.
   - `train_config.yaml`
   - `metrics.jsonl`

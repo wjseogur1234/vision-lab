@@ -2,6 +2,10 @@
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
 
+## [2026-12-04] lint | Hydra와 MLflow 공식 문서 대조
+
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md), [MLflow 기록 규격](requirements/mlflow-tracking-spec.md)
+
 ## [2026-12-04] lint | Hydra 설정 기록과 MLflow 저장 규격
 
 - 갱신: [MLflow 기록 규격](requirements/mlflow-tracking-spec.md), [학습 구조](phase_1/analyses/training-architecture.md), [프로젝트 작업 지침](../../AGENTS.md)
