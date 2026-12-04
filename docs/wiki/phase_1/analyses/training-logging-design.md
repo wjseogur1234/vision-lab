@@ -1,7 +1,7 @@
 ---
 type: analysis
-version: "0.1.0-draft.4"
-tags: [training, logging, hydra, mlflow]
+version: "0.1.0-draft.5"
+tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-12-04
 updated: 2026-12-04
@@ -15,6 +15,10 @@ updated: 2026-12-04
 전처리 기록 경로는 별도 설계 항목으로 둔다.
 [현재 학습 기록 형식](training-architecture.md#현재-학습-실행의-기록-형식)
 
+이 문서는 학습 기록의 변경 제안이다.
+MLflow 실행명은 승인 전까지 현행 규격을 따른다.
+[현행 실행명 규격](../../requirements/mlflow-tracking-spec.md#4-run-이름-규칙)
+
 ## 학습 결과 폴더 이름
 
 Ultralytics YOLO의 `runs/<task>/<실행명>/` 규칙을 적용한다.
@@ -26,12 +30,17 @@ Ultralytics YOLO의 `runs/<task>/<실행명>/` 규칙을 적용한다.
 ```text
 outputs/runs/detect/
 ├── train/              # 첫 학습
+│   ├── run.json            # 실행 ID와 MLflow 연결 정보
 │   ├── train.log           # 데이터 검사부터 학습 종료까지
-│   ├── config.yaml         # Hydra가 조합한 최종 실행 설정
-│   ├── overrides.yaml      # 이 실행에 적용한 CLI 변경 내역
+│   ├── config.yaml         # 최초 학습의 설정
+│   ├── overrides.yaml      # 최초 학습의 CLI 변경 내역
 │   ├── train_config.yaml   # LibreYOLO 학습 설정
 │   ├── metrics.jsonl       # 에폭별 지표
 │   ├── status.json         # 학습 상태
+│   ├── resumes/            # 재개 시 생성
+│   │   └── 001/
+│   │       ├── config.yaml     # 재개 시 전달한 학습 설정
+│   │       └── overrides.yaml  # 재개 시 적용한 CLI 변경 내역
 │   └── weights/
 │       ├── best.pt
 │       └── last.pt
@@ -47,22 +56,72 @@ outputs/runs/detect/
 - `resume=true name=train-2`는 해당 실행을 이어서 학습한다.
   이전 경로의 실행은 `project=outputs/runs`와 기존 `name`을 지정한다.
 
+## 실행 식별
+
+`run_name`은 폴더와 MLflow 화면에 표시할 이름이다.
+새 학습 폴더를 확보하면 `run_id`에 UUID를 부여한다.
+같은 폴더 이름을 다시 사용해도 새 UUID를 부여한다.
+학습을 재개할 때는 기존 `run_id`를 유지한다.
+
+학습 폴더의 `run.json`에 다음 정보를 기록한다.
+
+| 항목 | 기록 기준 |
+|---|---|
+| `schema_version` | 초기 값은 `1`이다. |
+| `run_id`, `run_name` | 프로젝트의 실행 ID와 표시 이름이다. |
+| `task`, `run_dir` | 작업 종류와 프로젝트 기준 상대 경로다. |
+| `mlflow_run_id` | 최초 학습의 MLflow Run ID다. MLflow Run을 열기 전에는 `null`로 둔다. |
+| `resumes` | 재개 번호, 사용한 체크포인트 경로와 SHA-256, 재개의 MLflow Run ID를 기록한다. |
+| `sweep_id`, `hydra_job_num` | 최초 학습의 스윕 ID와 Hydra 작업 번호다. 단일 학습에서는 `null`로 둔다. |
+| `provenance` | 최초 학습의 코드, 데이터, 가중치 출처다. |
+
+현행 폴더를 처음 재개할 때 `run.json`이 없으면 실행 ID를 부여한다.
+확인할 수 없는 최초 실행 정보는 `null`로 둔다.
+
 ## 로컬 로그와 설정
 
 Hydra로 실행 설정을 조합한다.
-Hydra의 날짜별 폴더와 파일 로그는 비활성화한다.
-설정 조합 후 데이터 검사 전에 새 실행 폴더를 만든다.
-최종 설정과 CLI 변경 내역을 같은 실행 폴더에 쓴다.
-데이터 검사와 학습 진행 메시지를 `train.log`에 쓴다.
-각 메시지는 파일에 한 번만 기록한다.
-재개 시 기존 `train.log` 끝에 이어 쓴다.
+단일 학습의 날짜별 폴더는 비활성화한다.
+Hydra의 `.hydra/` 자동 저장과 파일 로그를 비활성화한다.
 [현재 Hydra 설정](../../../../configs/common.yaml)
 
-LibreYOLO에는 이미 정한 실행 폴더를 전달한다.
-학습기가 같은 실행에 새 번호를 붙이면 안 된다.
-기존 실행에 새 결과를 덮어쓰지 않도록 폴더를 확보한다.
-데이터 검사에서 실패하면 오류와 설정을 같은 폴더에서 확인한다.
+### 실행 폴더 확보
+
+설정을 조합한 뒤 데이터 검사 전에 실행 폴더를 확보한다.
+기존 경로를 허용하지 않는 디렉터리 생성으로 이름을 확보한다.
+경로 충돌 시 다음 번호로 다시 시도한다.
+최초 설정, CLI 변경 내역, 실행 ID를 폴더에 기록한다.
+
+프로젝트가 확보한 실행 폴더를 LibreYOLO에 전달한다.
+해당 경로에 한해 LibreYOLO가 기존 폴더를 사용하도록 허용한다.
+재개 시 폴더와 체크포인트를 확인한다.
+학습이 끝날 때까지 같은 폴더에 대한 동시 실행을 차단한다.
+[LibreYOLO 출력 경로와 재개](https://www.libreyolo.com/docs/train/hyperparameters#output-checkpoints-and-stopping)
+
+### `train.log` 기록 범위
+
+데이터 검사, 학습 진행, 학습 종료 메시지를 한 파일에 쓴다.
+파일 기록은 프로젝트가 관리한다.
+LibreYOLO의 진행 메시지도 같은 파일에 전달한다.
+핸들러 중복 등록과 전파로 인한 중복 기록을 막는다.
+메인 프로세스가 받은 워커 오류와 예외의 스택 추적을 기록한다.
+작업이 끝나면 파일 핸들러를 제거한다.
+다음 `-m` 작업은 새 실행 폴더의 로그 파일을 연다.
+
+데이터 검사에 실패하면 확보한 실행 폴더를 보존한다.
+오류와 설정은 해당 폴더에서 확인한다.
 Hydra 설정 조합 실패는 콘솔에서 확인한다.
+
+### 재개 설정 이력
+
+실행 폴더의 `weights/last.pt`를 재개 기준으로 삼는다.
+`run.json`에 사용한 체크포인트를 기록한다.
+최초 `config.yaml`과 `overrides.yaml`을 보존한다.
+재개 설정과 CLI 변경 내역은 `resumes/001/`부터 번호순으로 쓴다.
+기존 `train.log` 끝에 재개 번호와 진행 메시지를 이어 쓴다.
+LibreYOLO가 복원한 설정과 Hydra가 넘긴 설정을 구분한다.
+목표 에폭 변경 등 재개 시 허용할 값은 검증 후 확정한다.
+[LibreYOLO 재개 규칙](https://www.libreyolo.com/docs/train/hyperparameters#resume)
 
 ## Hydra 기능 적용 범위
 
@@ -115,18 +174,28 @@ outputs/
 
 각 학습 폴더에 `train.log`를 하나씩 둔다.
 각 학습의 `overrides.yaml`에는 해당 학습에 적용한 값을 쓴다.
+각 학습의 `run.json`과 MLflow 태그에 스윕 ID와 작업 번호를 쓴다.
+스윕 폴더에서 하위 실행 목록이 필요할 때 `sweep.json`을 검토한다.
 
 ## MLflow 연결
 
 최종 실행명을 MLflow run 이름으로 쓴다.
-실행 폴더의 프로젝트 상대 경로를 태그로 기록한다.
-로컬 `config.yaml`과 같은 설정을 아티팩트로 기록한다.
+프로젝트 `run_id`와 `run_dir`을 MLflow 태그로 기록한다.
+MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
+재개할 때는 같은 `run_id` 태그로 새 MLflow Run을 연결한다.
+재개 번호도 태그로 쓴다.
+최초 학습과 재개의 지표는 MLflow에서 별도 Run으로 표시된다.
+각 MLflow Run에 해당 시도의 `config.yaml`을 올린다.
 설정 업로드 조건은 기존 MLflow 기록 규격을 따른다.
 모델과 데이터셋은 MLflow 태그에서도 확인한다.
 학습 중에는 에폭별 지표를 기록한다.
 데이터 검사 실패는 로컬 `train.log`에서 확인한다.
 `tracking=none`이면 로컬 폴더에서 지표와 설정을 확인한다.
 [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
+
+재개를 같은 MLflow Run에 기록하면 파라미터 변경이 제한된다.
+새 MLflow Run을 쓰면 시도별 설정과 아티팩트를 보존할 수 있다.
+[MLflow 파라미터 규칙](https://mlflow.org/docs/latest/api_reference/rest-api.html#log-batch)
 
 ### MLflow 저장소 전환
 
@@ -135,16 +204,36 @@ outputs/
 전환 시 기존 실행의 설정과 가중치를 열어 검증한다.
 [MLflow 서버 문서](https://mlflow.org/docs/latest/self-hosting/architecture/tracking-server/)
 
+## 데이터와 가중치 출처
+
+전체 Git 커밋 SHA, 브랜치, 작업 트리 수정 여부를 기록한다.
+데이터셋 이름, 분할 파일 해시, LibreYOLO 버전을 기록한다.
+DVC로 추적하는 데이터와 초기 가중치의 포인터 해시를 기록한다.
+포인터가 가리키는 해시와 실제 사용한 가중치의 SHA-256을 구분한다.
+가중치를 자동으로 받았으면 내려받은 파일의 SHA-256을 기록한다.
+DVC 포인터가 없으면 해당 값을 `null`로 둔다.
+비교할 출처 값은 MLflow 태그에도 기록한다.
+원본 데이터 식별 방식은 별도 검토한다.
+[DVC 포인터 규격](https://doc.dvc.org/user-guide/project-structure/dvc-files#output-entries)
+
+현재 가공 데이터와 초기 가중치의 포인터는 Git에 등록되어 있다.
+커밋된 `.dvc/config`에는 원격 저장소 설정이 없다.
+팀 원격 저장소에서 복원 가능한지는 별도 확인한다.
+[가공 데이터 포인터](../../../../data/processed/aihub101-ped-v2.dvc) · [초기 가중치 포인터](../../../../weights/LibreYOLOXs.pt.dvc) · [DVC 설정](../../../../.dvc/config)
+
 ## 검증 기준
 
 | 실행 조건 | 확인할 결과 |
 |---|---|
-| 학습 데이터 검사 실패 | `train.log`에서 오류를 찾는다. 같은 폴더에서 `config.yaml`과 `overrides.yaml`을 연다. |
+| 신규 학습의 데이터 검사 실패 | `train.log`, `config.yaml`, `overrides.yaml`을 남긴다. `run.json`의 `mlflow_run_id`는 `null`이다. |
 | 짧은 학습 성공 | 검사와 학습 메시지를 한 `train.log`에서 찾는다. 각 메시지가 한 번씩 기록된다. |
-| MLflow를 켠 학습 | MLflow 이름과 폴더 이름이 같다. 폴더 경로 태그가 실제 경로와 일치한다. 두 곳의 `config.yaml` 값이 같다. |
+| MLflow를 켠 학습 | MLflow 이름은 폴더 이름과 같다. `run_id`와 `run_dir` 태그가 `run.json`과 일치한다. 설정 업로드를 켰으면 두 곳의 설정값이 같다. |
 | 새 학습 3회 | `detect/train/`, `detect/train-2/`, `detect/train-3/`에 각각 저장한다. |
 | `name=baseline`으로 학습 2회 | `detect/baseline/`과 `detect/baseline-2/`에 저장한다. MLflow 표시 이름도 폴더 이름과 일치한다. |
-| `resume=true name=train-2` | `detect/train-2/train.log` 끝에 재개 기록이 추가된다. |
-| `tracking=none` | MLflow 서버 없이 학습한다. 로컬 설정과 학습 지표를 확인한다. |
+| `resume=true name=train-2` | `run_id`와 최초 설정을 보존한다. 설정은 `resumes/001/`에, 진행 메시지는 `train.log` 끝에 추가한다. MLflow를 켰으면 새 MLflow Run ID를 기록한다. |
+| 같은 실행을 동시에 재개 | 한 작업만 체크포인트와 실행 폴더에 쓴다. |
+| 신규 학습에 `tracking=none` | 로컬 설정과 학습 지표를 기록한다. `run.json`의 MLflow Run ID는 `null`이다. |
 | 같은 이름으로 학습 2개 동시 시작 | 실행마다 다른 폴더에 저장한다. |
-| `-m train.batch=16,32` | 스윕 폴더에 `multirun.yaml`을 쓴다. 그 아래에 작업 번호별 폴더를 만들지 않는다. 각 학습 폴더에 `train.log`가 하나 있다. `overrides.yaml`의 배치 값이 해당 학습의 `config.yaml`과 같다. |
+| 같은 폴더 이름으로 새 학습 | 새 `run_id`가 이전 실행의 ID와 다르다. |
+| `-m train.batch=16,32` | 스윕 폴더에 `multirun.yaml`이 있다. 학습마다 `train.log`가 하나 있다. 두 실행의 스윕 ID는 같고 작업 번호는 다르다. 각 `overrides.yaml`의 배치 값이 해당 `config.yaml`과 같다. |
+| DVC로 추적한 초기 가중치 사용 | DVC 포인터 해시와 실제 사용한 파일의 SHA-256을 각각 확인한다. |
