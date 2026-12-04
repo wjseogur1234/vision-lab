@@ -113,7 +113,7 @@ phase_N/
 ```yaml
 ---
 type: source | entity | concept | analysis | requirements | overview | adr
-version: "0.1.0-draft.1"
+version: "0.0.0-draft.1"
 tags: []
 sources: ["wiki/phase_0/sources/source-page.md"]  # docs/ 기준 경로 목록
 created: YYYY-MM-DD
@@ -138,10 +138,11 @@ YAML 프런트매터에 `version`을 문자열로 적는다.
 
 | 문서 상태 | 시작 버전 |
 |---|---|
-| 기존 문서를 처음 관리할 때 | `"0.1.0"` |
-| 새 초안을 작성할 때 | `"0.1.0-draft.1"` |
+| 기존 문서를 처음 관리할 때 | `"0.0.0"` |
+| 새 초안을 작성할 때 | `"0.0.0-draft.1"` |
 
-버전을 변경할 때는 [공통 템플릿 안내](.templates/design-spec-template.md)를 따른다.
+시작 버전은 위 표를 따른다.
+이후 버전 변경은 [공통 템플릿 안내](.templates/design-spec-template.md)를 따른다.
 
 ## 결정 기록 (ADR)
 
