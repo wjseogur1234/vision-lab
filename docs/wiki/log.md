@@ -2,6 +2,15 @@
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
 
+## [2026-12-04] query | 실행 기록 설계 1차 초안
+
+- 생성: [실행 기록 설계 1차 초안](phase_1/analyses/training-logging-design.md)
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md), [목차](index.md)
+
+## [2026-12-04] query | 현재 학습 실행의 기록 형식
+
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md#현재-학습-실행의-기록-형식)
+
 ## [2026-12-04] query | Hydra와 MLflow의 기본 파일 생성 규칙
 
 - 갱신: [학습 구조](phase_1/analyses/training-architecture.md#hydra-실행-기록), [MLflow 기록 규격](requirements/mlflow-tracking-spec.md#mlflow-서버-기본값)

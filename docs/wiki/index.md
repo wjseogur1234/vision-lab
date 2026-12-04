@@ -27,7 +27,8 @@
 
 ## Phase 1 — 학습
 ### 설계
-- [training-architecture](phase_1/analyses/training-architecture.md) — 학습 구조 설계. 요구사항, 모듈, 호출 관계, 설정, LibreYOLO 연동 지점 (확정)
+- [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
+- [training-logging-design](phase_1/analyses/training-logging-design.md) — 전처리·학습 로그 경로와 검증 기준 (1차 초안)
 
 ### 객체 검출
 - [libreyolo-models](phase_1/analyses/libreyolo-models.md) — 보행자 검출 후보, 설치 조건, 실행 환경, 검증 범위
