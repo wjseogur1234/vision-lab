@@ -2,6 +2,14 @@
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
 
+## [2026-12-04] query | Hydra와 MLflow의 기본 파일 생성 규칙
+
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md#hydra-실행-기록), [MLflow 기록 규격](requirements/mlflow-tracking-spec.md#mlflow-서버-기본값)
+
+## [2026-12-04] query | Hydra 단일 실행 경로 전환 계획
+
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md#hydra-실행-기록)
+
 ## [2026-12-04] lint | Hydra와 MLflow 공식 문서 대조
 
 - 갱신: [학습 구조](phase_1/analyses/training-architecture.md), [MLflow 기록 규격](requirements/mlflow-tracking-spec.md)
