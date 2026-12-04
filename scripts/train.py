@@ -4,6 +4,7 @@ from pathlib import Path
 
 import hydra
 import torch.multiprocessing as mp
+from omegaconf import OmegaConf
 
 from _common import TRAIN_CONFIG_PATH, setup_logging, to_args
 from training.checks import check_dataset
@@ -50,6 +51,11 @@ def main(cfg):
             run_name=run_name,
             tags=tags,
             options=tracking,
+            config=(
+                OmegaConf.to_container(cfg, resolve=True)
+                if tracking["kind"] == "mlflow" and tracking.get("log_config", True)
+                else None
+            ),
         )
         options = {
             **args.train,

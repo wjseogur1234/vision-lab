@@ -99,11 +99,13 @@ def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(tmp_path
         tracking.mlflow, "log_artifact", lambda path: events.append(("log_artifact", path))
     )
 
+    monkeypatch.setattr(tracking.mlflow, "log_dict", lambda cfg, path: events.append((path, cfg)))
     logger = tracking.TaggedMLflowLogger(
         experiment_name="exp",
         run_name="run1",
         log_artifacts=True,
         tags={"model": "yolox-s"},
+        config={"seed": 42},
     )
     logger._handle_start(SimpleNamespace())
     logger._handle_end(SimpleNamespace(save_dir=str(save_dir)))
@@ -111,6 +113,7 @@ def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(tmp_path
     assert events == [
         "super_start",
         ("set_tags", {"model": "yolox-s"}),
+        ("config.yaml", {"seed": 42}),
         ("log_artifact", str(metrics_path)),
         "super_end",
     ]

@@ -14,6 +14,7 @@ class TaggedMLflowLogger(MLflowLogger):
         log_artifacts: bool = True,
         log_checkpoints: bool = True,
         tags: dict[str, str] | None = None,
+        config: dict | None = None,
     ):
         super().__init__(
             tracking_uri=tracking_uri,
@@ -23,11 +24,14 @@ class TaggedMLflowLogger(MLflowLogger):
             log_checkpoints=log_checkpoints,
         )
         self.tags = {key: str(value) for key, value in (tags or {}).items()}
+        self.config = config
 
     def _handle_start(self, event) -> None:
         super()._handle_start(event)
         if self._run_active and self.tags:
             mlflow.set_tags(self.tags)
+        if self._run_active and self.log_artifacts and self.config is not None:
+            mlflow.log_dict(self.config, "config.yaml")
 
     def _handle_end(self, event) -> None:
         if self._run_active and self.log_artifacts:
@@ -43,6 +47,7 @@ def make_loggers(
     run_name: str,
     tags: dict[str, str],
     options: dict,
+    config: dict | None = None,
 ) -> list:
     if kind == "none":
         return []
@@ -55,6 +60,7 @@ def make_loggers(
                 log_artifacts=bool(options.get("log_artifacts", True)),
                 log_checkpoints=bool(options.get("log_checkpoints", True)),
                 tags=tags,
+                config=config,
             )
         ]
     raise ValueError(f"지원하지 않는 tracking kind입니다: {kind}")
