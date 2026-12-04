@@ -1,10 +1,16 @@
 ---
-version: "0.1.0"
+version: "0.2.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-04] query | 학습 기록 설계 검토 반영
+
+- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)를 `0.1.0-draft.6`으로 올렸다.
+- 시도 상태, 재개 설정과 출처, MLflow 아티팩트 범위를 정리했다.
+- DVC 입력 일치와 원격 복원 검증을 추가했다.
 
 ## [2026-12-04] schema | 문서 전체에 SemVer 적용
 
