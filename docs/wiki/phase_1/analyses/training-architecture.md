@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.1"
+version: "0.1.2"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0002-scripts-by-output-stage.md"]
 created: 2026-11-26
@@ -268,7 +268,9 @@ log_checkpoints: true
 
 ### Hydra 실행 기록
 
-전처리와 학습에 같은 규칙을 적용한다. 아래 기본값은 프로젝트가 쓰는 Hydra 1.3 계열 기준이다. [공통 설정](../../../configs/common.yaml) · [Hydra 출력 디렉터리](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) · [다중 실행 경로](https://hydra.cc/docs/1.3/configure_hydra/workdir/) · [로그 설정](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/logging/)
+전처리와 학습은 현재 같은 Hydra 기록 설정을 쓴다.
+아래 기본값은 Hydra 1.3 계열 기준이다.
+[공통 설정](../../../../configs/common.yaml) · [Hydra 출력 디렉터리](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) · [다중 실행 경로](https://hydra.cc/docs/1.3/configure_hydra/workdir/) · [로그 설정](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/logging/)
 
 | 항목 | Hydra 1.3 기본값 | 프로젝트 설정 |
 |---|---|---|
@@ -293,19 +295,11 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 다중 실행에서는 작업 번호가 0부터 시작한다.
 각 작업 폴더에 해당 설정과 로그를 쓴다.
 
-**출력 경로 전환 예정**
-
-전처리와 학습의 단일 실행에 기본 경로를 적용할 예정이다.
-현재 공통 설정은 `hydra.run.dir=.`이다.
-이 값을 제거하면 Hydra가 실행 시각으로 폴더를 만든다.
-예를 들어 2026년 12월 4일 14시 30분 5초에 실행하면
-`outputs/2026-12-04/14-30-05/`가 생긴다.
-다중 실행은 이미 위 표의 기본 경로를 쓴다.
-
-폴더 안에 쓰는 파일은 별도 설정을 따른다.
-`hydra.output_subdir=null`이면 `.hydra/` 저장을 생략한다.
-`hydra/job_logging=none`이면 자체 로거가 콘솔 출력을 맡는다.
-따라서 경로만 전환하면 새 폴더는 비어 있을 수 있다.
+> [!note] 갱신됨
+> 이전 제안은 Hydra의 날짜별 경로 사용을 검토했다.
+> 최신 초안은 프로젝트가 학습 폴더와 로그를 관리하도록 제안한다.
+> 전처리 기록은 별도 검토 항목이다.
+> [실행 기록 설계 초안](training-logging-design.md)
 
 ### 현재 학습 실행의 기록 형식
 
@@ -322,7 +316,7 @@ LibreYOLO는 `outputs/runs/<실행명>/`에 쓴다.
 | `weights/best.pt`, `weights/last.pt` | 최고 성능과 마지막 체크포인트 |
 
 기본 설정에서는 MLflow에도 기록한다.
-MLflow run을 열면 조합된 Hydra 설정을 `config.yaml`로 올린다.
+MLflow Run을 열면 변수 참조를 해석한 학습 설정을 `config.yaml`로 올린다.
 학습 중에는 지표를 기록한다.
 종료 시 업로드하는 파일은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 데이터 검사에서 실패하면 MLflow run을 열기 전에 종료한다.
@@ -380,7 +374,10 @@ mlflow:
     - "127.0.0.1:5000:5000"
 ```
 
-- DB에 쓰는 프로세스는 서버 1개다. 학습을 여러 개 동시에 돌려도 SQLite가 충돌하지 않는다.
+- 학습 컨테이너는 MLflow 서비스 한 곳에 기록을 보낸다.
+- SQLite는 쓰기 작업을 한 번에 하나씩 처리한다.
+  동시 학습에서는 쓰기 요청이 서로 대기할 수 있다.
+  [SQLite 동시 쓰기](https://sqlite.org/wal.html#concurrency)
 - 포트는 `127.0.0.1`에만 연다. 원격에서는 SSH 포트 포워딩으로 접속한다.
   예: `ssh -N -L 5000:127.0.0.1:5000 <계정>@<서버>`
 - 서버 이미지 버전은 학습 쪽 `mlflow` 버전과 맞춘다.
