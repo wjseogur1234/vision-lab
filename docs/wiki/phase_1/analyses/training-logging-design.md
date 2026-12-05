@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.0-draft.10"
+version: "0.1.0-draft.11"
 tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-04
@@ -119,6 +119,8 @@ Hydra의 `.hydra/` 자동 저장과 파일 로그를 비활성화한다.
 ### 실행 폴더 확보
 
 설정을 조합한 뒤 데이터 검사 전에 실행 폴더를 확보한다.
+`tracking=mlflow`이면 폴더를 확보하기 전에 MLflow 서버를 확인한다.
+[신규 학습의 서버 확인](#신규-학습의-서버-확인)
 기존 경로를 허용하지 않는 디렉터리 생성으로 이름을 확보한다.
 경로 충돌 시 다음 번호로 다시 시도한다.
 최초 설정, CLI 변경 내역, 실행 ID를 폴더에 기록한다.
@@ -153,7 +155,12 @@ LibreYOLO 로그는 프로젝트의 파일 핸들러에서 제외한다.
 
 데이터 검사에 실패하면 확보한 실행 폴더를 보존한다.
 오류와 설정은 해당 폴더에서 확인한다.
-Hydra 설정 조합 실패는 콘솔에서 확인한다.
+아래 실패는 실행 폴더를 만들거나 바꾸기 전에 일어난다.
+오류는 콘솔에서 확인한다.
+
+- Hydra 설정 조합 실패
+- 신규 학습의 MLflow 서버 확인 실패
+- 재개 거부
 
 ### 재개 설정 이력
 
@@ -166,11 +173,20 @@ docker compose run --rm lab python scripts/train.py \
   resume=outputs/runs/detect/yolox-s_aihub101-ped-v2
 ```
 
-재개 호출에 `resume` 외의 오버라이드가 있으면 재개를 거부한다.
-선택한 폴더를 저장소 루트 기준 상대 경로로 정규화한다.
-이 경로가 `run.json`의 `run_dir`과 다르면 재개를 거부한다.
 재개는 선택한 폴더의 `weights/last.pt`를 사용한다.
-체크포인트를 읽을 수 없거나 재개할 상태가 없으면 실패로 기록한다.
+시도를 시작하기 전에 다음을 검사한다.
+하나라도 맞지 않으면 재개를 거부한다.
+
+1. 재개 호출에 `resume` 외의 오버라이드가 없다.
+2. 선택한 폴더에 `run.json`, `config.yaml`, `weights/last.pt`가 있다.
+3. 선택한 폴더의 저장소 루트 기준 상대 경로가 `run.json`의 `run_dir`과 같다.
+4. 폴더 잠금을 확보할 수 있다.
+5. LibreYOLO 버전이 최초 학습과 같다.
+6. `mlflow_run_id`가 있으면 해당 MLflow Run을 조회할 수 있다.
+
+검사를 통과하면 `resumes`에 시도를 추가하고 시작 시각을 쓴다.
+그 뒤 LibreYOLO가 체크포인트를 읽지 못하면 실패로 기록한다.
+남은 에폭이 없을 때도 실패로 기록한다.
 
 학습 조건은 선택한 폴더의 `config.yaml`로 다시 만든다.
 `project`는 선택한 폴더의 상위 경로로 정한다.
@@ -178,7 +194,6 @@ docker compose run --rm lab python scripts/train.py \
 잠금을 확보한 폴더에만 `exist_ok=True`를 적용한다.
 재개 호출에서 Hydra가 채운 기본값은 쓰지 않는다.
 최초 배치 크기가 8이면 재개에서도 8을 유지한다.
-`config.yaml`이 없거나 읽을 수 없으면 실패로 기록한다.
 
 LibreYOLO 1.8.0은 체크포인트의 설정을 학습기에 적용하지 않는다.
 체크포인트와 비교하는 값은 `class_weights`, `cls_pw` 2개다.
@@ -186,8 +201,8 @@ LibreYOLO 1.8.0은 체크포인트의 설정을 학습기에 적용하지 않는
 그래서 프로젝트가 최초 인자를 다시 전달해야 한다.
 [LibreYOLO 1.8.0 재개 소스](https://github.com/LibreYOLO/libreyolo/blob/v1.8.0/libreyolo/training/trainer.py)
 
-LibreYOLO 버전이 최초 학습과 다르면 재개를 거부한다.
-같은 인자라도 모델별 기본값이 달라질 수 있다.
+LibreYOLO 버전을 검사하는 이유는 모델별 기본값 때문이다.
+같은 인자라도 버전이 다르면 기본값이 달라질 수 있다.
 재개 후 두 파일에서 실제 적용한 학습 조건을 비교한다.
 비교 대상은 `train_config.yaml`과 `train_config.initial.yaml`이다.
 `project`, `name`, `exist_ok`, `resume`은 학습 조건 비교에서 제외한다.
@@ -196,6 +211,29 @@ LibreYOLO 버전이 최초 학습과 다르면 재개를 거부한다.
 1차에서는 재개 시 설정 변경을 지원하지 않는다.
 모델, 데이터셋, 분할 또는 학습 조건은 새 실행에서 변경한다.
 같은 실행의 목표 에폭 변경은 후속 검토로 둔다.
+
+### 재개를 거부한 뒤
+
+재개를 거부해도 새 학습으로 자동 전환하지 않는다.
+에폭 1부터 다시 시작해도 사용자가 알아채기 어렵기 때문이다.
+재개 거부는 선택한 폴더의 파일을 바꾸지 않는다.
+거부 사유와 다음 두 대안을 콘솔에 출력한다.
+
+| 대안 | 명령 | 결과 |
+|---|---|---|
+| 처음부터 새 학습 | `resume` 없이 실행한다. | 새 폴더, 새 `run_id`, 새 MLflow Run을 만든다. |
+| 이전 가중치로 새 학습 | `model.weights=<폴더>/weights/last.pt`로 실행한다. | 가중치만 이어받는다. 에폭과 옵티마이저 상태는 처음부터 시작한다. |
+
+```bash
+docker compose run --rm lab python scripts/train.py \
+  model.weights=outputs/runs/smoke-v2/weights/last.pt
+```
+
+두 번째 대안은 재개가 아니다.
+`provenance`에 시작 가중치의 경로와 SHA-256을 기록한다.
+`run.json`이 없는 기존 형식 폴더의 가중치도 이 방법으로 쓴다.
+LibreYOLO는 학습 체크포인트를 모델 가중치로 읽을 수 있다.
+[LibreYOLO 1.8.0 YOLOX 가중치 로드](https://github.com/LibreYOLO/libreyolo/blob/v1.8.0/libreyolo/models/yolox/model.py)
 
 최초 학습에서 다음 설정 파일을 보존한다.
 
@@ -288,6 +326,47 @@ MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
 `run.json`에서 각 재개의 시작 에폭과 결과를 확인한다.
 [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
 
+### 신규 학습의 서버 확인
+
+서버가 꺼진 채 `tracking=mlflow`로 신규 학습을 시작하는 경우다.
+현재 코드는 다음 순서로 동작한다.
+
+1. MLflow 클라이언트가 접속을 재시도한다.
+   기본 7회이고 약 4분이 걸린다.
+   [MLflow 환경 변수 소스](https://github.com/mlflow/mlflow/blob/v3.18.0/mlflow/environment_variables.py)
+2. 실패하면 LibreYOLO가 로거를 끄고 학습을 계속한다.
+   [LibreYOLO 1.8.0 로거 기본 클래스](https://github.com/LibreYOLO/libreyolo/blob/v1.8.0/libreyolo/training/loggers/base.py)
+3. `mlflow_run_id`가 `null`로 남는다.
+   이 실행의 학습과 재개는 모두 로컬에만 기록된다.
+
+이 동작은 MLflow 기록 규격 1절과 맞지 않는다.
+1절은 서버가 꺼져 있으면 사용자가 `tracking=none`을 지정하도록 정한다.
+[MLflow 기록 규격 1절](../../requirements/mlflow-tracking-spec.md#1-적용-범위)
+
+그래서 `tracking=mlflow`이면 실행 폴더를 확보하기 전에 서버를 확인한다.
+
+| 항목 | 기준 |
+|---|---|
+| 확인 대상 | `<tracking.uri>/health` |
+| 대기 시간 | 5초 |
+| 재시도 | 하지 않는다 |
+| 실패 시 | 학습을 시작하지 않는다. 실행 폴더를 만들지 않는다. 종료 코드는 `1`이다. |
+| 안내 | 서버 시작 명령과 `tracking=none` 실행을 콘솔에 출력한다. |
+
+[MLflow 서버 상태 확인 경로](https://github.com/mlflow/mlflow/blob/v3.18.0/mlflow/server/__init__.py)
+
+실패한 확인이 실행 폴더 이름을 차지하지 않도록 폴더 확보 전에 확인한다.
+서버 장애는 실행이 아닌 환경의 문제다.
+`-m`에서는 작업마다 확인한다.
+확인에 실패한 작업은 실패로 처리하고 다음 작업을 계속한다.
+
+확인 뒤 학습 중에 서버가 멈추는 경우는 막지 않는다.
+LibreYOLO가 로거를 끄고 학습을 계속한다.
+MLflow 지표에 빈 구간이 생긴다.
+오류는 `execution.log`에서 확인한다.
+확인을 통과했지만 Run을 열지 못하면 `mlflow_run_id`는 `null`로 남는다.
+이 경우에도 오류를 `execution.log`에 남긴다.
+
 ### 재개 시 로거 동작
 
 LibreYOLO 1.8.0의 `MLflowLogger`는 재개를 구분하지 않는다.
@@ -309,6 +388,7 @@ MLflow는 같은 Run의 파라미터 값 변경을 거부한다.
 | 종료 | `train_config.yaml`, `metrics.jsonl`, `best.pt`를 올린다. | `metrics.jsonl`, `best.pt`만 올린다. |
 
 MLflow Run ID가 있으면 재개 전에 해당 Run을 조회한다.
+대기 시간과 재시도는 신규 학습의 서버 확인과 같다.
 조회에 실패하면 재개를 거부한다.
 서버가 꺼져 있으면 프로젝트 루트에서 서버를 시작한다.
 
@@ -369,6 +449,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | 실행명 | `<모델>_<데이터셋>`, 겹치면 `-vN` | 같다 | 없다. |
 | 재개 명령 | `resume=true` (불리언) | `resume=<실행 폴더 경로>` | `resume=true`는 설정 오류가 된다. |
 | 재개 시 MLflow | 새 Run을 연다 | 기존 Run을 다시 연다 | 기존 Run의 재개 이력은 바뀌지 않는다. |
+| 서버가 꺼진 채 `tracking=mlflow` 신규 학습 | 약 4분 재시도 후 MLflow 없이 학습한다 | 5초 안에 학습을 시작하지 않고 종료한다 | 서버를 켜거나 `tracking=none`을 지정한다. |
 | `git_commit` 태그 | 짧은 해시 | 전체 SHA | 기존 Run과 비교할 때 `tags.git_commit LIKE '<짧은 해시>%'`로 찾는다. |
 | 태그 추가 | 없음 | `run_id`, `run_dir` | 기존 Run에는 두 태그가 없다. |
 | 아티팩트 경로 | Run 최상위 | 같다 | 없다. |
@@ -377,8 +458,8 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 ## 구현 순서
 
 1. 실행 폴더 확보, `flock`, `run.json` 기록을 구현한다.
-2. 최초 설정 저장과 실행 로그 보존을 구현한다.
-3. 기존 설정 복원과 같은 MLflow Run으로 재개를 구현한다.
+2. 최초 설정 저장, 실행 로그 보존, 신규 학습의 서버 확인을 구현한다.
+3. 재개 전 검사, 기존 설정 복원, 같은 MLflow Run으로 재개를 구현한다.
 4. 스윕 작업별 기록과 종료 코드 처리를 구현한다.
 5. 검증 후 승인된 항목을 MLflow 규격에 반영한다.
 
@@ -407,6 +488,8 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | 학습 초기화 실패 | 실패를 기록한다. 잠금과 프로젝트 파일 핸들러를 해제한다. |
 | MLflow를 켠 학습 | 표시 이름이 폴더 이름과 같다. `run_id`와 `run_dir` 태그가 `run.json`과 일치한다. |
 | `tracking=none` | 로컬 설정과 지표를 기록한다. MLflow Run ID는 `null`이다. |
+| 서버가 꺼진 채 `tracking=mlflow` 신규 학습 | 5초 안에 종료 코드 `1`로 끝난다. 실행 폴더를 만들지 않는다. 콘솔에 두 대안을 출력한다. |
+| 서버가 꺼진 채 `tracking=none` 신규 학습 | 서버를 확인하지 않고 학습한다. |
 | 배치 크기 8로 시작한 학습 재개 | 기존 설정과 `run_id`, `mlflow_run_id`를 유지한다. `last.pt`의 다음 에폭부터 학습한다. 배치 크기는 8이다. |
 | 재개 후 설정 비교 | 두 설정 파일의 학습 조건이 같다. 실행 제어 값은 별도로 확인한다. |
 | `name=baseline`으로 만든 `baseline-v2/` 재개 | `baseline-v2/weights/last.pt`를 사용한다. 기록도 `baseline-v2/`에 이어 쓴다. |
@@ -416,6 +499,8 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | 같은 Run에서 에폭 재실행 | MLflow의 중복 에폭을 보존한다. `run.json`에 재개 시작 에폭을 기록한다. |
 | `resume`과 다른 오버라이드를 함께 지정 | 재개를 거부한다. 최초 설정과 체크포인트를 보존한다. |
 | 최초 학습과 LibreYOLO 버전이 다른 재개 | 재개를 거부한다. |
-| 기존 형식의 폴더 또는 사용할 수 없는 체크포인트 | 재개를 거부한다. 새 학습으로 전환하지 않는다. |
+| `run.json` 또는 `last.pt`가 없는 폴더 재개 | 재개를 거부한다. 폴더의 파일을 바꾸지 않는다. 콘솔에 두 대안을 출력한다. 새 학습으로 전환하지 않는다. |
+| LibreYOLO가 읽지 못하는 체크포인트로 재개 | `resumes`에 실패 단계를 기록한다. 새 학습으로 전환하지 않는다. |
+| `model.weights=<폴더>/weights/last.pt`로 신규 학습 | 새 폴더와 새 `run_id`, 새 MLflow Run을 만든다. 에폭 1부터 학습한다. `provenance`에 시작 가중치의 경로와 SHA-256이 있다. |
 | 스윕의 모든 작업 성공 | 작업마다 폴더 하나를 만든다. 스윕 ID는 같고 작업 번호는 다르다. 종료 코드는 `0`이다. |
 | 스윕 중 한 작업 실패 | 실패 상태를 기록한다. 이후 작업의 로그를 해당 폴더에 쓴다. 모두 처리한 뒤 종료 코드는 `1`이다. |

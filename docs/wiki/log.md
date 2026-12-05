@@ -1,10 +1,20 @@
 ---
-version: "0.9.0"
+version: "0.10.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] query | 신규 학습 서버 확인과 재개 거부 후 대안
+
+- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)를 `0.1.0-draft.11`로 올렸다.
+  - `tracking=mlflow` 신규 학습은 폴더 확보 전에 `/health`를 확인한다. 5초, 재시도 없음.
+  - 확인에 실패하면 폴더를 만들지 않고 종료한다. 서버 시작과 `tracking=none`을 안내한다.
+  - 재개 전 검사 6개를 정했다. 검사에서 걸리면 거부하고 폴더 파일을 바꾸지 않는다.
+  - 검사 통과 후 LibreYOLO가 체크포인트를 읽지 못하면 실패로 기록한다.
+  - 재개를 거부하면 새 학습과 `model.weights=<폴더>/weights/last.pt` 새 학습을 안내한다.
+  - 근거: MLflow 3.18.0 `environment_variables.py`, `server/__init__.py`, LibreYOLO 1.8.0 `loggers/base.py`, `models/yolox/model.py`.
 
 ## [2026-12-05] lint | 재개 MLflow 동작과 버전 정리
 
