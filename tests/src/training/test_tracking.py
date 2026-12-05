@@ -102,3 +102,63 @@ def test_check_server_reports_connection_failure(monkeypatch):
     monkeypatch.setattr(tracking, "urlopen", urlopen)
     with pytest.raises(ConnectionError, match="offline"):
         tracking.check_server("http://mlflow:5000")
+
+
+import os
+
+
+def test_check_run_limits_requests_and_restores_environment(monkeypatch):
+    def check_server(uri, timeout):
+        assert uri == "http://mlflow:5000"
+        assert timeout == 5
+
+    class FakeClient:
+        def __init__(self, tracking_uri):
+            assert tracking_uri == "http://mlflow:5000"
+
+        def get_run(self, run_id):
+            assert run_id == "id"
+            assert os.environ["MLFLOW_HTTP_REQUEST_TIMEOUT"] == "5"
+            assert os.environ["MLFLOW_HTTP_REQUEST_MAX_RETRIES"] == "0"
+            raise ValueError("missing")
+
+    monkeypatch.setattr(tracking, "check_server", check_server)
+    monkeypatch.setattr(tracking.mlflow, "MlflowClient", FakeClient)
+    monkeypatch.setenv("MLFLOW_HTTP_REQUEST_TIMEOUT", "90")
+    monkeypatch.delenv("MLFLOW_HTTP_REQUEST_MAX_RETRIES", raising=False)
+    with pytest.raises(ValueError, match="missing"):
+        tracking.check_run("http://mlflow:5000", "id")
+
+    assert os.environ["MLFLOW_HTTP_REQUEST_TIMEOUT"] == "90"
+    assert "MLFLOW_HTTP_REQUEST_MAX_RETRIES" not in os.environ
+
+
+def test_resume_logger_reuses_run_without_relogging_initial_artifacts(tmp_path, monkeypatch):
+    (tmp_path / "train_config.yaml").touch()
+    (tmp_path / "metrics.jsonl").touch()
+    (tmp_path / "weights").mkdir()
+    (tmp_path / "weights" / "best.pt").touch()
+    calls = []
+
+    def initial_only(*args, **kwargs):
+        pytest.fail("재개에서 최초 실행 정보를 기록했다.")
+
+    for method in ["log_params", "set_tags", "log_dict", "set_experiment"]:
+        monkeypatch.setattr(tracking.mlflow, method, initial_only)
+    monkeypatch.setattr(tracking.mlflow, "set_tracking_uri", lambda uri: calls.append(uri))
+    monkeypatch.setattr(tracking.mlflow, "start_run", lambda **kw: calls.append(("start", kw)))
+    monkeypatch.setattr(tracking.mlflow, "end_run", lambda **kw: calls.append(("end", kw)))
+    monkeypatch.setattr(tracking.mlflow, "log_artifact", lambda path: calls.append(Path(path).name))
+
+    logger = tracking.TaggedMLflowLogger(tracking_uri="http://mlflow:5000", resume_run_id="id")
+    logger._handle_start(SimpleNamespace())
+    logger._handle_end(SimpleNamespace(save_dir=str(tmp_path)))
+    logger.close()
+
+    assert calls == [
+        "http://mlflow:5000",
+        ("start", {"run_id": "id"}),
+        "metrics.jsonl",
+        "best.pt",
+        ("end", {"status": "FINISHED"}),
+    ]

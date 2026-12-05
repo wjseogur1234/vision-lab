@@ -1,4 +1,5 @@
 import logging
+import os
 from collections.abc import Callable
 from pathlib import Path
 from urllib.error import URLError
@@ -19,6 +20,26 @@ def check_server(uri: str, timeout: int = 5) -> None:
         raise ConnectionError(f"MLflow 서버 상태를 확인할 수 없습니다: {error}") from error
 
 
+def check_run(uri: str, run_id: str, timeout: int = 5) -> None:
+    check_server(uri, timeout=timeout)
+    options = {
+        "MLFLOW_HTTP_REQUEST_MAX_RETRIES": "0",
+        "MLFLOW_HTTP_REQUEST_TIMEOUT": str(timeout),
+    }
+    previous = {name: os.environ.get(name) for name in options}
+    try:
+        os.environ.update(options)
+        run = mlflow.MlflowClient(tracking_uri=uri).get_run(run_id)
+        if run.info.lifecycle_stage == "deleted":
+            raise ValueError(f"삭제된 MLflow Run입니다: {run_id}")
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+
+
 class TaggedMLflowLogger(MLflowLogger):
     def __init__(
         self,
@@ -31,6 +52,7 @@ class TaggedMLflowLogger(MLflowLogger):
         tags: dict[str, str] | None = None,
         config: dict | None = None,
         on_run_start: Callable[[str], None] | None = None,
+        resume_run_id: str | None = None,
     ):
         super().__init__(
             tracking_uri=tracking_uri,
@@ -42,6 +64,7 @@ class TaggedMLflowLogger(MLflowLogger):
         self.tags = {key: str(value) for key, value in (tags or {}).items()}
         self.config = config
         self.on_run_start = on_run_start
+        self.resume_run_id = resume_run_id
 
     def _guarded(self, handler, event) -> None:
         def report_failure(event):
@@ -54,6 +77,13 @@ class TaggedMLflowLogger(MLflowLogger):
         super()._guarded(report_failure, event)
 
     def _handle_start(self, event) -> None:
+        if self.resume_run_id is not None:
+            if self.tracking_uri:
+                mlflow.set_tracking_uri(self.tracking_uri)
+            mlflow.start_run(run_id=self.resume_run_id)
+            self._run_active = True
+            return
+
         try:
             super()._handle_start(event)
         finally:
@@ -65,11 +95,22 @@ class TaggedMLflowLogger(MLflowLogger):
             mlflow.log_dict(self.config, "config.yaml")
 
     def _handle_end(self, event) -> None:
-        if self._run_active and self.log_artifacts:
-            metrics_path = Path(event.save_dir) / "metrics.jsonl"
+        if not self._run_active:
+            return
+        if self.log_artifacts:
+            save_dir = Path(event.save_dir)
+            metrics_path = save_dir / "metrics.jsonl"
             if metrics_path.is_file():
                 mlflow.log_artifact(str(metrics_path))
-        super()._handle_end(event)
+            if self.resume_run_id is not None and self.log_checkpoints:
+                best_path = save_dir / "weights" / "best.pt"
+                if best_path.is_file():
+                    mlflow.log_artifact(str(best_path))
+        if self.resume_run_id is None:
+            super()._handle_end(event)
+        else:
+            mlflow.end_run(status="FINISHED")
+            self._run_active = False
 
     def close(self) -> None:
         try:
@@ -87,6 +128,7 @@ def make_loggers(
     config: dict | None = None,
     *,
     on_run_start: Callable[[str], None] | None = None,
+    resume_run_id: str | None = None,
 ) -> list[TaggedMLflowLogger]:
     if kind == "none":
         return []
@@ -101,6 +143,7 @@ def make_loggers(
                 tags=tags,
                 config=config,
                 on_run_start=on_run_start,
+                resume_run_id=resume_run_id,
             )
         ]
     raise ValueError(f"지원하지 않는 tracking kind입니다: {kind}")

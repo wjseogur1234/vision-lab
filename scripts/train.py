@@ -1,8 +1,10 @@
 import logging
 import os
+import shlex
 import shutil
 import tempfile
 import uuid
+from contextlib import ExitStack
 from pathlib import Path
 
 import hydra
@@ -12,7 +14,7 @@ from hydra.core.hydra_config import HydraConfig
 from omegaconf import OmegaConf
 
 from _common import TRAIN_CONFIG_PATH, setup_logging
-from training import checks, provenance, rundir, runlog, runner, tracking
+from training import checks, provenance, resume, rundir, runlog, runner, tracking
 
 logger = logging.getLogger(__name__)
 
@@ -71,22 +73,44 @@ def finish_execution(execution: dict, stage: str, error: BaseException | None = 
     execution["ended_at"] = rundir.utc_now()
 
 
-def _run_new_attempt(
-    config: dict, overrides: list[str], repo_dir: Path, run_dir: Path, record: dict
+def load_config(path: Path) -> dict:
+    with path.open(encoding="utf-8") as stream:
+        values = yaml.safe_load(stream)
+    if not isinstance(values, dict):
+        raise TypeError(f"학습 설정은 YAML 매핑이어야 합니다: {path}")
+    return values
+
+
+def _run_attempt(
+    config: dict,
+    repo_dir: Path,
+    run_dir: Path,
+    record: dict,
+    attempt: dict,
+    *,
+    overrides: list[str] | None = None,
 ) -> dict:
-    execution = record["execution"]
+    execution = attempt["execution"]
+    checkpoint = attempt.get("checkpoint")
     stage = "trainer_init"
     handler = None
     loggers = []
     try:
         rundir.write_record(run_dir, record)
         handler = runlog.attach(run_dir / "execution.log")
-        logger.info("실행 시작: %s", record["run_dir"])
-        (run_dir / "config.yaml").write_text(yaml.safe_dump(config, allow_unicode=True), "utf-8")
-        (run_dir / "overrides.yaml").write_text(
-            yaml.safe_dump(overrides, allow_unicode=True), "utf-8"
-        )
+        if checkpoint is None:
+            logger.info("실행 시작: %s", record["run_dir"])
+            (run_dir / "config.yaml").write_text(
+                yaml.safe_dump(config, allow_unicode=True), "utf-8"
+            )
+            (run_dir / "overrides.yaml").write_text(
+                yaml.safe_dump(overrides, allow_unicode=True), "utf-8"
+            )
+        else:
+            logger.info("재개 %d 시작: %s", attempt["number"], record["run_dir"])
         weights, data_yaml, options = build_train_call(config)
+        if checkpoint is not None:
+            weights = run_dir / "weights" / "last.pt"
         stage = "data_check"
         logger.info("데이터 검사: %s", data_yaml)
         dataset_dir = checks.check_dataset(data_yaml, Path(config["raw_dir"]))
@@ -94,43 +118,75 @@ def _run_new_attempt(
         tags = provenance.collect(dataset_dir, repo_dir)
         tags["model"] = str(config["model"]["id"])
         tags["purpose"] = str(config["purpose"])
-        weights_info = {
-            "path": relative_path(weights, repo_dir),
-            "sha256": provenance.file_sha256(weights),
-        }
-        record["provenance"] = {
+        weights_info = (
+            checkpoint
+            if checkpoint is not None
+            else {
+                "path": relative_path(weights, repo_dir),
+                "sha256": provenance.file_sha256(weights),
+            }
+        )
+        attempt["provenance"] = {
             **tags,
             "libreyolo_version": provenance.libreyolo_version(),
             "weights": weights_info,
         }
+        if checkpoint is None and weights.parent.name == "weights":
+            source_dir = weights.parent.parent
+            if (source_dir / "run.json").is_file():
+                try:
+                    source_id = rundir.read_record(source_dir).get("run_id")
+                except (OSError, ValueError, TypeError) as error:
+                    logger.warning("가중치 출처의 실행 기록을 읽을 수 없습니다: %s", error)
+                else:
+                    if source_id:
+                        record["source_run_id"] = source_id
         rundir.write_record(run_dir, record)
 
         def save_mlflow_id(run_id: str) -> None:
             record["mlflow_run_id"] = run_id
             rundir.write_record(run_dir, record)
 
-        def mark_training(_start_epoch: int) -> None:
+        def mark_training(start_epoch: int) -> None:
             nonlocal stage
             stage = "training"
-            if weights_info["sha256"] is None:
+            if checkpoint is not None:
+                attempt["start_epoch"] = start_epoch
+                rundir.write_record(run_dir, record)
+            elif weights_info["sha256"] is None:
                 weights_info["sha256"] = provenance.file_sha256(weights)
                 rundir.write_record(run_dir, record)
 
         tracking_options = config["tracking"]
+        tracking_kind = tracking_options["kind"]
+        mlflow_run_id = None
+        if checkpoint is not None:
+            mlflow_run_id = record["mlflow_run_id"]
+            tracking_kind = "mlflow" if mlflow_run_id else "none"
+
         loggers = tracking.make_loggers(
-            kind=tracking_options["kind"],
+            kind=tracking_kind,
             experiment=tracking_options.get("experiment"),
             run_name=record["run_name"],
             tags={**tags, "run_id": record["run_id"], "run_dir": record["run_dir"]},
             options=tracking_options,
             config=config if tracking_options.get("log_config", True) else None,
             on_run_start=save_mlflow_id,
+            resume_run_id=mlflow_run_id,
         )
-        options.update(project=str(run_dir.parent), name=run_dir.name, resume=False, exist_ok=True)
+        options.update(
+            project=str(run_dir.parent),
+            name=run_dir.name,
+            resume=str(weights) if checkpoint is not None else False,
+            exist_ok=True,
+        )
         logger.info("학습 시작: %s", record["run_name"])
         result = runner.train(weights, data_yaml, options, loggers, on_start=mark_training)
         stage = "finalize"
-        preserve_initial_config(run_dir)
+        if checkpoint is None:
+            preserve_initial_config(run_dir)
+        else:
+            warn_on_changed_config(run_dir)
         finish_execution(execution, stage)
         rundir.write_record(run_dir, record)
         logger.info("학습 종료: %s", record["run_dir"])
@@ -142,10 +198,11 @@ def _run_new_attempt(
             rundir.write_record(run_dir, record)
         except OSError:
             logger.exception("실행 종료 상태를 저장할 수 없습니다.")
-        try:
-            preserve_initial_config(run_dir)
-        except OSError:
-            logger.exception("최초 학습 설정을 보존할 수 없습니다.")
+        if checkpoint is None:
+            try:
+                preserve_initial_config(run_dir)
+            except OSError:
+                logger.exception("최초 학습 설정을 보존할 수 없습니다.")
         raise
     finally:
         for backend in loggers:
@@ -182,7 +239,62 @@ def run_new(config: dict, overrides: list[str], repo_dir: Path) -> dict:
             "provenance": None,
             "resumes": [],
         }
-        return _run_new_attempt(config, overrides, repo_dir, run_dir, record)
+        return _run_attempt(config, repo_dir, run_dir, record, record, overrides=overrides)
+
+
+def warn_on_changed_config(run_dir: Path) -> None:
+    try:
+        initial = load_config(run_dir / "train_config.initial.yaml")
+        current = load_config(run_dir / "train_config.yaml")
+    except (OSError, TypeError, yaml.YAMLError) as error:
+        logger.warning("재개 설정을 비교할 수 없습니다: %s", error)
+        return
+    changed = resume.diff_config(initial, current, {"project", "name", "exist_ok", "resume"})
+    if changed:
+        logger.warning("재개 후 달라진 학습 설정: %s", ", ".join(changed))
+
+
+def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
+    with ExitStack() as locks:
+        try:
+            resume.check_overrides(overrides)
+            if not isinstance(folder, str) or not folder.strip():
+                raise TypeError("resume에는 실행 폴더 경로를 지정하세요.")
+            run_dir = (repo_dir / folder).resolve()
+            locks.enter_context(rundir.lock(run_dir))
+            resume.check_files(run_dir)
+            record = rundir.read_record(run_dir)
+            if record.get("schema_version") != 1 or not isinstance(record.get("resumes"), list):
+                raise ValueError("지원하는 실행 기록 형식이 아닙니다.")
+            resume.check_location(record, relative_path(run_dir, repo_dir))
+            resume.check_version(record, provenance.libreyolo_version())
+            config = load_config(run_dir / "config.yaml")
+            if record["mlflow_run_id"] is not None:
+                tracking.check_run(config["tracking"]["uri"], record["mlflow_run_id"])
+            checkpoint = run_dir / "weights" / "last.pt"
+            checkpoint_hash = provenance.file_sha256(checkpoint)
+            if checkpoint_hash is None:
+                raise FileNotFoundError(f"재개 체크포인트를 읽을 수 없습니다: {checkpoint}")
+        except Exception as error:
+            logger.error(
+                "학습 재개 거부: %s\n"
+                "처음부터 새 학습: docker compose run --rm lab python scripts/train.py\n"
+                "이전 가중치로 새 학습: docker compose run --rm lab python scripts/train.py %s",
+                error,
+                shlex.quote(f"model.weights={Path(str(folder)) / 'weights' / 'last.pt'}"),
+            )
+            raise
+
+        preserve_initial_config(run_dir)
+        attempt = {
+            "number": len(record["resumes"]) + 1,
+            "checkpoint": {"path": relative_path(checkpoint, repo_dir), "sha256": checkpoint_hash},
+            "start_epoch": None,
+            "execution": new_execution(),
+            "provenance": None,
+        }
+        record["resumes"].append(attempt)
+        return _run_attempt(config, repo_dir, run_dir, record, attempt)
 
 
 @hydra.main(version_base=None, config_path=TRAIN_CONFIG_PATH, config_name="train")
@@ -190,10 +302,11 @@ def main(cfg):
     config = OmegaConf.to_container(cfg, resolve=True)
     setup_logging(config["log_level"], config["log_levels"])
     configure_multiprocessing(config["workers_start"])
-    if config["resume"] is not None:
-        raise ValueError("재개는 재개 설정을 연결한 뒤 지원합니다.")
-
-    result = run_new(config, list(HydraConfig.get().overrides.task), Path.cwd())
+    overrides = list(HydraConfig.get().overrides.task)
+    if config["resume"] is None:
+        result = run_new(config, overrides, Path.cwd())
+    else:
+        result = run_resume(config["resume"], overrides, Path.cwd())
 
     logger.info(
         "학습 완료: best_epoch=%s, best_mAP50=%.4f, best_mAP50_95=%.4f",

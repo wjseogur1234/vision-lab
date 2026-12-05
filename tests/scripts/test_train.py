@@ -45,6 +45,12 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(
     root = Path(config["project"])
     run_dir = root / "baseline-v2"
     (root / "baseline").mkdir(parents=True)
+    source_dir = root / "previous"
+    source_weights = source_dir / "weights" / "last.pt"
+    source_weights.parent.mkdir(parents=True)
+    Path(config["model"]["weights"]).replace(source_weights)
+    config["model"]["weights"] = str(source_weights)
+    train_script.rundir.write_record(source_dir, {"run_id": "source-id"})
     calls = []
 
     class FakeLogger:
@@ -82,6 +88,7 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(
     assert record["execution"]["status"] == "completed"
     assert record["execution"]["ended_at"]
     assert record["provenance"]["weights"]["sha256"]
+    assert record["source_run_id"] == "source-id"
     assert (run_dir / "train_config.initial.yaml").read_text() == "batch: 8\n"
     assert yaml.safe_load((run_dir / "overrides.yaml").read_text()) == ["name=baseline"]
     assert calls == ["http://mlflow:5000", "closed"]
@@ -125,3 +132,127 @@ def test_mlflow_unavailable_does_not_consume_an_output_name(
     assert not Path(config["project"]).exists()
     assert "docker compose up -d mlflow" in caplog.text
     assert "tracking=none" in caplog.text
+
+
+@pytest.fixture
+def saved_run(train_script, config, tmp_path):
+    config["tracking"] = {"kind": "mlflow", "uri": "http://mlflow:5000"}
+    run_dir = Path(config["project"]) / "baseline-v2"
+    checkpoint = run_dir / "weights" / "last.pt"
+    checkpoint.parent.mkdir(parents=True)
+    checkpoint.write_bytes(b"checkpoint at epoch 1")
+    (run_dir / "config.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
+    (run_dir / "train_config.yaml").write_text("batch: 8\n", encoding="utf-8")
+    train_script.rundir.write_record(
+        run_dir,
+        {
+            "schema_version": 1,
+            "run_id": "original-id",
+            "run_name": "baseline-v2",
+            "run_dir": "runs/baseline-v2",
+            "mlflow_run_id": "tracking-id",
+            "provenance": {"libreyolo_version": train_script.provenance.libreyolo_version()},
+            "execution": {"status": "interrupted"},
+            "resumes": [],
+        },
+    )
+    return run_dir
+
+
+def test_resume_uses_saved_batch_exact_folder_and_same_run(
+    train_script, saved_run, tmp_path, monkeypatch
+):
+    calls = []
+
+    def make_loggers(**kwargs):
+        assert kwargs["resume_run_id"] == "tracking-id"
+        assert kwargs["run_name"] == "baseline-v2"
+        return []
+
+    def train(weights, data_yaml, options, loggers, *, on_start):
+        assert weights == saved_run / "weights" / "last.pt"
+        assert options["resume"] == str(weights)
+        assert options["project"] == str(saved_run.parent)
+        assert options["name"] == "baseline-v2"
+        assert options["batch"] == 8
+        assert options["exist_ok"]
+        assert (saved_run / "train_config.initial.yaml").read_text() == "batch: 8\n"
+        on_start(2)
+        return {"save_dir": str(saved_run)}
+
+    monkeypatch.setattr(train_script.tracking, "check_run", lambda *args: calls.append(args))
+    monkeypatch.setattr(train_script.tracking, "make_loggers", make_loggers)
+    monkeypatch.setattr(train_script.checks, "check_dataset", lambda *args: tmp_path)
+    monkeypatch.setattr(train_script.runner, "train", train)
+    before = (saved_run / "config.yaml").read_bytes()
+
+    train_script.run_resume("runs/baseline-v2", ["resume=runs/baseline-v2"], tmp_path)
+
+    assert (saved_run / "config.yaml").read_bytes() == before
+    record = train_script.rundir.read_record(saved_run)
+    assert record["run_id"] == "original-id"
+    assert record["mlflow_run_id"] == "tracking-id"
+    assert record["execution"]["status"] == "interrupted"
+    assert record["resumes"][0]["start_epoch"] == 2
+    assert record["resumes"][0]["execution"]["status"] == "completed"
+    assert calls == [("http://mlflow:5000", "tracking-id")]
+
+
+def test_resume_refuses_unavailable_mlflow_without_changing_saved_run(
+    train_script, saved_run, tmp_path, monkeypatch, caplog
+):
+    def check_run(*args):
+        raise ConnectionError("MLflow 서버를 확인할 수 없습니다.")
+
+    monkeypatch.setattr(train_script.tracking, "check_run", check_run)
+    record_path = saved_run / "run.json"
+    before = record_path.read_bytes()
+    checkpoint = saved_run / "weights" / "last.pt"
+    weights = checkpoint.read_bytes()
+
+    with pytest.raises(ConnectionError, match="서버"):
+        train_script.run_resume("runs/baseline-v2", ["resume=runs/baseline-v2"], tmp_path)
+
+    assert record_path.read_bytes() == before
+    assert checkpoint.read_bytes() == weights
+    assert not (saved_run / "train_config.initial.yaml").exists()
+    assert "처음부터 새 학습" in caplog.text
+    assert "model.weights=runs/baseline-v2/weights/last.pt" in caplog.text
+
+
+def test_resume_rejects_a_renamed_folder(train_script, saved_run, tmp_path):
+    moved_run = saved_run.rename(saved_run.with_name("moved"))
+    record_path = moved_run / "run.json"
+    before = record_path.read_bytes()
+    with pytest.raises(ValueError, match="저장된 경로"):
+        train_script.run_resume("runs/moved", ["resume=runs/moved"], tmp_path)
+
+    assert record_path.read_bytes() == before
+    assert not (moved_run / "execution.log").exists()
+
+
+def test_resume_records_trainer_failure_and_uses_local_tracking_without_run_id(
+    train_script, saved_run, tmp_path, monkeypatch
+):
+    record = train_script.rundir.read_record(saved_run)
+    record["mlflow_run_id"] = None
+    train_script.rundir.write_record(saved_run, record)
+
+    def make_loggers(**kwargs):
+        assert kwargs["kind"] == "none"
+        return []
+
+    def broken_checkpoint(*args, **kwargs):
+        raise RuntimeError("체크포인트 손상")
+
+    monkeypatch.setattr(train_script.tracking, "make_loggers", make_loggers)
+    monkeypatch.setattr(train_script.checks, "check_dataset", lambda *args: tmp_path)
+    monkeypatch.setattr(train_script.runner, "train", broken_checkpoint)
+
+    with pytest.raises(RuntimeError, match="체크포인트 손상"):
+        train_script.run_resume("runs/baseline-v2", ["resume=runs/baseline-v2"], tmp_path)
+
+    attempt = train_script.rundir.read_record(saved_run)["resumes"][0]
+    assert attempt["execution"]["status"] == "failed"
+    assert attempt["execution"]["failed_stage"] == "trainer_init"
+    assert attempt["start_epoch"] is None
