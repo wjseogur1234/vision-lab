@@ -1,5 +1,5 @@
 ---
-version: "0.2.0"
+version: "0.3.0"
 ---
 
 # Index
@@ -36,6 +36,9 @@ version: "0.2.0"
 ### 설계
 - [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
 - [training-logging-design](phase_1/analyses/training-logging-design.md) — 전처리·학습 로그 경로와 검증 기준 (초안)
+
+### 결정
+- [adr-0003-training-run-naming](../adr/adr-0003-training-run-naming.md) — 작업별 학습 실행 폴더와 반복 실행 접미사 (승인)
 
 ### 객체 검출
 - [libreyolo-models](phase_1/analyses/libreyolo-models.md) — 보행자 검출 후보, 설치 조건, 실행 환경, 검증 범위
