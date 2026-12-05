@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.0-draft.11"
+version: "0.1.0-draft.12"
 tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-04
@@ -195,11 +195,22 @@ docker compose run --rm lab python scripts/train.py \
 재개 호출에서 Hydra가 채운 기본값은 쓰지 않는다.
 최초 배치 크기가 8이면 재개에서도 8을 유지한다.
 
-LibreYOLO 1.8.0은 체크포인트의 설정을 학습기에 적용하지 않는다.
-체크포인트와 비교하는 값은 `class_weights`, `cls_pw` 2개다.
-그 외 값은 재개 호출에 전달한 인자를 그대로 쓴다.
-그래서 프로젝트가 최초 인자를 다시 전달해야 한다.
-[LibreYOLO 1.8.0 재개 소스](https://github.com/LibreYOLO/libreyolo/blob/v1.8.0/libreyolo/training/trainer.py)
+LibreYOLO 1.8.0의 재개 인자 처리는 모델 계열마다 다르다.
+`RESUME_RESTORES_TRAIN_ARGS` 계열은 호출에 없는 인자만 체크포인트에서 복원한다.
+호출에 넣은 인자는 체크포인트 값보다 우선한다.
+프로젝트 후보 중에는 YOLOX만 이 계열이다.
+YOLO9과 D-FINE은 호출 인자를 그대로 쓴다.
+[LibreYOLO 1.8.0 재개 인자 복원 소스](https://github.com/LibreYOLO/libreyolo/blob/v1.8.0/libreyolo/models/base/model.py)
+
+프로젝트는 학습 인자를 모두 호출에 넣는다.
+그래서 재개 호출의 Hydra 기본값이 최초 값을 덮어쓸 수 있다.
+프로젝트가 `config.yaml`로 최초 인자를 다시 만들어 전달한다.
+이 방식은 모델 계열과 관계없이 같은 결과를 낸다.
+
+> [!note] 갱신됨 (draft.12)
+> draft.10과 draft.11은 "LibreYOLO가 체크포인트 설정을 적용하지 않는다"고 적었다.
+> `trainer.py`만 보고 판단한 오류였다.
+> 모델 계층의 `_resume_train_args`를 확인해 고쳤다. 결론인 "최초 인자를 다시 전달한다"는 같다.
 
 LibreYOLO 버전을 검사하는 이유는 모델별 기본값 때문이다.
 같은 인자라도 버전이 다르면 기본값이 달라질 수 있다.
@@ -462,6 +473,8 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 3. 재개 전 검사, 기존 설정 복원, 같은 MLflow Run으로 재개를 구현한다.
 4. 스윕 작업별 기록과 종료 코드 처리를 구현한다.
 5. 검증 후 승인된 항목을 MLflow 규격에 반영한다.
+
+작업 단위, 바꿀 파일, 진행 현황은 [구현 계획](training-logging-plan.md)에 적는다.
 
 `scripts/train.py`는 실행 순서를 조립한다.
 학습 호출, MLflow 연결, 출처 수집은 기존 모듈에서 담당한다.
