@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.0"
+version: "0.1.1"
 tags: [libreyolo, mlflow, experiment-tracking]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-24
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # LibreYOLO MLflow 연동
@@ -20,8 +20,8 @@ LibreYOLO의 MLflow 지원 여부와 도입 방법을 조사했다.
 
 - LibreYOLO는 `MLflowLogger`를 제공한다. 코드 위치는 `libreyolo/training/loggers/mlflow_logger.py`다.
 - 다른 logger도 있다: `tensorboard`, `wandb`, `comet`, `clearml`, `neptune`, `dvclive`.
-- 현재 컨테이너에는 `mlflow` 패키지가 없다. `uv.lock`에도 없다.
-- 설치하려면 `libreyolo[mlflow]` extra를 쓴다.
+- `libreyolo[mlflow]` extra로 `mlflow`를 설치한다.
+- 현재 `uv.lock`의 `mlflow` 버전은 3.18.0이다(2026-12-05 확인).
 
 ## 2. 사용 방법
 
@@ -79,7 +79,10 @@ model.train(
 `callbacks`는 함수 또는 `on_train_start`, `on_train_epoch_end`, `on_train_end`, `on_train_exception`을 가진 객체를 받는다.
 앞의 세 hook에서 난 예외는 학습을 끝낸다.
 
-## 5. 도입할 때 할 일
+## 5. 도입할 때 할 일 (완료)
+
+> [!note] 갱신됨 (2026-12-05)
+> 아래 네 항목은 모두 반영했다. 구현은 [training-architecture](training-architecture.md)에 있다.
 
 1. `pyproject.toml`의 `train` 그룹에 `libreyolo[mlflow]`를 추가한다. 이미지를 다시 빌드한다.
 2. CLI 대신 쓸 학습 스크립트를 만든다. 이 스크립트가 데이터·코드 출처 tag를 붙인다.

@@ -1,10 +1,19 @@
 ---
-version: "0.2.0"
+version: "0.3.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] lint | 전체 요약 재작성과 코드 대조
+
+- 갱신: [overview](overview.md)를 전체 요약으로 다시 썼다. 흐름도, 단계별 상태, 용어, 읽는 순서를 넣었다.
+- 수정: [학습 구조](phase_1/analyses/training-architecture.md) 9절·10.2절을 현재 설정과 `compose.yaml`에 맞췄다.
+- 수정: `purpose` tag 값을 `manual`, `smoke`, `baseline`으로 고쳤다. [MLflow 기록 규격](requirements/mlflow-tracking-spec.md)
+- 수정: 없어진 커밋 해시를 고쳤다. [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md), [학습 구조](phase_1/analyses/training-architecture.md) 12절
+- 수정: 데이터셋 YAML의 DVC 추적, 낡은 설치 상태와 경고 설명. [분할 계획](phase_0/analyses/dataset-split-plan.md), [MLflow 연동](phase_1/analyses/libreyolo-mlflow.md)
+- 수정: 깨진 템플릿 링크와 callout 경계. [데이터셋 형식](phase_0/concepts/libreyolo-dataset-formats.md)
 
 ## [2026-12-04] query | 학습 기록 설계 검토 반영
 
@@ -18,7 +27,7 @@ version: "0.2.0"
 
 ## [2026-12-04] query | 실행 기록 설계 문서 버전 표기
 
-- 생성: [설계 규격 템플릿](.templates/design-spec-template.md)에 SemVer 기준을 정했다.
+- 생성: [설계 규격 템플릿](../.templates/design-spec-template.md)에 SemVer 기준을 정했다.
 - 갱신: [실행 기록 설계](phase_1/analyses/training-logging-design.md)의 첫 초안을 `0.1.0-draft.1`로 표시했다.
 
 ## [2026-12-04] query | 실행 기록 설계 1차 초안
