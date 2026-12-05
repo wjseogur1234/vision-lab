@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.1"
+version: "0.1.2"
 tags: [libreyolo, mlflow, experiment-tracking]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-24
@@ -96,7 +96,10 @@ model.train(
 - [x] experiment 이름: `<과제>/<데이터셋>/<단계>`. ([training-architecture 10.3절](training-architecture.md#103-experiment-이름과-tag))
 - [x] tag 목록: training-architecture 10.3절.
 - [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29).
-- [ ] `smoke-mini` 결과를 MLflow에 다시 올릴지.
+- [x] `smoke-mini` 결과를 MLflow에 다시 올릴지: 올리지 않는다(2026-12-05).
+  - `smoke-mini`는 MLflow 연동 전에 CLI로 학습했다. 결과 폴더는 지금 없다.
+  - 같은 조건의 재학습 `yolox-s_aihub101-ped-mini`가 MLflow에 기록돼 있다.
+  - 확인한 파일: `outputs/mlflow/artifacts/`의 `best.pt`, `metrics.jsonl`, `train_config.yaml`.
 
 확정한 기록 규격은 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)에 정리했다. 이 페이지가 그 근거다.
 

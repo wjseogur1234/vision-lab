@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.0-draft.6"
+version: "0.1.0-draft.7"
 tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # 전처리·학습 실행 기록 설계 (초안)
@@ -56,6 +56,18 @@ outputs/runs/detect/
   `project`를 직접 지정하면 지정한 값을 결과 루트로 쓴다.
 - `resume=true name=train-2`는 해당 실행을 이어서 학습한다.
   이전 경로의 실행은 `project=outputs/runs`와 기존 `name`을 지정한다.
+
+폴더 이름에는 모델과 데이터셋이 없다.
+모델과 데이터셋은 폴더 안의 기록에서 확인한다.
+
+| 파일 | 확인할 값 |
+|---|---|
+| `config.yaml` | `model.id`, `data` |
+| `train_config.yaml` | `data`(데이터셋 YAML 경로), `size` |
+| `status.json` | `model_family`, `model_size` |
+| `run.json`, MLflow 태그 | `model`, `dataset` |
+
+`status.json`과 `train_config.yaml`의 값은 현행 실행 폴더에서 확인했다(2026-12-05).
 
 ## 실행 식별
 
@@ -309,6 +321,7 @@ DVC 포인터가 없으면 해당 값을 `null`로 둔다.
 | 신규 학습에 `tracking=none` | 로컬 설정과 학습 지표를 기록한다. `run.json`의 MLflow Run ID는 `null`이다. |
 | 같은 이름으로 학습 2개 동시 시작 | 실행마다 다른 폴더에 저장한다. |
 | 같은 폴더 이름으로 새 학습 | 새 `run_id`가 이전 실행의 ID와 다르다. |
+| 모델이 다른 두 학습 | 폴더 이름은 `train/`, `train-2/`다. `config.yaml`과 MLflow 태그에서 모델을 구분한다. |
 | `-m train.batch=16,32` | 스윕 폴더에 `multirun.yaml`이 있다. 학습마다 `train.log`가 하나 있다. 두 실행의 스윕 ID는 같고 작업 번호는 다르다. 각 `overrides.yaml`의 배치 값이 해당 `config.yaml`과 같다. |
 | DVC로 추적한 초기 가중치 사용 | DVC 포인터 해시와 실제 사용한 파일의 SHA-256을 각각 확인한다. |
 | DVC 입력 불일치 또는 상태 확인 불가 | 실행 기록에서 두 경우를 구분한다. |

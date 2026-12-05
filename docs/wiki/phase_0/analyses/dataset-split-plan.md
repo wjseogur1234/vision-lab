@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.1"
+version: "0.1.2"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md"]
 created: 2026-11-16
@@ -344,6 +344,12 @@ docker compose run --rm lab libreyolo train --data configs/data/aihub101-ped-min
 | val mAP_small | 0.029 |
 
 - 이 수치는 동작 확인용이다. 성능 비교에 쓰지 않는다.
+> [!note] 갱신됨 (2026-12-05)
+> `smoke-mini`의 결과 폴더는 지금 없다. 위 수치는 이 문서에만 남아 있다.
+> 같은 조건으로 `scripts/train.py`를 다시 실행했다(2026-11-29).
+> 결과는 `outputs/runs/yolox-s_aihub101-ped-mini/`에 있다.
+> val mAP50 0.429, mAP50-95 0.183, mAP_small 0.027, 약 107초다.
+
 - 작은 보행자의 mAP가 낮다. [aihub-101-cctv 3.5절](../entities/aihub-101-cctv.md#35-보행자-상자의-크기)의 상자 크기와 맞는다.
 
 ### 8.3 주의할 점
