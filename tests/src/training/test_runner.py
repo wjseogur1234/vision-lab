@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -51,3 +52,31 @@ def test_runner_train_validates_weights_and_enforces_cache_false(tmp_path: Path,
 
     runner.train(weights, data_yaml, {"epochs": 2, "resume": True}, [])
     assert calls[1][1]["exist_ok"] is True
+
+
+def test_runner_reports_start_epoch_and_keeps_other_callbacks(tmp_path: Path, monkeypatch):
+    events = []
+
+    class ExistingCallback:
+        def on_train_start(self, event):
+            events.append(("existing", event.start_epoch))
+
+    class FakeModel:
+        def __init__(self, weights):
+            pass
+
+        def train(self, callbacks, **kwargs):
+            for callback in callbacks:
+                callback.on_train_start(SimpleNamespace(start_epoch=2))
+            return {}
+
+    monkeypatch.setattr(runner, "LibreYOLO", FakeModel)
+    runner.train(
+        tmp_path / "model.pt",
+        tmp_path / "data.yaml",
+        {"callbacks": ExistingCallback()},
+        [],
+        on_start=lambda epoch: events.append(("project", epoch)),
+    )
+
+    assert events == [("existing", 2), ("project", 2)]

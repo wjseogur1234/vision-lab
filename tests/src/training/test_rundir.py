@@ -28,3 +28,15 @@ def test_lock_rejects_second_holder_and_releases_after_error(tmp_path: Path):
 
     with rundir.lock(tmp_path):
         assert tmp_path.is_dir()
+
+
+def test_run_record_round_trip_and_failed_write_preserves_previous(tmp_path: Path):
+    original = {"schema_version": 1, "execution": {"started_at": rundir.utc_now()}}
+    rundir.write_record(tmp_path, original)
+    assert rundir.read_record(tmp_path) == original
+
+    with pytest.raises(TypeError):
+        rundir.write_record(tmp_path, {"execution": object()})
+
+    assert rundir.read_record(tmp_path) == original
+    assert list(tmp_path.iterdir()) == [tmp_path / "run.json"]
