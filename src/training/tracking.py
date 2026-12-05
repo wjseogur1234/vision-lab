@@ -91,8 +91,12 @@ class TaggedMLflowLogger(MLflowLogger):
                 self.on_run_start(mlflow.active_run().info.run_id)
         if self._run_active and self.tags:
             mlflow.set_tags(self.tags)
-        if self._run_active and self.log_artifacts and self.config is not None:
-            mlflow.log_dict(self.config, "config.yaml")
+        if self._run_active and self.log_artifacts:
+            if self.config is not None:
+                mlflow.log_dict(self.config, "config.yaml")
+            applied_config = Path(event.save_dir) / "train_config.yaml"
+            if applied_config.is_file():
+                mlflow.log_artifact(str(applied_config))
 
     def _handle_end(self, event) -> None:
         if not self._run_active:

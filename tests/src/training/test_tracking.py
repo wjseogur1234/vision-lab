@@ -39,6 +39,8 @@ def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(
     save_dir.mkdir()
     metrics_path = save_dir / "metrics.jsonl"
     metrics_path.write_text('{"epoch": 1}\n', encoding="utf-8")
+    applied_config = save_dir / "train_config.yaml"
+    applied_config.write_text("batch: 8\n", encoding="utf-8")
 
     def fake_super_start(self, event):
         events.append("super_start")
@@ -67,14 +69,20 @@ def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(
         config={"seed": 42},
         on_run_start=lambda run_id: events.append(("run_id", run_id)),
     )
-    logger._handle_start(SimpleNamespace())
-    logger._handle_end(SimpleNamespace(save_dir=str(save_dir)))
-
-    assert events == [
+    event = SimpleNamespace(save_dir=str(save_dir))
+    logger._handle_start(event)
+    start_events = [
         "super_start",
         ("run_id", "id"),
         ("set_tags", {"model": "yolox-s"}),
         ("config.yaml", {"seed": 42}),
+        ("log_artifact", str(applied_config)),
+    ]
+    assert events == start_events
+
+    logger._handle_end(event)
+    assert events == [
+        *start_events,
         ("log_artifact", str(metrics_path)),
         "super_end",
     ]
