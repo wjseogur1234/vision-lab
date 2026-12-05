@@ -1,10 +1,19 @@
 ---
-version: "0.11.0"
+version: "0.12.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] query | 학습 실행 기록 1차 규격 발행
+
+- [학습 실행 기록 설계](phase_1/analyses/training-logging-design.md)를 `0.1.0`으로 발행했다.
+- [MLflow 기록 규격](requirements/mlflow-tracking-spec.md)과 [학습 구조](phase_1/analyses/training-architecture.md)를 `0.2.0`으로 올렸다.
+- [overview](overview.md)와 [index](index.md)에 결과 경로와 문서 상태를 반영했다.
+- 신규 학습은 작업별 폴더를 확보한다. 재개는 기존 MLflow Run에 이어 쓴다.
+- [W9 결과](phase_1/analyses/training-logging-plan.md#54-실행-결과-2026-12-05)에 따라 최초 설정의 학습 시작 시점 업로드를 명시했다.
+- [구현 계획](phase_1/analyses/training-logging-plan.md)에 W10 완료를 기록했다.
 
 ## [2026-12-05] query | 학습 실행 기록 1차 구현 계획
 

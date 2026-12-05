@@ -1,13 +1,13 @@
 ---
 type: analysis
-version: "0.1.0-draft.12"
+version: "0.1.0"
 tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-04
 updated: 2026-12-05
 ---
 
-# 학습 실행 기록 설계 (초안)
+# 학습 실행 기록 설계
 
 각 학습 실행의 로그와 설정을 한 폴더에서 확인한다.
 데이터 검사에서 실패해도 오류와 설정을 찾을 수 있어야 한다.
@@ -18,9 +18,8 @@ MLflow는 현재 SQLite 구성을 사용한다.
 전처리 기록 경로는 별도 설계 항목으로 둔다.
 [현재 학습 기록 형식](training-architecture.md#현재-학습-실행의-기록-형식)
 
-이 문서는 학습 기록의 변경 제안이다.
-변경을 승인하고 적용할 때까지 현행 규격을 따른다.
-[현행 MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
+이 문서는 W9 검증을 마친 1차 규격이다.
+[W9 검증 결과](training-logging-plan.md#54-실행-결과-2026-12-05) · [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
 
 ## 학습 결과 폴더 이름
 
@@ -92,6 +91,7 @@ project: outputs/runs/${task}
 | `resumes` | 재개 번호, 체크포인트 경로와 SHA-256, `start_epoch`를 기록한다. 시도별 `execution`과 `provenance`도 함께 둔다. |
 | `sweep_id`, `hydra_job_num` | 최초 학습의 스윕 ID와 Hydra 작업 번호다. 단일 학습에서는 `null`로 둔다. |
 | `provenance` | 최초 학습의 코드, 데이터, 가중치 출처다. |
+| `source_run_id` | 이전 실행의 가중치로 신규 학습할 때 원래 실행의 ID다. 원래 실행 기록에서 ID를 읽을 수 있을 때만 쓴다. |
 
 이 규격으로 기록한 실행만 재개할 수 있다.
 `run.json`이 없는 기존 실행 폴더는 재개를 거부한다.
@@ -205,7 +205,8 @@ YOLO9과 D-FINE은 호출 인자를 그대로 쓴다.
 프로젝트는 학습 인자를 모두 호출에 넣는다.
 그래서 재개 호출의 Hydra 기본값이 최초 값을 덮어쓸 수 있다.
 프로젝트가 `config.yaml`로 최초 인자를 다시 만들어 전달한다.
-이 방식은 모델 계열과 관계없이 같은 결과를 낸다.
+모델 계열마다 같은 방식으로 최초 인자를 전달한다.
+실제 재개 동작은 W9에서 YOLOX-s로 확인했다.
 
 > [!note] 갱신됨 (draft.12)
 > draft.10과 draft.11은 "LibreYOLO가 체크포인트 설정을 적용하지 않는다"고 적었다.
@@ -267,7 +268,7 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 
 ## Hydra 기능 적용 범위
 
-| 기능 | 초안의 동작 |
+| 기능 | 1차 동작 |
 |---|---|
 | 설정 조합 | `defaults`로 모델·추적 도구·실험 설정을 조합한다. `${...}` 변수 참조를 유지한다. [학습 설정](../../../../configs/train/train.yaml) |
 | CLI 오버라이드 | 값 수정, `+` 추가, `~` 삭제를 지원한다. 탭 자동 완성은 명령을 입력하는 셸에 설정한다. [오버라이드 문법](https://hydra.cc/docs/1.3/advanced/override_grammar/basic/) · [탭 자동 완성](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/tab_completion/) |
@@ -294,7 +295,7 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 [Hydra 출력 경로](https://hydra.cc/docs/1.3/configure_hydra/workdir/) · [기본 Sweeper 구현](https://github.com/hydra-ecosystem/hydra/blob/v1.3.8/hydra/_internal/core_plugins/basic_sweeper.py#L149-L152)
 
 학습 설정의 `hydra.sweep.dir`은 `outputs/sweeps/<스윕 ID>/`로 지정한다.
-스윕 ID는 `-m` 호출마다 고유하게 정한다.
+스윕 ID는 마이크로초를 포함한 실행 시각이다.
 기본 런처에서는 `hydra.sweep.subdir`을 빈 문자열로 지정한다.
 Hydra는 각 작업의 출력 경로로 같은 스윕 폴더를 사용한다.
 [Hydra 출력 폴더 생성 구현](https://github.com/hydra-ecosystem/hydra/blob/v1.3.8/hydra/core/utils.py#L109-L137)
@@ -319,7 +320,7 @@ outputs/
 각 학습의 `overrides.yaml`에는 해당 학습에 적용한 값을 쓴다.
 각 학습의 `run.json`에 스윕 ID와 작업 번호를 쓴다.
 
-학습 작업이 실패하면 `run.json`에 상태와 실패 단계를 쓴다.
+실행 폴더를 확보한 작업은 실패 시 `run.json`에 상태와 단계를 쓴다.
 작업의 잠금과 로그 핸들러를 정리한다.
 추적 세션을 사용했으면 해당 작업의 세션도 정리한다.
 학습 함수의 예외를 Hydra에 전달하고 나머지 작업을 계속한다.
@@ -339,27 +340,12 @@ MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
 
 ### 신규 학습의 서버 확인
 
-서버가 꺼진 채 `tracking=mlflow`로 신규 학습을 시작하는 경우다.
-현재 코드는 다음 순서로 동작한다.
-
-1. MLflow 클라이언트가 접속을 재시도한다.
-   기본 7회이고 약 4분이 걸린다.
-   [MLflow 환경 변수 소스](https://github.com/mlflow/mlflow/blob/v3.18.0/mlflow/environment_variables.py)
-2. 실패하면 LibreYOLO가 로거를 끄고 학습을 계속한다.
-   [LibreYOLO 1.8.0 로거 기본 클래스](https://github.com/LibreYOLO/libreyolo/blob/v1.8.0/libreyolo/training/loggers/base.py)
-3. `mlflow_run_id`가 `null`로 남는다.
-   이 실행의 학습과 재개는 모두 로컬에만 기록된다.
-
-이 동작은 MLflow 기록 규격 1절과 맞지 않는다.
-1절은 서버가 꺼져 있으면 사용자가 `tracking=none`을 지정하도록 정한다.
-[MLflow 기록 규격 1절](../../requirements/mlflow-tracking-spec.md#1-적용-범위)
-
-그래서 `tracking=mlflow`이면 실행 폴더를 확보하기 전에 서버를 확인한다.
+`tracking=mlflow`이면 폴더를 확보하기 전에 서버를 확인한다.
 
 | 항목 | 기준 |
 |---|---|
 | 확인 대상 | `<tracking.uri>/health` |
-| 대기 시간 | 5초 |
+| 대기 시간 | 요청당 5초 |
 | 재시도 | 하지 않는다 |
 | 실패 시 | 학습을 시작하지 않는다. 실행 폴더를 만들지 않는다. 종료 코드는 `1`이다. |
 | 안내 | 서버 시작 명령과 `tracking=none` 실행을 콘솔에 출력한다. |
@@ -394,12 +380,13 @@ MLflow는 같은 Run의 파라미터 값 변경을 거부한다.
 
 | 시점 | 신규 학습 | 재개 |
 |---|---|---|
-| 시작 | 새 Run을 연다. 파라미터, 태그, `config.yaml`을 기록한다. | `mlflow_run_id`로 기존 Run을 연다. 파라미터, 태그, `config.yaml`은 기록하지 않는다. |
+| 시작 | 새 Run을 연다. 파라미터, 태그, `config.yaml`, `train_config.yaml`을 기록한다. | `mlflow_run_id`로 기존 Run을 연다. 파라미터, 태그, 설정 파일은 최초 값을 유지한다. |
 | 에폭 종료 | 지표를 기록한다. | 지표를 기록한다. |
 | 종료 | `train_config.yaml`, `metrics.jsonl`, `best.pt`를 올린다. | `metrics.jsonl`, `best.pt`만 올린다. |
 
 MLflow Run ID가 있으면 재개 전에 해당 Run을 조회한다.
-대기 시간과 재시도는 신규 학습의 서버 확인과 같다.
+서버 상태를 확인한 뒤 Run을 조회한다.
+각 요청의 대기 시간은 5초다. 재시도는 하지 않는다.
 조회에 실패하면 재개를 거부한다.
 서버가 꺼져 있으면 프로젝트 루트에서 서버를 시작한다.
 
@@ -424,7 +411,7 @@ LibreYOLO 1.8.0은 재개 시 이 파일에 줄을 덧붙인다.
 체크포인트 이후 에폭의 줄은 지우지 않는다.
 [LibreYOLO 1.8.0 지표 파일 소스](https://github.com/LibreYOLO/libreyolo/blob/v1.8.0/libreyolo/training/artifacts.py)
 
-아티팩트 경로와 업로드 옵션은 현행 규격을 따른다.
+아티팩트 경로와 업로드 옵션은 MLflow 기록 규격을 따른다.
 파일은 Run 아티팩트의 최상위에 올린다.
 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)
 
@@ -451,16 +438,17 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 
 ## 호환성 기준
 
-이 설계를 적용하면 현행 규격과 다음이 달라진다.
-적용할 때 [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)과 [학습 구조](training-architecture.md)를 함께 고친다.
+아래 표는 이전 규격에서 1차 규격으로 바뀐 항목이다.
+명령과 기록 방식은 관련 문서에도 적용했다.
+[MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md) · [학습 구조](training-architecture.md)
 
-| 항목 | 현행 | 변경 후 | 영향 |
+| 항목 | 이전 규격 | 1차 규격 | 영향 |
 |---|---|---|---|
-| 결과 경로 | `outputs/runs/<실행명>/` | `outputs/runs/detect/<실행명>/` | 기존 폴더는 옮기지 않는다. 재개도 지원하지 않는다. |
+| 결과 경로 | `outputs/runs/<실행명>/` | `outputs/runs/detect/<실행명>/` | 이전 형식은 보존한다. 체크포인트를 초기 가중치로 쓸 수 있다. |
 | 실행명 | `<모델>_<데이터셋>`, 겹치면 `-vN` | 같다 | 없다. |
 | 재개 명령 | `resume=true` (불리언) | `resume=<실행 폴더 경로>` | `resume=true`는 설정 오류가 된다. |
 | 재개 시 MLflow | 새 Run을 연다 | 기존 Run을 다시 연다 | 기존 Run의 재개 이력은 바뀌지 않는다. |
-| 서버가 꺼진 채 `tracking=mlflow` 신규 학습 | 약 4분 재시도 후 MLflow 없이 학습한다 | 5초 안에 학습을 시작하지 않고 종료한다 | 서버를 켜거나 `tracking=none`을 지정한다. |
+| 서버가 꺼진 채 `tracking=mlflow` 신규 학습 | 재시도 후 MLflow 없이 학습할 수 있었다 | 서버 확인이 실패하면 코드 `1`로 종료한다 | 서버를 켜거나 `tracking=none`을 지정한다. |
 | `git_commit` 태그 | 짧은 해시 | 전체 SHA | 기존 Run과 비교할 때 `tags.git_commit LIKE '<짧은 해시>%'`로 찾는다. |
 | 태그 추가 | 없음 | `run_id`, `run_dir` | 기존 Run에는 두 태그가 없다. |
 | 아티팩트 경로 | Run 최상위 | 같다 | 없다. |
@@ -478,7 +466,9 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 
 `scripts/train.py`는 실행 순서를 조립한다.
 학습 호출, MLflow 연결, 출처 수집은 기존 모듈에서 담당한다.
-폴더와 잠금, 파일 핸들러의 모듈 분리는 구현 범위에 맞춰 결정한다.
+`rundir`는 폴더 확보와 잠금, 실행 기록을 관리한다.
+`runlog`는 실행 로그의 파일 핸들러를 관리한다.
+`resume`은 재개 입력을 검사하고 설정을 비교한다.
 
 ### 후속 범위
 
@@ -501,7 +491,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | 학습 초기화 실패 | 실패를 기록한다. 잠금과 프로젝트 파일 핸들러를 해제한다. |
 | MLflow를 켠 학습 | 표시 이름이 폴더 이름과 같다. `run_id`와 `run_dir` 태그가 `run.json`과 일치한다. |
 | `tracking=none` | 로컬 설정과 지표를 기록한다. MLflow Run ID는 `null`이다. |
-| 서버가 꺼진 채 `tracking=mlflow` 신규 학습 | 5초 안에 종료 코드 `1`로 끝난다. 실행 폴더를 만들지 않는다. 콘솔에 두 대안을 출력한다. |
+| 서버가 꺼진 채 `tracking=mlflow` 신규 학습 | 서버 확인을 재시도하지 않는다. 코드 `1`로 끝난다. 실행 폴더를 만들지 않는다. 콘솔에 두 대안을 출력한다. |
 | 서버가 꺼진 채 `tracking=none` 신규 학습 | 서버를 확인하지 않고 학습한다. |
 | 배치 크기 8로 시작한 학습 재개 | 기존 설정과 `run_id`, `mlflow_run_id`를 유지한다. `last.pt`의 다음 에폭부터 학습한다. 배치 크기는 8이다. |
 | 재개 후 설정 비교 | 두 설정 파일의 학습 조건이 같다. 실행 제어 값은 별도로 확인한다. |
@@ -517,3 +507,19 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | `model.weights=<폴더>/weights/last.pt`로 신규 학습 | 새 폴더와 새 `run_id`, 새 MLflow Run을 만든다. 에폭 1부터 학습한다. `provenance`에 시작 가중치의 경로와 SHA-256이 있다. |
 | 스윕의 모든 작업 성공 | 작업마다 폴더 하나를 만든다. 스윕 ID는 같고 작업 번호는 다르다. 종료 코드는 `0`이다. |
 | 스윕 중 한 작업 실패 | 실패 상태를 기록한다. 이후 작업의 로그를 해당 폴더에 쓴다. 모두 처리한 뒤 종료 코드는 `1`이다. |
+
+### W9 검증 결과
+
+`lab`에서 pytest 51개가 통과했다.
+RTX 5070 Ti에서 YOLOX-s 신규 학습과 재개를 확인했다.
+배치 크기 8을 유지하고 2에폭부터 이어 갔다.
+같은 MLflow Run에 1~3에폭 지표가 남았다.
+중단 전에 올린 최초 설정 두 파일도 보존됐다.
+서버 장애 시 신규 학습과 재개는 코드 `1`로 끝났다.
+스윕은 첫 작업이 실패해도 다음 작업을 마쳤다.
+스윕 종료 코드는 실패가 있으면 `1`, 모두 성공하면 `0`이었다.
+
+이번 재개에서는 중복 에폭을 관찰하지 못했다.
+SIGINT 중단·재개는 `train.workers=0`으로 확인했다.
+워커를 띄운 첫 시험은 45초 안에 끝나지 않았다.
+[W9 시험 조건과 결과](training-logging-plan.md#54-실행-결과-2026-12-05)

@@ -1,5 +1,5 @@
 ---
-version: "0.4.0"
+version: "0.5.0"
 ---
 
 # Index
@@ -35,8 +35,8 @@ version: "0.4.0"
 ## Phase 1 — 학습
 ### 설계
 - [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
-- [training-logging-design](phase_1/analyses/training-logging-design.md) — 학습 실행 폴더, `run.json`, 로그, 재개, MLflow 연결, 검증 기준 (초안)
-- [training-logging-plan](phase_1/analyses/training-logging-plan.md) — 학습 실행 기록 1차 구현 계획. 작업 단위 W1~W10, 바꿀 파일, 검증 방법, 진행 현황 (초안)
+- [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, `run.json`, 로그, 재개, MLflow 연결 (1차 규격 `0.1.0`)
+- [training-logging-plan](phase_1/analyses/training-logging-plan.md) — 1차 구현 W1~W10과 검증 기록. [W9 결과](phase_1/analyses/training-logging-plan.md#54-실행-결과-2026-12-05)
 
 ### 결정
 - [adr-0003-training-run-naming](../adr/adr-0003-training-run-naming.md) — 작업별 학습 실행 폴더와 반복 실행 접미사 (승인)

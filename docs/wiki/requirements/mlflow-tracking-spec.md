@@ -1,8 +1,8 @@
 ---
 type: requirements
-version: "0.1.1"
+version: "0.2.0"
 tags: [mlflow, experiment-tracking, training, spec]
-sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-architecture.md"]
+sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md"]
 created: 2026-11-29
 updated: 2026-12-05
 ---
@@ -10,12 +10,16 @@ updated: 2026-12-05
 # MLflow 실험 기록 규격
 
 모든 모델 학습의 MLflow 기록 기준을 정의한다.
-근거는 [libreyolo-mlflow](../phase_1/analyses/libreyolo-mlflow.md)와 [training-architecture](../phase_1/analyses/training-architecture.md)에 있다.
+학습 상태는 로컬의 `run.json`을 기준으로 본다.
+호환성 변경 사항은 학습 실행 기록 설계에 정리했다.
+[학습 실행 기록 설계](../phase_1/analyses/training-logging-design.md#호환성-기준)
 
 ## 1. 적용 범위
 
 - `scripts/train.py`로 실행하는 모든 학습에 적용한다.
-- 예외: MLflow 서버가 꺼져 있을 때는 `tracking=none`으로 실행한다.
+- 신규 학습은 기본으로 `tracking=mlflow`를 사용한다.
+- 로컬에만 기록하려면 신규 학습에 `tracking=none`을 지정한다.
+- 재개는 기존 실행의 MLflow Run ID를 따른다.
 
 ## 2. 서버와 저장소
 
@@ -56,53 +60,84 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ## 4. Run 이름 규칙
 
-- 기본 형식은 `<모델>_<데이터셋>`이다. 예: `yolox-s_aihub101-ped-v2`.
-- 같은 이름이 이미 있으면 `-v2`, `-v3` 순서로 버전을 올린다. 기존 결과를 덮어쓰지 않는다.
-- 중단된 학습을 이어할 때(`resume=true`)만 같은 run 이름을 다시 쓴다.
+- 기본 실행 폴더는 `outputs/runs/detect/<모델>_<데이터셋>/`이다.
+- `project`를 직접 지정하면 그 값을 결과 루트로 쓴다.
+- 이름이 겹치면 `-v2`, `-v3` 순서로 새 폴더를 확보한다.
+- MLflow Run의 표시 이름은 확보한 폴더 이름과 같다.
+- 프로젝트 Run ID와 MLflow Run ID는 `run.json`에서 확인한다.
+
+### 재개
+
+```bash
+docker compose run --rm lab python scripts/train.py \
+  resume=outputs/runs/detect/yolox-s_aihub101-ped-v2
+```
+
+재개할 때는 실행 폴더만 지정한다.
+저장된 설정과 해당 폴더의 `weights/last.pt`를 쓴다.
+`run.json`의 `mlflow_run_id`로 같은 MLflow Run을 연다.
+ID가 `null`이면 로컬에만 기록한다.
+기존 실행 기록이 없거나 이동한 폴더는 재개를 거부한다.
+[재개 설정 이력](../phase_1/analyses/training-logging-design.md#재개-설정-이력)
 
 ## 5. 필수 기록 항목
 
 ### 5.1 Params와 Metrics
 
-- Params: LibreYOLO `train()` 설정 전체를 학습 시작 시 기록한다.
-- Metrics: epoch마다 `train/loss`, `train/loss/<항목>`, `lr/<그룹>`, `val/<지표>`, `time/epoch_seconds`를 기록한다.
+- 파라미터는 신규 학습 시작 시 LibreYOLO의 유효 설정에서 기록한다.
+- 지표는 에폭마다 기록한다. 예를 들면 `train/loss`, `lr/<그룹>`, `val/<지표>`, `time/epoch_seconds`가 있다.
+- 재개 시 파라미터와 태그는 최초 값을 유지한다.
+- 재개 시 같은 MLflow Run에 지표를 추가한다.
+  지표가 체크포인트보다 더 진행됐다면 같은 에폭이 다시 기록될 수 있다.
+  `run.json`의 `resumes[].start_epoch`에서 재개 경계를 확인한다.
 
 ### 5.2 필수 Tags
 
 | tag | 값 예 | 출처 |
 |---|---|---|
-| `git_commit` | `e85b1f7` | `training.provenance` |
+| `git_commit` | `9a9698ac8894fd94da5d4959b5f31c2db7376844` (전체 SHA) | `training.provenance` |
 | `git_branch` | `refactor/hydra-config` | `training.provenance` |
-| `git_dirty` | `true`, `false` | `training.provenance` |
+| `git_dirty` | `true`, `false`, `unknown` | `training.provenance` |
 | `dataset` | `aihub101-ped-v2` | `training.provenance` (`metadata.yaml`) |
-| `split_hash` | 분할 파일 해시 | `training.provenance` |
+| `split_hash` | 분할 파일 SHA-256의 앞 12자리 | `training.provenance` |
 | `model` | `yolox-s` | `scripts/train.py` (`model.id`) |
 | `purpose` | `manual`(기본), `smoke`, `baseline` | `scripts/train.py` (`purpose` 값. `experiment` 그룹이 바꾼다) |
+| `run_id` | 프로젝트 Run UUID | `run.json` |
+| `run_dir` | `outputs/runs/detect/yolox-s_aihub101-ped-v2` | `run.json` (저장소 루트 기준 상대 경로) |
 
-- git에 수정된 파일이 있어도 학습을 막지 않는다. `git_dirty=true`로 기록한다.
+- Git에 수정된 파일이 있어도 학습을 계속한다. `git_dirty=true`로 기록한다.
+- Git 정보나 분할 해시를 읽을 수 없으면 해당 값은 `unknown`이다.
 
 ### 5.3 Artifacts
 
-파일 이름과 업로드 시점은 학습 코드와 로거가 정한다.
-예를 들어 `mlflow.log_dict(cfg, "config.yaml")`은
-현재 run에 `config.yaml`을 저장한다. [MLflow log_dict](https://mlflow.org/docs/latest/api_reference/python_api/mlflow.html#mlflow.log_dict)
+파일은 MLflow Run의 아티팩트 최상위에 올린다.
+`tracking.log_artifacts=true`일 때 아래 규칙을 적용한다.
+`log_artifacts`, `log_config`, `log_checkpoints`의 기본값은 `true`다.
 
-- MLflow run을 열면 Hydra 실행 설정을 `config.yaml`로 올린다.
-  `tracking.log_config`와 `tracking.log_artifacts`가 모두 `true`일 때 적용한다.
-  두 설정의 기본값은 `true`다.
-  자체 로거가 설정의 참조값을 풀어 받은 뒤
-  `mlflow.log_dict`로 현재 run에 기록한다.
-  이 경로는 Hydra의 로컬 설정 파일 생성과 독립적이다.
-  [학습 스크립트](../../../scripts/train.py) · [자체 로거](../../../src/training/tracking.py) · [MLflow log_dict](https://mlflow.org/docs/latest/api_reference/python_api/mlflow.html#mlflow.log_dict)
-- 학습 종료 시 아래 파일을 올린다.
-  - `train_config.yaml`
-  - `metrics.jsonl`
-  - `weights/best.pt` (`log_checkpoints=true`일 때)
+| MLflow 파일 | 내용 | 신규 학습 | 재개 | 추가 조건 |
+|---|---|---|---|---|
+| `config.yaml` | 참조를 해석한 Hydra 설정 | Run 시작 | 최초 값 보존 | `tracking.log_config=true` |
+| `train_config.yaml` | LibreYOLO에 적용한 최초 설정 | Run 시작과 정상 종료 | 최초 값 보존 | 로컬 파일 존재 |
+| `metrics.jsonl` | 종료 시점의 LibreYOLO 로컬 지표 | 정상 종료 | 정상 종료 | 로컬 파일 존재 |
+| `best.pt` | 실행 폴더의 `weights/best.pt` | 정상 종료 | 정상 종료 | 파일 존재, `tracking.log_checkpoints=true` |
+
+재개 후 업로드한 `metrics.jsonl`에는 이전 시도의 지표도 포함된다.
+`best.pt`는 이전 시도에서 저장한 가중치일 수 있다.
+LibreYOLO 기본 로거는 신규 학습 종료 시
+`results.csv`와 `summary.json`도 파일이 있으면 올린다.
+[학습 스크립트](../../../scripts/train.py) · [자체 로거](../../../src/training/tracking.py)
 
 ## 6. 연동 제약
 
+- MLflow를 켠 신규 학습은 폴더 확보 전에 `/health`를 확인한다.
+- 재개는 기존 MLflow Run ID가 있으면 서버 확인 후 Run을 조회한다.
+- 각 요청의 대기 시간은 5초다. 재시도는 하지 않는다.
+  실패하면 코드 `1`로 종료한다.
+  신규 폴더를 만들거나 기존 실행 기록을 바꾸지 않는다.
+- 학습 중 로거가 실패하면 로컬 학습은 계속된다.
+  원인은 `execution.log`에서 확인한다.
 - 데이터 로더 worker 시작 방식은 `forkserver`로 고정한다. (`fork` 시 학습 멈춤 방지)
-- tag 기록과 `metrics.jsonl`·`best.pt` 업로드는 `MLflowLogger`를 상속한 `TaggedMLflowLogger`에서 처리한다.
+- 태그와 아티팩트는 `TaggedMLflowLogger`에서 관리한다.
 - callback에서 `mlflow.set_tags()`를 직접 호출하지 않는다.
 
 관련 페이지: [training-architecture](../phase_1/analyses/training-architecture.md), [libreyolo-mlflow](../phase_1/analyses/libreyolo-mlflow.md)
