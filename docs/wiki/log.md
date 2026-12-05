@@ -1,10 +1,24 @@
 ---
-version: "0.10.0"
+version: "0.11.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] query | 학습 실행 기록 1차 구현 계획
+
+- 생성: [training-logging-plan](phase_1/analyses/training-logging-plan.md)
+  - 설계 draft.12의 1차 구현을 작업 단위 W1~W10으로 나눴다.
+  - 단위마다 바꿀 파일, 작업 목록, 단위 테스트, 완료 조건을 적었다.
+  - 설계 검증 기준 22개를 단위·스모크·관찰로 나누고 명령을 적었다.
+  - `run.json` 예시, 미결 사항 3개, 진행 현황 표를 넣었다.
+- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)를 `0.1.0-draft.12`로 올렸다.
+  - 재개 인자 복원 설명을 고쳤다. YOLOX 등 `RESUME_RESTORES_TRAIN_ARGS` 계열은 호출에 없는 인자를 체크포인트에서 복원한다.
+  - 근거: LibreYOLO 1.8.0 `models/base/model.py`의 `_resume_train_args`.
+  - 결론인 "`config.yaml`로 최초 인자를 다시 전달한다"는 같다.
+  - 구현 순서 절에 구현 계획 링크를 넣었다.
+- 갱신: [index](index.md)
 
 ## [2026-12-05] query | 신규 학습 서버 확인과 재개 거부 후 대안
 
