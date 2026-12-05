@@ -1,5 +1,7 @@
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.error import URLError
 
 import pytest
 
@@ -29,7 +31,9 @@ def test_make_loggers_handles_none_mlflow_and_unknown():
         tracking.make_loggers("wandb", "exp", "run1", {}, {})
 
 
-def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(tmp_path: Path, monkeypatch):
+def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(
+    tmp_path: Path, monkeypatch
+):
     events = []
     save_dir = tmp_path / "run"
     save_dir.mkdir()
@@ -46,6 +50,9 @@ def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(tmp_path
 
     monkeypatch.setattr(tracking.MLflowLogger, "_handle_start", fake_super_start)
     monkeypatch.setattr(tracking.MLflowLogger, "_handle_end", fake_super_end)
+    monkeypatch.setattr(
+        tracking.mlflow, "active_run", lambda: SimpleNamespace(info=SimpleNamespace(run_id="id"))
+    )
     monkeypatch.setattr(tracking.mlflow, "set_tags", lambda tags: events.append(("set_tags", tags)))
     monkeypatch.setattr(
         tracking.mlflow, "log_artifact", lambda path: events.append(("log_artifact", path))
@@ -58,14 +65,40 @@ def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(tmp_path
         log_artifacts=True,
         tags={"model": "yolox-s"},
         config={"seed": 42},
+        on_run_start=lambda run_id: events.append(("run_id", run_id)),
     )
     logger._handle_start(SimpleNamespace())
     logger._handle_end(SimpleNamespace(save_dir=str(save_dir)))
 
     assert events == [
         "super_start",
+        ("run_id", "id"),
         ("set_tags", {"model": "yolox-s"}),
         ("config.yaml", {"seed": 42}),
         ("log_artifact", str(metrics_path)),
         "super_end",
     ]
+
+
+@pytest.mark.parametrize("status", [200, 503])
+def test_check_server_uses_health_url_and_timeout(monkeypatch, status):
+    def urlopen(url, *, timeout):
+        assert url == "http://mlflow:5000/health"
+        assert timeout == 5
+        return nullcontext(SimpleNamespace(status=status))
+
+    monkeypatch.setattr(tracking, "urlopen", urlopen)
+    if status == 200:
+        tracking.check_server("http://mlflow:5000/")
+    else:
+        with pytest.raises(ConnectionError, match="HTTP 503"):
+            tracking.check_server("http://mlflow:5000")
+
+
+def test_check_server_reports_connection_failure(monkeypatch):
+    def urlopen(url, *, timeout):
+        raise URLError("offline")
+
+    monkeypatch.setattr(tracking, "urlopen", urlopen)
+    with pytest.raises(ConnectionError, match="offline"):
+        tracking.check_server("http://mlflow:5000")

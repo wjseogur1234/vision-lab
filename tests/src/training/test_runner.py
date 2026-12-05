@@ -6,17 +6,6 @@ import pytest
 from training import runner
 
 
-def test_free_run_name_increments_version(tmp_path: Path):
-    assert runner.free_run_name(tmp_path, "yolox-s_mini") == "yolox-s_mini"
-
-    (tmp_path / "yolox-s_mini").mkdir()
-    assert runner.free_run_name(tmp_path, "yolox-s_mini") == "yolox-s_mini-v2"
-
-    (tmp_path / "yolox-s_mini-v2").mkdir()
-    assert runner.free_run_name(tmp_path, "yolox-s_mini") == "yolox-s_mini-v3"
-    assert runner.free_run_name(tmp_path, "yolox-s_mini-v2") == "yolox-s_mini-v3"
-
-
 def test_runner_train_validates_weights_and_enforces_cache_false(tmp_path: Path, monkeypatch):
     data_yaml = tmp_path / "data.yaml"
     data_yaml.write_text("", encoding="utf-8")
@@ -52,6 +41,9 @@ def test_runner_train_validates_weights_and_enforces_cache_false(tmp_path: Path,
 
     runner.train(weights, data_yaml, {"epochs": 2, "resume": True}, [])
     assert calls[1][1]["exist_ok"] is True
+
+    runner.train(weights, data_yaml, {"epochs": 2, "resume": False, "exist_ok": True}, [])
+    assert calls[2][1]["exist_ok"] is True
 
 
 def test_runner_reports_start_epoch_and_keeps_other_callbacks(tmp_path: Path, monkeypatch):
