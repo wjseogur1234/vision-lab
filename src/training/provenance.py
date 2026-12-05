@@ -1,5 +1,6 @@
 import hashlib
 import subprocess
+from importlib.metadata import version
 from pathlib import Path
 
 import yaml
@@ -19,10 +20,19 @@ def _run_git(repo_dir: Path, *args: str) -> str | None:
     return result.stdout.strip()
 
 
-def _file_sha256(path: Path) -> str:
-    if not path.is_file():
-        return "unknown"
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+def libreyolo_version() -> str:
+    return version("libreyolo")
+
+
+def file_sha256(path: Path) -> str | None:
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+    except (FileNotFoundError, IsADirectoryError):
+        return None
+    return digest.hexdigest()
 
 
 def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
@@ -34,9 +44,9 @@ def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
 
     dataset_name = str(metadata.get("name") or dataset_dir.name)
     splits_file = metadata.get("splits_file")
-    split_hash = _file_sha256(repo_dir / splits_file) if splits_file else "unknown"
+    split_hash = file_sha256(repo_dir / splits_file) if splits_file else None
 
-    commit = _run_git(repo_dir, "rev-parse", "--short", "HEAD") or "unknown"
+    commit = _run_git(repo_dir, "rev-parse", "HEAD") or "unknown"
     branch = _run_git(repo_dir, "rev-parse", "--abbrev-ref", "HEAD") or "unknown"
     status = _run_git(repo_dir, "status", "--porcelain")
     dirty = "unknown" if status is None else ("true" if status else "false")
@@ -46,5 +56,5 @@ def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
         "git_branch": branch,
         "git_dirty": dirty,
         "dataset": dataset_name,
-        "split_hash": split_hash,
+        "split_hash": split_hash[:12] if split_hash else "unknown",
     }
