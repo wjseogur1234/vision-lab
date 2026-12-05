@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.10"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -210,6 +210,8 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 7. 데이터를 검사하고 출처를 모은다. `run.json`의 `provenance`를 채운다.
 8. 로거를 만든다. 태그에 `run_id`, `run_dir`을 더한다.
 9. 학습을 부른다. MLflow Run ID를 받으면 바로 `run.json`에 쓴다.
+   초기화가 끝나면 `train_config.yaml`을 MLflow에 올린다.
+   학습이 중단돼도 최초 유효 설정을 보존한다.
 10. 종료 처리에서 다음을 한다.
     - `train_config.yaml`을 `train_config.initial.yaml`로 복사한다.
     - `run.json`에 종료 시각과 상태를 쓴다.
@@ -414,8 +416,8 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | W5 | 완료 | `9ae3583` | 관련 단위 테스트 28개 통과. 서버 장애와 데이터 검사 실패를 실제 CLI에서 확인했다. |
 | W6 | 완료 | `8ab0d13` | `lab`에서 단위 테스트 4개 통과. |
 | W7 | 완료 | `515473b` | 관련 단위 테스트 38개 통과. 실제 학습 재개 확인은 W9. |
-| W8 | 완료 | | 스윕 설정과 기록을 확인했다. 전체 pytest 51개 통과. |
-| W9 | 대기 | | |
+| W8 | 완료 | `6635743` | 스윕 설정과 기록을 확인했다. 전체 pytest 51개 통과. |
+| W9 | 진행 | | 전체 mini 신규 학습이 끝났다. 첫 에폭에서 중단한 실행의 MLflow 설정 두 파일을 확인했다. |
 | W10 | 대기 | | |
 
 상태 값은 `대기`, `진행`, `완료`, `보류`다.
