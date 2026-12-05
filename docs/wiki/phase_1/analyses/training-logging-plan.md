@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -89,18 +89,20 @@ W6은 다른 작업과 따로 진행할 수 있다.
 
 ### W2. 실행 폴더 확보와 잠금
 
-바꿀 파일: `src/training/rundir.py`(신규), `src/training/runner.py`
+바꿀 파일: `src/training/rundir.py`, `tests/src/training/test_rundir.py`
 설계: [실행 폴더 확보](training-logging-design.md#실행-폴더-확보)
 
-- [ ] `claim(root, name) -> Path`를 만든다.
+- [x] `claim(root, name) -> Path`를 만든다.
   `os.mkdir`로 폴더를 만든다. `FileExistsError`가 나면 다음 번호로 다시 시도한다.
   번호 규칙은 현재 `free_run_name`과 같다(`-v2`부터).
-- [ ] `lock(run_dir)` 컨텍스트 관리자를 만든다.
+  기본 실행명 끝의 데이터셋 버전을 그대로 보존한다.
+- [x] `lock(run_dir)` 컨텍스트 관리자를 만든다.
   폴더를 `os.open(..., O_RDONLY)`로 열고 `fcntl.flock(LOCK_EX | LOCK_NB)`를 건다.
   잠금이 있으면 `RunDirBusy`를 낸다.
   폴더 자체에 잠그므로 잠금 파일을 따로 만들지 않는다.
-- [ ] `runner.free_run_name`을 지운다.
-- [ ] `runner.train`은 항상 `exist_ok=True`로 부른다. 폴더는 프로젝트가 먼저 만든다.
+
+W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한다.
+프로젝트가 확보한 폴더에만 `exist_ok=True`를 전달한다.
 
 단위 테스트:
 
@@ -404,8 +406,8 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 
 | ID | 상태 | 커밋 | 비고 |
 |---|---|---|---|
-| W1 | 완료 | | `lab`에서 설정 조합 확인. 단위 테스트 2개 통과. |
-| W2 | 대기 | | |
+| W1 | 완료 | `bd6462f` | `lab`에서 설정 조합 확인. 단위 테스트 2개 통과. |
+| W2 | 완료 | | `lab`에서 단위 테스트 3개 통과. 진입점 연결은 W5. |
 | W3 | 대기 | | |
 | W4 | 대기 | | |
 | W5 | 대기 | | |
