@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -270,18 +270,19 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 
 작업 목록:
 
-- [ ] `resume.check_overrides(task_overrides)`: `resume=` 외의 항목이 있으면 거부한다.
-- [ ] `resume.check_files(run_dir)`: `run.json`, `config.yaml`, `weights/last.pt`를 확인한다.
-- [ ] `resume.check_location(record, rel_path)`: `run_dir`과 비교한다.
-- [ ] `resume.check_version(record, current)`: LibreYOLO 버전을 비교한다.
-- [ ] `resume.diff_config(initial, current, ignore)`: 다른 키와 값을 돌려준다.
-- [ ] `tracking.check_run(uri, run_id)`: 서버 확인 뒤 `MlflowClient.get_run`을 부른다.
+- [x] `resume.check_overrides(task_overrides)`: `resume=` 외의 항목이 있으면 거부한다.
+- [x] `resume.check_files(run_dir)`: `run.json`, `config.yaml`, `weights/last.pt`를 확인한다.
+- [x] `resume.check_location(record, rel_path)`: `run_dir`과 비교한다.
+- [x] `resume.check_version(record, current)`: LibreYOLO 버전을 비교한다.
+- [x] `resume.diff_config(initial, current, ignore)`: 다른 키와 값을 돌려준다.
+- [x] `tracking.check_run(uri, run_id)`: 서버 확인 뒤 `MlflowClient.get_run`을 부른다.
   `MLFLOW_HTTP_REQUEST_MAX_RETRIES=0`, `MLFLOW_HTTP_REQUEST_TIMEOUT=5`로 부른다.
-- [ ] `TaggedMLflowLogger`에 `resume_run_id`를 추가한다.
+- [x] `TaggedMLflowLogger`에 `resume_run_id`를 추가한다.
   - 시작: 상위 클래스를 부르지 않는다. `start_run(run_id=...)`만 한다.
     파라미터, 태그, `config.yaml`은 기록하지 않는다.
   - 종료: `metrics.jsonl`과 `best.pt`만 올리고 Run을 닫는다.
-- [ ] 거부 메시지에 두 대안의 명령을 넣는다.
+- [x] 거부 메시지에 두 대안의 명령을 넣는다.
+- [x] 이전 체크포인트로 새 학습을 시작하면 출처의 `run_id`를 기록한다.
 
 단위 테스트:
 
@@ -410,9 +411,9 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | W2 | 완료 | `2129b09` | `lab`에서 단위 테스트 3개 통과. 진입점 연결은 W5. |
 | W3 | 완료 | `f653091` | `lab`에서 실행 기록과 시작 알림 테스트 통과. |
 | W4 | 완료 | `38c3719` | `lab`에서 로그 분리, 핸들러 해제, 이어 쓰기를 확인했다. |
-| W5 | 완료 | | 관련 단위 테스트 28개 통과. 서버 장애와 데이터 검사 실패를 실제 CLI에서 확인했다. |
+| W5 | 완료 | `9ae3583` | 관련 단위 테스트 28개 통과. 서버 장애와 데이터 검사 실패를 실제 CLI에서 확인했다. |
 | W6 | 완료 | `8ab0d13` | `lab`에서 단위 테스트 4개 통과. |
-| W7 | 대기 | | |
+| W7 | 완료 | | 관련 단위 테스트 38개 통과. 실제 학습 재개 확인은 W9. |
 | W8 | 대기 | | |
 | W9 | 대기 | | |
 | W10 | 대기 | | |
