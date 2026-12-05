@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.0-draft.7"
+version: "0.1.0-draft.8"
 tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-12-04
@@ -31,7 +31,8 @@ Ultralytics YOLO의 `runs/<task>/<실행명>/` 규칙을 적용한다.
 outputs/runs/detect/
 ├── train/              # 첫 학습
 │   ├── run.json            # 실행 ID, 시도 상태, MLflow 연결
-│   ├── train.log           # 데이터 검사부터 학습 종료까지
+│   ├── train.log           # 학습 로그. 통합 시 실행 로그도 포함
+│   ├── execution.log       # 로그를 분리할 때만 생성
 │   ├── config.yaml         # 최초 학습의 설정
 │   ├── overrides.yaml      # 최초 학습의 CLI 변경 내역
 │   ├── train_config.yaml   # LibreYOLO 학습 설정
@@ -39,8 +40,8 @@ outputs/runs/detect/
 │   ├── status.json         # LibreYOLO 학습 상태
 │   ├── resumes/            # 재개 시 생성
 │   │   └── 001/
-│   │       ├── config.yaml     # 재개 시 전달한 학습 설정
-│   │       ├── overrides.yaml  # 재개 시 적용한 CLI 변경 내역
+│   │       ├── config.yaml     # 재개 호출에서 조합한 Hydra 설정
+│   │       ├── overrides.yaml  # 재개 호출의 CLI 변경 내역
 │   │       └── train_config.yaml  # 재개 시 학습기에 적용된 설정
 │   └── weights/
 │       ├── best.pt
@@ -102,7 +103,7 @@ outputs/runs/detect/
 실패 단계는 데이터 검사, 학습 초기화, 학습, 종료 처리로 구분한다.
 강제 종료로 종료 기록이 남지 않으면 잠금 상태와 함께 확인한다.
 `status.json`은 LibreYOLO가 기록한다.
-학습 진입 전의 실패는 `run.json`과 `train.log`에서 확인한다.
+학습 진입 전의 실패는 `run.json`과 실행 로그에서 확인한다.
 [LibreYOLO 상태 파일](https://www.libreyolo.com/docs/train/loggers#what-every-run-writes-anyway)
 
 ## 로컬 로그와 설정
@@ -129,15 +130,30 @@ Hydra의 `.hydra/` 자동 저장과 파일 로그를 비활성화한다.
 기록을 마치면 임시 파일로 `run.json`을 원자적으로 교체한다.
 [LibreYOLO 출력 경로와 재개](https://www.libreyolo.com/docs/train/hyperparameters#output-checkpoints-and-stopping)
 
-### `train.log` 기록 범위
+### 로그 보존과 기록 범위
 
-데이터 검사, 학습 진행, 학습 종료 메시지를 한 파일에 쓴다.
-파일 기록은 프로젝트가 관리한다.
-LibreYOLO의 진행 메시지도 같은 파일에 전달한다.
+데이터 검사 전에 실행 로그를 연다.
+학습기 초기화 뒤에도 사전 검사 기록을 보존한다.
+LibreYOLO 1.8.0은 신규 학습 시 기존 `train.log`를 삭제할 수 있다.
+`TrainingStatusCallback`은 시작 에폭이 1 이하일 때 파일을 초기화한다.
+[LibreYOLO 1.8.0 로그 처리 소스](https://github.com/LibreYOLO/libreyolo/blob/v1.8.0/libreyolo/training/artifacts.py)
+
+단일 `train.log`는 공개 연동 지점에서 기본 파일 기록을
+제어할 수 있고 로그 보존을 검증한 경우에 사용한다.
+이 경우 프로젝트가 사전 검사부터 종료까지 기록한다.
+공개 학습 호출에서 기본 콜백의 `write_log`를 제어할 수 있는지 확인한다.
+
+조건을 충족하지 못하면 같은 실행 폴더에서 로그를 분리한다.
+내부 콜백 교체나 런타임 패치가 필요한 경우에도 분리한다.
+프로젝트는 `execution.log`에 검사, 초기화, 예외, 종료를 기록한다.
+LibreYOLO는 `train.log`에 학습 진행을 기록한다.
+학습 진입 전에 실패하면 `execution.log`만 남을 수 있다.
+
 핸들러 중복 등록과 전파로 인한 중복 기록을 막는다.
 메인 프로세스가 받은 워커 오류와 예외의 스택 추적을 기록한다.
-작업이 끝나면 파일 핸들러를 제거한다.
+정상 종료와 예외 처리 시 프로젝트의 파일 핸들러를 닫고 제거한다.
 다음 `-m` 작업은 새 실행 폴더의 로그 파일을 연다.
+재개 번호와 진행 메시지는 기존 실행 로그 끝에 이어 쓴다.
 
 데이터 검사에 실패하면 확보한 실행 폴더를 보존한다.
 오류와 설정은 해당 폴더에서 확인한다.
@@ -149,19 +165,36 @@ Hydra 설정 조합 실패는 콘솔에서 확인한다.
 재개는 실행 폴더의 `weights/last.pt`를 명시적으로 지정한다.
 체크포인트를 읽을 수 없거나 재개할 상태가 없으면 실패로 기록한다.
 `run.json`에 사용한 체크포인트를 기록한다.
-최초 `config.yaml`과 `overrides.yaml`을 보존한다.
-재개 설정과 CLI 변경 내역은 `resumes/001/`부터 번호순으로 쓴다.
-기존 `train.log` 끝에 재개 번호와 진행 메시지를 이어 쓴다.
 
-`config.yaml`에는 Hydra에서 조합한 설정을 쓴다.
-재개 시 적용된 LibreYOLO 설정은 `resumes/<번호>/train_config.yaml`에 쓴다.
-이 파일은 학습기 초기화가 끝난 뒤 저장한다.
+재개는 체크포인트와 기존 실행에 기록된 유효 설정을 기준으로 한다.
+학습기에 전달하는 값은 저장된 설정을 기준으로 정한다.
+현재 호출에서 Hydra가 채운 기본값으로 기존 설정을 덮어쓰지 않는다.
+명시적으로 요청한 변경 중 허용된 항목만 반영한다.
+예를 들어 최초 배치 크기가 8이면 이를 생략한 재개에서도 8을 유지한다.
+재개에 필요한 기존 설정을 확인할 수 없으면 실패로 기록한다.
+
+| 변경 항목 | 첫 구현의 처리 |
+|---|---|
+| 모델 구조, 클래스 매핑, 데이터셋, 분할 | 재개를 거부한다. 새 실행에서 변경한다. |
+| 배치 크기, 학습률, 옵티마이저, 증강 정책 | 재개를 거부한다. 새 실행에서 변경한다. |
+| 목표 에폭 | 기존 값을 유지한다. 변경 지원은 후속 검토로 둔다. |
+| 로그 수준, MLflow 사용 여부 | 명시적 변경을 허용한다. 학습 설정과 분리해 적용한다. |
+| 허용 규칙이 없는 변경 | 변경 항목을 기록하고 재개를 거부한다. |
+
+최초 `config.yaml`과 `overrides.yaml`을 보존한다.
+재개 기록은 `resumes/001/`부터 번호순으로 쓴다.
+
+| 파일 | 재개 시 기록할 값 |
+|---|---|
+| `config.yaml` | 해당 호출에서 Hydra로 조합한 설정 |
+| `overrides.yaml` | 해당 호출의 CLI 변경 내역 |
+| `train_config.yaml` | 학습기 초기화가 끝난 뒤 실제 적용된 설정 |
+
+실제 설정의 출처로 `TrainStartEvent.config`를 먼저 검토한다.
+이 값에 복원된 설정이 반영되는지 지원 모델별로 확인한다.
 LibreYOLO가 재개 시 폴더의 `train_config.yaml`을 갱신하는지 확인한다.
 갱신한다면 첫 재개 전에 `train_config.initial.yaml`로 최초 설정을 보존한다.
-
-모델 구조, 클래스 매핑, 데이터셋 또는 분할이 바뀌면 새 실행으로 시작한다.
-목표 에폭 변경 등 재개 시 허용할 값은 검증 후 확정한다.
-[LibreYOLO 재개 규칙](https://www.libreyolo.com/docs/train/hyperparameters#resume)
+[LibreYOLO 재개 규칙](https://www.libreyolo.com/docs/train/hyperparameters#resume) · [학습 시작 이벤트](https://www.libreyolo.com/docs/train/loggers#writing-a-callback)
 
 ## Hydra 기능 적용 범위
 
@@ -172,7 +205,7 @@ LibreYOLO가 재개 시 폴더의 `train_config.yaml`을 갱신하는지 확인�
 | 다중 실행과 탐색 | `-m`으로 여러 설정 조합을 실행한다. 기본 런처는 로컬에서 순차 실행한다. Optuna를 쓰려면 플러그인을 설치하고 학습 함수에서 최적화 지표를 반환한다. [다중 실행](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/multi-run/) · [Optuna Sweeper](https://hydra.cc/docs/1.3/plugins/optuna_sweeper/) |
 | 출력 폴더와 작업 경로 | 프로젝트가 실행별 폴더를 확보한다. `hydra.job.chdir: false`를 유지한다. `data/raw/`는 기존 작업 경로를 기준으로 읽는다. [공통 설정](../../../../configs/common.yaml) · [Hydra 작업 경로](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
 | 설정 스냅샷 | `.hydra/` 자동 저장을 끈다. 프로젝트가 `config.yaml`과 `overrides.yaml`을 쓴다. Hydra 내부 설정을 담는 `hydra.yaml`은 생략한다. [Hydra 스냅샷](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
-| 자동 로깅 | Hydra의 `job_logging`과 `hydra_logging`을 끈다. 학습 메시지는 프로젝트의 `train.log`에 기록한다. [Hydra 로깅 설정](https://hydra.cc/docs/1.3/configure_hydra/logging/) |
+| 자동 로깅 | Hydra의 `job_logging`과 `hydra_logging`을 끈다. 실행 폴더의 [로그 보존과 기록 범위](#로그-보존과-기록-범위)를 따른다. [Hydra 로깅 설정](https://hydra.cc/docs/1.3/configure_hydra/logging/) |
 | 설정 기반 객체 생성 | 출력 설정과 독립된 기능이다. 현재 로거는 `make_loggers()`로 생성한다. `_target_`을 쓰려면 `instantiate()`를 연결한다. [학습 코드](../../../../scripts/train.py) · [Hydra 객체 생성](https://hydra.cc/docs/1.3/advanced/instantiate_objects/overview/) |
 | 런처 플러그인 | Joblib이나 Slurm을 연동할 수 있다. 병렬 실행에서 GPU 배정과 폴더 충돌을 검증한다. 원격 실행에서 학습 입력·출력과 MLflow 서버 접근을 확인한다. [Hydra 런처](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/multi-run/#launcher) · [Submitit](https://hydra.cc/docs/1.3/plugins/submitit_launcher/) |
 
@@ -182,7 +215,7 @@ LibreYOLO가 재개 시 폴더의 `train_config.yaml`을 갱신하는지 확인�
 
 - `config.yaml`에 변수 참조를 해석한 최종 실행 설정을 쓴다.
 - `overrides.yaml`에 Hydra의 `overrides.task` 목록을 쓴다.
-  `train.batch=32`처럼 학습에 적용한 CLI 변경 문법을 보존한다.
+  `train.batch=32`처럼 사용자가 요청한 CLI 변경 문법을 보존한다.
   [Hydra 스냅샷 구현](https://github.com/hydra-ecosystem/hydra/blob/v1.3.8/hydra/core/utils.py#L162-L168)
 
 ### 스윕 출력 경로
@@ -212,7 +245,7 @@ outputs/
     └── train-2/             # batch=32
 ```
 
-각 학습 폴더에 `train.log`를 하나씩 둔다.
+각 학습 폴더에 해당 작업의 로그를 보존한다.
 각 학습의 `overrides.yaml`에는 해당 학습에 적용한 값을 쓴다.
 각 학습의 `run.json`과 MLflow 태그에 스윕 ID와 작업 번호를 쓴다.
 스윕 폴더에서 하위 실행 목록이 필요할 때 `sweep.json`을 검토한다.
@@ -230,7 +263,7 @@ MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
 설정 업로드 조건은 기존 MLflow 기록 규격을 따른다.
 모델과 데이터셋은 MLflow 태그에서도 확인한다.
 학습 중에는 에폭별 지표를 기록한다.
-데이터 검사 실패는 로컬 `train.log`에서 확인한다.
+데이터 검사 실패는 로컬 실행 로그에서 확인한다.
 `tracking=none`이면 로컬 폴더에서 지표와 설정을 확인한다.
 [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
 
@@ -294,8 +327,8 @@ DVC 포인터가 없으면 해당 값을 `null`로 둔다.
 ## 구현 순서
 
 1. 실행 폴더 확보, 잠금, 시도 상태 기록을 검증한다.
-2. 설정 저장, 단일 로그, MLflow 시도 연결을 검증한다.
-3. 재개 체크포인트, 적용 설정, 지표 범위를 검증한다.
+2. 설정 저장, 초기화 전후 로그 보존, MLflow 시도 연결을 검증한다.
+3. 재개 체크포인트, 기존 설정 유지, 지표 범위를 검증한다.
 4. DVC 입력 확인과 스윕의 실행별 기록을 검증한다.
 5. 검증 후 승인된 항목을 MLflow 규격에 반영한다.
 
@@ -309,11 +342,13 @@ DVC 포인터가 없으면 해당 값을 `null`로 둔다.
 |---|---|
 | 신규 학습의 데이터 검사 실패 | 로그와 설정을 남긴다. `run.json`에서 실패 단계와 종료 시각을 확인한다. `mlflow_run_id`는 `null`이다. |
 | 초기화 실패 또는 처리 가능한 중단 | 시도의 상태와 종료 시각을 기록한다. 같은 폴더의 잠금을 해제한다. |
-| 짧은 학습 성공 | 검사와 학습 메시지를 한 `train.log`에서 찾는다. 각 메시지가 한 번씩 기록된다. |
+| 짧은 학습 성공 | 학습기 초기화 이후에도 사전 검사 메시지가 남는다. 통합 시 두 종류의 메시지는 `train.log`에 한 번씩 남는다. 분리 시 각각 `execution.log`와 `train.log`에 남는다. |
 | MLflow를 켠 학습 | MLflow 이름은 폴더 이름과 같다. `run_id`와 `run_dir` 태그가 `run.json`과 일치한다. 설정 업로드를 켰으면 두 곳의 설정값이 같다. |
 | 새 학습 3회 | `detect/train/`, `detect/train-2/`, `detect/train-3/`에 각각 저장한다. |
 | `name=baseline`으로 학습 2회 | `detect/baseline/`과 `detect/baseline-2/`에 저장한다. MLflow 표시 이름도 폴더 이름과 일치한다. |
-| `resume=true name=train-2` | `last.pt`를 사용한다. 최초 설정과 `run_id`를 보존한다. 재개 설정과 출처를 남긴다. `train.log`에 이어 쓰고 MLflow를 켰으면 새 MLflow Run ID를 기록한다. |
+| `resume=true name=train-2` | `last.pt`를 사용한다. 최초 설정과 `run_id`를 보존한다. 재개 설정과 출처를 남긴다. 실행 로그에 이어 쓴다. MLflow를 켰으면 새 MLflow Run ID를 기록한다. |
+| `train.batch=8`로 시작한 실행을 배치 지정 없이 재개 | Hydra 기본값이 달라도 실제 배치는 8이다. 재개의 `train_config.yaml`에서 8을 확인한다. |
+| 첫 구현에서 목표 에폭 변경 요청 | 기존 학습 설정을 보존하고 재개를 거부한다. |
 | 재개할 체크포인트가 없거나 손상됨 | 실패를 기록한다. 신규 학습을 시작하지 않는다. |
 | 모델 구조 또는 데이터셋을 바꿔 재개 요청 | 재개를 거부한다. 기존 체크포인트와 설정을 보존한다. |
 | 학습 중단 뒤 재개 | `last.pt`의 에폭 다음부터 시작한다. MLflow 지표와 전체 실행 아티팩트의 범위를 구분한다. 체크포인트 이후 로컬 지표 행의 처리도 확인한다. |
@@ -322,7 +357,7 @@ DVC 포인터가 없으면 해당 값을 `null`로 둔다.
 | 같은 이름으로 학습 2개 동시 시작 | 실행마다 다른 폴더에 저장한다. |
 | 같은 폴더 이름으로 새 학습 | 새 `run_id`가 이전 실행의 ID와 다르다. |
 | 모델이 다른 두 학습 | 폴더 이름은 `train/`, `train-2/`다. `config.yaml`과 MLflow 태그에서 모델을 구분한다. |
-| `-m train.batch=16,32` | 스윕 폴더에 `multirun.yaml`이 있다. 학습마다 `train.log`가 하나 있다. 두 실행의 스윕 ID는 같고 작업 번호는 다르다. 각 `overrides.yaml`의 배치 값이 해당 `config.yaml`과 같다. |
+| `-m train.batch=16,32` | 스윕 폴더에 `multirun.yaml`이 있다. 로그는 실행별 폴더에 남고 이전 실행의 핸들러는 제거된다. 두 실행의 스윕 ID는 같고 작업 번호는 다르다. 각 `overrides.yaml`의 배치 값이 해당 `config.yaml`과 같다. |
 | DVC로 추적한 초기 가중치 사용 | DVC 포인터 해시와 실제 사용한 파일의 SHA-256을 각각 확인한다. |
 | DVC 입력 불일치 또는 상태 확인 불가 | 실행 기록에서 두 경우를 구분한다. |
 | 이전 Git 커밋의 DVC 입력 복원 | 캐시가 없는 작업 공간에서 해당 버전의 데이터와 가중치를 가져와 확인한다. |

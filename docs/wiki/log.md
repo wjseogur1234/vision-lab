@@ -1,10 +1,16 @@
 ---
-version: "0.5.0"
+version: "0.6.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] query | 학습 로그 보존과 재개 설정 검토 반영
+
+- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)를 `0.1.0-draft.8`로 올렸다.
+- 초기화 전 로그 보존과 로그 통합 조건을 명시했다.
+- 재개 시 기존 설정을 복원하고 목표 에폭 변경은 보류했다.
 
 ## [2026-12-05] lint | 낡은 설명 정리와 DVC 페이지 추가
 
