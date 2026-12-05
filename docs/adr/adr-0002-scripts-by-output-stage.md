@@ -1,19 +1,19 @@
 ---
 type: adr
-version: "0.1.0"
+version: "0.1.1"
 status: 승인
 superseded_by:
 tags: [code-structure, scripts, hydra, preprocessing]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_0/analyses/raw-manifest.md"]
 created: 2026-11-26
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # ADR-0002 실행 스크립트는 산출물 단계로 나눈다
 
 ## 상태
 
-승인 (2026-11-25). 커밋 `b7b365d`로 반영했다.
+승인 (2026-11-25). 커밋 `50be8fb`로 반영했다.
 
 ## 맥락
 

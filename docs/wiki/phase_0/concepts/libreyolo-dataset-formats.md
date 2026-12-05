@@ -1,10 +1,10 @@
 ---
 type: concept
-version: "0.1.0"
+version: "0.1.1"
 tags: [libreyolo, dataset, annotation]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-21
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # LibreYOLO 데이터셋 형식
@@ -24,6 +24,7 @@ updated: 2026-12-04
 > - `channels` 키는 1.8.0에서 추가됐다.
 > - COCO 분할 경로는 이미지 폴더 1개여야 한다. 목록이나 `.txt`는 오류가 난다.
 > - 캐시 옵션(`--cache`)은 두 문서에 설명이 없다. [분할 계획 8절](../analyses/dataset-split-plan.md#8-mini-검증-결과-2026-11-24)
+
 각 형식의 존재가 모든 모델의 학습 지원을 뜻하지는 않는다.
 [모델별 검출 데이터 형식](../../phase_1/analyses/libreyolo-models.md#모델별-검출-데이터-형식)을 함께 확인한다.
 
@@ -68,6 +69,7 @@ names:
 `names`가 있으면 COCO의 클래스 이름과 일치해야 한다.
 `names`가 모델의 클래스 ID를 결정한다.
 `names`가 없으면 COCO ID를 정렬해 0부터 연속된 ID로 바꾼다.
+
 > [!warning] 모순 — `names` 필요 여부
 > [형식 문서](https://www.libreyolo.com/docs/reference/dataset-formats)는 `names`를 필수로 적는다.
 > [학습 데이터셋 문서](https://www.libreyolo.com/docs/train/datasets)는 `names`가 없어도 점검 경고만 낸다고 적는다.

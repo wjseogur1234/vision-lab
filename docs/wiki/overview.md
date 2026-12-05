@@ -1,46 +1,214 @@
 ---
 type: overview
-version: "0.1.0"
-tags: []
-sources: []
+version: "0.2.0"
+tags: [overview]
+sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-11-16
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Overview — vision-lab
 
-> [!note] 진행 상태는 2026-11-29 기준이다.
+> [!note] 진행 상태는 2026-12-05 기준이다.
 
-## 프로젝트 목표
-LibreYOLO로 vision AI 모델을 학습한다. 첫 과제는 CCTV 보행자 검출이다.
+이 페이지는 프로젝트 전체를 한 번에 설명한다.
+자세한 내용은 각 절의 링크를 따라 읽는다.
 
-## 진행 단계
-- 준비: 프로젝트 구성, 라이브러리 환경
-- Phase 0: 데이터셋 구조, 데이터셋 불러오기 구조
-- Phase 1: 학습
-- Phase 2: 추론, API 설계 (모델이 보여주는 추론 값, 모델 호출)
-- Phase 3: 테스트, 평가 (checkpoint에 따른 성능 결과)
-- Phase 4: vision task 확장
+## 1. 한눈에 보기
 
-현재는 Phase 0을 마무리하고 Phase 1 구현을 준비하고 있다.
-전체 `aihub101-ped-v2` 데이터셋 생성과 `yolox-s` 1 epoch 학습(`smoke-v2`, 0.37시간)을 확인했다.
-Phase 1 학습 구조를 확정했다. ([training-architecture](phase_1/analyses/training-architecture.md))
-MLflow 기록 규격을 정했다. ([mlflow-tracking-spec](requirements/mlflow-tracking-spec.md))
-실험 결과는 구현 전까지 `outputs/`에 둔다.
+| 항목 | 내용 |
+|---|---|
+| 목표 | LibreYOLO로 vision AI 모델을 학습한다 |
+| 첫 과제 | CCTV 영상에서 보행자를 검출한다 |
+| 주 데이터 | AI Hub 101 CCTV 데이터의 Bbox |
+| 클래스 | `person` 1개 |
+| 라벨 형식 | COCO JSON. 이미지는 복사하지 않는다 |
+| 분할 기준 | 장소 단위. train 70%, val 15%, test 15% |
+| 기준 모델 | `yolox-s` |
+| 실험 기록 | MLflow 서버 (`compose.yaml`의 `mlflow`) |
+| 데이터 버전 | DVC로 가공 데이터와 가중치를 추적한다 |
+| 실행 환경 | Docker `lab` 서비스 |
 
-## 현재 이해
-- 원본 데이터셋은 3개다: [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md), [aihub-095-accident](phase_0/entities/aihub-095-accident.md), [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md).
-- 첫 과제에는 [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) Bbox와 [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md)을 쓴다.
-- 101 Bbox의 라벨은 이미지 163,913장을 포함한다.
-- 110의 사용 절차는 [dataset-split-plan 6절](phase_0/analyses/dataset-split-plan.md#6-ai-hub-110-사용-계획)에 있다.
-- `data/raw/`에 데이터셋별 링크가 있다.
-- 링크 대상은 `/mnt/data1/downloads/dataset_hdd-8tb/interim/`이다.
-- 전처리는 풀려 있는 이미지와 라벨을 읽는다. ([dataset-split-plan](phase_0/analyses/dataset-split-plan.md))
-- AI Hub의 공식 구분은 카메라가 겹친다. 장소 단위로 다시 나누기로 했다. (출처: [dataset-split-plan](phase_0/analyses/dataset-split-plan.md))
-- 클래스는 `person` 1개다. 라벨은 COCO JSON이다. 이미지는 복사하지 않고 원본 경로를 쓴다.
-- 101 Bbox의 JPG 163,901장이 라벨과 1대1로 연결됐다. ([raw-manifest](phase_0/analyses/raw-manifest.md))
+## 2. 진행 단계
 
-## 열린 질문
-- `v2` 장소 배정 안 고정, 배경 비율, 카메라별 프레임 상한을 정해야 한다. ([dataset-split-plan 7절](phase_0/analyses/dataset-split-plan.md#7-정해야-할-것))
-- 전체 `v2`의 HDD 학습 속도(1 epoch 약 22분)를 유지할지 SSD로 복사할지 정해야 한다. ([dataset-split-plan 8.4절](phase_0/analyses/dataset-split-plan.md#84-전체-v2-검증-결과-2026-11-24))
+| 단계 | 다루는 것 | 상태 |
+|---|---|---|
+| 준비 | 프로젝트 구성, Docker 환경 | 완료 |
+| Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
+| Phase 1 | 학습, 실험 관리 | 진행 중. 학습 스크립트와 MLflow 연동을 구현했다 |
+| Phase 2 | 추론, API 설계 | 시작 전 |
+| Phase 3 | test 분할 평가, checkpoint 비교 | 시작 전 |
+| Phase 4 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
+
+지금까지 확인한 것은 다음과 같다.
+
+- 전체 `aihub101-ped-v2` 데이터셋을 만들었다.
+- `yolox-s`로 1 epoch 학습을 확인했다(`smoke-v2`, 약 22분).
+- `scripts/train.py`로 mini 1 epoch 학습을 마쳤다(`yolox-s_aihub101-ped-mini`, 2026-11-29).
+- 본격 학습(100 epoch)은 아직 실행하지 않았다.
+
+## 3. 전체 흐름
+
+원본에서 학습 결과까지 다섯 단계를 거친다.
+각 단계는 별도 스크립트로 실행한다. 이유: [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md)
+
+```mermaid
+flowchart LR
+    RAW[(원본 데이터<br/>RAW_DATA_DIR)] -.링크.-> DR[data/raw/]
+    DR --> M[build_raw_manifest]
+    M --> MI[data/interim/<br/>raw-manifests/]
+    MI --> SP[propose_splits]
+    SP --> SY[configs/data/<br/>*.splits.yaml<br/>사람이 검토]
+    SY --> BC[build_coco]
+    MI --> BC
+    BC --> PD[data/processed/&lt;이름&gt;/<br/>configs/data/&lt;이름&gt;.yaml]
+    PD --> TR[train]
+    DR --> TR
+    TR --> OUT[outputs/runs/&lt;run&gt;/]
+    TR --> MF[(MLflow)]
+```
+
+| 순서 | 명령 | 만드는 것 | 자세한 문서 |
+|---|---|---|---|
+| 1 | 원본 연결 (README) | `data/raw/<데이터셋>` 심볼릭 링크 | [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) |
+| 2 | `scripts/build_raw_manifest.py` | 원본과 라벨의 대응표 | [raw-manifest](phase_0/analyses/raw-manifest.md) |
+| 3 | `scripts/propose_splits.py` | 장소별 분할 안 | [dataset-split-plan 4절](phase_0/analyses/dataset-split-plan.md#4-분할-절차) |
+| 4 | `scripts/build_coco.py` | COCO JSON과 데이터셋 YAML | [dataset-split-plan 5절](phase_0/analyses/dataset-split-plan.md#5-데이터셋-만들기) |
+| 5 | `scripts/train.py` | 가중치, 지표, MLflow run | [training-architecture](phase_1/analyses/training-architecture.md) |
+
+모든 명령은 `docker compose run --rm lab python <스크립트> [키=값 ...]` 형식으로 실행한다.
+
+## 4. 데이터
+
+### 4.1 원본 데이터셋
+
+| 데이터셋 | 내용 | 쓰임 |
+|---|---|---|
+| [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) | 시내도로 CCTV. Bbox, Tracking, Segmantation | Bbox는 학습에 쓴다. 나머지는 Phase 4 후보 |
+| [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md) | 어린이 보호구역 CCTV. 4K 프레임, VOC XML | 보조 학습과 별도 평가에 쓸 예정. 아직 변환하지 않았다 |
+| [aihub-095-accident](phase_0/entities/aihub-095-accident.md) | 교통사고 영상. 상자 라벨 없음 | 학습에 쓰지 않는다. Phase 2 확인 영상 후보 |
+
+- 원본은 `RAW_DATA_DIR`에 있다. 컨테이너에 읽기 전용으로 연결된다.
+- `data/raw/` 아래 항목은 심볼릭 링크다. 직접 마운트하면 학습 시작이 느리다.
+- 101 Bbox 라벨에는 이미지 163,913장이 있다(라벨 기준).
+- 그중 JPG 163,901장이 라벨과 1대1로 연결됐다(파일 기준).
+
+### 4.2 분할
+
+AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
+같은 카메라는 배경이 같다. 그래서 검증 점수가 부풀려진다.
+이 프로젝트는 장소 단위로 다시 나눈다.
+같은 장소의 이미지는 한 분할에만 들어간다.
+
+`v2` 분할의 수는 다음과 같다. 기준: `data/processed/aihub101-ped-v2/metadata.yaml`.
+
+| 분할 | 장소 | 이미지 | 그중 배경 이미지 |
+|---|---:|---:|---:|
+| train | 25곳 | 60,326장 | 6,033장 |
+| val | 6곳 | 12,928장 | 1,293장 |
+| test | 6곳 | 12,927장 | 1,293장 |
+
+- 배경 이미지는 보행자가 없는 이미지다. 분할마다 10%를 넣는다.
+- test는 Phase 3의 최종 평가에만 쓴다.
+- 자세한 배정 표: [dataset-split-plan 4.1절](phase_0/analyses/dataset-split-plan.md#41-배정-안-v2-검토-전)
+
+### 4.3 저장 방식
+
+- 라벨은 COCO JSON이다. 이유: [ADR-0001](../adr/adr-0001-coco-json-labels.md)
+- COCO의 `file_name`은 `data/raw/` 기준 원본 경로다. 이미지는 복사하지 않는다.
+- 가공 결과는 `data/processed/<이름>/`에 쓴다.
+- LibreYOLO용 YAML은 `configs/data/<이름>.yaml`에 쓴다.
+- 분할 안(`*.splits.yaml`)은 git에 올린다.
+- 가공 데이터, 데이터셋 YAML, 초기 가중치는 DVC로 추적한다. DVC 원격 저장소는 아직 없다.
+
+## 5. 학습
+
+### 5.1 실행
+
+```bash
+docker compose up -d mlflow                                         # MLflow 서버
+docker compose run --rm lab python scripts/train.py experiment=smoke     # mini 1 epoch
+docker compose run --rm lab python scripts/train.py experiment=baseline  # v2 100 epoch
+```
+
+| 설정 그룹 | 값 | 위치 |
+|---|---|---|
+| `model` | `yolox-s`(기본), `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s` | `configs/train/model/` |
+| `tracking` | `mlflow`(기본), `none` | `configs/train/tracking/` |
+| `experiment` | `smoke`, `baseline` | `configs/train/experiment/` |
+
+- 기본 데이터셋은 `aihub101-ped-v2`다. `smoke`는 `aihub101-ped-mini`를 쓴다.
+- `cache`는 항상 `false`다. 원본이 읽기 전용이다.
+- 모델 후보와 설치 조건: [libreyolo-models](phase_1/analyses/libreyolo-models.md)
+
+### 5.2 결과와 기록
+
+| 기록 | 위치 | 내용 |
+|---|---|---|
+| 학습 폴더 | `outputs/runs/<run 이름>/` | 가중치, `metrics.jsonl`, `train_config.yaml`, `train.log` |
+| MLflow | `outputs/mlflow/` | params, epoch별 metrics, 출처 tag, 설정과 가중치 파일 |
+
+- run 이름은 `<모델>_<데이터셋>`이다. 겹치면 `-v2`, `-v3`을 붙인다.
+- experiment 이름은 `ped/aihub101/phase1`이다.
+- tag에 git 커밋, 데이터셋, 분할 해시, 모델, 목적을 남긴다.
+- 기록 규격: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
+- 기록 방식 개선안(초안): [training-logging-design](phase_1/analyses/training-logging-design.md)
+
+### 5.3 확인한 성능
+
+| 실행 | 데이터 | epoch | val mAP50 | val mAP50-95 | 시간 |
+|---|---|---:|---:|---:|---|
+| `smoke-mini` | mini | 1 | 0.445 | 0.212 | 약 72초 |
+| `smoke-v2` | `v2` 전체 | 1 | 0.351 | 0.176 | 약 22분 |
+
+- 두 값은 동작 확인용이다. 성능 비교에 쓰지 않는다.
+- 작은 보행자의 mAP가 낮다(mAP_small 약 0.03).
+- HDD 원본에서 읽으면 100 epoch에 약 37시간이 걸린다.
+- 출처: [dataset-split-plan 8절](phase_0/analyses/dataset-split-plan.md#8-mini-검증-결과-2026-11-24)
+
+## 6. 주요 결정
+
+| 결정 | 근거 문서 |
+|---|---|
+| 장소 단위 분할 | [dataset-split-plan 3절](phase_0/analyses/dataset-split-plan.md#3-분할-방법-비교) |
+| 클래스 `person` 1개 | [dataset-split-plan 5.2절](phase_0/analyses/dataset-split-plan.md#52-거르는-기준) |
+| 라벨은 COCO JSON, 이미지 복사 없음 | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
+| 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
+| MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](phase_1/analyses/training-architecture.md#10-libreyolo-연동-지점) |
+| git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](requirements/mlflow-tracking-spec.md#52-필수-tags) |
+
+## 7. 열린 질문
+
+- `v2` 장소 배정 안을 고정해야 한다. ([dataset-split-plan 7절](phase_0/analyses/dataset-split-plan.md#7-정해야-할-것))
+- 배경 비율(현재 10%)과 카메라별 프레임 상한을 정해야 한다.
+- HDD 원본 읽기를 유지할지 SSD로 복사할지 정해야 한다.
+- 110 데이터를 COCO로 변환하고 혼합 학습을 비교해야 한다.
+- 학습 기록 개선안을 승인할지 정해야 한다. ([training-logging-design](phase_1/analyses/training-logging-design.md))
+- DVC 원격 저장소를 정해야 한다.
 - 101 라벨의 `guideline`이 무엇인지 확인해야 한다. ([aihub-101-cctv 3.3절](phase_0/entities/aihub-101-cctv.md#33-라벨-json-형식))
+
+## 8. 용어
+
+| 용어 | 뜻 |
+|---|---|
+| raw manifest | 원본 파일과 라벨의 대응표. `data/interim/`에 있다. 지워도 다시 만든다 |
+| 분할 안 | 장소를 train, val, test에 배정한 목록. `configs/data/*.splits.yaml` |
+| 배경 이미지 | 보행자가 없는 이미지. 오검출을 줄이려고 넣는다 |
+| `mini` | 전체의 약 6.5%로 만든 작은 데이터셋. 빠른 동작 확인용이다 |
+| smoke | 코드가 끝까지 도는지 보는 짧은 학습 |
+| experiment | MLflow에서 run을 묶는 단위 |
+| run | 학습 1회의 기록 |
+| tag | run에 붙이는 출처 정보. 걸러 보기에 쓴다 |
+
+## 9. 읽는 순서
+
+처음 읽는 사람은 다음 순서를 따른다.
+
+1. 이 페이지
+2. [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) — 데이터 구조
+3. [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) — 분할과 데이터셋 생성
+4. [training-architecture](phase_1/analyses/training-architecture.md) — 학습 코드 구조
+5. [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — 기록 규격
+6. [training-logging-design](phase_1/analyses/training-logging-design.md) — 기록 개선안(초안)
+
+전체 목록은 [index](index.md)에 있다.

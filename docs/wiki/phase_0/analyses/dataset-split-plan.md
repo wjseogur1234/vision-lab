@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.0"
+version: "0.1.1"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md"]
 created: 2026-11-16
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
@@ -198,7 +198,7 @@ data/processed/aihub101-ped-v2/
 └── metadata.yaml    생성 명령, 인수, 분할별 수
 
 configs/data/
-├── aihub101-ped-v2.yaml          LibreYOLO에 넘기는 데이터셋 YAML. 생성 파일이라 git에서 제외한다
+├── aihub101-ped-v2.yaml          LibreYOLO에 넘기는 데이터셋 YAML. 생성 파일이다. git 대신 DVC로 추적한다
 └── aihub101-ped-v2.splits.yaml   장소별 분할 목록. git에 올린다
 ```
 
@@ -227,7 +227,7 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 - 저장 위치가 바뀌면 `data/raw/` 링크만 고친다.
 - HDD가 너무 느리면 이미지를 SSD로 복사한다. 그때는 YAML 루트만 바꾼다.
 - YAML의 `names`는 `{0: person}`으로 적는다. COCO의 카테고리 이름과 같아야 한다.
-- 폴더 이름에 버전(`v1`)을 넣는다. 거르는 기준을 바꾸면 `v2`를 새로 만든다.
+- 폴더 이름에 버전(`v2`)을 넣는다. 거르는 기준이나 분할 안을 바꾸면 다음 버전(`v3`)을 새로 만든다.
 - 같은 이름이 있으면 `build_coco.py`가 버전을 올린다. `overwrite=true`면 덮어쓴다.
 - 실행 스크립트를 단계별로 나눈 이유: [ADR-0002](../../../adr/adr-0002-scripts-by-output-stage.md).
 
@@ -313,7 +313,9 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 
 ### 8.1 생성
 
-명령: `build_coco --name aihub101-ped-mini --fraction 0.065 --overwrite`
+명령: `build_coco --name aihub101-ped-mini --fraction 0.065 --overwrite` (당시 형식)
+
+현재 형식: `python scripts/build_coco.py name=aihub101-ped-mini fraction=0.065 overwrite=true`
 
 | 분할 | 이미지 | 배경 이미지 | 보행자 상자 |
 |---|---:|---:|---:|
@@ -351,7 +353,7 @@ docker compose run --rm lab libreyolo train --data configs/data/aihub101-ped-min
 - 다음 경고는 무시한다.
   - `No images found for split ... at /app/data/raw`. COCO 경로로 이미지를 읽으므로 학습에 문제가 없다.
   - 로그 경로에 `//`가 보이는 표시.
-  - `faster_coco_eval`이 없다는 경고.
+  - `faster_coco_eval`이 없다는 경고. 2026-11-30부터 `fast-eval` 옵션으로 설치해 나오지 않는다.
 
 ### 8.4 전체 `v2` 검증 결과 (2026-11-24)
 

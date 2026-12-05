@@ -1,10 +1,10 @@
 ---
 type: requirements
-version: "0.1.0"
+version: "0.1.1"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-architecture.md"]
 created: 2026-11-29
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # MLflow 실험 기록 규격
@@ -77,7 +77,7 @@ MLflow에서 experiment는 관련 run을 묶는다.
 | `dataset` | `aihub101-ped-v2` | `training.provenance` (`metadata.yaml`) |
 | `split_hash` | 분할 파일 해시 | `training.provenance` |
 | `model` | `yolox-s` | `scripts/train.py` (`model.id`) |
-| `purpose` | `smoke`, `baseline`, `ablation` | `scripts/train.py` (`experiment` 그룹) |
+| `purpose` | `manual`(기본), `smoke`, `baseline` | `scripts/train.py` (`purpose` 값. `experiment` 그룹이 바꾼다) |
 
 - git에 수정된 파일이 있어도 학습을 막지 않는다. `git_dirty=true`로 기록한다.
 

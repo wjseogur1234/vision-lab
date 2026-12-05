@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.2"
+version: "0.1.3"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0002-scripts-by-output-stage.md"]
 created: 2026-11-26
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Phase 1 학습 구조 설계
@@ -110,7 +110,7 @@ compose.yaml               # + mlflow 서비스
 | `scripts/train.py` | Hydra 설정 읽기, 값 풀기, worker 시작 방식 지정, 함수 순서대로 호출, 종료 코드 | 계산, 파일 쓰기 |
 | `training.checks` | 데이터셋 YAML과 COCO JSON 존재 확인. `data/raw/` 항목이 링크인지 확인 | 이미지 열기 |
 | `training.provenance` | `metadata.yaml` 읽기, 분할 파일 해시, `git` 명령으로 커밋, 브랜치, 수정 여부 | MLflow 호출 |
-| `training.tracking` | `MLflowLogger` 상속. run을 연 직후 tag를 붙이고, 끝날 때 `metrics.jsonl`과 `best.pt`를 올린다 | 학습 실행 |
+| `training.tracking` | `MLflowLogger` 상속. run을 연 직후 tag와 `config.yaml`을 올린다. 끝날 때 `metrics.jsonl`을 올린다. `best.pt`는 상위 클래스가 올린다 | 학습 실행 |
 | `training.runner` | 가중치 경로로 모델 생성, `train()` 호출, 결과 dict 반환. run 이름 충돌 처리 | 설정 해석 |
 
 ## 6. 모듈 간 의존성
@@ -156,7 +156,7 @@ sequenceDiagram
     S->>S: tags에 model, purpose 추가
     S->>R: free_run_name(project, name)
     R-->>S: name
-    S->>T: make_loggers(tracking, experiment, name, tags)
+    S->>T: make_loggers(tracking, experiment, name, tags, config)
     T-->>S: loggers
     S->>R: train(weights, data_yaml, options, loggers)
     R->>L: LibreYOLO(weights).train(data, ..., loggers)
@@ -179,8 +179,9 @@ def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]
 
 # training/tracking.py
 class TaggedMLflowLogger(MLflowLogger): ...
-def make_loggers(kind: str, experiment: str, run_name: str,
-                 tags: dict[str, str], options: dict) -> list
+def make_loggers(kind: str, experiment: str | None, run_name: str,
+                 tags: dict[str, str], options: dict,
+                 config: dict | None = None) -> list
 
 # training/runner.py
 def free_run_name(project: Path, name: str) -> str
@@ -207,7 +208,7 @@ flowchart TB
     CFG[configs/train/*] --> S[scripts/train.py]
     S --> L
     PV --> MT[MLflow tags]
-    L --> OUT[outputs/runs/&lt;run&gt;/<br/>weights, results.csv]
+    L --> OUT[outputs/runs/&lt;run&gt;/<br/>weights, metrics.jsonl]
     L --> ML[(MLflow<br/>params, metrics, artifacts)]
     MT --> ML
 ```
@@ -218,7 +219,7 @@ flowchart TB
 
 ## 9. Configuration 관리 구조
 
-`configs/train/train.yaml` 안:
+`configs/train/train.yaml`의 현재 내용이다(2026-12-05 확인).
 
 ```yaml
 defaults:
@@ -228,10 +229,18 @@ defaults:
   - _self_
   - optional experiment: null
 
-data: aihub101-ped-mini        # configs/data/<data>.yaml
+hydra:
+  searchpath:
+    - file://configs
+
+data: aihub101-ped-v2          # configs/data/<data>.yaml
+data_config_dir: configs/data
+raw_dir: data/raw
 name: ${model.id}_${data}      # run 이름. 겹치면 -v2, -v3
+purpose: manual                # MLflow purpose tag. experiment 그룹이 바꾼다
 workers_start: forkserver      # 10.1절 1번
 project: outputs/runs
+resume: false
 seed: 0
 train:                         # LibreYOLO train()에 그대로 넘긴다
   epochs: 100
@@ -255,13 +264,17 @@ weights: weights/LibreYOLOXs.pt   # Python API는 모델 ID를 받지 않는다
 kind: mlflow
 uri: http://mlflow:5000           # compose 서비스 이름
 experiment: ped/aihub101/phase1   # 과제/데이터셋/단계. 10.3절
-log_checkpoints: true
+log_artifacts: true               # false면 파일을 올리지 않는다
+log_config: true                  # Hydra 설정을 config.yaml로 올린다
+log_checkpoints: true             # best.pt를 올린다
 ```
 
 - 설정 그룹은 `model`, `tracking`, `experiment` 3개다.
 - `tracking/none.yaml`은 MLflow 없이 학습한다. 서버가 꺼져 있을 때 쓴다.
 - `train:` 아래 키는 LibreYOLO `train()` 키워드와 같은 이름을 쓴다. 스크립트가 해석하지 않고 넘긴다.
-- `experiment/smoke.yaml`은 `data`, `train.epochs`만 덮어쓴다.
+- `experiment/smoke.yaml`은 `data=aihub101-ped-mini`, `purpose=smoke`, `train.epochs=1`로 덮어쓴다.
+- `experiment/baseline.yaml`은 `data=aihub101-ped-v2`, `purpose=baseline`으로 덮어쓴다.
+- `experiment`를 고르지 않으면 `purpose`는 `manual`이다.
 - Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
 - 전처리와 학습은 `configs/common.yaml`을 공유한다(`hydra.searchpath`에 `file://configs` 지정).
@@ -361,13 +374,25 @@ MLflow Run을 열면 변수 참조를 해석한 학습 설정을 `config.yaml`�
 
 ### 10.2 MLflow 서버 구성
 
+`compose.yaml`의 현재 `mlflow` 서비스를 줄여 적었다(2026-12-05 확인).
+
 ```yaml
-# compose.yaml에 추가할 서비스 안
 mlflow:
-  image: ghcr.io/mlflow/mlflow:<버전>
-  command: >
-    mlflow server --backend-store-uri sqlite:////mlflow/mlflow.db
-    --artifacts-destination /mlflow/artifacts --host 0.0.0.0 --port 5000
+  image: vision-lab                 # lab과 같은 이미지. mlflow 버전이 자동으로 같다
+  command:
+    - mlflow
+    - server
+    - --backend-store-uri
+    - sqlite:////mlflow/mlflow.db
+    - --artifacts-destination
+    - /mlflow/artifacts
+    - --serve-artifacts
+    - --host
+    - 0.0.0.0
+    - --port
+    - "5000"
+    - --allowed-hosts
+    - "mlflow:5000,localhost:5000,127.0.0.1:5000"
   volumes:
     - ./outputs/mlflow:/mlflow
   ports:
@@ -380,7 +405,9 @@ mlflow:
   [SQLite 동시 쓰기](https://sqlite.org/wal.html#concurrency)
 - 포트는 `127.0.0.1`에만 연다. 원격에서는 SSH 포트 포워딩으로 접속한다.
   예: `ssh -N -L 5000:127.0.0.1:5000 <계정>@<서버>`
-- 서버 이미지 버전은 학습 쪽 `mlflow` 버전과 맞춘다.
+- 서버는 `lab`과 같은 `vision-lab` 이미지를 쓴다. 그래서 `mlflow` 버전이 같다.
+- 서버를 띄우기 전에 `lab` 이미지를 빌드한다(`docker compose build lab`).
+- `--allowed-hosts`는 접속을 허용할 호스트 이름이다. 학습 컨테이너는 `mlflow:5000`으로 접속한다.
 
 ### 10.3 experiment 이름과 tag
 
@@ -399,7 +426,7 @@ mlflow:
 | `dataset` | `aihub101-ped-v2` | `provenance` (`metadata.yaml`) |
 | `split_hash` | 분할 파일 해시 | `provenance` |
 | `model` | `yolox-s` | `scripts/train.py` (`model.id`) |
-| `purpose` | `smoke`, `baseline`, `ablation` | `scripts/train.py` (`experiment` 그룹) |
+| `purpose` | `manual`(기본), `smoke`, `baseline` | `scripts/train.py` (`purpose` 값. `experiment` 그룹이 바꾼다) |
 
 - `provenance`는 데이터와 코드 출처만 만든다. `model`과 `purpose`는 설정에서 온다.
 - `scripts/train.py`가 두 dict를 합쳐 `make_loggers`에 넘긴다.
@@ -449,7 +476,7 @@ flowchart TB
 ## 12. 결정 사항
 
 - [x] MLflow 저장소: compose `mlflow` 서비스 + SQLite. artifact는 `outputs/mlflow/artifacts/` (2026-11-26).
-- [x] 컨테이너 git: 설치한다 (2026-11-26, 커밋 `0a8a18b`).
+- [x] 컨테이너 git: 설치한다 (2026-11-26, 커밋 `e7208a2`).
 - [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27, 10.3절).
 - [x] tag 목록: `git_branch`, `model` 추가 (2026-11-27, 10.3절).
 - [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29).

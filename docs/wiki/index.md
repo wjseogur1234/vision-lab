@@ -1,5 +1,5 @@
 ---
-version: "0.1.1"
+version: "0.1.2"
 ---
 
 # Index
@@ -9,7 +9,7 @@ version: "0.1.1"
 
 ## 공통 — 목표, 진행 단계, 요구사항
 ### 종합
-- [overview](overview.md) — 프로젝트 목표·진행 단계·열린 질문
+- [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
 - [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 서버, experiment·run 이름 규칙, 필수 params·metrics·tags·artifacts 규격
