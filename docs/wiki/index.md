@@ -1,5 +1,5 @@
 ---
-version: "0.3.0"
+version: "0.3.1"
 ---
 
 # Index
@@ -26,7 +26,7 @@ version: "0.3.0"
 - [libreyolo-dataset-formats](phase_0/concepts/libreyolo-dataset-formats.md) — 작업별 라벨, YAML, 파일 구조
 
 ### 데이터 관리
-- [dvc-tracking](phase_0/entities/dvc-tracking.md) — DVC 추적 대상(v2 가공 데이터, 데이터셋 YAML, 초기 가중치), 명령, 원격 저장소 상태
+- [dvc-tracking](phase_0/entities/dvc-tracking.md) — DVC 추적 대상(v2 가공 데이터, 데이터셋 YAML, 초기 가중치), 명령, 원격 저장소 상태 (초안)
 
 ### 결정
 - [adr-0001-coco-json-labels](../adr/adr-0001-coco-json-labels.md) — 라벨 형식 COCO JSON, 이미지 복사 없음 (승인)
@@ -35,7 +35,7 @@ version: "0.3.0"
 ## Phase 1 — 학습
 ### 설계
 - [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
-- [training-logging-design](phase_1/analyses/training-logging-design.md) — 전처리·학습 로그 경로와 검증 기준 (초안)
+- [training-logging-design](phase_1/analyses/training-logging-design.md) — 학습 실행 폴더, `run.json`, 로그, 재개, MLflow 연결, 검증 기준 (초안)
 
 ### 결정
 - [adr-0003-training-run-naming](../adr/adr-0003-training-run-naming.md) — 작업별 학습 실행 폴더와 반복 실행 접미사 (승인)

@@ -1,10 +1,25 @@
 ---
-version: "0.8.0"
+version: "0.9.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] lint | 재개 MLflow 동작과 버전 정리
+
+- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)를 `0.1.0-draft.10`으로 올렸다.
+  - 재개 시 로거 동작을 정했다. 기존 Run을 열고 파라미터와 설정 파일은 다시 기록하지 않는다.
+  - 저장된 MLflow Run을 조회할 수 없으면 재개를 거부한다.
+  - 아티팩트 경로를 현행 최상위로 되돌렸다.
+  - 재개 명령을 `resume=<실행 폴더 경로>`로 정했다. 학습기 인자는 `config.yaml`로 다시 만든다.
+  - 결과는 선택한 폴더에 이어 쓴다. `run_dir`과 다른 폴더는 재개할 수 없다.
+  - `project: outputs/runs/${task}`와 호환성 기준 절을 추가했다. 제목에서 전처리를 뺐다.
+  - 근거: `lab` 이미지의 LibreYOLO 1.8.0 소스(`trainer.py`, `artifacts.py`, `mlflow_logger.py`).
+- 갱신: 4절에 후속 범위를 반영했다. 검토본은 `0.0.0-draft.2`다. [dvc-tracking](phase_0/entities/dvc-tracking.md)
+- 수정: 결과 경로에 ADR-0003 구현 전 표시, `exist_ok` 설명, 12절 결정. [학습 구조](phase_1/analyses/training-architecture.md)
+- 수정: 5.2절 경로 표시와 6절 ADR-0003 행. [overview](overview.md)
+- 갱신: [index](index.md)
 
 ## [2026-12-05] schema | 시작 버전과 판본 갱신 규칙 정리
 
