@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -75,16 +75,16 @@ W6은 다른 작업과 따로 진행할 수 있다.
 
 ### W1. 학습 설정 변경
 
-바꿀 파일: `configs/train/train.yaml`
+바꿀 파일: `configs/train/train.yaml`, `tests/scripts/test_train_config.py`
 
-- [ ] `task: detect`를 추가한다.
-- [ ] `project`를 `outputs/runs/${task}`로 바꾼다.
-- [ ] `resume`의 기본값을 `null`로 바꾼다.
-- [ ] 이름 주석의 `-v2, -v3` 설명을 유지한다.
+- [x] `task: detect`를 추가한다.
+- [x] `project`를 `outputs/runs/${task}`로 바꾼다.
+- [x] `resume`의 기본값을 `null`로 바꾼다.
+- [x] 이름 주석의 `-v2, -v3` 설명을 유지한다.
 
 완료 조건:
 
-- `python scripts/train.py --cfg job`에서 `project: outputs/runs/detect`가 보인다.
+- `python scripts/train.py --cfg job --resolve`에서 `project: outputs/runs/detect`가 보인다.
 - `resume: null`이 보인다.
 
 ### W2. 실행 폴더 확보와 잠금
@@ -404,7 +404,7 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 
 | ID | 상태 | 커밋 | 비고 |
 |---|---|---|---|
-| W1 | 대기 | | |
+| W1 | 완료 | | `lab`에서 설정 조합 확인. 단위 테스트 2개 통과. |
 | W2 | 대기 | | |
 | W3 | 대기 | | |
 | W4 | 대기 | | |

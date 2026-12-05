@@ -19,8 +19,9 @@ name: ${model.id}_${data}
 purpose: manual
 # MLflow run이 열린 채 fork하면 worker가 멈춘다. forkserver를 쓴다.
 workers_start: forkserver
-project: outputs/runs
-resume: false
+task: detect
+project: outputs/runs/${task}
+resume: null
 seed: 0
 # LibreYOLO train()에 그대로 넘긴다. cache는 false로 고정한다.
 train:
