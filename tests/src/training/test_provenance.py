@@ -1,10 +1,11 @@
 import hashlib
 import subprocess
+from importlib.metadata import version
 from pathlib import Path
 
 import yaml
 
-from training.provenance import collect
+from training.provenance import collect, file_sha256, libreyolo_version
 
 
 def _init_git_repo(repo_dir: Path) -> None:
@@ -49,7 +50,8 @@ def test_collect_reads_metadata_split_hash_and_git_status(tmp_path: Path):
     assert clean["split_hash"] == hashlib.sha256(splits_bytes).hexdigest()[:12]
     assert clean["git_branch"] == "main"
     assert clean["git_dirty"] == "false"
-    assert clean["git_commit"] != "unknown"
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo_dir, text=True).strip()
+    assert clean["git_commit"] == commit
 
     (repo_dir / "untracked.txt").write_text("dirty", encoding="utf-8")
     dirty = collect(dataset_dir, repo_dir)
@@ -70,3 +72,16 @@ def test_collect_falls_back_to_unknown_without_git_or_metadata(tmp_path: Path):
         "dataset": "ped-mini",
         "split_hash": "unknown",
     }
+
+
+def test_file_sha256_reads_complete_file_and_handles_missing_file(tmp_path: Path):
+    path = tmp_path / "weights.pt"
+    payload = b"weights" * 200000
+    path.write_bytes(payload)
+
+    assert file_sha256(path) == hashlib.sha256(payload).hexdigest()
+    assert file_sha256(tmp_path / "missing.pt") is None
+
+
+def test_reads_installed_libreyolo_version():
+    assert libreyolo_version() == version("libreyolo")

@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -233,13 +233,13 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 
 ### W6. 출처 확장
 
-바꿀 파일: `src/training/provenance.py`
+바꿀 파일: `src/training/provenance.py`, `tests/src/training/test_provenance.py`
 설계: [데이터와 가중치 출처](training-logging-design.md#데이터와-가중치-출처)
 
-- [ ] `git_commit`을 `rev-parse HEAD`의 전체 SHA로 바꾼다. MLflow 태그도 같은 값을 쓴다.
-- [ ] `libreyolo_version()`을 만든다. `importlib.metadata.version("libreyolo")`를 쓴다.
-- [ ] `file_sha256(path) -> str | None`을 만든다. 전체 64자를 쓴다. 파일을 나눠 읽는다.
-- [ ] 기존 `split_hash`(12자)는 바꾸지 않는다.
+- [x] `git_commit`을 `rev-parse HEAD`의 전체 SHA로 바꾼다. MLflow 태그도 같은 값을 쓴다.
+- [x] `libreyolo_version()`을 만든다. `importlib.metadata.version("libreyolo")`를 쓴다.
+- [x] `file_sha256(path) -> str | None`을 만든다. 전체 64자를 쓴다. 파일을 나눠 읽는다.
+- [x] 기존 `split_hash`(12자)는 바꾸지 않는다.
 
 단위 테스트:
 
@@ -407,11 +407,11 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | ID | 상태 | 커밋 | 비고 |
 |---|---|---|---|
 | W1 | 완료 | `bd6462f` | `lab`에서 설정 조합 확인. 단위 테스트 2개 통과. |
-| W2 | 완료 | | `lab`에서 단위 테스트 3개 통과. 진입점 연결은 W5. |
+| W2 | 완료 | `2129b09` | `lab`에서 단위 테스트 3개 통과. 진입점 연결은 W5. |
 | W3 | 대기 | | |
 | W4 | 대기 | | |
 | W5 | 대기 | | |
-| W6 | 대기 | | |
+| W6 | 완료 | | `lab`에서 단위 테스트 4개 통과. |
 | W7 | 대기 | | |
 | W8 | 대기 | | |
 | W9 | 대기 | | |
