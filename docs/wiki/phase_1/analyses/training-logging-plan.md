@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.10"
+version: "0.0.0-draft.11"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -338,7 +338,7 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | 같은 조건으로 신규 학습 3회 | 단위 + 스모크 | `experiment=smoke tracking=none`을 3회 실행한다. | W2 |
 | 데이터 검사 실패 | 스모크 | `experiment=smoke tracking=none data_config_dir=configs/missing-data` | W3 |
 | 짧은 학습 성공 | 스모크 | `experiment=smoke` | W4, W5 |
-| 학습 초기화 실패 | 스모크 | `experiment=smoke +train.not_a_param=1`. 초기화 단계에서 실패하는지 먼저 확인한다. | W3 |
+| 학습 초기화 실패 | 스모크 | `experiment=smoke tracking=none +train.cache=disk` | W3 |
 | MLflow를 켠 학습 | 스모크 | `experiment=smoke`. MLflow 화면에서 이름과 태그를 본다. | W5 |
 | `tracking=none` | 스모크 | `experiment=smoke tracking=none` | W5 |
 | 서버가 꺼진 채 `tracking=mlflow` 신규 학습 | 스모크 | `docker compose stop mlflow` 뒤 `experiment=smoke` | W5 |
@@ -352,8 +352,8 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | 같은 Run에서 에폭 재실행 | 관찰 | 재현이 어렵다. 체크포인트 저장 전에 멈춘 경우에만 생긴다. 발생하면 기록한다. | W7 |
 | `resume`과 다른 오버라이드를 함께 지정 | 단위 + 스모크 | `resume=<폴더> train.batch=16` | W7 |
 | 최초 학습과 LibreYOLO 버전이 다른 재개 | 단위 | `check_version` | W7 |
-| `run.json` 또는 `last.pt`가 없는 폴더 재개 | 스모크 | `resume=outputs/runs/smoke-v2` | W7 |
-| LibreYOLO가 읽지 못하는 체크포인트로 재개 | 스모크 | 검증용 폴더의 `last.pt`를 `truncate -s 1024`로 망가뜨린 뒤 재개 | W7 |
+| `run.json` 또는 `last.pt`가 없는 폴더 재개 | 단위 + 스모크 | `check_files`와 검증용 빈 폴더의 재개 거부를 확인한다. | W7 |
+| LibreYOLO가 읽지 못하는 체크포인트로 재개 | 스모크 | 검증용 폴더에 손상된 `last.pt`를 두고 재개한다. | W7 |
 | 이전 가중치로 신규 학습 | 스모크 | `experiment=smoke model.weights=<폴더>/weights/last.pt` | W6 |
 | 스윕의 모든 작업 성공 | 스모크 | `-m experiment=smoke tracking=none train.batch=8,16` | W8 |
 | 스윕 중 한 작업 실패 | 스모크 | `-m experiment=smoke tracking=none data_config_dir=configs/missing-data,configs/data` | W8 |
@@ -373,6 +373,33 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
    - 설정 비교 경고가 없다.
    - MLflow에서 같은 Run에 에폭 1~3 지표가 있다.
    - Run의 `config.yaml`, `train_config.yaml`이 최초 파일이다.
+
+### 5.4 실행 결과 (2026-12-05)
+
+구현 기준 커밋은 `9a9698a`다.
+`lab`에서 전체 pytest 51개가 통과했다.
+RTX 5070 Ti에서 YOLOX-s로 1차 스모크를 실행했다.
+신규 학습 1회는 전체 mini 데이터셋으로 실행했다.
+나머지 스모크는 mini에서 뽑은 샘플로 실행했다.
+샘플은 학습 64장, 검증 32장, 테스트 32장이다.
+중단·재개 검증에서는 `train.workers=0`을 사용했다.
+
+| 항목 | 확인 결과 |
+|---|---|
+| 신규 학습과 출력 | 전체 mini 1에폭 완료. MLflow 표시명과 태그가 `run.json`과 일치했다. 설정·지표·최고 가중치 아티팩트를 확인했다. |
+| 반복 실행과 로컬 기록 | 기본명, `-v2`, `-v3`에 저장했다. MLflow 서버가 꺼져 있어도 `tracking=none`으로 학습했다. |
+| 검사와 초기화 오류 | 데이터 경로 오류는 `data_check`로 기록했다. 학습기 초기화 오류와 손상된 재개 체크포인트는 `trainer_init`으로 기록했다. |
+| MLflow 장애 | 신규 학습과 재개가 각각 2.87초에 코드 `1`로 끝났다. 신규 폴더는 생성되지 않았다. 재개 기록과 체크포인트는 그대로였다. |
+| 중단과 재개 | 1에폭 뒤 중단했다. 배치 크기 8로 2에폭부터 재개했다. 같은 MLflow Run에 1~3에폭 지표가 있다. 두 설정 아티팩트와 최초 내용이 일치했다. |
+| 재개 입력 검사 | 접미사가 붙은 경로 선택과 이동 경로·버전 불일치 거부를 단위 테스트로 확인했다. 기존 폴더와 추가 오버라이드 거부는 실제 CLI에서 확인했다. |
+| 이전 가중치로 신규 학습 | 새 프로젝트 Run과 MLflow Run을 만들었다. 1에폭부터 시작했다. 원래 실행 ID와 입력 가중치 해시를 확인했다. |
+| 스윕 | 두 작업 성공 시 코드 `0`이다. 첫 작업 실패 시 두 번째 작업이 완료된 뒤 코드 `1`이다. 파일과 스윕 ID가 작업별로 맞았다. |
+| 동일 에폭 중복 | 이번 재개에서는 관찰하지 못했다. |
+
+처음에는 중단된 실행의 MLflow에 유효 설정 파일이 없었다.
+학습 시작 시 업로드하도록 수정한 뒤 다시 확인했다.
+부모 프로세스에만 SIGINT를 보낸 첫 시험은 45초 안에 끝나지 않았다.
+실행 상태는 `interrupted`로 기록됐다. 재검증은 워커 없이 진행했다.
 
 ## 6. 문서 반영 (W10)
 
@@ -417,7 +444,7 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | W6 | 완료 | `8ab0d13` | `lab`에서 단위 테스트 4개 통과. |
 | W7 | 완료 | `515473b` | 관련 단위 테스트 38개 통과. 실제 학습 재개 확인은 W9. |
 | W8 | 완료 | `6635743` | 스윕 설정과 기록을 확인했다. 전체 pytest 51개 통과. |
-| W9 | 진행 | | 전체 mini 신규 학습이 끝났다. 첫 에폭에서 중단한 실행의 MLflow 설정 두 파일을 확인했다. |
+| W9 | 완료 | `9a9698a` | 전체 pytest와 스모크 확인. 상세 결과는 5.4절. |
 | W10 | 대기 | | |
 
 상태 값은 `대기`, `진행`, `완료`, `보류`다.
