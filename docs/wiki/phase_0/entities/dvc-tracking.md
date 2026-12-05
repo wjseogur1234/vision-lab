@@ -1,0 +1,63 @@
+---
+type: entity
+version: "0.0.0-draft.1"
+tags: [dvc, data-versioning, dataset, weights]
+sources: ["wiki/phase_1/analyses/training-logging-design.md"]
+created: 2026-12-05
+updated: 2026-12-05
+---
+
+# DVC — 가공 데이터와 가중치 추적
+
+DVC는 큰 파일의 버전을 관리한다.
+git에는 파일 대신 `.dvc` 포인터만 올린다.
+포인터에는 파일의 md5 해시와 크기가 있다.
+
+> [!note] 근거
+> 2026-12-05에 `.dvc` 포인터, `.dvc/config`, `uv.lock`을 확인했다.
+> 도입 커밋은 `d148afc`(2026-12-04)다.
+
+## 1. 추적 대상
+
+| 포인터 파일 | 대상 | 크기 |
+|---|---|---|
+| `data/processed/aihub101-ped-v2.dvc` | `v2` 가공 데이터 폴더(파일 6개) | 99,248,983 B (약 95 MiB) |
+| `configs/data/aihub101-ped-v2.yaml.dvc` | `v2` 데이터셋 YAML | 285 B |
+| `weights/LibreYOLOXs.pt.dvc` | `yolox-s` 초기 가중치 | 72,083,203 B (약 69 MiB) |
+
+- `v2` 폴더의 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
+- 원본 이미지(`RAW_DATA_DIR`)는 추적하지 않는다. 읽기 전용 원본이다.
+- `mini` 데이터셋은 추적하지 않는다.
+- `yolox-s` 외의 가중치 5개는 추적하지 않는다. 없으면 LibreYOLO가 내려받는다.
+
+## 2. 명령
+
+모든 명령은 `lab`에서 실행한다. `dvc`는 `dev` 그룹에 있다(`uv.lock` 기준 3.67.1).
+
+```bash
+docker compose run --rm lab dvc status                      # 작업 폴더와 포인터 비교
+docker compose run --rm lab dvc add weights/LibreYOLOXs.pt  # 파일을 바꾼 뒤 포인터 갱신
+```
+
+- 추적 파일을 바꾸면 `dvc add`를 다시 실행한다.
+- 그다음 바뀐 `.dvc` 파일을 git에 커밋한다.
+- 원격 저장소를 정하면 `dvc push`로 올리고 `dvc pull`로 복원한다.
+
+## 3. 현재 상태
+
+- 커밋된 `.dvc/config`가 비어 있다. 원격 저장소가 없다.
+- 그래서 `dvc push`와 `dvc pull`을 쓸 수 없다.
+- 추적 파일은 이 컴퓨터의 작업 폴더에만 있다.
+
+## 4. 학습 기록과의 연결
+
+학습 기록 설계 초안은 DVC 포인터 해시를 실행 기록에 남기도록 제안한다.
+학습 전 `dvc status` 결과도 기록한다.
+([training-logging-design](../../phase_1/analyses/training-logging-design.md))
+
+## 5. 정해야 할 것
+
+- [ ] DVC 원격 저장소의 위치.
+- [ ] `mini` 데이터셋과 다른 모델 가중치를 추적할지.
+
+관련 페이지: [dataset-split-plan](../analyses/dataset-split-plan.md), [overview](../../overview.md)

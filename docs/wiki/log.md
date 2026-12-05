@@ -1,10 +1,20 @@
 ---
-version: "0.4.0"
+version: "0.5.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] lint | 낡은 설명 정리와 DVC 페이지 추가
+
+- 생성: [dvc-tracking](phase_0/entities/dvc-tracking.md)
+- 수정: callback tag 방식 경고, 1.8.0 artifact 차이, 조사 당시 예시 표시. [MLflow 연동](phase_1/analyses/libreyolo-mlflow.md)
+- 수정: 4절 추가 파일 설명과 `train` 그룹 의존성. [학습 구조](phase_1/analyses/training-architecture.md)
+- 수정: 가중치 DVC 추적, 결과 경로의 "임시" 표현, `v1` val 장소 설명. [분할 계획](phase_0/analyses/dataset-split-plan.md)
+- 수정: PyPI 확인일. [LibreYOLO 모델](phase_1/analyses/libreyolo-models.md)
+- 추가: 2026-12-04의 누락 기록 3건을 소급했다.
+- 갱신: [index](index.md), [overview](overview.md)
 
 ## [2026-12-05] query | run 이름 규칙과 smoke-mini 기록 정리
 
@@ -20,6 +30,19 @@ version: "0.4.0"
 - 수정: 없어진 커밋 해시를 고쳤다. [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md), [학습 구조](phase_1/analyses/training-architecture.md) 12절
 - 수정: 데이터셋 YAML의 DVC 추적, 낡은 설치 상태와 경고 설명. [분할 계획](phase_0/analyses/dataset-split-plan.md), [MLflow 연동](phase_1/analyses/libreyolo-mlflow.md)
 - 수정: 깨진 템플릿 링크와 callout 경계. [데이터셋 형식](phase_0/concepts/libreyolo-dataset-formats.md)
+
+## [2026-12-04] schema | 문서 시작 버전을 0.0.0으로 변경 (소급 기록)
+
+- 갱신: 시작 버전을 기존 문서 `0.0.0`, 새 초안 `0.0.0-draft.1`로 바꿨다. [문서 작성 지침](../AGENTS.md) (커밋 `102a56a`)
+
+## [2026-12-04] query | 학습 결과 폴더 명명 규칙 (소급 기록)
+
+- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)에 `outputs/runs/<task>/<실행명>/` 규칙을 넣었다. [학습 구조](phase_1/analyses/training-architecture.md), [index](index.md) (커밋 `5dd0b6d`)
+
+## [2026-12-04] schema | 템플릿 위치 이동과 버전 규칙 정리 (소급 기록)
+
+- 이동: `wiki/.templates/`를 `docs/.templates/`로 옮겼다. [ADR 템플릿](../.templates/adr-template.md), [설계 규격 템플릿](../.templates/design-spec-template.md)
+- 갱신: [문서 작성 지침](../AGENTS.md)의 버전 규칙 (커밋 `589e2e2`)
 
 ## [2026-12-04] query | 학습 기록 설계 검토 반영
 

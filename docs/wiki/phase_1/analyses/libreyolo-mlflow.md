@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.2"
+version: "0.1.3"
 tags: [libreyolo, mlflow, experiment-tracking]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-24
@@ -27,6 +27,8 @@ LibreYOLO의 MLflow 지원 여부와 도입 방법을 조사했다.
 
 CLI에는 logger 옵션이 없다. `libreyolo train --help`에는 `--log-interval`만 있다.
 그래서 Python API로 학습한다.
+
+아래는 조사 당시의 예시다. 프로젝트의 값은 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)을 따른다.
 
 ```python
 from libreyolo.training import MLflowLogger
@@ -58,6 +60,11 @@ model.train(
 | artifacts | `results.csv`, `train_config.yaml`, `summary.json` | 학습 끝 |
 | run 이름 | 기본값 `<계열><크기>-<작업>`. 예: `yoloxs-detect` | 학습 시작 |
 
+> [!note] 갱신됨 (2026-11-26 시험)
+> 1.8.0은 `results.csv`, `summary.json`을 만들지 않는다. `metrics.jsonl`을 쓴다.
+> 그래서 기본 logger는 `train_config.yaml`만 올린다.
+> 프로젝트는 상속한 logger로 `metrics.jsonl`을 올린다. ([training-architecture 10.1절](training-architecture.md#101-mlflow-시험-결과-2026-11-26))
+
 - 검증 결과 그림은 올리지 않는다.
 - 학습 중에 logger가 실패하면 그 logger만 꺼진다. 학습은 계속된다.
 - 실패한 학습은 run 상태를 `FAILED`로 닫는다.
@@ -75,6 +82,10 @@ model.train(
 
 - `callbacks`의 `on_train_start`에서 `mlflow.set_tags()`를 호출한다.
 - `MLflowLogger`를 상속해 시작할 때 tag를 추가한다.
+
+> [!warning] callback 방식은 쓰지 않는다
+> 시험에서 callback의 `set_tags`가 run을 먼저 열었다. 그래서 logger의 MLflow 기록이 꺼졌다.
+> 프로젝트는 상속 방식을 쓴다. ([training-architecture 10.1절](training-architecture.md#101-mlflow-시험-결과-2026-11-26))
 
 `callbacks`는 함수 또는 `on_train_start`, `on_train_epoch_end`, `on_train_end`, `on_train_exception`을 가진 객체를 받는다.
 앞의 세 hook에서 난 예외는 학습을 끝낸다.

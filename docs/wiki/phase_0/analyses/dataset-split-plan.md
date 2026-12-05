@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.2"
+version: "0.1.3"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md"]
 created: 2026-11-16
@@ -72,7 +72,10 @@ docker compose run --rm lab python scripts/propose_splits.py
 기준: [원본 manifest](raw-manifest.md)의 `matched` 행. 파일: `configs/data/aihub101-ped-v2.splits.yaml` (2026-11-24, 시드 0, `min_locations=6`, `min_person_images=500`).
 
 > [!note] 갱신됨 (2026-11-29)
-> `v1` 안은 val이 4곳(실제 3곳)뿐이라 `v2`로 바꿨다. `v1` 파일(`aihub101-ped-v1.splits.yaml`)은 비교용으로 남긴다.
+> `v1` 안은 val이 4곳뿐이었다.
+> 그중 `범박터널-범박1교방향`은 보행자 이미지가 9장이다(4.2절).
+> 보행자 이미지가 충분한 val 장소는 3곳뿐이었다. 그래서 `v2`로 바꿨다.
+> `v1` 파일(`aihub101-ped-v1.splits.yaml`)은 비교용으로 남긴다.
 
 | 분할 | 장소 | 카메라 | 이미지 | 보행자가 있는 이미지 | 비율 |
 |---|---:|---:|---:|---:|---:|
@@ -301,7 +304,7 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 - [x] 분할 방법: 장소 단위(C)로 정했다.
 - [x] 클래스: 보행자 1개(`person`)로 정했다.
 - [x] 저장 경로: 결과는 `data/processed/`, 임시 파일은 `data/interim/`에 둔다. 이미지는 복사하지 않는다.
-  - 학습 결과는 임시로 `outputs/runs/`에 둔다.
+  - 학습 결과는 `outputs/runs/`에 둔다. 기록 규격은 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)을 따른다.
 - [ ] `v2` 장소 배정 안(4.1절) 최종 검토와 고정.
   - 큰 장소 6곳 이상 조건(`min_locations=6`, `min_person_images=500`)과 `AY` 카메라 `train` 고정은 반영했다.
   - 부천 시내 인접 장소를 한 묶음으로 볼지 정한다(4.3절).
@@ -356,6 +359,7 @@ docker compose run --rm lab libreyolo train --data configs/data/aihub101-ped-min
 
 - `--cache disk`를 쓰지 않는다. 이미지 옆에 `.npy`를 쓰려다 실패한다. 원본은 읽기 전용이다.
 - 가중치는 프로젝트 루트의 `weights/`에 내려받는다. git에서 제외한다.
+- `weights/LibreYOLOXs.pt`는 DVC로 추적한다. ([dvc-tracking](../entities/dvc-tracking.md))
 - 다음 경고는 무시한다.
   - `No images found for split ... at /app/data/raw`. COCO 경로로 이미지를 읽으므로 학습에 문제가 없다.
   - 로그 경로에 `//`가 보이는 표시.
