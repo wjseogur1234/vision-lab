@@ -1,10 +1,18 @@
 ---
-version: "0.6.0"
+version: "0.7.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] query | 학습 기록 1차 범위와 실행명 확정
+
+- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)를 `0.1.0-draft.9`로 올렸다.
+- 로컬 실행 기록, 로그 분리, 같은 MLflow Run으로 재개를 명시했다.
+- 스윕은 남은 작업을 실행한 뒤 일부 실패 시 코드 `1`로 종료한다.
+- 생성: [ADR-0003](../adr/adr-0003-training-run-naming.md)에 실행 폴더 명명 결정을 기록했다.
+- 갱신: [index](index.md)
 
 ## [2026-12-05] query | 학습 로그 보존과 재개 설정 검토 반영
 
