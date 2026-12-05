@@ -1,10 +1,16 @@
 ---
-version: "0.3.0"
+version: "0.4.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] query | run 이름 규칙과 smoke-mini 기록 정리
+
+- 결정: `smoke-mini`는 MLflow에 올리지 않는다. 결과 폴더가 없다. [MLflow 연동](phase_1/analyses/libreyolo-mlflow.md)
+- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)를 `0.1.0-draft.7`로 올렸다. 폴더 안에서 모델과 데이터셋을 찾는 위치를 적었다.
+- 갱신: [분할 계획](phase_0/analyses/dataset-split-plan.md) 8.2절, [overview](overview.md) 5.3절에 `yolox-s_aihub101-ped-mini` 결과를 넣었다.
 
 ## [2026-12-05] lint | 전체 요약 재작성과 코드 대조
 

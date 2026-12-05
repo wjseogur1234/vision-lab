@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.2.0"
+version: "0.2.1"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-11-16
@@ -159,9 +159,12 @@ docker compose run --rm lab python scripts/train.py experiment=baseline  # v2 10
 | 실행 | 데이터 | epoch | val mAP50 | val mAP50-95 | 시간 |
 |---|---|---:|---:|---:|---|
 | `smoke-mini` | mini | 1 | 0.445 | 0.212 | 약 72초 |
+| `yolox-s_aihub101-ped-mini` | mini | 1 | 0.429 | 0.183 | 약 107초 |
 | `smoke-v2` | `v2` 전체 | 1 | 0.351 | 0.176 | 약 22분 |
 
-- 두 값은 동작 확인용이다. 성능 비교에 쓰지 않는다.
+- 세 값은 동작 확인용이다. 성능 비교에 쓰지 않는다.
+- `smoke-mini`는 MLflow 연동 전 실행이다. 결과 폴더는 지금 없다.
+- `yolox-s_aihub101-ped-mini`는 `scripts/train.py`로 실행했다. MLflow에도 기록돼 있다.
 - 작은 보행자의 mAP가 낮다(mAP_small 약 0.03).
 - HDD 원본에서 읽으면 100 epoch에 약 37시간이 걸린다.
 - 출처: [dataset-split-plan 8절](phase_0/analyses/dataset-split-plan.md#8-mini-검증-결과-2026-11-24)
