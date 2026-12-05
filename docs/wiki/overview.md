@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.2.3"
+version: "0.3.0"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-11-16
@@ -35,7 +35,7 @@ updated: 2026-12-05
 |---|---|---|
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
-| Phase 1 | 학습, 실험 관리 | 진행 중. 학습 스크립트와 MLflow 연동을 구현했다 |
+| Phase 1 | 학습, 실험 관리 | 진행 중. 학습 실행 기록 1차를 구현하고 검증했다 |
 | Phase 2 | 추론, API 설계 | 시작 전 |
 | Phase 3 | test 분할 평가, checkpoint 비교 | 시작 전 |
 | Phase 4 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
@@ -64,7 +64,7 @@ flowchart LR
     BC --> PD[data/processed/&lt;이름&gt;/<br/>configs/data/&lt;이름&gt;.yaml]
     PD --> TR[train]
     DR --> TR
-    TR --> OUT[outputs/runs/&lt;run&gt;/]
+    TR --> OUT[outputs/runs/detect/&lt;실행명&gt;/]
     TR --> MF[(MLflow)]
 ```
 
@@ -74,7 +74,7 @@ flowchart LR
 | 2 | `scripts/build_raw_manifest.py` | 원본과 라벨의 대응표 | [raw-manifest](phase_0/analyses/raw-manifest.md) |
 | 3 | `scripts/propose_splits.py` | 장소별 분할 안 | [dataset-split-plan 4절](phase_0/analyses/dataset-split-plan.md#4-분할-절차) |
 | 4 | `scripts/build_coco.py` | COCO JSON과 데이터셋 YAML | [dataset-split-plan 5절](phase_0/analyses/dataset-split-plan.md#5-데이터셋-만들기) |
-| 5 | `scripts/train.py` | 가중치, 지표, MLflow run | [training-architecture](phase_1/analyses/training-architecture.md) |
+| 5 | `scripts/train.py` | 실행 기록, 가중치, 지표, MLflow Run | [training-architecture](phase_1/analyses/training-architecture.md) |
 
 모든 명령은 `docker compose run --rm lab python <스크립트> [키=값 ...]` 형식으로 실행한다.
 
@@ -131,6 +131,17 @@ docker compose run --rm lab python scripts/train.py experiment=smoke     # mini 
 docker compose run --rm lab python scripts/train.py experiment=baseline  # v2 100 epoch
 ```
 
+중단된 학습은 실행 폴더를 지정해 재개한다.
+
+```bash
+docker compose run --rm lab python scripts/train.py \
+  resume=outputs/runs/detect/yolox-s_aihub101-ped-v2
+```
+
+재개는 저장한 설정과 `weights/last.pt`를 쓴다.
+재개 명령에는 다른 설정값을 추가할 수 없다.
+[재개 설정 이력](phase_1/analyses/training-logging-design.md#재개-설정-이력)
+
 | 설정 그룹 | 값 | 위치 |
 |---|---|---|
 | `model` | `yolox-s`(기본), `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s` | `configs/train/model/` |
@@ -145,16 +156,20 @@ docker compose run --rm lab python scripts/train.py experiment=baseline  # v2 10
 
 | 기록 | 위치 | 내용 |
 |---|---|---|
-| 학습 폴더 | `outputs/runs/<run 이름>/` | 가중치, `metrics.jsonl`, `train_config.yaml`, `train.log` |
+| 학습 폴더 | `outputs/runs/detect/<실행명>/` | 상태와 출처, 최초 설정, 로그, 지표, 체크포인트 |
+| 스윕 폴더 | `outputs/sweeps/<스윕 ID>/` | `multirun.yaml`. 작업별 결과는 각 학습 폴더에 저장 |
 | MLflow | `outputs/mlflow/` | params, epoch별 metrics, 출처 tag, 설정과 가중치 파일 |
 
-- run 이름은 `<모델>_<데이터셋>`이다. 겹치면 `-v2`, `-v3`을 붙인다.
-- 위 학습 폴더 경로는 현재 코드 기준이다.
-  [ADR-0003](../adr/adr-0003-training-run-naming.md)을 구현하면 `outputs/runs/detect/<run 이름>/`으로 바뀐다.
+- 기본 실행명은 `<모델>_<데이터셋>`이다.
+  이름이 겹치면 `-v2`, `-v3`을 붙인다.
+- 실행 ID와 상태는 `run.json`에서 확인한다.
+- 검사와 예외는 `execution.log`에 남는다.
+  학습 진행은 `train.log`에 남는다.
+- 재개 지표는 기존 MLflow Run에 이어 쓴다.
 - experiment 이름은 `ped/aihub101/phase1`이다.
 - tag에 git 커밋, 데이터셋, 분할 해시, 모델, 목적을 남긴다.
 - 기록 규격: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
-- 기록 방식 개선안(초안): [training-logging-design](phase_1/analyses/training-logging-design.md)
+- 학습 실행 기록: [training-logging-design](phase_1/analyses/training-logging-design.md)
 
 ### 5.3 확인한 성능
 
@@ -179,7 +194,7 @@ docker compose run --rm lab python scripts/train.py experiment=baseline  # v2 10
 | 클래스 `person` 1개 | [dataset-split-plan 5.2절](phase_0/analyses/dataset-split-plan.md#52-거르는-기준) |
 | 라벨은 COCO JSON, 이미지 복사 없음 | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
-| 학습 폴더는 작업별 `outputs/runs/detect/<모델>_<데이터셋>/` (구현 전) | [ADR-0003](../adr/adr-0003-training-run-naming.md) |
+| 학습 폴더는 작업별 `outputs/runs/detect/<모델>_<데이터셋>/` | [ADR-0003](../adr/adr-0003-training-run-naming.md) |
 | MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](phase_1/analyses/training-architecture.md#10-libreyolo-연동-지점) |
 | git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](requirements/mlflow-tracking-spec.md#52-필수-tags) |
 

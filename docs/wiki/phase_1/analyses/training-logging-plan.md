@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.11"
+version: "0.0.0-draft.12"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -9,12 +9,10 @@ updated: 2026-12-05
 
 # 학습 실행 기록 1차 구현 계획 (초안)
 
-이 문서는 [학습 기록 설계](training-logging-design.md) draft.12의 1차 구현을 작업 단위로 나눈다.
-무엇을 만들지는 설계 문서가 정한다.
-이 문서는 작업 순서, 바꿀 파일, 완료 조건을 정한다.
-설계와 이 문서가 다르면 설계를 따른다.
-차이를 발견하면 [미결 사항](#8-미결-사항)에 적고 설계를 먼저 고친다.
-진행 상태는 [진행 현황](#9-진행-현황)에서 갱신한다.
+이 문서는 학습 기록 1차 구현의 작업 순서와 검증 결과를 보존한다.
+구현은 설계의 `0.1.0-draft.12`를 기준으로 진행했다.
+현행 규격은 [학습 실행 기록 설계 0.1.0](training-logging-design.md)에 있다.
+완료 상태는 [진행 현황](#9-진행-현황)에서 확인한다.
 
 ## 1. 범위
 
@@ -403,13 +401,13 @@ RTX 5070 Ti에서 YOLOX-s로 1차 스모크를 실행했다.
 
 ## 6. 문서 반영 (W10)
 
-검증을 마친 뒤 사용자 승인을 받아 고친다.
+W9 검증과 사용자 승인에 따라 1차 규격을 발행했다.
 
-| 문서 | 고칠 내용 |
+| 문서 | 반영 내용 |
 |---|---|
-| [학습 기록 설계](training-logging-design.md) | 승인되면 `0.1.0`으로 발행한다. 검증 중 바뀐 점을 반영한다. |
-| [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md) | 4절 경로와 재개 명령. 5.2절 `git_commit` 전체 SHA, `run_id`·`run_dir` 태그. 5.3절 재개 시 업로드 규칙. |
-| [학습 구조](training-architecture.md) | 3~5절 새 모듈. 7절 호출 순서. 9절 설정. 10절 callback 사용과 `exist_ok`, 재개 인자. |
+| [학습 기록 설계](training-logging-design.md) | `0.1.0` 발행. 최초 설정 업로드 시점과 W9 확인 범위를 기록했다. |
+| [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md) | `0.2.0`. 4절 재개 명령, 5.2절 식별 태그, 5.3절 아티팩트 규격을 갱신했다. |
+| [학습 구조](training-architecture.md) | `0.2.0`. 모듈과 호출 순서, 설정, LibreYOLO 연동을 갱신했다. |
 | [overview](../../overview.md) | 5.1절 재개 명령. 5.2절 결과 경로. |
 | [index](../../index.md), [log](../../log.md) | 페이지 상태와 작업 기록 |
 
@@ -424,7 +422,8 @@ RTX 5070 Ti에서 YOLOX-s로 1차 스모크를 실행했다.
 
 ## 8. 미결 사항
 
-구현 전에 정할 것이다. 답이 없으면 권장안으로 진행한다.
+아래는 1차 구현 전에 검토한 항목이다.
+권장안을 1차 구현에 반영했다.
 
 | # | 질문 | 권장안 | 영향 |
 |---|---|---|---|
@@ -445,7 +444,7 @@ RTX 5070 Ti에서 YOLOX-s로 1차 스모크를 실행했다.
 | W7 | 완료 | `515473b` | 관련 단위 테스트 38개 통과. 실제 학습 재개 확인은 W9. |
 | W8 | 완료 | `6635743` | 스윕 설정과 기록을 확인했다. 전체 pytest 51개 통과. |
 | W9 | 완료 | `9a9698a` | 전체 pytest와 스모크 확인. 상세 결과는 5.4절. |
-| W10 | 대기 | | |
+| W10 | 완료 | 이 판본 | 설계 `0.1.0` 발행. 관련 문서와 목차를 갱신했다. |
 
 상태 값은 `대기`, `진행`, `완료`, `보류`다.
 작업을 마치면 상태와 커밋 해시를 적는다.
