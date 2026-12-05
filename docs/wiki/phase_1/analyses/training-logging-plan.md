@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.6"
+version: "0.0.0-draft.7"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -194,7 +194,7 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 
 ### W5. 신규 학습 흐름
 
-바꿀 파일: `scripts/train.py`, `src/training/tracking.py`
+바꿀 파일: `scripts/train.py`, `src/training/runner.py`, `src/training/tracking.py`
 설계: [CLI 변경 이력](training-logging-design.md#cli-변경-이력), [신규 학습의 서버 확인](training-logging-design.md#신규-학습의-서버-확인), [MLflow 연결](training-logging-design.md#mlflow-연결)
 
 `scripts/train.py`의 신규 학습 순서다.
@@ -217,12 +217,12 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 
 작업 목록:
 
-- [ ] 학습 인자를 만드는 부분을 `build_train_call(config: dict)`로 분리한다.
+- [x] 학습 인자를 만드는 부분을 `build_train_call(config: dict)`로 분리한다.
   입력은 변수 참조를 푼 설정 dict다. 출력은 가중치, 데이터셋 YAML, 학습 인자다.
   재개(W7)도 같은 함수를 쓴다.
-- [ ] `sys.exit(1)`을 지우고 예외를 다시 낸다. Hydra가 종료 코드 `1`을 준다.
-- [ ] `tracking.check_server`를 만든다. `urllib`로 `<uri>/health`를 부른다. 재시도는 없다.
-- [ ] `TaggedMLflowLogger`에 Run ID 알림 인자를 추가한다.
+- [x] `sys.exit(1)`을 지우고 예외를 다시 낸다. Hydra가 종료 코드 `1`을 준다.
+- [x] `tracking.check_server`를 만든다. `urllib`로 `<uri>/health`를 부른다. 재시도는 없다.
+- [x] `TaggedMLflowLogger`에 Run ID 알림 인자를 추가한다.
   `start_run` 직후 `mlflow.active_run().info.run_id`를 넘긴다.
 
 단위 테스트:
@@ -333,7 +333,7 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | 설계 검증 기준 | 방법 | 명령 또는 절차 | 작업 |
 |---|---|---|---|
 | 같은 조건으로 신규 학습 3회 | 단위 + 스모크 | `experiment=smoke tracking=none`을 3회 실행한다. | W2 |
-| 데이터 검사 실패 | 스모크 | `experiment=smoke data=does-not-exist` | W3 |
+| 데이터 검사 실패 | 스모크 | `experiment=smoke tracking=none data_config_dir=configs/missing-data` | W3 |
 | 짧은 학습 성공 | 스모크 | `experiment=smoke` | W4, W5 |
 | 학습 초기화 실패 | 스모크 | `experiment=smoke +train.not_a_param=1`. 초기화 단계에서 실패하는지 먼저 확인한다. | W3 |
 | MLflow를 켠 학습 | 스모크 | `experiment=smoke`. MLflow 화면에서 이름과 태그를 본다. | W5 |
@@ -353,7 +353,7 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | LibreYOLO가 읽지 못하는 체크포인트로 재개 | 스모크 | 검증용 폴더의 `last.pt`를 `truncate -s 1024`로 망가뜨린 뒤 재개 | W7 |
 | 이전 가중치로 신규 학습 | 스모크 | `experiment=smoke model.weights=<폴더>/weights/last.pt` | W6 |
 | 스윕의 모든 작업 성공 | 스모크 | `-m experiment=smoke tracking=none train.batch=8,16` | W8 |
-| 스윕 중 한 작업 실패 | 스모크 | `-m experiment=smoke tracking=none data=aihub101-ped-mini,does-not-exist` | W8 |
+| 스윕 중 한 작업 실패 | 스모크 | `-m experiment=smoke tracking=none data_config_dir=configs/missing-data,configs/data` | W8 |
 
 명령 앞에는 `docker compose run --rm lab python scripts/train.py`를 붙인다.
 
@@ -409,8 +409,8 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | W1 | 완료 | `bd6462f` | `lab`에서 설정 조합 확인. 단위 테스트 2개 통과. |
 | W2 | 완료 | `2129b09` | `lab`에서 단위 테스트 3개 통과. 진입점 연결은 W5. |
 | W3 | 완료 | `f653091` | `lab`에서 실행 기록과 시작 알림 테스트 통과. |
-| W4 | 완료 | | `lab`에서 로그 분리, 핸들러 해제, 이어 쓰기를 확인했다. |
-| W5 | 대기 | | |
+| W4 | 완료 | `38c3719` | `lab`에서 로그 분리, 핸들러 해제, 이어 쓰기를 확인했다. |
+| W5 | 완료 | | 관련 단위 테스트 28개 통과. 서버 장애와 데이터 검사 실패를 실제 CLI에서 확인했다. |
 | W6 | 완료 | `8ab0d13` | `lab`에서 단위 테스트 4개 통과. |
 | W7 | 대기 | | |
 | W8 | 대기 | | |

@@ -1,21 +1,8 @@
-import re
 from collections.abc import Callable
 from pathlib import Path
 
 from libreyolo import LibreYOLO
 from libreyolo.training import TrainStartEvent
-
-VERSION_SUFFIX = re.compile(r"^(?P<base>.+)-v(?P<number>\d+)$")
-
-
-def free_run_name(project: Path, name: str) -> str:
-    match = VERSION_SUFFIX.match(name)
-    base, number = (match["base"], int(match["number"])) if match else (name, 1)
-    candidate = name
-    while (project / candidate).exists():
-        number += 1
-        candidate = f"{base}-v{number}"
-    return candidate
 
 
 class _TrainStartCallback:
@@ -50,11 +37,10 @@ def train(
             kwargs["callbacks"] = [*previous, callback]
         else:
             kwargs["callbacks"] = [previous, callback]
-    resume = bool(kwargs.get("resume", False))
+    kwargs.setdefault("exist_ok", bool(kwargs.get("resume", False)))
     return model.train(
         data=str(data_yaml),
         cache=False,
-        exist_ok=resume,
         loggers=loggers,
         **kwargs,
     )
