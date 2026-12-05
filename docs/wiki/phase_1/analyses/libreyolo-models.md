@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.0"
+version: "0.1.1"
 tags: [libreyolo, object-detection]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-19
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # LibreYOLO 모델
@@ -16,7 +16,7 @@ updated: 2026-12-04
 
 - `train` 그룹은 `libreyolo[fast-eval,mlflow]==1.8.0`를 지정한다. [pyproject.toml](../../../../pyproject.toml)
 - `fast-eval` 옵션으로 `faster-coco-eval`을 함께 설치한다. 검증 시 `pycocotools` 폴백 경고가 나오지 않는다.
-- 확인일 기준 PyPI 최신 버전은 1.8.0이다. [libreyolo-model-reference](../sources/libreyolo-model-reference.md)
+- 2026-11-24 확인 기준 PyPI 최신 버전은 1.8.0이다. [libreyolo-model-reference](../sources/libreyolo-model-reference.md)
 - 의존성은 프로젝트의 `uv.lock`에 잠겨 있다.
 - Docker의 `lab` 서비스에서 학습 환경을 실행한다.
 - `lab`은 호스트와 같은 UID(기본 1000)의 `lab` 계정으로 실행한다. 결과 파일이 root 소유가 되지 않는다.

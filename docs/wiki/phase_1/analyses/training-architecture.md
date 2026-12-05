@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.3"
+version: "0.1.4"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0002-scripts-by-output-stage.md"]
 created: 2026-11-26
@@ -71,7 +71,7 @@ updated: 2026-12-05
 
 ## 4. 디렉터리 구조
 
-`+`는 새로 만든다.
+`+`는 Phase 1에서 추가한 것이다(커밋 `3eec18f`, 2026-11-30).
 
 ```
 configs/
@@ -100,8 +100,8 @@ outputs/
 compose.yaml               # + mlflow 서비스
 ```
 
-- `pyproject.toml`의 wheel 대상에 `src/training`을 추가한다.
-- `train` 그룹을 `libreyolo[mlflow]==1.8.0`으로 바꾼다.
+- `pyproject.toml`의 wheel 대상에 `src/training`을 추가했다.
+- `train` 그룹은 `libreyolo[fast-eval,mlflow]==1.8.0`이다. `fast-eval`은 2026-11-30에 추가했다.
 
 ## 5. 모듈별 책임
 

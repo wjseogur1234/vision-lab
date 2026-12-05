@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.2.1"
+version: "0.2.2"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-11-16
@@ -119,7 +119,7 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 - 가공 결과는 `data/processed/<이름>/`에 쓴다.
 - LibreYOLO용 YAML은 `configs/data/<이름>.yaml`에 쓴다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
-- 가공 데이터, 데이터셋 YAML, 초기 가중치는 DVC로 추적한다. DVC 원격 저장소는 아직 없다.
+- 가공 데이터, 데이터셋 YAML, 초기 가중치는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](phase_0/entities/dvc-tracking.md))
 
 ## 5. 학습
 
