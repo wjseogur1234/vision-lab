@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -178,12 +178,12 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 바꿀 파일: `src/training/runlog.py`(신규)
 설계: [로그 보존과 기록 범위](training-logging-design.md#로그-보존과-기록-범위)
 
-- [ ] `attach(path) -> Handler`와 `detach(handler)`를 만든다.
+- [x] `attach(path) -> Handler`와 `detach(handler)`를 만든다.
   루트 로거에 `FileHandler`를 붙인다. 모드는 덧붙이기(`"a"`)다.
-- [ ] 이름이 `libreyolo`로 시작하는 기록은 필터로 뺀다.
+- [x] `libreyolo` 로거와 하위 로거의 기록은 필터로 뺀다.
   LibreYOLO 기록은 LibreYOLO가 `train.log`에 쓴다.
-- [ ] 형식은 콘솔 로그와 같게 한다. 날짜를 포함한다.
-- [ ] `detach`는 핸들러를 닫고 루트 로거에서 뗀다.
+- [x] 형식은 콘솔 로그와 같게 한다. 날짜를 포함한다.
+- [x] `detach`는 핸들러를 닫고 루트 로거에서 뗀다.
 
 단위 테스트:
 
@@ -408,8 +408,8 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 |---|---|---|---|
 | W1 | 완료 | `bd6462f` | `lab`에서 설정 조합 확인. 단위 테스트 2개 통과. |
 | W2 | 완료 | `2129b09` | `lab`에서 단위 테스트 3개 통과. 진입점 연결은 W5. |
-| W3 | 완료 | | `lab`에서 실행 기록과 시작 알림 테스트 통과. |
-| W4 | 대기 | | |
+| W3 | 완료 | `f653091` | `lab`에서 실행 기록과 시작 알림 테스트 통과. |
+| W4 | 완료 | | `lab`에서 로그 분리, 핸들러 해제, 이어 쓰기를 확인했다. |
 | W5 | 대기 | | |
 | W6 | 완료 | `8ab0d13` | `lab`에서 단위 테스트 4개 통과. |
 | W7 | 대기 | | |
