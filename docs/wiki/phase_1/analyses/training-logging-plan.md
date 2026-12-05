@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -117,11 +117,11 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 바꿀 파일: `src/training/rundir.py`, `src/training/runner.py`
 설계: [실행 식별](training-logging-design.md#실행-식별), [시도 상태](training-logging-design.md#시도-상태)
 
-- [ ] `write_record(run_dir, record)`를 만든다.
+- [x] `write_record(run_dir, record)`를 만든다.
   같은 폴더의 임시 파일에 쓰고 `fsync`한 뒤 `os.replace`로 교체한다.
-- [ ] `read_record(run_dir) -> dict`를 만든다.
-- [ ] 시각은 UTC ISO 8601로 쓴다. LibreYOLO `status.json`과 같은 기준이다.
-- [ ] `runner.train`에 학습 시작 알림 인자를 추가한다.
+- [x] `read_record(run_dir) -> dict`를 만든다.
+- [x] 시각은 UTC ISO 8601로 쓴다. LibreYOLO `status.json`과 같은 기준이다.
+- [x] `runner.train`에 학습 시작 알림 인자를 추가한다.
   LibreYOLO `on_train_start`에서 `start_epoch`를 받아 넘긴다.
   이 callback은 MLflow를 호출하지 않는다.
   실패 단계를 "학습 초기화"와 "학습"으로 나누는 데 쓴다.
@@ -408,10 +408,10 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 |---|---|---|---|
 | W1 | 완료 | `bd6462f` | `lab`에서 설정 조합 확인. 단위 테스트 2개 통과. |
 | W2 | 완료 | `2129b09` | `lab`에서 단위 테스트 3개 통과. 진입점 연결은 W5. |
-| W3 | 대기 | | |
+| W3 | 완료 | | `lab`에서 실행 기록과 시작 알림 테스트 통과. |
 | W4 | 대기 | | |
 | W5 | 대기 | | |
-| W6 | 완료 | | `lab`에서 단위 테스트 4개 통과. |
+| W6 | 완료 | `8ab0d13` | `lab`에서 단위 테스트 4개 통과. |
 | W7 | 대기 | | |
 | W8 | 대기 | | |
 | W9 | 대기 | | |

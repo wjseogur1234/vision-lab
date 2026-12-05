@@ -1,8 +1,11 @@
 import fcntl
+import json
 import os
 import re
+import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 VERSION_SUFFIX = re.compile(r"^(?P<base>.+)-v(?P<number>\d+)$")
@@ -43,3 +46,29 @@ def lock(run_dir: Path) -> Iterator[None]:
         yield
     finally:
         os.close(fd)
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def write_record(run_dir: Path, record: dict) -> None:
+    fd, temporary = tempfile.mkstemp(dir=run_dir, prefix=".run-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(record, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, run_dir / "run.json")
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def read_record(run_dir: Path) -> dict:
+    path = run_dir / "run.json"
+    with path.open(encoding="utf-8") as stream:
+        record = json.load(stream)
+    if not isinstance(record, dict):
+        raise TypeError(f"실행 기록은 JSON 객체여야 합니다: {path}")
+    return record
