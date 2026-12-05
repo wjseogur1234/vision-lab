@@ -1,10 +1,17 @@
 ---
-version: "0.7.0"
+version: "0.8.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-05] schema | 시작 버전과 판본 갱신 규칙 정리
+
+- 갱신: [문서 작성 지침](../AGENTS.md)과 [설계](../.templates/design-spec-template.md)·[ADR 템플릿](../.templates/adr-template.md)
+- 새 문서는 `0.0.0`, 새 초안은 `0.0.0-draft.1`을 시작값으로 쓴다.
+- 첫 승인판은 `0.1.0`으로 발행한다.
+- 버전이 있는 문서는 변경 유형에 따라 현재 판본을 올린다.
 
 ## [2026-12-05] query | 학습 기록 1차 범위와 실행명 확정
 

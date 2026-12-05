@@ -1,6 +1,6 @@
 ---
 type: adr
-version: "0.1.0-draft.1"
+version: "0.0.0-draft.1"
 status: 제안   # 제안 | 승인 | 폐기 | 대체됨
 superseded_by:  # 대체됨일 때만: adr-NNNN-....md 경로
 tags: []
@@ -14,6 +14,7 @@ updated: YYYY-MM-DD
 > [!note] 사용법
 > 이 파일을 복사해 `docs/adr/adr-NNNN-<키워드>.md`로 저장한다. 복사한 뒤 이 상자는 지운다.
 > 번호는 4자리로 차례로 붙인다. 이미 쓴 번호는 다시 쓰지 않는다.
+> 새 제안은 `0.0.0-draft.1`로 시작한다. [문서 버전 기준](../AGENTS.md#문서-버전)
 
 ## 상태
 
