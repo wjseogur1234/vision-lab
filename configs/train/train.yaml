@@ -9,6 +9,9 @@ defaults:
 hydra:
   searchpath:
     - file://configs
+  sweep:
+    dir: outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
+    subdir: ""
 
 # configs/data/<data>.yaml
 data: aihub101-ped-v2

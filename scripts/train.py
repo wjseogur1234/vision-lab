@@ -11,6 +11,7 @@ import hydra
 import torch.multiprocessing as mp
 import yaml
 from hydra.core.hydra_config import HydraConfig
+from hydra.types import RunMode
 from omegaconf import OmegaConf
 
 from _common import TRAIN_CONFIG_PATH, setup_logging
@@ -211,7 +212,14 @@ def _run_attempt(
             runlog.detach(handler)
 
 
-def run_new(config: dict, overrides: list[str], repo_dir: Path) -> dict:
+def run_new(
+    config: dict,
+    overrides: list[str],
+    repo_dir: Path,
+    *,
+    sweep_id: str | None = None,
+    hydra_job_num: int | None = None,
+) -> dict:
     tracking_options = config["tracking"]
     if tracking_options["kind"] == "mlflow":
         try:
@@ -233,8 +241,8 @@ def run_new(config: dict, overrides: list[str], repo_dir: Path) -> dict:
             "task": config["task"],
             "run_dir": relative_path(run_dir, repo_dir),
             "mlflow_run_id": None,
-            "sweep_id": None,
-            "hydra_job_num": None,
+            "sweep_id": sweep_id,
+            "hydra_job_num": hydra_job_num,
             "execution": new_execution(),
             "provenance": None,
             "resumes": [],
@@ -302,9 +310,15 @@ def main(cfg):
     config = OmegaConf.to_container(cfg, resolve=True)
     setup_logging(config["log_level"], config["log_levels"])
     configure_multiprocessing(config["workers_start"])
-    overrides = list(HydraConfig.get().overrides.task)
+    hydra_config = HydraConfig.get()
+    overrides = list(hydra_config.overrides.task)
     if config["resume"] is None:
-        result = run_new(config, overrides, Path.cwd())
+        sweep_id = None
+        job_num = None
+        if hydra_config.mode == RunMode.MULTIRUN:
+            sweep_id = Path(hydra_config.sweep.dir).name
+            job_num = hydra_config.job.num
+        result = run_new(config, overrides, Path.cwd(), sweep_id=sweep_id, hydra_job_num=job_num)
     else:
         result = run_resume(config["resume"], overrides, Path.cwd())
 
