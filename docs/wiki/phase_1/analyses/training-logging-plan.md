@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-05
@@ -297,12 +297,12 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 바꿀 파일: `configs/train/train.yaml`, `scripts/train.py`
 설계: [스윕 출력과 실패 처리](training-logging-design.md#스윕-출력과-실패-처리)
 
-- [ ] `hydra.sweep.dir`을 `outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S}`로 둔다.
-- [ ] `hydra.sweep.subdir`을 빈 문자열로 둔다.
-- [ ] 다중 실행이면 `sweep_id`에 스윕 폴더 이름을 쓴다.
+- [x] `hydra.sweep.dir`을 `outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}`로 둔다.
+- [x] `hydra.sweep.subdir`을 빈 문자열로 둔다.
+- [x] 다중 실행이면 `sweep_id`에 스윕 폴더 이름을 쓴다.
   `hydra_job_num`에 `HydraConfig.get().job.num`을 쓴다.
-- [ ] 단일 실행이면 두 값은 `null`이다.
-- [ ] 작업 실패 시 W5의 종료 처리를 모두 한 뒤 예외를 다시 낸다.
+- [x] 단일 실행이면 두 값은 `null`이다.
+- [x] 작업 실패 시 W5의 종료 처리를 모두 한 뒤 예외를 다시 낸다.
 
 확인할 동작:
 
@@ -401,7 +401,7 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 |---|---|---|---|
 | 1 | 이전 가중치로 새 학습할 때 원래 실행의 `run_id`를 남길까? | `run.json`에 `source_run_id`를 남긴다. 가중치 경로의 폴더에 `run.json`이 있을 때만 채운다. | W3, W6 |
 | 2 | 학습 시작 알림에 LibreYOLO callback을 써도 되나? | 쓴다. MLflow를 호출하지 않는 callback만 허용한다. 학습 구조 10절의 "쓰지 않음"을 고친다. | W3, W10 |
-| 3 | 스윕 ID가 같은 초에 겹치면? | 1차는 허용한다. 사용자 1명 기준이다. | W8 |
+| 3 | 스윕 ID가 같은 초에 겹치면? | Hydra 타임스탬프에 마이크로초를 포함한다. | W8 |
 
 ## 9. 진행 현황
 
@@ -413,8 +413,8 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | W4 | 완료 | `38c3719` | `lab`에서 로그 분리, 핸들러 해제, 이어 쓰기를 확인했다. |
 | W5 | 완료 | `9ae3583` | 관련 단위 테스트 28개 통과. 서버 장애와 데이터 검사 실패를 실제 CLI에서 확인했다. |
 | W6 | 완료 | `8ab0d13` | `lab`에서 단위 테스트 4개 통과. |
-| W7 | 완료 | | 관련 단위 테스트 38개 통과. 실제 학습 재개 확인은 W9. |
-| W8 | 대기 | | |
+| W7 | 완료 | `515473b` | 관련 단위 테스트 38개 통과. 실제 학습 재개 확인은 W9. |
+| W8 | 완료 | | 스윕 설정과 기록을 확인했다. 전체 pytest 51개 통과. |
 | W9 | 대기 | | |
 | W10 | 대기 | | |
 

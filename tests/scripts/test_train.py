@@ -82,11 +82,15 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(
     monkeypatch.setattr(train_script.checks, "check_dataset", lambda *args: tmp_path)
     monkeypatch.setattr(train_script.runner, "train", train)
 
-    train_script.run_new(config, ["name=baseline"], tmp_path)
+    train_script.run_new(
+        config, ["name=baseline"], tmp_path, sweep_id="sweep-test", hydra_job_num=1
+    )
 
     record = train_script.rundir.read_record(run_dir)
     assert record["execution"]["status"] == "completed"
     assert record["execution"]["ended_at"]
+    assert record["sweep_id"] == "sweep-test"
+    assert record["hydra_job_num"] == 1
     assert record["provenance"]["weights"]["sha256"]
     assert record["source_run_id"] == "source-id"
     assert (run_dir / "train_config.initial.yaml").read_text() == "batch: 8\n"
@@ -111,6 +115,8 @@ def test_data_check_failure_preserves_log_and_execution_record(
     assert record["execution"]["failed_stage"] == "data_check"
     assert record["execution"]["ended_at"]
     assert record["mlflow_run_id"] is None
+    assert record["sweep_id"] is None
+    assert record["hydra_job_num"] is None
     assert "FileNotFoundError" in (run_dir / "execution.log").read_text()
     assert (run_dir / "config.yaml").is_file()
     with train_script.rundir.lock(run_dir):
