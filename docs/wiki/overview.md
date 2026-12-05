@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.2.2"
+version: "0.2.3"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-11-16
@@ -149,6 +149,8 @@ docker compose run --rm lab python scripts/train.py experiment=baseline  # v2 10
 | MLflow | `outputs/mlflow/` | params, epoch별 metrics, 출처 tag, 설정과 가중치 파일 |
 
 - run 이름은 `<모델>_<데이터셋>`이다. 겹치면 `-v2`, `-v3`을 붙인다.
+- 위 학습 폴더 경로는 현재 코드 기준이다.
+  [ADR-0003](../adr/adr-0003-training-run-naming.md)을 구현하면 `outputs/runs/detect/<run 이름>/`으로 바뀐다.
 - experiment 이름은 `ped/aihub101/phase1`이다.
 - tag에 git 커밋, 데이터셋, 분할 해시, 모델, 목적을 남긴다.
 - 기록 규격: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
@@ -177,6 +179,7 @@ docker compose run --rm lab python scripts/train.py experiment=baseline  # v2 10
 | 클래스 `person` 1개 | [dataset-split-plan 5.2절](phase_0/analyses/dataset-split-plan.md#52-거르는-기준) |
 | 라벨은 COCO JSON, 이미지 복사 없음 | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
+| 학습 폴더는 작업별 `outputs/runs/detect/<모델>_<데이터셋>/` (구현 전) | [ADR-0003](../adr/adr-0003-training-run-naming.md) |
 | MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](phase_1/analyses/training-architecture.md#10-libreyolo-연동-지점) |
 | git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](requirements/mlflow-tracking-spec.md#52-필수-tags) |
 

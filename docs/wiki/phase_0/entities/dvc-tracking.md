@@ -1,6 +1,6 @@
 ---
 type: entity
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [dvc, data-versioning, dataset, weights]
 sources: ["wiki/phase_1/analyses/training-logging-design.md"]
 created: 2026-12-05
@@ -51,9 +51,10 @@ docker compose run --rm lab dvc add weights/LibreYOLOXs.pt  # 파일을 바꾼 �
 
 ## 4. 학습 기록과의 연결
 
-학습 기록 설계 초안은 DVC 포인터 해시를 실행 기록에 남기도록 제안한다.
-학습 전 `dvc status` 결과도 기록한다.
-([training-logging-design](../../phase_1/analyses/training-logging-design.md))
+학습 기록 설계 초안은 DVC 기록을 후속 범위로 둔다.
+후속 범위에서 입력별 포인터 해시와 일치 상태를 기록한다.
+DVC 입력이 일치하지 않아도 학습은 계속한다.
+([training-logging-design 후속 범위](../../phase_1/analyses/training-logging-design.md#후속-범위))
 
 ## 5. 정해야 할 것
 

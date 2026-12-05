@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.4"
+version: "0.1.5"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0002-scripts-by-output-stage.md"]
 created: 2026-11-26
@@ -66,7 +66,7 @@ updated: 2026-12-05
 | LibreYOLO | 패키지 `libreyolo==1.8.0` | 모델, 데이터 로딩, 학습 루프 |
 | MLflow 클라이언트 | 패키지 `mlflow` (`libreyolo[mlflow]`) | 학습 중 서버로 기록한다 |
 | MLflow 서버 | `compose.yaml`의 `mlflow` 서비스 | 기록 저장, 웹 화면. DB는 SQLite 1개 |
-| 결과 | `outputs/runs/<run>/` | 가중치, `metrics.jsonl`, `train_config.yaml` |
+| 결과 | `outputs/runs/<run>/` | 가중치, `metrics.jsonl`, `train_config.yaml`. 현재 경로다. [ADR-0003](../../../adr/adr-0003-training-run-naming.md) 구현 후 `outputs/runs/detect/<run>/` |
 | 기록 저장소 | `outputs/mlflow/` | `mlflow.db`, artifact 폴더 |
 
 ## 4. 디렉터리 구조
@@ -342,7 +342,7 @@ MLflow Run을 열면 변수 참조를 해석한 학습 설정을 `config.yaml`�
 | 지점 | LibreYOLO API | 우리 쪽 | 비고 |
 |---|---|---|---|
 | 모델 생성 | `LibreYOLO(model_path)` | `runner.train` | 가중치 파일 경로를 넘긴다. `"yolox-s"`는 오류 |
-| 학습 | `model.train(data, *, epochs, batch, imgsz, seed, project, name, resume, callbacks, loggers, **kwargs)` | `runner.train` | `exist_ok=False` 유지 |
+| 학습 | `model.train(data, *, epochs, batch, imgsz, seed, project, name, resume, callbacks, loggers, **kwargs)` | `runner.train` | `exist_ok`는 `resume` 값을 따른다. 신규 학습은 `False`다 |
 | 데이터 로딩 | `load_data_config`, `COCODataset` | 데이터셋 YAML | `annotations` 키가 있으면 COCO를 쓴다 |
 | 실험 기록 | `libreyolo.training.MLflowLogger` | `tracking.TaggedMLflowLogger` | 상속해서 `_handle_start`, `_handle_end`를 확장한다. CLI에는 logger 옵션이 없다 |
 | callback | `on_train_start`, `on_train_epoch_end`, `on_train_end`, `on_train_exception` | 쓰지 않음 | 앞의 세 hook 예외는 학습을 끝낸다. logger 예외는 그 logger만 끈다 |
@@ -480,6 +480,7 @@ flowchart TB
 - [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27, 10.3절).
 - [x] tag 목록: `git_branch`, `model` 추가 (2026-11-27, 10.3절).
 - [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29).
+- [x] 결과 경로: 작업별 `outputs/runs/detect/<run>/`. 아직 구현 전이다 (2026-12-05, [ADR-0003](../../../adr/adr-0003-training-run-naming.md)).
 - [x] 첫 기준 모델: `yolox-s` (2026-11-29).
 - [x] 공통 설정: `configs/common.yaml`로 옮겨 전처리·학습이 공유한다 (2026-11-29).
 - [x] git 수정 상태: 학습을 막지 않고 `git_dirty=true` tag만 남긴다 (2026-11-29).
