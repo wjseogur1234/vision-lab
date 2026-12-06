@@ -13,7 +13,7 @@ def test_make_loggers_handles_none_mlflow_and_unknown():
 
     loggers = tracking.make_loggers(
         kind="mlflow",
-        experiment="ped/aihub101/phase1",
+        experiment="person",
         run_name="yolox-s_mini",
         tags={"model": "yolox-s", "git_dirty": "false"},
         options={"uri": "http://mlflow:5000", "log_artifacts": True, "log_checkpoints": False},
@@ -22,7 +22,7 @@ def test_make_loggers_handles_none_mlflow_and_unknown():
     logger = loggers[0]
     assert isinstance(logger, tracking.TaggedMLflowLogger)
     assert logger.tracking_uri == "http://mlflow:5000"
-    assert logger.experiment_name == "ped/aihub101/phase1"
+    assert logger.experiment_name == "person"
     assert logger.run_name == "yolox-s_mini"
     assert logger.log_checkpoints is False
     assert logger.tags == {"model": "yolox-s", "git_dirty": "false"}
