@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.4.0"
+version: "0.5.0"
 tags: [overview]
-sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
+sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-16
 updated: 2026-12-06
 ---
@@ -35,7 +35,7 @@ updated: 2026-12-06
 |---|---|---|
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
-| Phase 1 | 학습, 실험 관리 | 진행 중. 학습 실행 기록 1차를 구현하고 검증했다 |
+| Phase 1 | 학습, 실험 관리 | 진행 중. 학습 실행 기록 1차를 구현하고 검증했다. 이름 규칙 2차 규격을 썼다 |
 | Phase 2 | 추론, API 설계 | 시작 전 |
 | Phase 3 | test 분할 평가, checkpoint 비교 | 시작 전 |
 | Phase 4 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
@@ -206,7 +206,7 @@ docker compose run --rm lab python scripts/train.py \
 - 배경 비율(현재 10%)과 카메라별 프레임 상한을 정해야 한다.
 - HDD 원본 읽기를 유지할지 SSD로 복사할지 정해야 한다.
 - 110 데이터를 COCO로 변환하고 혼합 학습을 비교해야 한다.
-- 학습 기록 개선안을 승인할지 정해야 한다. ([training-logging-design](phase_1/analyses/training-logging-design.md))
+- 이름 규칙과 출처 태그(2차 규격)를 구현하고 검증해야 한다. ([training-logging-design 2차 구현 범위](phase_1/analyses/training-logging-design.md#2차-구현-범위))
 - DVC 원격 저장소를 정해야 한다.
 - 101 라벨의 `guideline`이 무엇인지 확인해야 한다. ([aihub-101-cctv 3.3절](phase_0/entities/aihub-101-cctv.md#33-라벨-json-형식))
 
@@ -219,9 +219,11 @@ docker compose run --rm lab python scripts/train.py \
 | 배경 이미지 | 보행자가 없는 이미지. 오검출을 줄이려고 넣는다 |
 | `mini` | 전체의 약 6.5%로 만든 작은 데이터셋. 빠른 동작 확인용이다 |
 | smoke | 코드가 끝까지 도는지 보는 짧은 학습 |
-| experiment | MLflow에서 run을 묶는 단위 |
-| run | 학습 1회의 기록 |
+| experiment | MLflow에서 run을 묶는 단위. 이름은 `person` |
+| run | 학습 1회의 기록. 폴더 이름은 `run-<번호>` |
 | tag | run에 붙이는 출처 정보. 걸러 보기에 쓴다 |
+| `person-v<번호>` | 가공 데이터셋 이름. 구성이 바뀌면 번호를 올린다 |
+| `dataset_source` | 원본 폴더 이름을 담는 tag |
 
 ## 9. 읽는 순서
 
@@ -232,6 +234,6 @@ docker compose run --rm lab python scripts/train.py \
 3. [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) — 분할과 데이터셋 생성
 4. [training-architecture](phase_1/analyses/training-architecture.md) — 학습 코드 구조
 5. [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — 기록 규격
-6. [training-logging-design](phase_1/analyses/training-logging-design.md) — 기록 개선안(초안)
+6. [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, 로그, 재개 설계
 
 전체 목록은 [index](index.md)에 있다.

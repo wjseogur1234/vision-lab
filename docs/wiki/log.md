@@ -1,10 +1,22 @@
 ---
-version: "0.13.0"
+version: "0.14.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-06] lint | 이름 규칙 2차 반영 점검
+
+- 갱신: [training-logging-design](phase_1/analyses/training-logging-design.md) `0.2.0-draft.2`
+  - 1차 검증 기준 두 행을 1차 규칙(`-vN`)으로 되돌렸다. W9가 검증한 규칙이다.
+  - 2차 구현 범위와 2차 검증 기준 11개를 더했다.
+- 갱신: [training-logging-plan](phase_1/analyses/training-logging-plan.md)에 1차 예시라는 안내를 넣었다.
+- 갱신: [dvc-tracking](phase_0/entities/dvc-tracking.md) 4절에 `dataset_hash` 태그를 적었다.
+- 갱신: [overview](overview.md)의 진행 단계, 열린 질문, 용어, 읽는 순서
+- 갱신: `README.md`의 `build_coco.py` 예시를 `name=person-v3`로 바꿨다.
+- 갱신: [index](index.md)
+- 과거 실행 결과와 작업 기록의 이전 이름은 고치지 않았다.
 
 ## [2026-12-06] query | 실행·데이터셋 짧은 이름과 출처 태그
 

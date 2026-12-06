@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [dvc, data-versioning, dataset, weights]
-sources: ["wiki/phase_1/analyses/training-logging-design.md"]
+sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -51,8 +51,13 @@ docker compose run --rm lab dvc add weights/LibreYOLOXs.pt  # 파일을 바꾼 �
 
 ## 4. 학습 기록과의 연결
 
-학습 기록 설계 초안은 DVC 기록을 후속 범위로 둔다.
-후속 범위에서 입력별 포인터 해시와 일치 상태를 기록한다.
+학습 기록은 가공 데이터 포인터의 md5를 MLflow 태그로 남긴다.
+
+- 태그 이름은 `dataset_hash`다. 값은 `data/processed/<데이터셋>.dvc`의 md5 앞 12자리다.
+- 포인터가 없으면 값은 `unknown`이다. 학습은 계속한다.
+- 아직 구현하지 않았다. ([ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md), [필수 태그](../../requirements/mlflow-tracking-spec.md#52-필수-tags))
+
+입력별 포인터와 일치 상태 기록은 후속 범위다.
 DVC 입력이 일치하지 않아도 학습은 계속한다.
 ([training-logging-design 후속 범위](../../phase_1/analyses/training-logging-design.md#후속-범위))
 
@@ -60,5 +65,6 @@ DVC 입력이 일치하지 않아도 학습은 계속한다.
 
 - [ ] DVC 원격 저장소의 위치.
 - [ ] `mini` 데이터셋과 다른 모델 가중치를 추적할지.
+- [ ] 새 데이터셋 `person-v3`를 추적에 더할 시점. 더하면 1절 표를 고친다.
 
 관련 페이지: [dataset-split-plan](../analyses/dataset-split-plan.md), [overview](../../overview.md)

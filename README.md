@@ -27,10 +27,12 @@ docker compose run --rm lab python scripts/<파일명>.py [키=값 ...]
 # 예
 docker compose run --rm lab python scripts/build_raw_manifest.py dataset=[101]
 docker compose run --rm lab python scripts/propose_splits.py
-docker compose run --rm lab python scripts/build_coco.py name=aihub101-ped-v3 data@split_plan=aihub101-ped-v2.splits
+docker compose run --rm lab python scripts/build_coco.py name=person-v3 data@split_plan=aihub101-ped-v2.splits
 ```
 
 설정은 `configs/prep/<파일명>.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
+새 데이터셋 이름은 `person-v<번호>` 형식을 쓴다. 원본 출처는 `metadata.yaml`에 남는다.
+[이름 규칙](docs/adr/adr-0004-short-run-dataset-names.md)
 
 ## 학습
 

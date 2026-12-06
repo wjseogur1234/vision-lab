@@ -1,18 +1,23 @@
 ---
 type: analysis
-version: "0.0.0-draft.12"
+version: "0.0.0-draft.13"
 tags: [training, logging, implementation-plan, hydra, mlflow]
-sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
+sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # 학습 실행 기록 1차 구현 계획 (초안)
 
 이 문서는 학습 기록 1차 구현의 작업 순서와 검증 결과를 보존한다.
 구현은 설계의 `0.1.0-draft.12`를 기준으로 진행했다.
-현행 규격은 [학습 실행 기록 설계 0.1.0](training-logging-design.md)에 있다.
+현행 규격은 [학습 실행 기록 설계](training-logging-design.md)에 있다.
 완료 상태는 [진행 현황](#9-진행-현황)에서 확인한다.
+
+> [!note] 갱신됨 (2026-12-06)
+> 실행 폴더와 데이터셋 이름 규칙이 [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)로 바뀌었다.
+> 이 문서의 예시(`yolox-s_aihub101-ped-v2`, `-v2`)는 1차 규칙이다. 1차 기록이라 고치지 않는다.
+> 2차 작업은 [설계의 2차 구현 범위](training-logging-design.md#2차-구현-범위)에 있다.
 
 ## 1. 범위
 
