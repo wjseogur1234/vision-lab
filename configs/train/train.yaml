@@ -17,8 +17,8 @@ hydra:
 data: aihub101-ped-v2
 data_config_dir: configs/data
 raw_dir: data/raw
-# run 이름. 겹치면 -v2, -v3으로 올린다.
-name: ${model.id}_${data}
+# null이면 run-<번호>. 지정 이름이 겹치면 _2, _3을 붙인다.
+name: null
 purpose: manual
 # MLflow run이 열린 채 fork하면 worker가 멈춘다. forkserver를 쓴다.
 workers_start: forkserver

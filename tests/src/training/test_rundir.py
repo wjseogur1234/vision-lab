@@ -5,19 +5,29 @@ import pytest
 from training import rundir
 
 
-def test_claim_reserves_names_and_increments_explicit_suffix(tmp_path: Path):
-    root = tmp_path / "runs"
-    assert rundir.claim(root, "baseline").name == "baseline"
-    assert rundir.claim(root, "baseline").name == "baseline-v2"
-    assert rundir.claim(root, "baseline-v2").name == "baseline-v3"
-    assert (root / "baseline-v3").is_dir()
+def test_claim_allocates_numbered_directories(tmp_path):
+    for expected in ["run-001", "run-002", "run-003"]:
+        path = rundir.claim(tmp_path, None)
+        assert path.name == expected
+        assert path.is_dir()
 
 
-def test_claim_preserves_dataset_version(tmp_path: Path):
-    name = "yolox-s_aihub101-ped-v2"
-    assert rundir.claim(tmp_path, name, default_name=name).name == name
-    assert rundir.claim(tmp_path, name, default_name=name).name == f"{name}-v2"
-    assert rundir.claim(tmp_path, name, default_name=name).name == f"{name}-v3"
+@pytest.mark.parametrize(("last", "expected"), [("run-005", "run-006"), ("run-999", "run-1000")])
+def test_claim_uses_largest_directory_number(tmp_path, last, expected):
+    for name in ["run-001", last, "baseline_90", "yolox-s_aihub101-ped-v2"]:
+        (tmp_path / name).mkdir()
+    assert rundir.claim(tmp_path, None).name == expected
+
+
+def test_claim_increments_custom_name(tmp_path):
+    for expected in ["baseline", "baseline_2", "baseline_3"]:
+        assert rundir.claim(tmp_path, "baseline").name == expected
+
+
+@pytest.mark.parametrize("name", ["", ".", "..", "a/b", "/path", "a\\b"])
+def test_claim_rejects_invalid_names(tmp_path, name):
+    with pytest.raises(ValueError):
+        rundir.claim(tmp_path, name)
 
 
 def test_lock_rejects_second_holder_and_releases_after_error(tmp_path: Path):

@@ -231,8 +231,7 @@ def run_new(
             )
             raise
 
-    default_name = f"{config['model']['id']}_{config['data']}"
-    run_dir = rundir.claim(Path(config["project"]), config["name"], default_name=default_name)
+    run_dir = rundir.claim(Path(config["project"]), config["name"])
     with rundir.lock(run_dir):
         record = {
             "schema_version": 1,

@@ -43,7 +43,7 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(
 ):
     config["tracking"] = {"kind": "mlflow", "uri": "http://mlflow:5000"}
     root = Path(config["project"])
-    run_dir = root / "baseline-v2"
+    run_dir = root / "baseline_2"
     (root / "baseline").mkdir(parents=True)
     source_dir = root / "previous"
     source_weights = source_dir / "weights" / "last.pt"
@@ -61,13 +61,13 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(
             calls.append("closed")
 
     def make_loggers(**kwargs):
-        assert kwargs["run_name"] == "baseline-v2"
-        assert kwargs["tags"]["run_dir"] == "runs/baseline-v2"
+        assert kwargs["run_name"] == "baseline_2"
+        assert kwargs["tags"]["run_dir"] == "runs/baseline_2"
         return [FakeLogger(kwargs["on_run_start"])]
 
     def train(weights, data_yaml, options, loggers, *, on_start):
         assert options["project"] == str(root)
-        assert options["name"] == "baseline-v2"
+        assert options["name"] == "baseline_2"
         assert options["exist_ok"] is True
         assert train_script.rundir.read_record(run_dir)["execution"]["status"] == "running"
         assert yaml.safe_load((run_dir / "config.yaml").read_text())["name"] == "baseline"
@@ -141,9 +141,12 @@ def test_mlflow_unavailable_does_not_consume_an_output_name(
 
 
 @pytest.fixture
-def saved_run(train_script, config, tmp_path):
+def saved_run(train_script, config, tmp_path, request):
     config["tracking"] = {"kind": "mlflow", "uri": "http://mlflow:5000"}
-    run_dir = Path(config["project"]) / "baseline-v2"
+    run_dir = Path(config["project"]) / getattr(request, "param", "baseline_2")
+    if run_dir.name == "yolox-s_aihub101-ped-v2":
+        config.update(name=run_dir.name, data="aihub101-ped-v2")
+        config["tracking"]["experiment"] = "ped/aihub101/phase1"
     checkpoint = run_dir / "weights" / "last.pt"
     checkpoint.parent.mkdir(parents=True)
     checkpoint.write_bytes(b"checkpoint at epoch 1")
@@ -154,8 +157,8 @@ def saved_run(train_script, config, tmp_path):
         {
             "schema_version": 1,
             "run_id": "original-id",
-            "run_name": "baseline-v2",
-            "run_dir": "runs/baseline-v2",
+            "run_name": run_dir.name,
+            "run_dir": str(run_dir.relative_to(tmp_path)),
             "mlflow_run_id": "tracking-id",
             "provenance": {"libreyolo_version": train_script.provenance.libreyolo_version()},
             "execution": {"status": "interrupted"},
@@ -165,6 +168,9 @@ def saved_run(train_script, config, tmp_path):
     return run_dir
 
 
+@pytest.mark.parametrize(
+    "saved_run", ["baseline_2", "detect/yolox-s_aihub101-ped-v2"], indirect=True
+)
 def test_resume_uses_saved_batch_exact_folder_and_same_run(
     train_script, saved_run, tmp_path, monkeypatch
 ):
@@ -172,14 +178,14 @@ def test_resume_uses_saved_batch_exact_folder_and_same_run(
 
     def make_loggers(**kwargs):
         assert kwargs["resume_run_id"] == "tracking-id"
-        assert kwargs["run_name"] == "baseline-v2"
+        assert kwargs["run_name"] == saved_run.name
         return []
 
     def train(weights, data_yaml, options, loggers, *, on_start):
         assert weights == saved_run / "weights" / "last.pt"
         assert options["resume"] == str(weights)
         assert options["project"] == str(saved_run.parent)
-        assert options["name"] == "baseline-v2"
+        assert options["name"] == saved_run.name
         assert options["batch"] == 8
         assert options["exist_ok"]
         assert (saved_run / "train_config.initial.yaml").read_text() == "batch: 8\n"
@@ -192,7 +198,8 @@ def test_resume_uses_saved_batch_exact_folder_and_same_run(
     monkeypatch.setattr(train_script.runner, "train", train)
     before = (saved_run / "config.yaml").read_bytes()
 
-    train_script.run_resume("runs/baseline-v2", ["resume=runs/baseline-v2"], tmp_path)
+    folder = str(saved_run.relative_to(tmp_path))
+    train_script.run_resume(folder, [f"resume={folder}"], tmp_path)
 
     assert (saved_run / "config.yaml").read_bytes() == before
     record = train_script.rundir.read_record(saved_run)
@@ -217,13 +224,13 @@ def test_resume_refuses_unavailable_mlflow_without_changing_saved_run(
     weights = checkpoint.read_bytes()
 
     with pytest.raises(ConnectionError, match="서버"):
-        train_script.run_resume("runs/baseline-v2", ["resume=runs/baseline-v2"], tmp_path)
+        train_script.run_resume("runs/baseline_2", ["resume=runs/baseline_2"], tmp_path)
 
     assert record_path.read_bytes() == before
     assert checkpoint.read_bytes() == weights
     assert not (saved_run / "train_config.initial.yaml").exists()
     assert "처음부터 새 학습" in caplog.text
-    assert "model.weights=runs/baseline-v2/weights/last.pt" in caplog.text
+    assert "model.weights=runs/baseline_2/weights/last.pt" in caplog.text
 
 
 def test_resume_rejects_a_renamed_folder(train_script, saved_run, tmp_path):
@@ -256,9 +263,24 @@ def test_resume_records_trainer_failure_and_uses_local_tracking_without_run_id(
     monkeypatch.setattr(train_script.runner, "train", broken_checkpoint)
 
     with pytest.raises(RuntimeError, match="체크포인트 손상"):
-        train_script.run_resume("runs/baseline-v2", ["resume=runs/baseline-v2"], tmp_path)
+        train_script.run_resume("runs/baseline_2", ["resume=runs/baseline_2"], tmp_path)
 
     attempt = train_script.rundir.read_record(saved_run)["resumes"][0]
     assert attempt["execution"]["status"] == "failed"
     assert attempt["execution"]["failed_stage"] == "trainer_init"
     assert attempt["start_epoch"] is None
+
+
+def test_new_training_without_name_records_distinct_run_ids(
+    train_script, config, tmp_path, monkeypatch
+):
+    config["name"] = None
+    monkeypatch.setattr(train_script.checks, "check_dataset", lambda *args: tmp_path)
+    monkeypatch.setattr(train_script.runner, "train", lambda *args, **kwargs: {})
+    run_ids = set()
+    for name in ["run-001", "run-002", "run-003"]:
+        train_script.run_new(config, [], tmp_path)
+        record = train_script.rundir.read_record(Path(config["project"]) / name)
+        assert record["run_name"] == name
+        run_ids.add(record["run_id"])
+    assert len(run_ids) == 3

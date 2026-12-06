@@ -8,29 +8,41 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION_SUFFIX = re.compile(r"^(?P<base>.+)-v(?P<number>\d+)$")
+RUN_NUMBER = re.compile(r"run-([0-9]+)")
 
 
 class RunDirBusy(RuntimeError):
     pass
 
 
-def claim(root: Path, name: str, *, default_name: str | None = None) -> Path:
-    if not name or name in {".", ".."} or Path(name).name != name:
+def claim(root: Path, name: str | None) -> Path:
+    if name is not None and (
+        not isinstance(name, str)
+        or not name
+        or name in {".", ".."}
+        or Path(name).name != name
+        or "\\" in name
+    ):
         raise ValueError(f"실행명은 폴더 이름 하나여야 합니다: {name!r}")
 
     root.mkdir(parents=True, exist_ok=True)
-    # 기본 실행명 끝의 -vN은 데이터셋 버전이다.
-    version = VERSION_SUFFIX.fullmatch(name) if name != default_name else None
-    base = version["base"] if version else name
-    number = int(version["number"]) if version else 1
-    candidate = root / name
+    number = 1
+    if name is None:
+        numbers = (
+            int(match[1])
+            for entry in root.iterdir()
+            if (match := RUN_NUMBER.fullmatch(entry.name)) and entry.is_dir()
+        )
+        number = max(numbers, default=0) + 1
     while True:
+        if name is None:
+            candidate = root / f"run-{number:03d}"
+        else:
+            candidate = root / (name if number == 1 else f"{name}_{number}")
         try:
             candidate.mkdir()
         except FileExistsError:
             number += 1
-            candidate = root / f"{base}-v{number}"
         else:
             return candidate
 

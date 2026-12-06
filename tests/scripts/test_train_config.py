@@ -21,6 +21,6 @@ def test_training_output_defaults(monkeypatch, overrides, project):
     assert config.task == "detect"
     assert config.project == project
     assert config.resume is None
-    assert config.name == f"{config.model.id}_{config.data}"
+    assert config.name is None
     assert config.hydra.sweep.dir.startswith("outputs/sweeps/")
     assert config.hydra.sweep.subdir == ""
