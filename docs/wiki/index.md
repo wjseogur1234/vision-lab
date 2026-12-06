@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.2"
+version: "0.7.0-draft.3"
 ---
 
 # Index
@@ -36,7 +36,7 @@ version: "0.7.0-draft.2"
 ### 설계
 - [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
 - [training-logging-design](phase_1/analyses/training-logging-design.md) — 학습 기록 설계 `0.2.0`. 실행 폴더, 로그, 재개, MLflow 연결
-- [training-naming-plan](phase_1/analyses/training-naming-plan.md) — 2차 구현 단위, 데이터셋 전환, 실행명과 출처 태그 검증
+- [training-naming-plan](phase_1/analyses/training-naming-plan.md) — 2차 구현과 출처 태그 검증. [실행별 설정·가중치·MLflow 조회 예시](phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)
 - [training-logging-plan](phase_1/analyses/training-logging-plan.md) — 1차 구현 W1~W10과 검증 기록. [W9 결과](phase_1/analyses/training-logging-plan.md#54-실행-결과-2026-12-05)
 
 ### 결정

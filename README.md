@@ -71,6 +71,7 @@ MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
 기본 결과 경로는 `outputs/runs/detect/run-<번호>/`다.
 첫 폴더는 `run-001/`이다. 같은 이름을 직접 지정하면 `_2`, `_3`을 붙인다.
 MLflow의 `person` experiment에서 같은 이름으로 찾을 수 있다.
+실행 하나의 설정, 체크포인트, MLflow 지표를 찾는 순서는 [실제 실행 기록 확인](docs/wiki/phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)을 따른다.
 
 ## DVC 데이터 관리
 

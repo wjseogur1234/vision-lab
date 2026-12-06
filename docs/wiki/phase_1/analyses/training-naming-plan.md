@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [training, mlflow, dvc, hydra]
 sources: ["adr/adr-0004-short-run-dataset-names.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-12-06
@@ -70,6 +70,75 @@ GPU 스모크 학습 7회가 각각 한 에폭을 마쳤다.
 
 6개 MLflow Run 모두 mini의 원본 폴더 태그가 일치했다.
 DVC 포인터가 없는 mini의 해시는 `unknown`이었다.
+
+## 실제 실행 기록 확인
+
+기본 설정은 `outputs/runs/detect/`에 실행 폴더를 만든다.
+빈 결과 경로에서 이름을 생략하면 첫 폴더는 `run-001/`이다.
+2026-12-06 스모크 검증에서는 `project=outputs/verification/naming-v2`를 지정했다.
+아래는 기본 경로와 실제 검증 경로를 함께 표시한 예다.
+
+```text
+outputs/
+├── runs/detect/                     # 기본 설정으로 학습할 때
+│   ├── run-001/                     # 첫 자동 이름
+│   └── run-002/                     # 다음 자동 이름
+├── verification/naming-v2/          # 검증에서 지정한 결과 경로
+│   ├── run-001/                     # 아래에서 확인할 실제 실행
+│   ├── run-002/                     # 같은 조건으로 새로 시작한 실행
+│   ├── baseline/                    # name=baseline
+│   ├── baseline_2/                  # 같은 이름을 다시 지정한 실행
+│   ├── run-003/                     # 스윕 작업 0
+│   ├── run-004/                     # 스윕 작업 1
+│   └── run-005/                     # tracking=none
+├── sweeps/
+│   └── 2026-12-06_06-30-21-751530/multirun.yaml  # 위 두 스윕 작업의 설정
+└── mlflow/
+    ├── mlflow.db                    # 실험, Run ID, 파라미터, 지표, 태그
+    └── artifacts/                   # 서버에 올린 파일
+```
+
+### 로컬에서 설정과 가중치 확인
+
+아래 표의 경로는 검증 폴더 `outputs/verification/naming-v2/run-001/` 기준이다.
+프로젝트 루트에서 다음 명령으로 실행 상태와 마지막 에폭의 지표를 읽는다.
+
+```bash
+R=outputs/verification/naming-v2/run-001
+docker compose run --rm lab cat "$R/run.json"
+docker compose run --rm lab tail -n 1 "$R/metrics.jsonl"
+```
+
+| 확인할 내용 | 실행 폴더 안의 파일 | 실제로 읽을 값 |
+|---|---|---|
+| 요청한 설정 | `config.yaml` | Hydra가 조합한 설정. 모델 `yolox-s`, 데이터 `person-v3-mini`, 배치 16, 이미지 크기 640, 1에폭 |
+| 명령줄 변경 | `overrides.yaml` | `experiment=smoke`, `project=outputs/verification/naming-v2` |
+| 적용된 학습 설정 | `train_config.initial.yaml`, `train_config.yaml` | 최초 시도는 `optimizer=sgd`, `lr0=0.01`. 재개 후에는 두 번째 파일에서 최신 시도의 설정을 확인한다. |
+| 실행 상태와 오류 | `run.json`, `execution.log` | `execution.status=completed`. 데이터 검사와 실행 예외는 로그에서 확인한다. |
+| 학습 진행 | `train.log`, `status.json` | `completed_epochs=1`, `best_epoch=1` |
+| 에폭별 지표 | `metrics.jsonl` | 에폭 1의 `train/loss≈7.5177`, `metrics/mAP50≈0.3482`, `lr/group0≈0.0004` |
+| 출력 가중치 | `weights/best.pt`, `weights/last.pt` | 검증 지표가 가장 좋은 체크포인트는 `best.pt`다. 학습 재개에는 `last.pt`를 쓴다. |
+
+이 실행의 **입력 가중치**는 프로젝트 루트의 `weights/LibreYOLOXs.pt`다.
+`run.json`의 `provenance.weights`에서 경로와 SHA-256을 확인한다.
+재개 검증에 쓴 `resume-check/runs/baseline_2/`에서는 해당 폴더의 `weights/last.pt`를 읽었다.
+그 폴더의 `run.json`에는 `resumes[0].start_epoch=2`가 남았다.
+
+### MLflow에서 같은 실행 확인
+
+1. 로컬 `run.json`에서 `mlflow_run_id`를 읽는다. 이 실행의 값은 `9367cdd97a9d4b02bba2951af29cc027`이다.
+2. 학습 호스트에서 MLflow를 연다. `person` 실험에서 `run-001`을 선택한다. [로컬 MLflow](http://127.0.0.1:5000)
+3. 표시 이름이 겹치면 Run ID를 대조한다. 이 검증의 `run_dir` 태그는 `outputs/verification/naming-v2/run-001`이다. [검증 호스트의 실제 Run](http://127.0.0.1:5000/#/experiments/2/runs/9367cdd97a9d4b02bba2951af29cc027)
+
+| MLflow 화면 | 이 Run에서 확인한 값 |
+|---|---|
+| Parameters | `batch=16`, `epochs=1`, `optimizer=sgd`, 설정한 학습률 `lr0=0.01` |
+| Metrics | 에폭 1의 `lr/group0≈0.0004`, `train/loss≈7.5177`, `val/mAP50≈0.3482` |
+| Tags | `dataset=person-v3-mini`, `dataset_hash=unknown`, 로컬 경로 `run_dir`와 프로젝트 UUID `run_id` |
+| Artifacts | `config.yaml`, `train_config.yaml`, `metrics.jsonl`, `best.pt` |
+
+`tracking=none`으로 학습한 `run-005`는 로컬 파일에서 확인한다.
+이 실행의 `mlflow_run_id`는 `null`이다. [MLflow 기록 규격 0.3.0](../../requirements/mlflow-tracking-spec.md)
 
 ## 보완 검증
 

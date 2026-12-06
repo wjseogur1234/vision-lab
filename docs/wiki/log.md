@@ -1,10 +1,15 @@
 ---
-version: "0.15.0-draft.2"
+version: "0.15.0-draft.3"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-06] query | 학습 출력과 MLflow 조회 예시
+
+- 스모크 실행 `run-001`의 설정, 가중치, 에폭 지표를 대조했다. [실제 실행 기록 확인](phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)
+- [학습 사용법](../../README.md#학습)과 [목차](index.md)에서 예시를 연결했다.
 
 ## [2026-12-06] query | 학습 기록 2차 규격 발행
 
