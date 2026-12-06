@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.3"
+version: "0.2.0"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md"]
 created: 2026-11-16
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
@@ -212,6 +212,9 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 ```
 
 - `name` 기본값은 `aihub101-ped-v2`이다.
+- 새 데이터셋 이름은 `person-v<번호>` 형식을 쓴다. `v3`부터 쓴다. 축소본은 `person-v<번호>-mini`다.
+  원본 출처는 이름에 넣지 않는다. `metadata.yaml`의 `dataset_folder`에 원본 폴더 이름이 남는다.
+  [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
 - `fraction`은 보행자 이미지를 뽑는 비율이다. 기본값은 1.0이다.
 - `background_ratio`, `seed` 기본값은 0.1, 0이다.
 

@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.2.0"
+version: "0.3.0-draft.1"
 tags: [architecture, training, libreyolo, hydra, mlflow]
-sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md"]
+sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-26
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Phase 1 학습 구조 설계
@@ -65,7 +65,7 @@ Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
 | LibreYOLO | 패키지 `libreyolo==1.8.0` | 모델, 데이터 로딩, 학습 루프 |
 | MLflow 클라이언트 | 패키지 `mlflow` (`libreyolo[mlflow]`) | 학습 중 서버로 기록한다 |
 | MLflow 서버 | `compose.yaml`의 `mlflow` 서비스 | 기록 저장, 웹 화면. DB는 SQLite 1개 |
-| 결과 | `outputs/runs/detect/<실행명>/` | 실행 기록, 설정, 로그, 지표, 체크포인트. [ADR-0003](../../../adr/adr-0003-training-run-naming.md) |
+| 결과 | `outputs/runs/detect/<실행명>/` | 실행 기록, 설정, 로그, 지표, 체크포인트. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md) |
 | 스윕 | `outputs/sweeps/<스윕 ID>/` | Hydra의 `multirun.yaml`. 작업별 기록은 각 실행 폴더에 둔다. |
 | 기록 저장소 | `outputs/mlflow/` | `mlflow.db`, artifact 폴더 |
 
@@ -405,8 +405,9 @@ mlflow:
 근거: MLflow 공식 문서와 Databricks 문서, 실험 관리 가이드 (2026-11-27 조사).
 
 - MLflow experiment에는 폴더 계층이 없다. 계층은 이름으로 만든다.
-- 형식은 `<과제>/<데이터셋>/<단계>`다. 예: `ped/aihub101/phase1`.
-- 데이터셋 버전은 experiment 이름에 넣지 않는다. tag로 구분한다.
+- 이름은 `person`이다. 데이터셋, 모델, 프로젝트 단계는 이름에 넣지 않는다.
+- 이전 이름은 `ped/aihub101/phase1`이다. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)로 바꿨다. 설정은 아직 이전 이름이다.
+- 데이터셋은 `dataset`, `dataset_source` tag로 구분한다. 학습 목적은 `purpose` tag로 구분한다.
 - run은 폴더로 나누지 않는다. tag로 걸러서 본다. 예: `tags.model = "yolox-s"`.
 
 스크립트는 출처, 학습 설정, 실행 식별자로 태그를 만든다.
@@ -464,10 +465,10 @@ flowchart TB
 
 - [x] MLflow 저장소: compose `mlflow` 서비스 + SQLite. artifact는 `outputs/mlflow/artifacts/` (2026-11-26).
 - [x] 컨테이너 git: 설치한다 (2026-11-26, 커밋 `e7208a2`).
-- [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27, 10.3절).
+- [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27). `person`으로 바꿈 (2026-12-06, [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)).
 - [x] tag 목록: `git_branch`, `model` 추가 (2026-11-27, 10.3절).
-- [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29).
-- [x] 결과 경로: 작업별 `outputs/runs/detect/<실행명>/` (2026-12-05, [ADR-0003](../../../adr/adr-0003-training-run-naming.md)).
+- [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29). `run-<번호 3자리>`로 바꿈 (2026-12-06, ADR-0004).
+- [x] 결과 경로: 작업별 `outputs/runs/detect/<실행명>/` (2026-12-05, [ADR-0003](../../../adr/adr-0003-training-run-naming.md). ADR-0004가 대체).
 - [x] 첫 기준 모델: `yolox-s` (2026-11-29).
 - [x] 공통 설정: `configs/common.yaml`로 옮겨 전처리·학습이 공유한다 (2026-11-29).
 - [x] git 수정 상태: 학습을 막지 않고 `git_dirty=true` tag만 남긴다 (2026-11-29).

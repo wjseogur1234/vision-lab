@@ -1,10 +1,10 @@
 ---
 type: requirements
-version: "0.2.0"
+version: "0.3.0-draft.1"
 tags: [mlflow, experiment-tracking, training, spec]
-sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md"]
+sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-29
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # MLflow 실험 기록 규격
@@ -52,17 +52,34 @@ MLflow에서 experiment는 관련 run을 묶는다.
 - 호스트 포트는 `127.0.0.1:5000`에만 연다. 원격 접속은 SSH 포트 포워딩을 쓴다.
 - 서버 이미지의 `mlflow` 버전은 학습 컨테이너와 맞춘다.
 
+> [!note] 갱신됨 (0.3.0-draft.1)
+> 3절, 4절, 5.2절의 이름과 태그 규칙을 바꿨다. [ADR-0004](../../adr/adr-0004-short-run-dataset-names.md)
+> 코드는 아직 바꾸지 않았다. 구현 전 기록은 이전 규칙을 따른다.
+> 이전 규칙: experiment `ped/aihub101/phase1`, 실행 폴더 `<모델>_<데이터셋>`, 반복 시 `-vN`.
+
 ## 3. Experiment 이름 규칙
 
-- 형식은 `<과제>/<데이터셋>/<단계>`다.
-- 예: `ped/aihub101/phase1`.
-- 데이터셋 버전(`v1`, `v2`)은 experiment 이름에 넣지 않는다. `dataset` tag로 구분한다.
+- 이름은 `person`이다.
+- 이름에는 데이터셋, 모델, 프로젝트 단계를 넣지 않는다.
+- 데이터셋은 `dataset` 태그로 구분한다.
+- 학습 목적은 `purpose` 태그로 구분한다.
+- 기존 `ped/aihub101/phase1` experiment의 Run은 그대로 둔다.
 
 ## 4. Run 이름 규칙
 
-- 기본 실행 폴더는 `outputs/runs/detect/<모델>_<데이터셋>/`이다.
+이름은 버전과 관리 번호만 담는다. 나머지 정보는 5.2절의 태그로 남긴다.
+
+| 대상 | 형식 | 예 |
+|---|---|---|
+| 데이터셋 | `person-v<번호>` | `person-v3` |
+| 축소본 | `person-v<번호>-mini` | `person-v3-mini` |
+| 기본 실행 폴더 | `outputs/runs/<task>/run-<번호 3자리>/` | `outputs/runs/detect/run-001/` |
+
+- 데이터셋 구성이 바뀌면 버전을 올린다. 새 이름은 `v3`부터 쓴다.
+- 실행 번호는 결과 루트의 `run-<번호>` 중 가장 큰 값에 1을 더한다.
+- 999를 넘으면 자릿수를 늘린다. 예: `run-1000`.
+- `name`을 직접 지정할 수 있다. 이름이 겹치면 `_2`, `_3`을 붙인다.
 - `project`를 직접 지정하면 그 값을 결과 루트로 쓴다.
-- 이름이 겹치면 `-v2`, `-v3` 순서로 새 폴더를 확보한다.
 - MLflow Run의 표시 이름은 확보한 폴더 이름과 같다.
 - 프로젝트 Run ID와 MLflow Run ID는 `run.json`에서 확인한다.
 
@@ -70,7 +87,7 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ```bash
 docker compose run --rm lab python scripts/train.py \
-  resume=outputs/runs/detect/yolox-s_aihub101-ped-v2
+  resume=outputs/runs/detect/run-001
 ```
 
 재개할 때는 실행 폴더만 지정한다.
@@ -98,15 +115,19 @@ ID가 `null`이면 로컬에만 기록한다.
 | `git_commit` | `9a9698ac8894fd94da5d4959b5f31c2db7376844` (전체 SHA) | `training.provenance` |
 | `git_branch` | `refactor/hydra-config` | `training.provenance` |
 | `git_dirty` | `true`, `false`, `unknown` | `training.provenance` |
-| `dataset` | `aihub101-ped-v2` | `training.provenance` (`metadata.yaml`) |
+| `dataset` | `person-v3` | `training.provenance` (`metadata.yaml`의 `name`) |
+| `dataset_source` | `101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)` | `training.provenance` (`metadata.yaml`의 `dataset_folder`) |
+| `dataset_hash` | 가공 데이터 DVC md5의 앞 12자리 | `training.provenance` (`data/processed/<데이터셋>.dvc`) |
 | `split_hash` | 분할 파일 SHA-256의 앞 12자리 | `training.provenance` |
 | `model` | `yolox-s` | `scripts/train.py` (`model.id`) |
 | `purpose` | `manual`(기본), `smoke`, `baseline` | `scripts/train.py` (`purpose` 값. `experiment` 그룹이 바꾼다) |
 | `run_id` | 프로젝트 Run UUID | `run.json` |
-| `run_dir` | `outputs/runs/detect/yolox-s_aihub101-ped-v2` | `run.json` (저장소 루트 기준 상대 경로) |
+| `run_dir` | `outputs/runs/detect/run-001` | `run.json` (저장소 루트 기준 상대 경로) |
 
 - Git에 수정된 파일이 있어도 학습을 계속한다. `git_dirty=true`로 기록한다.
 - Git 정보나 분할 해시를 읽을 수 없으면 해당 값은 `unknown`이다.
+- `dataset_source`는 원본 폴더 이름을 그대로 쓴다. 원본이 여러 개면 `,`로 잇는다.
+- DVC 포인터가 없으면 `dataset_hash`는 `unknown`이다.
 
 ### 5.3 Artifacts
 

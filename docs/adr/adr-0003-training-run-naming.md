@@ -1,19 +1,19 @@
 ---
 type: adr
 version: "0.0.0"
-status: 승인
-superseded_by:
+status: 대체됨
+superseded_by: adr-0004-short-run-dataset-names.md
 tags: [training, logging, run-naming, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # ADR-0003 학습 실행 폴더 명명 규칙
 
 ## 상태
 
-승인 (2026-12-05).
+대체됨 (2026-12-06). [ADR-0004](adr-0004-short-run-dataset-names.md)가 대체한다.
 
 ## 맥락
 

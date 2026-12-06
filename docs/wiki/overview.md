@@ -1,15 +1,15 @@
 ---
 type: overview
-version: "0.3.0"
+version: "0.4.0"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-11-16
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Overview — vision-lab
 
-> [!note] 진행 상태는 2026-12-05 기준이다.
+> [!note] 진행 상태는 2026-12-06 기준이다.
 
 이 페이지는 프로젝트 전체를 한 번에 설명한다.
 자세한 내용은 각 절의 링크를 따라 읽는다.
@@ -135,7 +135,7 @@ docker compose run --rm lab python scripts/train.py experiment=baseline  # v2 10
 
 ```bash
 docker compose run --rm lab python scripts/train.py \
-  resume=outputs/runs/detect/yolox-s_aihub101-ped-v2
+  resume=outputs/runs/detect/run-001
 ```
 
 재개는 저장한 설정과 `weights/last.pt`를 쓴다.
@@ -149,6 +149,7 @@ docker compose run --rm lab python scripts/train.py \
 | `experiment` | `smoke`, `baseline` | `configs/train/experiment/` |
 
 - 기본 데이터셋은 `aihub101-ped-v2`다. `smoke`는 `aihub101-ped-mini`를 쓴다.
+- 새로 만드는 데이터셋은 `person-v3`부터 쓴다. 축소본은 `person-v3-mini`다.
 - `cache`는 항상 `false`다. 원본이 읽기 전용이다.
 - 모델 후보와 설치 조건: [libreyolo-models](phase_1/analyses/libreyolo-models.md)
 
@@ -160,14 +161,15 @@ docker compose run --rm lab python scripts/train.py \
 | 스윕 폴더 | `outputs/sweeps/<스윕 ID>/` | `multirun.yaml`. 작업별 결과는 각 학습 폴더에 저장 |
 | MLflow | `outputs/mlflow/` | params, epoch별 metrics, 출처 tag, 설정과 가중치 파일 |
 
-- 기본 실행명은 `<모델>_<데이터셋>`이다.
-  이름이 겹치면 `-v2`, `-v3`을 붙인다.
+- 기본 실행명은 `run-<번호 3자리>`다. 예: `run-001`.
+  모델과 데이터셋은 폴더 이름이 아니라 tag와 `run.json`에서 확인한다.
 - 실행 ID와 상태는 `run.json`에서 확인한다.
 - 검사와 예외는 `execution.log`에 남는다.
   학습 진행은 `train.log`에 남는다.
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.
-- experiment 이름은 `ped/aihub101/phase1`이다.
-- tag에 git 커밋, 데이터셋, 분할 해시, 모델, 목적을 남긴다.
+- experiment 이름은 `person`이다.
+- tag에 git 커밋, 데이터셋, 원본 폴더 이름, 데이터 해시, 분할 해시, 모델, 목적을 남긴다.
+- 위 이름 규칙은 [ADR-0004](../adr/adr-0004-short-run-dataset-names.md)로 정했다. 코드는 아직 이전 규칙이다.
 - 기록 규격: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
 - 학습 실행 기록: [training-logging-design](phase_1/analyses/training-logging-design.md)
 
@@ -194,7 +196,7 @@ docker compose run --rm lab python scripts/train.py \
 | 클래스 `person` 1개 | [dataset-split-plan 5.2절](phase_0/analyses/dataset-split-plan.md#52-거르는-기준) |
 | 라벨은 COCO JSON, 이미지 복사 없음 | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
-| 학습 폴더는 작업별 `outputs/runs/detect/<모델>_<데이터셋>/` | [ADR-0003](../adr/adr-0003-training-run-naming.md) |
+| 짧은 이름: 실행 `run-<번호>`, 데이터셋 `person-v<번호>`, experiment `person`. 출처는 tag로 | [ADR-0004](../adr/adr-0004-short-run-dataset-names.md) |
 | MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](phase_1/analyses/training-architecture.md#10-libreyolo-연동-지점) |
 | git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](requirements/mlflow-tracking-spec.md#52-필수-tags) |
 

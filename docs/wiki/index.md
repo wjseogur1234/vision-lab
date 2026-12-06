@@ -1,5 +1,5 @@
 ---
-version: "0.5.0"
+version: "0.6.0"
 ---
 
 # Index
@@ -35,11 +35,11 @@ version: "0.5.0"
 ## Phase 1 — 학습
 ### 설계
 - [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
-- [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, `run.json`, 로그, 재개, MLflow 연결 (1차 규격 `0.1.0`)
+- [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, `run.json`, 로그, 재개, MLflow 연결 (1차 규격 `0.1.0`, 이름 규칙 2차 초안 `0.2.0-draft.1`)
 - [training-logging-plan](phase_1/analyses/training-logging-plan.md) — 1차 구현 W1~W10과 검증 기록. [W9 결과](phase_1/analyses/training-logging-plan.md#54-실행-결과-2026-12-05)
 
 ### 결정
-- [adr-0003-training-run-naming](../adr/adr-0003-training-run-naming.md) — 작업별 학습 실행 폴더와 반복 실행 접미사 (승인)
+- [adr-0004-short-run-dataset-names](../adr/adr-0004-short-run-dataset-names.md) — 짧은 이름 `run-<번호>`, `person-v<번호>`, experiment `person`, 출처 tag (승인)
 
 ### 객체 검출
 - [libreyolo-models](phase_1/analyses/libreyolo-models.md) — 보행자 검출 후보, 설치 조건, 실행 환경, 검증 범위

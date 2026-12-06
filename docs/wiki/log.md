@@ -1,10 +1,22 @@
 ---
-version: "0.12.0"
+version: "0.13.0"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-06] query | 실행·데이터셋 짧은 이름과 출처 태그
+
+- 생성: [ADR-0004](../adr/adr-0004-short-run-dataset-names.md). [ADR-0003](../adr/adr-0003-training-run-naming.md)을 대체됨으로 바꿨다.
+- 갱신: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.3.0-draft.1`, [training-logging-design](phase_1/analyses/training-logging-design.md) `0.2.0-draft.1`, [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.1`
+- 갱신: [libreyolo-mlflow](phase_1/analyses/libreyolo-mlflow.md), [dataset-split-plan](phase_0/analyses/dataset-split-plan.md), [overview](overview.md), [index](index.md)
+- 데이터셋 이름은 `person-v<번호>`다. 새 이름은 `v3`부터 쓴다.
+- 기본 실행 폴더는 `run-<번호 3자리>`다. 사용자 지정 이름이 겹치면 `_2`를 붙인다.
+- experiment 이름은 `person`이다. 프로젝트 단계 `phase1`을 뺐다.
+- 태그 `dataset_source`(원본 폴더 이름), `dataset_hash`(DVC md5 앞 12자리)를 더했다.
+- 근거: MLflow Dataset Tracking, W&B Artifacts 문서. 이름 대신 기록으로 데이터셋을 식별한다.
+- 코드는 아직 바꾸지 않았다.
 
 ## [2026-12-05] query | 학습 실행 기록 1차 규격 발행
 

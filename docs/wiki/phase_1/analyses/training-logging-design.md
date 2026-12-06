@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.0"
+version: "0.2.0-draft.1"
 tags: [training, logging, hydra, mlflow, dvc]
-sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md"]
+sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-04
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # 학습 실행 기록 설계
@@ -21,15 +21,20 @@ MLflow는 현재 SQLite 구성을 사용한다.
 이 문서는 W9 검증을 마친 1차 규격이다.
 [W9 검증 결과](training-logging-plan.md#54-실행-결과-2026-12-05) · [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
 
+> [!note] 갱신됨 (0.2.0-draft.1)
+> 실행 폴더 이름과 데이터셋 태그 규칙을 바꿨다. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
+> 코드는 아직 바꾸지 않았다. 바뀐 항목은 [호환성 기준](#호환성-기준)의 2차 표에 있다.
+
 ## 학습 결과 폴더 이름
 
-기본 경로는 `outputs/runs/detect/<모델>_<데이터셋>/`다.
-같은 이름이 있으면 `-v2`, `-v3` 순서로 빈 경로를 찾는다.
-[ADR-0003 학습 실행 폴더 명명 규칙](../../../adr/adr-0003-training-run-naming.md)
+기본 경로는 `outputs/runs/detect/run-<번호 3자리>/`다.
+번호는 결과 루트의 `run-<번호>` 중 가장 큰 값에 1을 더한다.
+999를 넘으면 자릿수를 늘린다. 예: `run-1000`.
+[ADR-0004 짧은 실행·데이터셋 이름과 출처 태그](../../../adr/adr-0004-short-run-dataset-names.md)
 
 ```text
 outputs/runs/detect/
-├── yolox-s_aihub101-ped-v2/       # 첫 학습
+├── run-001/               # 첫 학습
 │   ├── run.json            # 실행 ID, 시도 상태, MLflow 연결
 │   ├── execution.log       # 데이터 검사, 초기화, 예외, 종료
 │   ├── train.log           # LibreYOLO 학습 로그
@@ -42,12 +47,12 @@ outputs/runs/detect/
 │   └── weights/
 │       ├── best.pt
 │       └── last.pt
-├── yolox-s_aihub101-ped-v2-v2/    # 두 번째 학습
-└── yolox-s_aihub101-ped-v2-v3/    # 세 번째 학습
+├── run-002/               # 두 번째 학습
+└── run-003/               # 세 번째 학습
 ```
 
 - `name=baseline`이면 `detect/baseline/`에 쓴다.
-- `baseline/`이 있으면 `baseline-v2/`에 쓴다.
+- `baseline/`이 있으면 `baseline_2/`에 쓴다.
 - 재개는 사용자가 지정한 기존 실행 폴더에 이어서 쓴다.
 
 결과 루트는 학습 설정의 `project`로 정한다.
@@ -61,14 +66,14 @@ project: outputs/runs/${task}
   `task` 폴더를 덧붙이지 않는다.
 - 빈 이름은 결과 루트 안에서 찾는다.
 
-사용자 지정 이름을 쓴 경우에도 기록에서 모델과 데이터셋을 확인한다.
+실행 폴더 이름에는 모델과 데이터셋이 없다. 아래 기록에서 확인한다.
 
 | 파일 | 확인할 값 |
 |---|---|
 | `config.yaml` | `model.id`, `data` |
 | `train_config.yaml` | `data`(데이터셋 YAML 경로), `size` |
 | `status.json` | `model_family`, `model_size` |
-| `run.json`, MLflow 태그 | `model`, `dataset` |
+| `run.json`, MLflow 태그 | `model`, `dataset`, `dataset_source` |
 
 `status.json`과 `train_config.yaml`의 값은 현행 실행 폴더에서 확인했다(2026-12-05).
 
@@ -170,7 +175,7 @@ LibreYOLO 로그는 프로젝트의 파일 핸들러에서 제외한다.
 
 ```bash
 docker compose run --rm lab python scripts/train.py \
-  resume=outputs/runs/detect/yolox-s_aihub101-ped-v2
+  resume=outputs/runs/detect/run-001
 ```
 
 재개는 선택한 폴더의 `weights/last.pt`를 사용한다.
@@ -302,7 +307,7 @@ Hydra는 각 작업의 출력 경로로 같은 스윕 폴더를 사용한다.
 
 개별 학습은 1개씩 순서대로 실행한다.
 스윕은 기본값인 `hydra.sweeper.max_batch_size: null`을 사용한다.
-각 학습은 기존 실행명 규칙으로 폴더를 하나씩 확보한다.
+각 학습은 실행 번호 규칙으로 폴더를 하나씩 확보한다.
 MLflow에는 개별 학습의 실행명과 폴더 경로를 기록한다.
 
 빈 출력 폴더에서 `-m train.batch=16,32`를 실행할 때의 구조다.
@@ -312,8 +317,8 @@ outputs/
 ├── sweeps/<스윕 ID>/
 │   └── multirun.yaml        # 스윕 전체 설정
 └── runs/detect/
-    ├── yolox-s_aihub101-ped-v2/      # batch=16
-    └── yolox-s_aihub101-ped-v2-v2/   # batch=32
+    ├── run-001/      # batch=16
+    └── run-002/      # batch=32
 ```
 
 각 학습 폴더에 해당 작업의 로그를 보존한다.
@@ -429,7 +434,10 @@ LibreYOLO 1.8.0은 재개 시 이 파일에 줄을 덧붙인다.
 MLflow 태그에는 최초 학습의 출처를 기록한다.
 재개 시 코드와 데이터 출처를 다시 수집한다.
 사용한 가중치는 해당 시도의 체크포인트로 식별한다.
-원본 데이터 식별 방식은 별도 검토한다.
+원본 데이터는 원본 폴더 이름으로 식별한다.
+값은 `metadata.yaml`의 `dataset_folder`에서 읽는다.
+가공 데이터 내용은 DVC 포인터의 md5로 식별한다.
+[필수 태그](../../requirements/mlflow-tracking-spec.md#52-필수-tags)
 DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리한다.
 [DVC 추적 대상](../../phase_0/entities/dvc-tracking.md)
 
@@ -453,6 +461,17 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | 태그 추가 | 없음 | `run_id`, `run_dir` | 기존 Run에는 두 태그가 없다. |
 | 아티팩트 경로 | Run 최상위 | 같다 | 없다. |
 | 로컬 기록 파일 | LibreYOLO 파일만 | `run.json`, `execution.log`, 설정 3개 추가 | 기존 폴더에는 없다. |
+
+아래 표는 1차 규격에서 2차 규격으로 바뀌는 항목이다. 구현 전이다.
+[ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
+
+| 항목 | 1차 규격 | 2차 규격 | 영향 |
+|---|---|---|---|
+| 기본 실행명 | `<모델>_<데이터셋>` | `run-<번호 3자리>` | 기존 폴더는 그대로 재개할 수 있다. |
+| 이름 반복 접미사 | `-v2`, `-v3` | 사용자 지정 이름에만 `_2`, `_3` | 기본명은 번호가 올라서 겹치지 않는다. |
+| Experiment | `ped/aihub101/phase1` | `person` | 기존 Run은 이전 experiment에 남는다. 재개한 Run도 이전 experiment에 기록된다. |
+| 데이터셋 이름 | `aihub101-ped-v2` | `person-v3` | 기존 데이터셋과 DVC 기록은 그대로 둔다. |
+| 태그 추가 | 없음 | `dataset_source`, `dataset_hash` | 기존 Run에는 두 태그가 없다. |
 
 ## 구현 순서
 
@@ -485,7 +504,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 
 | 실행 조건 | 확인할 결과 |
 |---|---|
-| 같은 조건으로 신규 학습 3회 | `detect/` 아래에 폴더 3개가 생긴다. 두 번째는 기본명에 `-v2`, 세 번째는 `-v3`를 붙인다. 각 폴더의 `run_id`는 다르다. |
+| 같은 조건으로 신규 학습 3회 | `detect/` 아래에 `run-001/`, `run-002/`, `run-003/`이 생긴다. 각 폴더의 `run_id`는 다르다. |
 | 데이터 검사 실패 | `execution.log`와 설정을 보존한다. `run.json`에 실패 단계와 종료 시각이 있다. |
 | 짧은 학습 성공 | 검사 로그는 `execution.log`에 남는다. 학습 로그는 `train.log`에 남는다. 최초 설정 세 파일을 보존한다. |
 | 학습 초기화 실패 | 실패를 기록한다. 잠금과 프로젝트 파일 핸들러를 해제한다. |
@@ -495,7 +514,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | 서버가 꺼진 채 `tracking=none` 신규 학습 | 서버를 확인하지 않고 학습한다. |
 | 배치 크기 8로 시작한 학습 재개 | 기존 설정과 `run_id`, `mlflow_run_id`를 유지한다. `last.pt`의 다음 에폭부터 학습한다. 배치 크기는 8이다. |
 | 재개 후 설정 비교 | 두 설정 파일의 학습 조건이 같다. 실행 제어 값은 별도로 확인한다. |
-| `name=baseline`으로 만든 `baseline-v2/` 재개 | `baseline-v2/weights/last.pt`를 사용한다. 기록도 `baseline-v2/`에 이어 쓴다. |
+| `name=baseline`으로 만든 `baseline_2/` 재개 | `baseline_2/weights/last.pt`를 사용한다. 기록도 `baseline_2/`에 이어 쓴다. |
 | 폴더를 이동하거나 이름을 바꾼 뒤 재개 | 선택한 경로가 `run_dir`과 다르므로 거부한다. 기존 결과를 보존한다. |
 | MLflow를 켠 학습 재개 | 같은 Run에 지표가 이어진다. 파라미터 오류가 없다. Run의 `config.yaml`과 `train_config.yaml`은 최초 파일이다. |
 | 저장된 MLflow Run 조회 실패 | 재개를 거부한다. 체크포인트와 `run.json`을 바꾸지 않는다. |
