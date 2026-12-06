@@ -3,6 +3,7 @@ import subprocess
 from importlib.metadata import version
 from pathlib import Path
 
+import pytest
 import yaml
 
 from training.provenance import collect, file_sha256, libreyolo_version
@@ -70,8 +71,27 @@ def test_collect_falls_back_to_unknown_without_git_or_metadata(tmp_path: Path):
         "git_branch": "unknown",
         "git_dirty": "unknown",
         "dataset": "ped-mini",
+        "dataset_source": "unknown",
+        "dataset_hash": "unknown",
         "split_hash": "unknown",
     }
+
+
+@pytest.mark.parametrize(("folder", "expected"), [("101", "101"), (["101", "110"], "101,110")])
+def test_collect_reads_dataset_source_and_dvc_hash(tmp_path, folder, expected):
+    dataset = tmp_path / "person-v3"
+    dataset.mkdir()
+    (dataset / "metadata.yaml").write_text(yaml.safe_dump({"dataset_folder": folder}))
+    (tmp_path / "person-v3.dvc").write_text("outs:\n- md5: 7ccf2d143be24f83e0b88feee2d8e656.dir\n")
+    tags = collect(dataset, tmp_path)
+    assert tags["dataset_source"] == expected
+    assert tags["dataset_hash"] == "7ccf2d143be2"
+
+
+@pytest.mark.parametrize("contents", ["invalid: [", "outs: []", "outs: [{md5: invalid}]"])
+def test_collect_handles_malformed_dvc_pointer(tmp_path, contents):
+    (tmp_path / "person-v3.dvc").write_text(contents)
+    assert collect(tmp_path / "person-v3", tmp_path)["dataset_hash"] == "unknown"
 
 
 def test_file_sha256_reads_complete_file_and_handles_missing_file(tmp_path: Path):

@@ -1,4 +1,5 @@
 import hashlib
+import re
 import subprocess
 from importlib.metadata import version
 from pathlib import Path
@@ -35,6 +36,21 @@ def file_sha256(path: Path) -> str | None:
     return digest.hexdigest()
 
 
+def _dataset_hash(dataset_dir: Path) -> str:
+    pointer = dataset_dir.parent / f"{dataset_dir.name}.dvc"
+    try:
+        document = yaml.safe_load(pointer.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, yaml.YAMLError):
+        return "unknown"
+    outputs = document.get("outs") if isinstance(document, dict) else None
+    if not isinstance(outputs, list) or not outputs or not isinstance(outputs[0], dict):
+        return "unknown"
+    md5 = outputs[0].get("md5")
+    if isinstance(md5, str) and re.fullmatch(r"[0-9a-fA-F]{32}(?:\.dir)?", md5):
+        return md5[:12]
+    return "unknown"
+
+
 def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
     meta_path = dataset_dir / "metadata.yaml"
     metadata = {}
@@ -43,6 +59,9 @@ def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
             metadata = yaml.safe_load(stream) or {}
 
     dataset_name = str(metadata.get("name") or dataset_dir.name)
+    source = metadata.get("dataset_folder")
+    if isinstance(source, list) and all(isinstance(folder, str) for folder in source):
+        source = ",".join(source)
     splits_file = metadata.get("splits_file")
     split_hash = file_sha256(repo_dir / splits_file) if splits_file else None
 
@@ -56,5 +75,7 @@ def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
         "git_branch": branch,
         "git_dirty": dirty,
         "dataset": dataset_name,
+        "dataset_source": source if isinstance(source, str) and source else "unknown",
+        "dataset_hash": _dataset_hash(dataset_dir),
         "split_hash": split_hash[:12] if split_hash else "unknown",
     }
