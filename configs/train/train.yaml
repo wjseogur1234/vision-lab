@@ -14,7 +14,7 @@ hydra:
     subdir: ""
 
 # configs/data/<data>.yaml
-data: aihub101-ped-v2
+data: person-v3
 data_config_dir: configs/data
 raw_dir: data/raw
 # null이면 run-<번호>. 지정 이름이 겹치면 _2, _3을 붙인다.
