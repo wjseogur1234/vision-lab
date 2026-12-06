@@ -1,10 +1,18 @@
 ---
-version: "0.14.0"
+version: "0.15.0-draft.1"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-06] query | 학습 이름 규칙과 데이터 출처 태그 2차 구현
+
+- [2차 구현과 검증](phase_1/analyses/training-naming-plan.md)에 작업 순서와 검증 절차를 추가했다.
+- [학습 기록 설계](phase_1/analyses/training-logging-design.md#2차-검증-결과)에 결과를 기록했다.
+- [MLflow 규격](requirements/mlflow-tracking-spec.md)과 [학습 구조](phase_1/analyses/training-architecture.md)에 실행명과 태그를 반영했다.
+- [데이터 분할 계획](phase_0/analyses/dataset-split-plan.md)과 [DVC 추적 대상](phase_0/entities/dvc-tracking.md)에 새 기준 데이터를 반영했다.
+- [프로젝트 개요](overview.md), [목차](index.md), [사용 안내](../../README.md)의 학습 예시를 갱신했다.
 
 ## [2026-12-06] lint | 이름 규칙 2차 반영 점검
 

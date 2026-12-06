@@ -28,6 +28,7 @@ docker compose run --rm lab python scripts/<파일명>.py [키=값 ...]
 docker compose run --rm lab python scripts/build_raw_manifest.py dataset=[101]
 docker compose run --rm lab python scripts/propose_splits.py
 docker compose run --rm lab python scripts/build_coco.py name=person-v3 data@split_plan=aihub101-ped-v2.splits
+docker compose run --rm lab python scripts/build_coco.py name=person-v3-mini fraction=0.065
 ```
 
 설정은 `configs/prep/<파일명>.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
@@ -53,7 +54,7 @@ docker compose run --rm lab python scripts/train.py [키=값 ...]
 # 예: mini 데이터셋 1 epoch 확인 학습
 docker compose run --rm lab python scripts/train.py experiment=smoke
 
-# 예: v2 기준 모델 학습 (yolox-s, 100 epoch)
+# 예: person-v3 기준 모델 학습 (yolox-s, 100 epoch)
 docker compose run --rm lab python scripts/train.py experiment=baseline
 
 # 예: 후보 모델로 학습 (yolox-m, yolo9-t, yolo9-s, yolo9_p2-s, dfine-s)
@@ -67,10 +68,13 @@ docker compose run --rm lab python scripts/train.py experiment=smoke tracking=no
 `weights/`에 가중치 파일이 없으면 LibreYOLO가 공식 가중치를 자동으로 내려받는다.
 `cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
 MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
+기본 결과 경로는 `outputs/runs/detect/run-<번호>/`다.
+첫 폴더는 `run-001/`이다. 같은 이름을 직접 지정하면 `_2`, `_3`을 붙인다.
+MLflow의 `person` experiment에서 같은 이름으로 찾을 수 있다.
 
 ## DVC 데이터 관리
 
-DVC는 전체 v2 가공 데이터, 학습용 YAML, 초기 가중치를 추적한다.
+DVC는 `person-v3`와 기존 v2의 가공 데이터, 학습용 YAML, 초기 가중치를 추적한다.
 원본 이미지는 `RAW_DATA_DIR`에 연결한다.
 파일이 바뀌면 해당 경로에 `dvc add`를 다시 실행한다.
 

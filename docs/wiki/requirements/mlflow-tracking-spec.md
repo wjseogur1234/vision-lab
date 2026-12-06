@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.3.0-draft.1"
+version: "0.3.0-draft.2"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-29
@@ -52,9 +52,9 @@ MLflow에서 experiment는 관련 run을 묶는다.
 - 호스트 포트는 `127.0.0.1:5000`에만 연다. 원격 접속은 SSH 포트 포워딩을 쓴다.
 - 서버 이미지의 `mlflow` 버전은 학습 컨테이너와 맞춘다.
 
-> [!note] 갱신됨 (0.3.0-draft.1)
+> [!note] 2차 구현
 > 3절, 4절, 5.2절의 이름과 태그 규칙을 바꿨다. [ADR-0004](../../adr/adr-0004-short-run-dataset-names.md)
-> 코드는 아직 바꾸지 않았다. 구현 전 기록은 이전 규칙을 따른다.
+> 최초 실행의 experiment와 표시 이름은 재개 시에도 유지한다.
 > 이전 규칙: experiment `ped/aihub101/phase1`, 실행 폴더 `<모델>_<데이터셋>`, 반복 시 `-vN`.
 
 ## 3. Experiment 이름 규칙
@@ -117,7 +117,7 @@ ID가 `null`이면 로컬에만 기록한다.
 | `git_dirty` | `true`, `false`, `unknown` | `training.provenance` |
 | `dataset` | `person-v3` | `training.provenance` (`metadata.yaml`의 `name`) |
 | `dataset_source` | `101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)` | `training.provenance` (`metadata.yaml`의 `dataset_folder`) |
-| `dataset_hash` | 가공 데이터 DVC md5의 앞 12자리 | `training.provenance` (`data/processed/<데이터셋>.dvc`) |
+| `dataset_hash` | `90fe349bf4e4` (person-v3), `unknown` (mini) | 가공 데이터 DVC 포인터의 `outs[0].md5` 앞 12자리 |
 | `split_hash` | 분할 파일 SHA-256의 앞 12자리 | `training.provenance` |
 | `model` | `yolox-s` | `scripts/train.py` (`model.id`) |
 | `purpose` | `manual`(기본), `smoke`, `baseline` | `scripts/train.py` (`purpose` 값. `experiment` 그룹이 바꾼다) |

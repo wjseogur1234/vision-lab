@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.1"
+version: "0.3.0-draft.2"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-26
@@ -198,7 +198,7 @@ flowchart TB
 
 ## 9. Configuration 관리 구조
 
-`configs/train/train.yaml`의 현재 내용이다(2026-12-05 확인).
+`configs/train/train.yaml`의 학습 설정이다(2026-12-06 확인).
 
 ```yaml
 defaults:
@@ -215,10 +215,10 @@ hydra:
     dir: outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
     subdir: ""
 
-data: aihub101-ped-v2          # configs/data/<data>.yaml
+data: person-v3                # configs/data/<data>.yaml
 data_config_dir: configs/data
 raw_dir: data/raw
-name: ${model.id}_${data}      # run 이름. 겹치면 -v2, -v3
+name: null                     # 자동 번호. 지정 이름이 겹치면 _2, _3
 purpose: manual                # MLflow purpose tag. experiment 그룹이 바꾼다
 workers_start: forkserver      # 10.1절 1번
 task: detect
@@ -246,7 +246,7 @@ weights: weights/LibreYOLOXs.pt   # Python API는 모델 ID를 받지 않는다
 # tracking/mlflow.yaml
 kind: mlflow
 uri: http://mlflow:5000           # compose 서비스 이름
-experiment: ped/aihub101/phase1   # 과제/데이터셋/단계. 10.3절
+experiment: person                # MLflow experiment. 10.3절
 log_artifacts: true               # false면 파일을 올리지 않는다
 log_config: true                  # Hydra 설정을 config.yaml로 올린다
 log_checkpoints: true             # best.pt를 올린다
@@ -258,8 +258,8 @@ log_checkpoints: true             # best.pt를 올린다
 - 재개는 `resume=<실행 폴더>`로 요청한다.
   저장된 `config.yaml`에서 학습 인자를 복원한다.
 - `train:` 아래 키는 LibreYOLO `train()` 키워드와 같은 이름을 쓴다. 스크립트가 해석하지 않고 넘긴다.
-- `experiment/smoke.yaml`은 `data=aihub101-ped-mini`, `purpose=smoke`, `train.epochs=1`로 덮어쓴다.
-- `experiment/baseline.yaml`은 `data=aihub101-ped-v2`, `purpose=baseline`으로 덮어쓴다.
+- `experiment/smoke.yaml`은 `person-v3-mini`를 1에폭 학습한다. 목적은 `smoke`다.
+- `experiment/baseline.yaml`은 `person-v3`를 학습한다. 목적은 `baseline`이다.
 - `experiment`를 고르지 않으면 `purpose`는 `manual`이다.
 - Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
@@ -406,7 +406,7 @@ mlflow:
 
 - MLflow experiment에는 폴더 계층이 없다. 계층은 이름으로 만든다.
 - 이름은 `person`이다. 데이터셋, 모델, 프로젝트 단계는 이름에 넣지 않는다.
-- 이전 이름은 `ped/aihub101/phase1`이다. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)로 바꿨다. 설정은 아직 이전 이름이다.
+- 기존 `ped/aihub101/phase1`에서 학습한 Run은 해당 experiment에서 재개한다. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
 - 데이터셋은 `dataset`, `dataset_source` tag로 구분한다. 학습 목적은 `purpose` tag로 구분한다.
 - run은 폴더로 나누지 않는다. tag로 걸러서 본다. 예: `tags.model = "yolox-s"`.
 

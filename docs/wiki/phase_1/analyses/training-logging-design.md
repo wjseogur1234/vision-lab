@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.2.0-draft.2"
+version: "0.2.0-draft.3"
 tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-04
@@ -18,13 +18,13 @@ MLflow는 현재 SQLite 구성을 사용한다.
 전처리 기록 경로는 별도 설계 항목으로 둔다.
 [현재 학습 기록 형식](training-architecture.md#현재-학습-실행의-기록-형식)
 
-이 문서는 W9 검증을 마친 1차 규격이다.
+1차 규격 `0.1.0`은 W9 검증 후 발행했다.
+현재 판본은 실행명과 데이터 출처를 확장한 2차 초안이다.
 [W9 검증 결과](training-logging-plan.md#54-실행-결과-2026-12-05) · [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
 
-> [!note] 갱신됨 (0.2.0-draft.1, draft.2)
+> [!note] 2차 구현
 > 실행 폴더 이름과 데이터셋 태그 규칙을 바꿨다. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
-> 코드는 아직 바꾸지 않았다. 바뀐 항목은 [호환성 기준](#호환성-기준)의 2차 표에 있다.
-> draft.2에서 [2차 구현 범위](#2차-구현-범위)와 [2차 검증 기준](#2차-검증-기준)을 더했다.
+> 이전 규격과의 차이는 [호환성 기준](#호환성-기준)의 2차 표에 있다.
 
 ## 학습 결과 폴더 이름
 
@@ -463,7 +463,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | 아티팩트 경로 | Run 최상위 | 같다 | 없다. |
 | 로컬 기록 파일 | LibreYOLO 파일만 | `run.json`, `execution.log`, 설정 3개 추가 | 기존 폴더에는 없다. |
 
-아래 표는 1차 규격에서 2차 규격으로 바뀌는 항목이다. 구현 전이다.
+아래 표는 2차 구현에서 바뀐 항목이다.
 [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
 
 | 항목 | 1차 규격 | 2차 규격 | 영향 |
@@ -498,7 +498,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 2. `configs/train/train.yaml`의 `name` 기본값과 `src/training/rundir.py`에 실행 번호 규칙을 넣는다.
 3. `src/training/provenance.py`에 `dataset_source`, `dataset_hash` 태그를 넣는다.
 4. `person-v3`를 만든 뒤 `configs/train/experiment/*.yaml`의 `data`를 바꾼다.
-5. [2차 검증 기준](#2차-검증-기준)을 확인한 뒤 이 문서와 MLflow 규격을 발행한다.
+5. 검증 결과를 기록한다. 설계와 MLflow 규격은 사용자 승인 후 발행한다.
 
 ### 후속 범위
 
@@ -559,7 +559,7 @@ SIGINT 중단·재개는 `train.workers=0`으로 확인했다.
 
 ## 2차 검증 기준
 
-[ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)의 이름 규칙과 출처 태그를 확인한다. 아직 검증하지 않았다.
+[ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)의 이름 규칙과 출처 태그를 확인한다.
 
 | 실행 조건 | 확인할 결과 |
 |---|---|
@@ -574,3 +574,27 @@ SIGINT 중단·재개는 `train.workers=0`으로 확인했다.
 | DVC 포인터가 있는 데이터셋 | `dataset_hash` 태그가 포인터 md5의 앞 12자리와 같다. |
 | DVC 포인터가 없는 데이터셋 | `dataset_hash` 태그가 `unknown`이다. 학습은 계속한다. |
 | 1차 규칙으로 만든 기존 폴더 재개 | 기존 폴더와 기존 MLflow Run에 이어 쓴다. 이름을 바꾸지 않는다. |
+
+## 2차 검증 결과
+
+2026-12-06에 `lab`에서 전체 단위 테스트 70개가 통과했다.
+통합 검증은 `outputs/verification/naming-v2/`를 사용했다.
+[데이터 생성과 통합 검증 절차](training-naming-plan.md)
+
+| 검증 기준 | 방법 | 관찰 결과 |
+|---|---|---|
+| 1. 자동 번호와 실행 ID | 단위·GPU 학습 | 빈 루트에서 3회 호출해 `run-001`~`003`과 서로 다른 UUID를 확인했다. GPU 학습에서도 번호가 증가했다. |
+| 2. 빈 번호 | 단위 | `run-001`, `run-005`가 있으면 `run-006`을 만들었다. |
+| 3. 네 자리 번호 | 단위 | `run-999` 다음 폴더는 `run-1000`이었다. |
+| 4. 지정 이름 충돌 | GPU 학습 | `name=baseline`으로 두 번 실행했다. `baseline/`과 `baseline_2/`가 각각 생겼다. |
+| 5. 접미사가 붙은 폴더 재개 | CPU 학습·MLflow 조회 | `baseline_2/weights/last.pt`로 에폭 2에서 재개했다. 같은 MLflow Run의 `train/loss`에 스텝 1·2가 남았다. |
+| 6. 스윕 번호 | GPU·CPU 학습 | 배치 8·16은 `run-003`, `run-004`를 사용했다. 별도 루트에서 배치 16·32도 확인했다. |
+| 7. experiment와 표시 이름 | MLflow 조회 | `person`에서 로컬 폴더와 같은 표시 이름을 확인했다. 로컬 UUID와 `run_id` 태그도 일치했다. |
+| 8. 원본 폴더 | 데이터·MLflow 조회 | `dataset_source`가 기준 데이터와 mini 각각의 `metadata.yaml` 값과 일치했다. |
+| 9. DVC 포인터 있음 | 기준 데이터로 시작 | 로컬과 MLflow의 `dataset_hash`가 `90fe349bf4e4`였다. 태그를 확인한 후 학습을 중단했다. |
+| 10. DVC 포인터 없음 | mini 학습 | `dataset_hash=unknown`으로 한 에폭을 마쳤다. |
+| 11. 1차 이름 재개 | 단위 | `detect/yolox-s_aihub101-ped-v2/` 형식의 테스트 폴더에서 기존 경로와 MLflow ID를 사용했다. |
+
+추가로 `tracking=none` 학습도 확인했다.
+`run-005/`의 로컬 상태는 `completed`였다.
+MLflow에서 이 실행의 UUID로 조회한 결과는 0건이었다.

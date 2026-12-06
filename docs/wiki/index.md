@@ -1,5 +1,5 @@
 ---
-version: "0.6.1"
+version: "0.7.0-draft.1"
 ---
 
 # Index
@@ -26,7 +26,7 @@ version: "0.6.1"
 - [libreyolo-dataset-formats](phase_0/concepts/libreyolo-dataset-formats.md) — 작업별 라벨, YAML, 파일 구조
 
 ### 데이터 관리
-- [dvc-tracking](phase_0/entities/dvc-tracking.md) — DVC 추적 대상(v2 가공 데이터, 데이터셋 YAML, 초기 가중치), 명령, 원격 저장소 상태 (초안)
+- [dvc-tracking](phase_0/entities/dvc-tracking.md) — 기준 데이터와 이전 v2, 학습용 YAML, 초기 가중치의 DVC 추적 상태 (초안)
 
 ### 결정
 - [adr-0001-coco-json-labels](../adr/adr-0001-coco-json-labels.md) — 라벨 형식 COCO JSON, 이미지 복사 없음 (승인)
@@ -35,7 +35,8 @@ version: "0.6.1"
 ## Phase 1 — 학습
 ### 설계
 - [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
-- [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, `run.json`, 로그, 재개, MLflow 연결 (1차 규격 `0.1.0`, 이름 규칙 2차 초안 `0.2.0-draft.2`)
+- [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, 로그, 재개, MLflow 연결. 이름 규칙 2차 초안 `0.2.0-draft.3`
+- [training-naming-plan](phase_1/analyses/training-naming-plan.md) — 2차 구현 단위, 데이터셋 전환, 실행명과 출처 태그 검증
 - [training-logging-plan](phase_1/analyses/training-logging-plan.md) — 1차 구현 W1~W10과 검증 기록. [W9 결과](phase_1/analyses/training-logging-plan.md#54-실행-결과-2026-12-05)
 
 ### 결정

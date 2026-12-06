@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.5.0"
+version: "0.6.0-draft.1"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-16
@@ -35,7 +35,7 @@ updated: 2026-12-06
 |---|---|---|
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
-| Phase 1 | 학습, 실험 관리 | 진행 중. 학습 실행 기록 1차를 구현하고 검증했다. 이름 규칙 2차 규격을 썼다 |
+| Phase 1 | 학습, 실험 관리 | 진행 중. 실행 기록 1차와 이름·출처 태그 2차를 구현했다 |
 | Phase 2 | 추론, API 설계 | 시작 전 |
 | Phase 3 | test 분할 평가, checkpoint 비교 | 시작 전 |
 | Phase 4 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
@@ -43,6 +43,7 @@ updated: 2026-12-06
 지금까지 확인한 것은 다음과 같다.
 
 - 전체 `aihub101-ped-v2` 데이터셋을 만들었다.
+- `person-v3`의 분할별 집계가 v2와 일치했다. 기준 데이터와 학습용 YAML을 DVC에 등록했다. [2차 구현과 검증](phase_1/analyses/training-naming-plan.md)
 - `yolox-s`로 1 epoch 학습을 확인했다(`smoke-v2`, 약 22분).
 - `scripts/train.py`로 mini 1 epoch 학습을 마쳤다(`yolox-s_aihub101-ped-mini`, 2026-11-29).
 - 본격 학습(100 epoch)은 아직 실행하지 않았다.
@@ -128,7 +129,7 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 ```bash
 docker compose up -d mlflow                                         # MLflow 서버
 docker compose run --rm lab python scripts/train.py experiment=smoke     # mini 1 epoch
-docker compose run --rm lab python scripts/train.py experiment=baseline  # v2 100 epoch
+docker compose run --rm lab python scripts/train.py experiment=baseline  # person-v3 100 epoch
 ```
 
 중단된 학습은 실행 폴더를 지정해 재개한다.
@@ -148,8 +149,7 @@ docker compose run --rm lab python scripts/train.py \
 | `tracking` | `mlflow`(기본), `none` | `configs/train/tracking/` |
 | `experiment` | `smoke`, `baseline` | `configs/train/experiment/` |
 
-- 기본 데이터셋은 `aihub101-ped-v2`다. `smoke`는 `aihub101-ped-mini`를 쓴다.
-- 새로 만드는 데이터셋은 `person-v3`부터 쓴다. 축소본은 `person-v3-mini`다.
+- 기본 학습은 `person-v3`를 쓴다. `smoke`는 `person-v3-mini`를 쓴다.
 - `cache`는 항상 `false`다. 원본이 읽기 전용이다.
 - 모델 후보와 설치 조건: [libreyolo-models](phase_1/analyses/libreyolo-models.md)
 
@@ -169,7 +169,7 @@ docker compose run --rm lab python scripts/train.py \
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.
 - experiment 이름은 `person`이다.
 - tag에 git 커밋, 데이터셋, 원본 폴더 이름, 데이터 해시, 분할 해시, 모델, 목적을 남긴다.
-- 위 이름 규칙은 [ADR-0004](../adr/adr-0004-short-run-dataset-names.md)로 정했다. 코드는 아직 이전 규칙이다.
+- 실행 폴더 명명과 데이터 출처 태그를 함께 적용한다. [ADR-0004](../adr/adr-0004-short-run-dataset-names.md)
 - 기록 규격: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
 - 학습 실행 기록: [training-logging-design](phase_1/analyses/training-logging-design.md)
 
@@ -206,7 +206,6 @@ docker compose run --rm lab python scripts/train.py \
 - 배경 비율(현재 10%)과 카메라별 프레임 상한을 정해야 한다.
 - HDD 원본 읽기를 유지할지 SSD로 복사할지 정해야 한다.
 - 110 데이터를 COCO로 변환하고 혼합 학습을 비교해야 한다.
-- 이름 규칙과 출처 태그(2차 규격)를 구현하고 검증해야 한다. ([training-logging-design 2차 구현 범위](phase_1/analyses/training-logging-design.md#2차-구현-범위))
 - DVC 원격 저장소를 정해야 한다.
 - 101 라벨의 `guideline`이 무엇인지 확인해야 한다. ([aihub-101-cctv 3.3절](phase_0/entities/aihub-101-cctv.md#33-라벨-json-형식))
 

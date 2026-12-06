@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.2.0"
+version: "0.3.0-draft.1"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md"]
 created: 2026-11-16
@@ -194,14 +194,14 @@ LibreYOLO 규격은 [데이터셋 형식](../concepts/libreyolo-dataset-formats.
 ### 5.4 결과 구조
 
 ```text
-data/processed/aihub101-ped-v2/
+data/processed/person-v3/
 ├── annotations/{train,val,test}.json
 ├── manifest.csv     이미지 1장이 1행
 ├── issues.csv       버린 항목과 이유
 └── metadata.yaml    생성 명령, 인수, 분할별 수
 
 configs/data/
-├── aihub101-ped-v2.yaml          LibreYOLO에 넘기는 데이터셋 YAML. 생성 파일이다. git 대신 DVC로 추적한다
+├── person-v3.yaml                LibreYOLO에 넘기는 데이터셋 YAML. DVC로 추적한다
 └── aihub101-ped-v2.splits.yaml   장소별 분할 목록. git에 올린다
 ```
 
@@ -211,7 +211,7 @@ configs/data/
 docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F overwrite=true]
 ```
 
-- `name` 기본값은 `aihub101-ped-v2`이다.
+- `name` 기본값은 `person-v3`다. 기존 v2 분할 파일을 사용한다.
 - 새 데이터셋 이름은 `person-v<번호>` 형식을 쓴다. `v3`부터 쓴다. 축소본은 `person-v<번호>-mini`다.
   원본 출처는 이름에 넣지 않는다. `metadata.yaml`의 `dataset_folder`에 원본 폴더 이름이 남는다.
   [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
@@ -233,7 +233,7 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 - 저장 위치가 바뀌면 `data/raw/` 링크만 고친다.
 - HDD가 너무 느리면 이미지를 SSD로 복사한다. 그때는 YAML 루트만 바꾼다.
 - YAML의 `names`는 `{0: person}`으로 적는다. COCO의 카테고리 이름과 같아야 한다.
-- 폴더 이름에 버전(`v2`)을 넣는다. 거르는 기준이나 분할 안을 바꾸면 다음 버전(`v3`)을 새로 만든다.
+- 데이터셋 폴더 이름에 버전을 넣는다. 거르는 기준이나 분할을 바꾸면 새 버전을 만든다.
 - 같은 이름이 있으면 `build_coco.py`가 버전을 올린다. `overwrite=true`면 덮어쓴다.
 - 실행 스크립트를 단계별로 나눈 이유: [ADR-0002](../../../adr/adr-0002-scripts-by-output-stage.md).
 

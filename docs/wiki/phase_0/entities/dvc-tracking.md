@@ -1,6 +1,6 @@
 ---
 type: entity
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 tags: [dvc, data-versioning, dataset, weights]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-05
@@ -14,13 +14,16 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 포인터에는 파일의 md5 해시와 크기가 있다.
 
 > [!note] 근거
-> 2026-12-05에 `.dvc` 포인터, `.dvc/config`, `uv.lock`을 확인했다.
+> 2026-12-05에 기존 포인터와 `uv.lock`을 확인했다.
+> 2026-12-06에 `person-v3` 포인터 두 개를 등록했다.
 > 도입 커밋은 `d148afc`(2026-12-04)다.
 
 ## 1. 추적 대상
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
+| `data/processed/person-v3.dvc` | 기준 데이터셋. 파일 6개 | 99,248,913 B |
+| `configs/data/person-v3.yaml.dvc` | 기준 데이터셋 YAML | 287 B |
 | `data/processed/aihub101-ped-v2.dvc` | `v2` 가공 데이터 폴더(파일 6개) | 99,248,983 B (약 95 MiB) |
 | `configs/data/aihub101-ped-v2.yaml.dvc` | `v2` 데이터셋 YAML | 285 B |
 | `weights/LibreYOLOXs.pt.dvc` | `yolox-s` 초기 가중치 | 72,083,203 B (약 69 MiB) |
@@ -45,9 +48,9 @@ docker compose run --rm lab dvc add weights/LibreYOLOXs.pt  # 파일을 바꾼 �
 
 ## 3. 현재 상태
 
-- 커밋된 `.dvc/config`가 비어 있다. 원격 저장소가 없다.
-- 그래서 `dvc push`와 `dvc pull`을 쓸 수 없다.
-- 추적 파일은 이 컴퓨터의 작업 폴더에만 있다.
+- 저장소에 공유된 원격 설정이 없다.
+- 2026-12-06에 `lab`에서 `dvc remote list`를 실행했다. 결과는 0개였다.
+- 새 기준 데이터의 작업 폴더와 포인터 일치를 확인했다. 원격 복원은 검증하지 않았다.
 
 ## 4. 학습 기록과의 연결
 
@@ -55,7 +58,8 @@ docker compose run --rm lab dvc add weights/LibreYOLOXs.pt  # 파일을 바꾼 �
 
 - 태그 이름은 `dataset_hash`다. 값은 `data/processed/<데이터셋>.dvc`의 md5 앞 12자리다.
 - 포인터가 없으면 값은 `unknown`이다. 학습은 계속한다.
-- 아직 구현하지 않았다. ([ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md), [필수 태그](../../requirements/mlflow-tracking-spec.md#52-필수-tags))
+- `person-v3`의 태그는 `90fe349bf4e4`다. `person-v3-mini`는 `unknown`이다.
+  [필수 태그](../../requirements/mlflow-tracking-spec.md#52-필수-tags)
 
 입력별 포인터와 일치 상태 기록은 후속 범위다.
 DVC 입력이 일치하지 않아도 학습은 계속한다.
@@ -65,6 +69,5 @@ DVC 입력이 일치하지 않아도 학습은 계속한다.
 
 - [ ] DVC 원격 저장소의 위치.
 - [ ] `mini` 데이터셋과 다른 모델 가중치를 추적할지.
-- [ ] 새 데이터셋 `person-v3`를 추적에 더할 시점. 더하면 1절 표를 고친다.
 
 관련 페이지: [dataset-split-plan](../analyses/dataset-split-plan.md), [overview](../../overview.md)
