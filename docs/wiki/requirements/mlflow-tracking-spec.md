@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.3.0-draft.2"
+version: "0.3.0"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-29
@@ -52,7 +52,8 @@ MLflow에서 experiment는 관련 run을 묶는다.
 - 호스트 포트는 `127.0.0.1:5000`에만 연다. 원격 접속은 SSH 포트 포워딩을 쓴다.
 - 서버 이미지의 `mlflow` 버전은 학습 컨테이너와 맞춘다.
 
-> [!note] 2차 구현
+> [!note] 0.3.0 발행
+> 2026-12-06에 2차 검증을 근거로 발행했다. [학습 기록 설계 0.2.0 검증 결과](../phase_1/analyses/training-logging-design.md#2차-검증-결과)
 > 3절, 4절, 5.2절의 이름과 태그 규칙을 바꿨다. [ADR-0004](../../adr/adr-0004-short-run-dataset-names.md)
 > 최초 실행의 experiment와 표시 이름은 재개 시에도 유지한다.
 > 이전 규칙: experiment `ped/aihub101/phase1`, 실행 폴더 `<모델>_<데이터셋>`, 반복 시 `-vN`.

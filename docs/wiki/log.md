@@ -1,10 +1,16 @@
 ---
-version: "0.15.0-draft.1"
+version: "0.15.0-draft.2"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-06] query | 학습 기록 2차 규격 발행
+
+- [학습 실행 기록 설계](phase_1/analyses/training-logging-design.md)를 `0.2.0`으로 발행했다.
+- [MLflow 실험 기록 규격](requirements/mlflow-tracking-spec.md)을 `0.3.0`으로 발행했다.
+- 발행 근거는 2차 검증 기준 11개의 결과다. [검증 결과](phase_1/analyses/training-logging-design.md#2차-검증-결과)
 
 ## [2026-12-06] query | 학습 이름 규칙과 데이터 출처 태그 2차 구현
 

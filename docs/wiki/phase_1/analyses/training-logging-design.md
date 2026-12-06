@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.2.0-draft.3"
+version: "0.2.0"
 tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-04
@@ -19,8 +19,8 @@ MLflow는 현재 SQLite 구성을 사용한다.
 [현재 학습 기록 형식](training-architecture.md#현재-학습-실행의-기록-형식)
 
 1차 규격 `0.1.0`은 W9 검증 후 발행했다.
-현재 판본은 실행명과 데이터 출처를 확장한 2차 초안이다.
-[W9 검증 결과](training-logging-plan.md#54-실행-결과-2026-12-05) · [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
+2차 규격 `0.2.0`은 2026-12-06에 발행했다.
+[W9 검증 결과](training-logging-plan.md#54-실행-결과-2026-12-05) · [2차 검증 결과](#2차-검증-결과) · [MLflow 기록 규격 0.3.0](../../requirements/mlflow-tracking-spec.md)
 
 > [!note] 2차 구현
 > 실행 폴더 이름과 데이터셋 태그 규칙을 바꿨다. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
@@ -498,7 +498,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 2. `configs/train/train.yaml`의 `name` 기본값과 `src/training/rundir.py`에 실행 번호 규칙을 넣는다.
 3. `src/training/provenance.py`에 `dataset_source`, `dataset_hash` 태그를 넣는다.
 4. `person-v3`를 만든 뒤 `configs/train/experiment/*.yaml`의 `data`를 바꾼다.
-5. 검증 결과를 기록한다. 설계와 MLflow 규격은 사용자 승인 후 발행한다.
+5. 실행명과 출처 태그를 검증한다. [2차 검증 결과](#2차-검증-결과)
 
 ### 후속 범위
 

@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.1"
+version: "0.7.0-draft.2"
 ---
 
 # Index
@@ -12,7 +12,7 @@ version: "0.7.0-draft.1"
 - [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
-- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 서버, experiment·run 이름 규칙, 필수 params·metrics·tags·artifacts 규격
+- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격 `0.3.0`. 서버, 실행명, 필수 파라미터·지표·태그·아티팩트
 
 ## Phase 0 — 데이터셋 구조, 전처리, 불러오기
 ### 원본 데이터셋
@@ -35,7 +35,7 @@ version: "0.7.0-draft.1"
 ## Phase 1 — 학습
 ### 설계
 - [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
-- [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, 로그, 재개, MLflow 연결. 이름 규칙 2차 초안 `0.2.0-draft.3`
+- [training-logging-design](phase_1/analyses/training-logging-design.md) — 학습 기록 설계 `0.2.0`. 실행 폴더, 로그, 재개, MLflow 연결
 - [training-naming-plan](phase_1/analyses/training-naming-plan.md) — 2차 구현 단위, 데이터셋 전환, 실행명과 출처 태그 검증
 - [training-logging-plan](phase_1/analyses/training-logging-plan.md) — 1차 구현 W1~W10과 검증 기록. [W9 결과](phase_1/analyses/training-logging-plan.md#54-실행-결과-2026-12-05)
 

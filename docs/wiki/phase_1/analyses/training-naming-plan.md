@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [training, mlflow, dvc, hydra]
 sources: ["adr/adr-0004-short-run-dataset-names.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-12-06
@@ -21,7 +21,7 @@ updated: 2026-12-06
 | W3 | 원본 폴더 이름과 DVC 해시 수집 | 전체 테스트 66개 통과 |
 | W4 | 기본 데이터와 스모크 데이터를 새 이름으로 생성 | 전체 테스트 70개 통과. 기준 데이터와 YAML의 DVC 상태 일치 |
 | W5 | 실제 학습, 스윕, 중단·재개 검증 | 아래 절차와 [설계 검증 기준](training-logging-design.md#2차-검증-기준) 참조 |
-| W6 | 설계, MLflow 규격과 사용 안내 갱신 | 문서 초안으로 기록. 발행은 별도 승인 |
+| W6 | 설계, MLflow 규격과 사용 안내 갱신 | 2차 검증 후 2026-12-06 발행. [학습 기록 설계 0.2.0](training-logging-design.md), [MLflow 기록 규격 0.3.0](../../requirements/mlflow-tracking-spec.md) |
 
 ## 데이터 생성과 확인
 
