@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.10"
+version: "0.7.0-draft.11"
 ---
 
 # Index
@@ -50,6 +50,7 @@ version: "0.7.0-draft.10"
 
 ### 실험 관리
 - [libreyolo-mlflow](phase_1/analyses/libreyolo-mlflow.md) — MLflow 지원 여부, MLflowLogger 사용법, 기록 항목, 도입 할 일 (규격 확정)
+- [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) — 학습 지표의 뜻. 손실, COCO mAP·AR, `best_conf`, 검증 속도, `precision`·`recall` 별칭 주의
 
 ### 원자료
 - [libreyolo-model-reference](phase_1/sources/libreyolo-model-reference.md) — LibreYOLO 모델 목록과 PyPI 배포 정보

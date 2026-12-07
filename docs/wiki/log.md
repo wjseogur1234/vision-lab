@@ -1,10 +1,19 @@
 ---
-version: "0.15.0-draft.10"
+version: "0.15.0-draft.11"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-07] query | LibreYOLO 학습 지표 설명
+
+- 생성: [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) `0.0.0-draft.1`
+  - 기록 위치별 이름, 손실 성분, COCO mAP·AR, `best_conf`, 검증 속도, 학습률과 진행 상태를 적었다.
+  - `metrics/precision`은 `mAP50-95`, `metrics/recall`은 `AR100`의 별칭이다.
+  - `l1` 손실은 증강을 끈 마지막 15 에폭에서만 쓴다. `outputs/smoke/run-004` 증강 에폭에서 0이었다.
+- 갱신: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.4.0-draft.6` 5.1절, [overview](overview.md) `0.6.0-draft.8` 5.3절, [index](index.md)
+- 근거: `lab` 이미지의 LibreYOLO 1.8.0 소스, `outputs/smoke/run-003`·`run-004`의 `metrics.jsonl`
 
 ## [2026-12-07] query | detect-person-all DVC 등록과 폴더 링크 처리
 

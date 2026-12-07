@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.4.0-draft.5"
+version: "0.4.0-draft.6"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-11-29
@@ -136,6 +136,7 @@ ID가 `null`이면 로컬에만 기록한다.
 
 - 파라미터는 신규 학습 시작 시 LibreYOLO의 유효 설정에서 기록한다.
 - 학습 지표는 에폭마다 기록한다. 예를 들면 `train/loss`, `lr/<그룹>`, `val/<지표>`, `time/epoch_seconds`가 있다.
+  지표의 뜻은 [libreyolo-metrics](../phase_1/concepts/libreyolo-metrics.md)를 본다.
   스텝은 에폭 번호다.
 - 재개 시 파라미터와 태그는 최초 값을 유지한다.
 - 재개 시 같은 MLflow Run에 지표를 추가한다.
