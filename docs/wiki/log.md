@@ -1,10 +1,25 @@
 ---
-version: "0.15.0-draft.7"
+version: "0.15.0-draft.8"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-07] query | 스모크·기준선 실행 기록과 시스템 지표
+
+- 갱신: [training-naming-plan](phase_1/analyses/training-naming-plan.md) `0.0.0-draft.4`
+  - 현재 조회 예시를 앞에 두었다.
+  - 스모크 `outputs/smoke/run-001`의 `run.json`은 `completed`, `mlflow_run_id=null`이다.
+  - 2026-12-06의 `outputs/verification/naming-v2`, `person` Experiment, Run ID, 수치는 당시 검증 기록으로 보존했다.
+- 갱신: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.4.0-draft.5`
+  - 스모크와 기준선의 데이터, 에폭, 결과 루트, 기본 추적을 적었다.
+  - 표시 이름이 같은 Run은 `purpose`, `run_dir`, MLflow Run ID로 구분한다.
+  - 5.1절에 시스템 지표 기본값을 적었다. 에폭별 학습 지표와 구분했다.
+- 갱신: [training-logging-design](phase_1/analyses/training-logging-design.md) `0.3.0-draft.1` — 결과 폴더 그림, 2026-12-07 호환성 표
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.6` — 디렉터리 그림, `tracking/mlflow.yaml`, 결정 사항
+- 갱신: [overview](overview.md) 5.1절, [libreyolo-mlflow](phase_1/analyses/libreyolo-mlflow.md)의 ADR-0006 참조, [index](index.md)
+- 근거: `configs/train/`, `outputs/smoke/run-001/`, `lab` 이미지의 MLflow 3.18.0 소스
 
 ## [2026-12-07] query | 신규 스모크 실행 경로 분리
 

@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.7"
+version: "0.7.0-draft.8"
 ---
 
 # Index
@@ -12,7 +12,7 @@ version: "0.7.0-draft.7"
 - [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
-- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 스모크 실행 경로를 반영한 초안 `0.4.0-draft.4`
+- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 스모크·기준선 조회와 시스템 지표를 반영한 초안 `0.4.0-draft.5`
 
 ## Phase 0 — 데이터셋 구조, 전처리, 불러오기
 ### 원본 데이터셋
@@ -36,8 +36,8 @@ version: "0.7.0-draft.7"
 ## Phase 1 — 학습
 ### 설계
 - [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
-- [training-logging-design](phase_1/analyses/training-logging-design.md) — 학습 기록 설계 `0.2.0`. 실행 폴더, 로그, 재개, MLflow 연결
-- [training-naming-plan](phase_1/analyses/training-naming-plan.md) — 2차 구현과 출처 태그 검증. [실행별 설정·가중치·MLflow 조회 예시](phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)
+- [training-logging-design](phase_1/analyses/training-logging-design.md) — 학습 기록 설계. 실행 폴더, 로그, 재개, MLflow 연결. 발행본 `0.2.0`, 스모크 결과 루트를 반영한 초안 `0.3.0-draft.1`
+- [training-naming-plan](phase_1/analyses/training-naming-plan.md) — [스모크·기준선 실행 기록 조회 예시](phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인), 2차 구현과 출처 태그 검증 기록(2026-12-06)
 - [training-logging-plan](phase_1/analyses/training-logging-plan.md) — 1차 구현 W1~W10과 검증 기록. [W9 결과](phase_1/analyses/training-logging-plan.md#54-실행-결과-2026-12-05)
 
 ### 결정

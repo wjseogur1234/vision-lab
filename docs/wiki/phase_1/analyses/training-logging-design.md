@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.2.0"
+version: "0.3.0-draft.1"
 tags: [training, logging, hydra, mlflow, dvc]
-sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
+sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-12-04
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # 학습 실행 기록 설계
@@ -20,36 +20,49 @@ MLflow는 현재 SQLite 구성을 사용한다.
 
 1차 규격 `0.1.0`은 W9 검증 후 발행했다.
 2차 규격 `0.2.0`은 2026-12-06에 발행했다.
+`0.3.0-draft.1`은 스모크 결과 루트를 반영한 초안이다.
 [W9 검증 결과](training-logging-plan.md#54-실행-결과-2026-12-05) · [2차 검증 결과](#2차-검증-결과) · [MLflow 기록 규격 0.3.0](../../requirements/mlflow-tracking-spec.md)
 
 > [!note] 2차 구현
 > 실행 폴더 이름과 데이터셋 태그 규칙을 바꿨다. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
 > 이전 규격과의 차이는 [호환성 기준](#호환성-기준)의 2차 표에 있다.
 
+> [!note] 갱신됨 (2026-12-07)
+> 스모크는 별도 결과 루트 `outputs/smoke/`를 쓴다. [학습 결과 폴더 이름](#학습-결과-폴더-이름)
+> 신규 MLflow Run의 Experiment는 `person-detection`이다. [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md)
+> 2차 검증 기준과 결과의 `person`은 당시 Experiment 이름이다.
+> 변경 항목은 [호환성 기준](#호환성-기준)의 2026-12-07 표에 있다.
+
 ## 학습 결과 폴더 이름
 
 기본 경로는 `outputs/runs/detect/run-<번호 3자리>/`다.
+스모크(`experiment=smoke`)는 `outputs/smoke/run-<번호 3자리>/`에 쓴다.
 번호는 결과 루트의 `run-<번호>` 중 가장 큰 값에 1을 더한다.
+두 결과 루트는 번호를 따로 매긴다.
 999를 넘으면 자릿수를 늘린다. 예: `run-1000`.
 [ADR-0004 짧은 실행·데이터셋 이름과 출처 태그](../../../adr/adr-0004-short-run-dataset-names.md)
 
 ```text
-outputs/runs/detect/
-├── run-001/               # 첫 학습
-│   ├── run.json            # 실행 ID, 시도 상태, MLflow 연결
-│   ├── execution.log       # 데이터 검사, 초기화, 예외, 종료
-│   ├── train.log           # LibreYOLO 학습 로그
-│   ├── config.yaml         # 최초 학습의 설정
-│   ├── overrides.yaml      # 최초 학습의 CLI 변경 내역
-│   ├── train_config.initial.yaml  # 최초 학습에 적용된 설정
-│   ├── train_config.yaml   # LibreYOLO가 쓴 학습 설정
-│   ├── metrics.jsonl       # 에폭별 지표
-│   ├── status.json         # LibreYOLO 학습 상태
-│   └── weights/
-│       ├── best.pt
-│       └── last.pt
-├── run-002/               # 두 번째 학습
-└── run-003/               # 세 번째 학습
+outputs/
+├── runs/detect/               # 기본 학습, experiment=baseline
+│   ├── run-001/               # 첫 학습
+│   │   ├── run.json            # 실행 ID, 시도 상태, MLflow 연결
+│   │   ├── execution.log       # 데이터 검사, 초기화, 예외, 종료
+│   │   ├── train.log           # LibreYOLO 학습 로그
+│   │   ├── config.yaml         # 최초 학습의 설정
+│   │   ├── overrides.yaml      # 최초 학습의 CLI 변경 내역
+│   │   ├── train_config.initial.yaml  # 최초 학습에 적용된 설정
+│   │   ├── train_config.yaml   # LibreYOLO가 쓴 학습 설정
+│   │   ├── metrics.jsonl       # 에폭별 지표
+│   │   ├── status.json         # LibreYOLO 학습 상태
+│   │   └── weights/
+│   │       ├── best.pt
+│   │       └── last.pt
+│   ├── run-002/               # 두 번째 학습
+│   └── run-003/               # 세 번째 학습
+└── smoke/                     # experiment=smoke
+    ├── run-001/               # 첫 스모크. 파일 구성은 위와 같다
+    └── run-002/               # 두 번째 스모크
 ```
 
 - `name=baseline`이면 `detect/baseline/`에 쓴다.
@@ -63,6 +76,7 @@ task: detect
 project: outputs/runs/${task}
 ```
 
+- `experiment=smoke`는 `project: outputs/smoke`로 바꾼다. [스모크 설정](../../../../configs/train/experiment/smoke.yaml)
 - `project`를 직접 지정하면 그 값을 결과 루트로 쓴다.
   `task` 폴더를 덧붙이지 않는다.
 - 빈 이름은 결과 루트 안에서 찾는다.
@@ -322,6 +336,7 @@ outputs/
     └── run-002/      # batch=32
 ```
 
+스모크 스윕의 작업 폴더는 `outputs/smoke/` 아래에 생긴다.
 각 학습 폴더에 해당 작업의 로그를 보존한다.
 각 학습의 `overrides.yaml`에는 해당 학습에 적용한 값을 쓴다.
 각 학습의 `run.json`에 스윕 ID와 작업 번호를 쓴다.
@@ -342,6 +357,7 @@ Hydra 설정 조합 실패나 사용자 중단은 스윕을 종료할 수 있다
 MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
 재개 시 `mlflow_run_id`로 같은 MLflow Run을 다시 연다.
 `run.json`에서 각 재개의 시작 에폭과 결과를 확인한다.
+일반 스모크는 `tracking=none`이다. MLflow Run을 열지 않는다.
 [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
 
 ### 신규 학습의 서버 확인
@@ -407,6 +423,8 @@ MLflow 기록 오류는 `execution.log`에서 확인한다.
 ### 지표와 아티팩트 범위
 
 최초 학습과 재개의 지표를 같은 MLflow Run에 이어 쓴다.
+아래 설명은 에폭별 학습 지표에 적용한다.
+시간 간격으로 수집하는 시스템 지표는 [MLflow 기록 규격 5.1절](../../requirements/mlflow-tracking-spec.md#51-params와-metrics)을 따른다.
 재개 에폭은 `last.pt`에 기록된 에폭 다음부터 시작한다.
 예를 들어 MLflow에는 12에폭까지 지표가 남을 수 있다.
 `last.pt`가 10에폭이면 11에폭부터 다시 학습한다.
@@ -473,6 +491,17 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | Experiment | `ped/aihub101/phase1` | `person` | 기존 Run은 이전 experiment에 남는다. 재개한 Run도 이전 experiment에 기록된다. |
 | 데이터셋 이름 | `aihub101-ped-v2` | `person-v3` | 기존 데이터셋과 DVC 기록은 그대로 둔다. |
 | 태그 추가 | 없음 | `dataset_source`, `dataset_hash` | 기존 Run에는 두 태그가 없다. |
+
+아래 표는 2026-12-07에 바뀐 항목이다.
+[ADR-0005](../../../adr/adr-0005-processed-dataset-names.md) · [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md) · [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
+
+| 항목 | 2차 규격 | 2026-12-07 | 영향 |
+|---|---|---|---|
+| Experiment | `person` | `person-detection` | 기존 Run은 `person`에 남는다. 재개한 Run도 `person`에 기록된다. |
+| 데이터셋 이름 | `person-v3`, `person-v3-mini` | `person`, `person-mini` | 기존 Run의 `dataset` 태그는 이전 이름이다. |
+| 스모크 결과 루트 | `outputs/runs/detect/` | `outputs/smoke/` | 이전 스모크 폴더는 옮기지 않는다. 번호는 루트마다 따로 매긴다. |
+| 스모크 기본 추적 | `mlflow` | `none` | 일반 스모크는 MLflow 서버 없이 실행한다. |
+| 시스템 지표 | 수집하지 않음 | `tracking.log_system_metrics=true` | 이 키가 없는 이전 실행은 재개해도 수집하지 않는다. |
 
 ## 구현 순서
 

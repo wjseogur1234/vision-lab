@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.4.0-draft.4"
+version: "0.4.0-draft.5"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-11-29
@@ -18,10 +18,16 @@ updated: 2026-12-07
 
 - `scripts/train.py`로 실행하는 모든 학습에 적용한다.
 - 기본 학습과 `experiment=baseline`은 `tracking=mlflow`를 사용한다.
+  `experiment=baseline`은 `person`을 기본 100에폭 학습한다.
+  결과는 `outputs/runs/detect/<실행명>/`에 저장한다.
 - `experiment=smoke`는 기본으로 `tracking=none`을 사용한다.
+  `person-mini`를 1에폭 학습한다. MLflow 서버는 필요 없다.
   로그와 체크포인트는 `outputs/smoke/<실행명>/`에 저장한다.
   MLflow 연동을 점검하려면 `experiment=smoke tracking=mlflow`로 실행한다.
+  이때도 로컬 결과는 `outputs/smoke/<실행명>/`에 저장한다.
 - 신규 학습에서 `tracking=none`을 지정하면 로컬에만 기록한다.
+  `run.json`의 `mlflow_run_id`는 `null`이다.
+  [조회 예시](../phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)
 - 재개는 기존 실행의 MLflow Run ID를 따른다.
 
 ## 2. 서버와 저장소
@@ -73,12 +79,15 @@ Experiment 이름은 해결할 문제를 영문 소문자 단어로 쓰고 하�
 | 보행자 탐지 실험 | Experiment `person-detection` |
 | 개별 실행 | Run `run-001`. 로컬 실행 폴더와 같은 이름 |
 | 기준선 실행 | `tags.purpose = 'baseline'` |
+| 추적한 스모크 실행 | `tags.purpose = 'smoke'` |
+| 표시 이름이 같은 Run 중 하나 | `tags.run_dir = 'outputs/smoke/run-001'` |
 | 모델과 데이터셋 조합 | `tags.model = 'yolox-s' AND tags.dataset = 'person'` |
 | 같은 이름으로 만든 데이터의 버전 | `dataset_hash`와 `split_hash` 태그 |
 
 Hydra의 `experiment=baseline`은 학습 설정을 선택한다.
 MLflow Experiment 이름은 `tracking.experiment`에서 읽는다.
 기본 스모크는 로컬에만 기록한다. 명시적으로 MLflow를 켠 스모크는 같은 Experiment에 `purpose=smoke`로 기록한다.
+추적한 스모크와 기준선은 표시 이름이 같아도 별개의 Run이다.
 MLflow는 현재 실행에서 로거가 보낸 지표와 파일을 받는다.
 로컬 폴더에만 있는 이전 실행은 자동 등록되지 않는다.
 이전 `person`과 `ped/aihub101/phase1`의 실행은 기존 Experiment에서 조회한다.
@@ -98,11 +107,13 @@ MLflow는 현재 실행에서 로거가 보낸 지표와 파일을 받는다.
 
 - 전처리 시 같은 이름의 폴더나 학습용 YAML이 있으면 `-v2`부터 빈 번호를 찾는다.
 - 실행 번호는 결과 루트의 `run-<번호>` 중 가장 큰 값에 1을 더한다.
+- 결과 루트마다 번호를 따로 매긴다. 스모크와 기준선은 각각 `run-001`부터 시작한다.
 - 999를 넘으면 자릿수를 늘린다. 예: `run-1000`.
 - `name`을 직접 지정할 수 있다. 이름이 겹치면 `_2`, `_3`을 붙인다.
 - `project`를 직접 지정하면 그 값을 결과 루트로 쓴다.
 - MLflow Run의 표시 이름은 확보한 폴더 이름과 같다.
-- 두 경로의 실행이 모두 `run-001`이면 MLflow Run ID와 `run_dir` 태그로 구분한다.
+- 두 경로의 실행이 모두 `run-001`이면 MLflow Run 표시 이름도 같다.
+  `purpose` 태그, `run_dir` 태그, MLflow Run ID로 구분한다.
 - 프로젝트 Run ID와 MLflow Run ID는 `run.json`에서 확인한다.
 
 ### 재개
@@ -124,11 +135,36 @@ ID가 `null`이면 로컬에만 기록한다.
 ### 5.1 Params와 Metrics
 
 - 파라미터는 신규 학습 시작 시 LibreYOLO의 유효 설정에서 기록한다.
-- 지표는 에폭마다 기록한다. 예를 들면 `train/loss`, `lr/<그룹>`, `val/<지표>`, `time/epoch_seconds`가 있다.
+- 학습 지표는 에폭마다 기록한다. 예를 들면 `train/loss`, `lr/<그룹>`, `val/<지표>`, `time/epoch_seconds`가 있다.
+  스텝은 에폭 번호다.
 - 재개 시 파라미터와 태그는 최초 값을 유지한다.
 - 재개 시 같은 MLflow Run에 지표를 추가한다.
   지표가 체크포인트보다 더 진행됐다면 같은 에폭이 다시 기록될 수 있다.
   `run.json`의 `resumes[].start_epoch`에서 재개 경계를 확인한다.
+
+`tracking=mlflow`이면 시스템 지표도 기본으로 수집한다.
+기본값은 `tracking.log_system_metrics=true`다.
+시스템 지표는 에폭별 학습 지표와 다르다.
+
+| 구분 | 에폭별 학습 지표 | 시스템 지표 |
+|---|---|---|
+| 기록 주체 | LibreYOLO 로거 | MLflow 시스템 지표 모니터 |
+| 기록 시점 | 에폭이 끝날 때 | 실행 중 10초마다 (MLflow 기본값) |
+| 스텝 | 에폭 번호 | 수집 순번. 에폭 번호와 다르다 |
+| 이름 예 | `train/loss`, `val/mAP50` | `system/cpu_utilization_percentage`, `system/gpu_0_utilization_percentage` |
+| MLflow 화면 | Model metrics | System metrics |
+| 로컬 파일 | `metrics.jsonl` | 없음 |
+| MLflow 기록 끄기 | `tracking=none` | `tracking.log_system_metrics=false` |
+
+- CPU·GPU 사용률과 메모리 사용량은 **System metrics**에서 확인한다.
+- 값은 `lab` 컨테이너에서 보이는 장비의 사용량이다.
+- `tracking.log_system_metrics=false`는 시스템 지표만 끈다. 학습 지표는 그대로 기록한다.
+- 모델 성능은 학습 지표로 비교한다. 시스템 지표는 자원 사용량 확인에 쓴다.
+- 재개는 최초 `config.yaml`의 값을 따른다.
+  이 키가 없는 이전 실행은 MLflow 기본값을 따른다. 기본값에서는 수집하지 않는다.
+
+근거는 `lab` 이미지의 MLflow 3.18.0 소스다(2026-12-07 확인).
+[MLflow System Metrics](https://mlflow.org/docs/latest/ml/tracking/system-metrics/) · [시스템 지표 모니터 소스](https://github.com/mlflow/mlflow/blob/v3.18.0/mlflow/system_metrics/system_metrics_monitor.py) · [자체 로거](../../../src/training/tracking.py)
 
 ### 5.2 필수 Tags
 

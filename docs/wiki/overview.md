@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.6.0-draft.4"
+version: "0.6.0-draft.5"
 tags: [overview]
-sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
+sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-11-16
 updated: 2026-12-07
 ---
@@ -126,11 +126,25 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 
 ### 5.1 실행
 
+| 실행 목적 | 설정 | 데이터, 에폭 | 로컬 결과 루트 | 기본 추적 |
+|---|---|---|---|---|
+| 동작 확인(스모크) | `experiment=smoke` | `person-mini`, 1에폭 | `outputs/smoke/` | `none`. 서버가 필요 없다 |
+| 기준선 | `experiment=baseline` | `person`, 기본 100에폭 | `outputs/runs/detect/` | `mlflow` |
+
 ```bash
-docker compose up -d mlflow                                         # MLflow 서버
-docker compose run --rm lab python scripts/train.py experiment=smoke     # mini 1 epoch
-docker compose run --rm lab python scripts/train.py experiment=baseline  # person 100 epoch
+docker compose run --rm lab python scripts/train.py experiment=smoke     # 서버 없이 실행
+docker compose up -d mlflow                                              # MLflow 서버
+docker compose run --rm lab python scripts/train.py experiment=baseline  # person-detection에 기록
 ```
+
+- 두 결과 루트는 실행 번호를 따로 매긴다. 둘 다 `run-001`부터 시작한다.
+- 스모크에 `tracking=mlflow`를 붙여도 로컬 결과 루트는 같다.
+- 추적한 스모크와 기준선은 `person-detection` Experiment에 모인다.
+- 표시 이름이 같아도 별개의 Run이다. `purpose`, `run_dir`, MLflow Run ID로 찾는다.
+- 과거에 로컬에만 기록한 실행은 MLflow에 자동 등록되지 않는다.
+- MLflow 추적 시 시스템 지표도 수집한다. 에폭별 학습 지표와 별개다.
+  `tracking.log_system_metrics=false`로 끈다. [mlflow-tracking-spec 5.1절](requirements/mlflow-tracking-spec.md#51-params와-metrics)
+- 조회 순서: [실제 실행 기록 확인](phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)
 
 중단된 학습은 실행 폴더를 지정해 재개한다.
 
@@ -146,10 +160,9 @@ docker compose run --rm lab python scripts/train.py \
 | 설정 그룹 | 값 | 위치 |
 |---|---|---|
 | `model` | `yolox-s`(기본), `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s` | `configs/train/model/` |
-| `tracking` | `mlflow`(기본), `none` | `configs/train/tracking/` |
+| `tracking` | `mlflow`(기본), `none`(스모크 기본) | `configs/train/tracking/` |
 | `experiment` | `smoke`, `baseline` | `configs/train/experiment/` |
 
-- 기본 학습은 `person`을 쓴다. `smoke`는 `person-mini`를 쓴다.
 - `cache`는 항상 `false`다. 원본이 읽기 전용이다.
 - 모델 후보와 설치 조건: [libreyolo-models](phase_1/analyses/libreyolo-models.md)
 
@@ -160,7 +173,7 @@ docker compose run --rm lab python scripts/train.py \
 | 학습 폴더 | `outputs/runs/detect/<실행명>/` | 상태와 출처, 최초 설정, 로그, 지표, 체크포인트 |
 | 스모크 폴더 | `outputs/smoke/<실행명>/` | 1에폭 동작 확인용 실행 기록과 체크포인트 |
 | 스윕 폴더 | `outputs/sweeps/<스윕 ID>/` | `multirun.yaml`. 작업별 결과는 각 학습 폴더에 저장 |
-| MLflow | `outputs/mlflow/` | params, epoch별 metrics, 출처 tag, 설정과 가중치 파일 |
+| MLflow | `outputs/mlflow/` | params, epoch별 metrics, 시스템 지표, 출처 tag, 설정과 가중치 파일 |
 
 - 기본 실행명은 `run-<번호 3자리>`다. 예: `run-001`.
   모델과 데이터셋은 폴더 이름이 아니라 tag와 `run.json`에서 확인한다.

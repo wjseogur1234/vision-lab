@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.4"
+version: "0.1.5"
 tags: [libreyolo, mlflow, experiment-tracking]
-sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
+sources: ["wiki/phase_1/sources/libreyolo-model-reference.md", "adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-11-24
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # LibreYOLO MLflow 연동
@@ -104,7 +104,7 @@ model.train(
 
 - [x] tracking 저장소: compose `mlflow` 서비스 + SQLite. ([training-architecture 10.2절](training-architecture.md#102-mlflow-서버-구성))
 - [x] artifact 위치: `outputs/mlflow/artifacts/`.
-- [x] experiment 이름: `<과제>/<데이터셋>/<단계>`. `person`으로 바꿈 (2026-12-06, [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)). ([training-architecture 10.3절](training-architecture.md#103-experiment-이름과-tag))
+- [x] experiment 이름: `<과제>/<데이터셋>/<단계>`. `person`으로 바꿈 (2026-12-06, [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)). `person-detection`으로 바꿈 (2026-12-07, [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md)). ([training-architecture 10.3절](training-architecture.md#103-experiment-이름과-tag))
 - [x] tag 목록: training-architecture 10.3절.
 - [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29). `run-<번호 3자리>`로 바꿈 (2026-12-06, ADR-0004).
 - [x] `smoke-mini` 결과를 MLflow에 다시 올릴지: 올리지 않는다(2026-12-05).

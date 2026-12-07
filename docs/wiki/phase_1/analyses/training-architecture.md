@@ -1,8 +1,8 @@
 ---
 type: analysis
-version: "0.3.0-draft.5"
+version: "0.3.0-draft.6"
 tags: [architecture, training, libreyolo, hydra, mlflow]
-sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md"]
+sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-11-26
 updated: 2026-12-07
 ---
@@ -98,7 +98,8 @@ src/
     ├── runner.py          # LibreYOLO 호출
     └── tracking.py        # MLflow 연결
 outputs/
-├── runs/detect/           # 학습 결과
+├── runs/detect/           # 기본 학습과 기준선 결과
+├── smoke/                 # 스모크 결과. 번호는 runs/detect/와 따로 매긴다
 ├── sweeps/               # 스윕 설정
 └── mlflow/               # mlflow.db, artifacts/
 compose.yaml              # lab과 mlflow 서비스
@@ -198,7 +199,7 @@ flowchart TB
 
 ## 9. Configuration 관리 구조
 
-`configs/train/train.yaml`의 학습 설정이다(2026-12-06 확인).
+`configs/train/train.yaml`의 학습 설정이다(2026-12-07 확인).
 
 ```yaml
 defaults:
@@ -250,16 +251,20 @@ experiment: person-detection      # MLflow experiment. 10.3절
 log_artifacts: true               # false면 파일을 올리지 않는다
 log_config: true                  # Hydra 설정을 config.yaml로 올린다
 log_checkpoints: true             # best.pt를 올린다
+log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기록한다
 ```
 
 - 설정 그룹은 `model`, `tracking`, `experiment` 3개다.
-- `tracking/none.yaml`은 MLflow 없이 학습한다. 서버가 꺼져 있을 때 쓴다.
+- `tracking/none.yaml`은 MLflow 없이 학습한다. 서버가 꺼져 있을 때 쓴다. 스모크의 기본값이다.
+- `tracking.log_system_metrics=false`면 시스템 지표만 끈다. [MLflow 기록 규격 5.1절](../../requirements/mlflow-tracking-spec.md#51-params와-metrics)
 - `project`를 지정하면 그 값을 결과 루트로 쓴다.
 - 재개는 `resume=<실행 폴더>`로 요청한다.
   저장된 `config.yaml`에서 학습 인자를 복원한다.
 - `train:` 아래 키는 LibreYOLO `train()` 키워드와 같은 이름을 쓴다. 스크립트가 해석하지 않고 넘긴다.
 - `experiment/smoke.yaml`은 `person-mini`를 1에폭 학습한다. 목적은 `smoke`다.
+  추적은 `none`, 결과 루트는 `outputs/smoke`다.
 - `experiment/baseline.yaml`은 `person`을 학습한다. 목적은 `baseline`이다.
+  에폭(100), 추적(`mlflow`), 결과 루트(`outputs/runs/detect`)는 기본값을 쓴다.
 - `experiment`를 고르지 않으면 `purpose`는 `manual`이다.
 - Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
@@ -321,7 +326,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 
 데이터 검사 전에 설정과 실행 로그를 저장한다.
 검사에서 실패한 실행의 상태는 `run.json`에서 확인한다.
-기본 설정은 MLflow에도 지표와 아티팩트를 기록한다.
+기본 설정은 MLflow에도 지표와 아티팩트를 기록한다. 일반 스모크는 로컬에만 기록한다.
 재개 지표는 같은 MLflow Run에 추가한다.
 [학습 실행 기록 설계](training-logging-design.md) · [아티팩트 규격](../../requirements/mlflow-tracking-spec.md#53-artifacts)
 
@@ -462,10 +467,12 @@ flowchart TB
 
 - [x] MLflow 저장소: compose `mlflow` 서비스 + SQLite. artifact는 `outputs/mlflow/artifacts/` (2026-11-26).
 - [x] 컨테이너 git: 설치한다 (2026-11-26, 커밋 `e7208a2`).
-- [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27). `person`으로 바꿈 (2026-12-06, [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)).
+- [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27). `person`으로 바꿈 (2026-12-06, [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)). `person-detection`으로 바꿈 (2026-12-07, [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md)).
 - [x] tag 목록: `git_branch`, `model` 추가 (2026-11-27, 10.3절).
 - [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29). `run-<번호 3자리>`로 바꿈 (2026-12-06, ADR-0004).
 - [x] 결과 경로: 작업별 `outputs/runs/detect/<실행명>/` (2026-12-05, [ADR-0003](../../../adr/adr-0003-training-run-naming.md). ADR-0004가 대체).
+- [x] 스모크: 결과 루트 `outputs/smoke/`, 기본 추적 `none` (2026-12-07).
+- [x] 시스템 지표: MLflow 추적 시 기본 수집. `tracking.log_system_metrics`로 끈다 (2026-12-07).
 - [x] 첫 기준 모델: `yolox-s` (2026-11-29).
 - [x] 공통 설정: `configs/common.yaml`로 옮겨 전처리·학습이 공유한다 (2026-11-29).
 - [x] git 수정 상태: 학습을 막지 않고 `git_dirty=true` tag만 남긴다 (2026-11-29).
