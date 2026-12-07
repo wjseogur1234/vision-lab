@@ -1,10 +1,14 @@
 ---
-version: "0.15.0-draft.4"
+version: "0.15.0-draft.5"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-07] query | 스모크 학습의 기본 추적 설정
+
+- 일반 스모크는 로컬에만 기록한다. MLflow 연동을 점검할 때는 `tracking=mlflow`를 지정한다. [MLflow 기록 규격](requirements/mlflow-tracking-spec.md#1-적용-범위)
 
 ## [2026-12-07] query | 가공 데이터셋 폴더와 학습 입력 이름 일치
 

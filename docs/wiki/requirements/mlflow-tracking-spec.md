@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.4.0-draft.1"
+version: "0.4.0-draft.2"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-29
@@ -17,8 +17,11 @@ updated: 2026-12-07
 ## 1. 적용 범위
 
 - `scripts/train.py`로 실행하는 모든 학습에 적용한다.
-- 신규 학습은 기본으로 `tracking=mlflow`를 사용한다.
-- 로컬에만 기록하려면 신규 학습에 `tracking=none`을 지정한다.
+- 기본 학습과 `experiment=baseline`은 `tracking=mlflow`를 사용한다.
+- `experiment=smoke`는 기본으로 `tracking=none`을 사용한다.
+  로그와 체크포인트는 로컬 실행 폴더에 저장한다.
+  MLflow 연동을 점검하려면 `experiment=smoke tracking=mlflow`로 실행한다.
+- 신규 학습에서 `tracking=none`을 지정하면 로컬에만 기록한다.
 - 재개는 기존 실행의 MLflow Run ID를 따른다.
 
 ## 2. 서버와 저장소

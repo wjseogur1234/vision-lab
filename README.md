@@ -38,7 +38,7 @@ docker compose run --rm lab python scripts/build_coco.py name=person-mini fracti
 
 ## 학습
 
-MLflow 서버를 먼저 띄운다.
+MLflow에 기록할 때만 서버를 먼저 띄운다.
 
 ```bash
 mkdir -p outputs/mlflow
@@ -61,8 +61,8 @@ docker compose run --rm lab python scripts/train.py experiment=baseline
 # 예: 후보 모델로 학습 (yolox-m, yolo9-t, yolo9-s, yolo9_p2-s, dfine-s)
 docker compose run --rm lab python scripts/train.py experiment=baseline model=yolo9_p2-s
 
-# 예: MLflow 없이 학습
-docker compose run --rm lab python scripts/train.py experiment=smoke tracking=none
+# 스모크 학습에서 MLflow 연동도 확인
+docker compose run --rm lab python scripts/train.py experiment=smoke tracking=mlflow
 ```
 
 설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
@@ -73,9 +73,17 @@ MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
 실행 화면의 **System metrics**에서 CPU·GPU 사용률과 메모리 사용량을 확인한다.
 이 지표는 `lab`에서 보이는 장비의 사용량이다.
 시스템 지표만 끄려면 `tracking.log_system_metrics=false`를 지정한다.
-기본 결과 경로는 `outputs/runs/detect/run-<번호>/`다.
-첫 폴더는 `run-001/`이다. 같은 이름을 직접 지정하면 `_2`, `_3`을 붙인다.
-MLflow의 `person` experiment에서 같은 이름으로 찾을 수 있다.
+
+| 실행 목적 | 설정 | 기본 추적 |
+|---|---|---|
+| 학습·로그·체크포인트 동작 확인 | `experiment=smoke` | `none` (로컬만 기록) |
+| 기준선 모델 성능 평가 | `experiment=baseline` | `mlflow` |
+
+두 설정 모두 `outputs/runs/detect/`에 결과를 쓴다.
+빈 경로에서 스모크를 먼저 돌리면 `run-001`, 다음 기준선 학습은 `run-002`다.
+같은 이름을 직접 지정하면 `_2`, `_3`을 붙인다.
+MLflow 추적을 켠 실행은 `person` 실험에서 `purpose` 태그로 구분한다.
+같은 이름의 실행은 `run_dir` 태그로 찾는다.
 실행 하나의 설정, 체크포인트, MLflow 지표를 찾는 순서는 [실제 실행 기록 확인](docs/wiki/phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)을 따른다.
 
 ## DVC 데이터 관리
