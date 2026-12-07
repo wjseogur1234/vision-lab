@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.3"
+version: "0.3.0-draft.4"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-16
@@ -575,5 +575,5 @@ LibreYOLO 1.8.0으로 1 epoch를 학습했다(`smoke-v2`).
 > 110 데이터의 COCO 변환은 `detect-person-all`에서 했다(6.4절).
 
 - `detect-person-all` 전체 학습. mini 1 epoch만 확인했다.
-- `dvc add`가 `images/` 링크를 어떻게 다루는지. ([dvc-tracking 5절](../entities/dvc-tracking.md#5-정해야-할-것))
+- DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법. DVC는 이 링크를 기록하지 않는다. ([dvc-tracking 1.1절](../entities/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
 - 추출 프레임과 AI Hub JPG의 화질 차이.

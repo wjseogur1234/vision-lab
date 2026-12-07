@@ -1,10 +1,18 @@
 ---
-version: "0.15.0-draft.9"
+version: "0.15.0-draft.10"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-07] query | detect-person-all DVC 등록과 폴더 링크 처리
+
+- `lab`에서 `detect-person-all`, `aihub110-frames`, `detect-person-all.yaml`을 `dvc add`로 등록했다.
+- DVC 3.67.1은 `images/`의 폴더 링크를 따라가지 않는다. 원본은 해시하지 않는다. 복원하면 링크가 없다.
+- 갱신: [dvc-tracking](phase_0/entities/dvc-tracking.md) `0.0.0-draft.7` — 추적 대상 3개, 1.1절 폴더 링크 처리, `dataset_hash`
+- 갱신: [ADR-0007](../adr/adr-0007-video-frames-image-root.md) `0.0.0-draft.2` — 결과의 DVC 위험을 확인 결과로 바꿨다
+- 갱신: [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) `0.3.0-draft.4` 9절, [overview](overview.md) `0.6.0-draft.7` 7절, [index](index.md)
 
 ## [2026-12-07] query | detect-person-all 구성과 110 MP4 프레임 복구
 

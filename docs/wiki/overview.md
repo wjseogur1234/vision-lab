@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.6"
+version: "0.6.0-draft.7"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-16
@@ -241,7 +241,7 @@ docker compose run --rm lab python scripts/train.py \
 - HDD 원본 읽기를 유지할지 SSD로 복사할지 정해야 한다.
 - 101 기준 모델과 101·110 혼합 모델을 비교해야 한다. 110 변환은 끝났다(`detect-person-all`).
 - 110 배경 이미지 부족을 어떻게 다룰지 정해야 한다.
-- `detect-person-all`을 DVC로 추적하기 전에 `images/` 링크 처리를 확인해야 한다.
+- DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법을 정해야 한다. ([dvc-tracking 1.1절](phase_0/entities/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
 - DVC 원격 저장소를 정해야 한다.
 - 101 라벨의 `guideline`이 무엇인지 확인해야 한다. ([aihub-101-cctv 3.3절](phase_0/entities/aihub-101-cctv.md#33-라벨-json-형식))
 

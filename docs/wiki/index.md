@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.9"
+version: "0.7.0-draft.10"
 ---
 
 # Index
@@ -26,7 +26,7 @@ version: "0.7.0-draft.9"
 - [libreyolo-dataset-formats](phase_0/concepts/libreyolo-dataset-formats.md) — 작업별 라벨, YAML, 파일 구조
 
 ### 데이터 관리
-- [dvc-tracking](phase_0/entities/dvc-tracking.md) — 기준 데이터와 이전 v2, 학습용 YAML, 초기 가중치의 DVC 추적 상태. `detect-person-all` 링크 확인 전 (초안)
+- [dvc-tracking](phase_0/entities/dvc-tracking.md) — 기준·혼합 데이터셋, 110 추출 프레임, 학습용 YAML, 초기 가중치의 DVC 추적 상태. 폴더 링크 처리 (초안)
 
 ### 결정
 - [adr-0001-coco-json-labels](../adr/adr-0001-coco-json-labels.md) — 라벨 형식 COCO JSON, 이미지 복사 없음 (승인)

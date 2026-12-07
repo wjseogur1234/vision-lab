@@ -1,6 +1,6 @@
 ---
 type: adr
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 status: 제안
 superseded_by:
 tags: [dataset, aihub-110, video-frame, image-root, coco]
@@ -76,14 +76,16 @@ updated: 2026-12-07
   AI Hub가 준 JPG와 같은 파일이 아니다.
 - 잃는 것: 데이터셋마다 이미지 루트가 다르다.
   기존 데이터셋은 `/app/data/raw`, 합친 데이터셋은 `images/`다.
-- 위험: `images/`는 DVC로 추적할 폴더 안에 있다.
-  `dvc add`가 링크를 따라가면 원본 수백 GiB를 해시할 수 있다. 확인하지 않았다.
+- 확인(2026-12-07): `images/`는 DVC로 추적하는 폴더 안에 있다.
+  DVC 3.67.1은 폴더 링크를 따라가지 않는다. 원본을 해시하지 않는다.
+- 잃는 것: DVC로 복원하면 `images/` 링크가 없다. 링크를 다시 만들어야 한다.
+- 위험: 링크가 끊긴 상태에서는 `dvc add`가 실패한다.
 - 해야 할 일:
   - K나 110 manifest가 바뀌면 추출 폴더를 다시 만든다.
     폴더가 이미 있으면 스크립트가 멈춘다.
-  - `dvc add` 전에 링크 처리 방식을 확인한다.
-    [dvc-tracking](../wiki/phase_0/entities/dvc-tracking.md#5-정해야-할-것)
-  - 추출 폴더도 DVC로 추적한다.
+  - DVC로 복원한 뒤 링크를 다시 만드는 방법을 정한다.
+    [dvc-tracking 1.1절](../wiki/phase_0/entities/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인)
+  - 추출 폴더는 DVC로 추적한다(2026-12-07 등록).
 
 ## 관련
 
