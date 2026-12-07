@@ -2,6 +2,7 @@
 defaults:
   - /common@_here_
   - _self_
+  - optional sources: null
 
 hydra:
   searchpath:

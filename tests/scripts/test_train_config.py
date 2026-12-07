@@ -36,6 +36,7 @@ def test_training_output_defaults(monkeypatch, overrides, project):
         ([], "person", "mlflow"),
         (["experiment=baseline"], "person", "mlflow"),
         (["experiment=smoke"], "person-mini", "none"),
+        (["experiment=smoke", "data=detect-person-all-mini"], "detect-person-all-mini", "none"),
         (["experiment=smoke", "tracking=mlflow"], "person-mini", "mlflow"),
     ],
 )
@@ -57,3 +58,15 @@ def test_default_preprocessing_dataset(monkeypatch):
     with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
         prep = compose(config_name="build_coco")
     assert prep.name == "person"
+
+
+@pytest.mark.parametrize("version", ["v1", "v2"])
+def test_original_split_plans_remain_single_source(version):
+    root = Path(__file__).resolve().parents[2]
+    with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
+        prep = compose(config_name="build_coco", overrides=[
+            "name=person", f"data@split_plan=aihub101-ped-{version}.splits",
+        ])
+    assert prep.split_plan.unit == "location"
+    assert set(prep.split_plan.splits) == {"train", "val", "test"}
+    assert "child_zone" not in prep.split_plan

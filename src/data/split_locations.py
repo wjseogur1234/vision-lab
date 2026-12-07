@@ -6,6 +6,8 @@ from collections import defaultdict
 import yaml
 from tqdm import tqdm
 
+from .child_zone import capture_group, sample_frames
+
 logger = logging.getLogger(__name__)
 
 
@@ -95,6 +97,44 @@ def group_summary(stats, group):
         "kinds": sorted(set().union(*(stats[name]["kinds"] for name in group))),
         "heights": sorted(set().union(*(stats[name]["heights"] for name in group))),
     }
+
+
+def propose_capture_groups(manifest, frames_per_video, ratios, seed):
+    """샘플링한 보행자 이미지 수를 기준으로 촬영 묶음을 배정한다."""
+    stats = defaultdict(lambda: {"person_images": 0, "images": 0, "videos": set()})
+    with manifest.open(encoding="utf-8", newline="") as stream:
+        for row in sample_frames(csv.DictReader(stream), frames_per_video):
+            video = row["video_id"].casefold()
+            item = stats[capture_group(video)]
+            item["person_images"] += int(row["num_persons"]) > 0
+            item["images"] += 1
+            item["videos"].add(video)
+    if len(stats) < len(ratios):
+        raise ValueError("분할에 필요한 촬영 묶음이 부족합니다.")
+
+    allocated = {"person_images": 0, "images": 0}
+    groups = {split: [] for split in ratios}
+    summary = {split: {"groups": 0, "videos": 0, "images": 0, "person_images": 0} for split in ratios}
+    order = sorted(stats)
+    random.Random(seed).shuffle(order)
+    for group in sorted(order, key=lambda g: stats[g]["person_images"], reverse=True):
+        for key in allocated:
+            allocated[key] += stats[group][key]
+        # 보행자 목표에 가장 많이 못 미친 분할을 먼저 채운다.
+        # 보행자가 없는 묶음은 전체 이미지 수로 배정한다.
+        keys = ("person_images", "images") if stats[group]["person_images"] else ("images",)
+        split = max(ratios, key=lambda s: tuple(
+            ratios[s] * allocated[k] - summary[s][k] for k in keys
+        ))
+        groups[split].append(group)
+        summary[split]["groups"] += 1
+        summary[split]["videos"] += len(stats[group]["videos"])
+        for key in allocated:
+            summary[split][key] += stats[group][key]
+    for split, names in groups.items():
+        names.sort()
+        summary[split]["background_images"] = summary[split]["images"] - summary[split]["person_images"]
+    return groups, summary
 
 
 def write_split_plan(path, document):
