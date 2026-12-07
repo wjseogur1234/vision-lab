@@ -7,8 +7,7 @@ defaults:
   - optional experiment: null
 
 hydra:
-  searchpath:
-    - file://configs
+  # 공통 설정은 common.yaml 링크로 읽는다. data는 데이터셋 이름으로 받는다.
   sweep:
     dir: outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
     subdir: ""
