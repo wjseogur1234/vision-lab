@@ -1,10 +1,10 @@
 ---
 type: requirements
-version: "0.3.0"
+version: "0.4.0-draft.1"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-29
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # MLflow 실험 기록 규격
@@ -68,15 +68,16 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ## 4. Run 이름 규칙
 
-이름은 버전과 관리 번호만 담는다. 나머지 정보는 5.2절의 태그로 남긴다.
+가공 데이터셋은 요청한 이름을 쓴다. 학습 실행에는 별도로 번호를 부여한다.
+데이터셋과 실행의 연결은 5.2절의 태그에서 확인한다. [ADR-0005](../../adr/adr-0005-processed-dataset-names.md)
 
 | 대상 | 형식 | 예 |
 |---|---|---|
-| 데이터셋 | `person-v<번호>` | `person-v3` |
-| 축소본 | `person-v<번호>-mini` | `person-v3-mini` |
+| 데이터셋 | 기본 이름 | `person`, 반복 시 `person-v2` |
+| 축소본 | 축소본 이름 | `person-mini`, 반복 시 `person-mini-v2` |
 | 기본 실행 폴더 | `outputs/runs/<task>/run-<번호 3자리>/` | `outputs/runs/detect/run-001/` |
 
-- 데이터셋 구성이 바뀌면 버전을 올린다. 새 이름은 `v3`부터 쓴다.
+- 전처리 시 같은 이름의 폴더나 학습용 YAML이 있으면 `-v2`부터 빈 번호를 찾는다.
 - 실행 번호는 결과 루트의 `run-<번호>` 중 가장 큰 값에 1을 더한다.
 - 999를 넘으면 자릿수를 늘린다. 예: `run-1000`.
 - `name`을 직접 지정할 수 있다. 이름이 겹치면 `_2`, `_3`을 붙인다.
@@ -116,9 +117,9 @@ ID가 `null`이면 로컬에만 기록한다.
 | `git_commit` | `9a9698ac8894fd94da5d4959b5f31c2db7376844` (전체 SHA) | `training.provenance` |
 | `git_branch` | `refactor/hydra-config` | `training.provenance` |
 | `git_dirty` | `true`, `false`, `unknown` | `training.provenance` |
-| `dataset` | `person-v3` | `training.provenance` (`metadata.yaml`의 `name`) |
+| `dataset` | `person` | `training.provenance` (`metadata.yaml`의 `name`) |
 | `dataset_source` | `101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)` | `training.provenance` (`metadata.yaml`의 `dataset_folder`) |
-| `dataset_hash` | `90fe349bf4e4` (person-v3), `unknown` (mini) | 가공 데이터 DVC 포인터의 `outs[0].md5` 앞 12자리 |
+| `dataset_hash` | `a46ccda46855` (person), `unknown` (mini) | 가공 데이터 DVC 포인터의 `outs[0].md5` 앞 12자리 |
 | `split_hash` | 분할 파일 SHA-256의 앞 12자리 | `training.provenance` |
 | `model` | `yolox-s` | `scripts/train.py` (`model.id`) |
 | `purpose` | `manual`(기본), `smoke`, `baseline` | `scripts/train.py` (`purpose` 값. `experiment` 그룹이 바꾼다) |

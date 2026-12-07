@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [dvc, data-versioning, dataset, weights]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-05
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -22,13 +22,13 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
-| `data/processed/person-v3.dvc` | 기준 데이터셋. 파일 6개 | 99,248,913 B |
-| `configs/data/person-v3.yaml.dvc` | 기준 데이터셋 YAML | 287 B |
-| `data/processed/aihub101-ped-v2.dvc` | `v2` 가공 데이터 폴더(파일 6개) | 99,248,983 B (약 95 MiB) |
-| `configs/data/aihub101-ped-v2.yaml.dvc` | `v2` 데이터셋 YAML | 285 B |
+| `data/processed/person.dvc` | 기준 데이터셋. 파일 6개 | 99,248,910 B |
+| `configs/data/person.yaml.dvc` | 기준 데이터셋 YAML | 284 B |
+| `data/processed/aihub101-ped.dvc` | AI Hub 101 가공 데이터. 파일 6개 | 99,248,980 B |
+| `configs/data/aihub101-ped.yaml.dvc` | AI Hub 101 데이터셋 YAML | 290 B |
 | `weights/LibreYOLOXs.pt.dvc` | `yolox-s` 초기 가중치 | 72,083,203 B (약 69 MiB) |
 
-- `v2` 폴더의 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
+- 각 가공 폴더의 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
 - 원본 이미지(`RAW_DATA_DIR`)는 추적하지 않는다. 읽기 전용 원본이다.
 - `mini` 데이터셋은 추적하지 않는다.
 - `yolox-s` 외의 가중치 5개는 추적하지 않는다. 없으면 LibreYOLO가 내려받는다.
@@ -58,7 +58,8 @@ docker compose run --rm lab dvc add weights/LibreYOLOXs.pt  # 파일을 바꾼 �
 
 - 태그 이름은 `dataset_hash`다. 값은 `data/processed/<데이터셋>.dvc`의 md5 앞 12자리다.
 - 포인터가 없으면 값은 `unknown`이다. 학습은 계속한다.
-- `person-v3`의 태그는 `90fe349bf4e4`다. `person-v3-mini`는 `unknown`이다.
+- `person`의 태그는 `a46ccda46855`다. `person-mini`는 `unknown`이다.
+  폴더 이름을 바꾸면서 `metadata.yaml`의 `name`을 갱신했다. 이전 실행에는 당시 해시가 남는다.
   [필수 태그](../../requirements/mlflow-tracking-spec.md#52-필수-tags)
 
 입력별 포인터와 일치 상태 기록은 후속 범위다.

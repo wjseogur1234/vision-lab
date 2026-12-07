@@ -1,5 +1,5 @@
 # @package _global_
-data: person-v3-mini
+data: person-mini
 purpose: smoke
 train:
   epochs: 1

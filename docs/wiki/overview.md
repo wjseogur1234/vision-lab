@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.6.0-draft.1"
+version: "0.6.0-draft.2"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-16
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Overview — vision-lab
@@ -101,7 +101,7 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 이 프로젝트는 장소 단위로 다시 나눈다.
 같은 장소의 이미지는 한 분할에만 들어간다.
 
-`v2` 분할의 수는 다음과 같다. 기준: `data/processed/aihub101-ped-v2/metadata.yaml`.
+`v2` 분할의 집계는 `data/processed/aihub101-ped/metadata.yaml`에서 확인한다.
 
 | 분할 | 장소 | 이미지 | 그중 배경 이미지 |
 |---|---:|---:|---:|
@@ -129,7 +129,7 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 ```bash
 docker compose up -d mlflow                                         # MLflow 서버
 docker compose run --rm lab python scripts/train.py experiment=smoke     # mini 1 epoch
-docker compose run --rm lab python scripts/train.py experiment=baseline  # person-v3 100 epoch
+docker compose run --rm lab python scripts/train.py experiment=baseline  # person 100 epoch
 ```
 
 중단된 학습은 실행 폴더를 지정해 재개한다.
@@ -149,7 +149,7 @@ docker compose run --rm lab python scripts/train.py \
 | `tracking` | `mlflow`(기본), `none` | `configs/train/tracking/` |
 | `experiment` | `smoke`, `baseline` | `configs/train/experiment/` |
 
-- 기본 학습은 `person-v3`를 쓴다. `smoke`는 `person-v3-mini`를 쓴다.
+- 기본 학습은 `person`을 쓴다. `smoke`는 `person-mini`를 쓴다.
 - `cache`는 항상 `false`다. 원본이 읽기 전용이다.
 - 모델 후보와 설치 조건: [libreyolo-models](phase_1/analyses/libreyolo-models.md)
 
@@ -196,7 +196,8 @@ docker compose run --rm lab python scripts/train.py \
 | 클래스 `person` 1개 | [dataset-split-plan 5.2절](phase_0/analyses/dataset-split-plan.md#52-거르는-기준) |
 | 라벨은 COCO JSON, 이미지 복사 없음 | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
-| 짧은 이름: 실행 `run-<번호>`, 데이터셋 `person-v<번호>`, experiment `person`. 출처는 tag로 | [ADR-0004](../adr/adr-0004-short-run-dataset-names.md) |
+| 실행 `run-<번호>`, experiment `person`, 출처 태그 | [ADR-0004](../adr/adr-0004-short-run-dataset-names.md) |
+| 데이터셋은 같은 이름으로 다시 생성할 때 버전을 붙인다 | [ADR-0005](../adr/adr-0005-processed-dataset-names.md) |
 | MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](phase_1/analyses/training-architecture.md#10-libreyolo-연동-지점) |
 | git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](requirements/mlflow-tracking-spec.md#52-필수-tags) |
 
@@ -221,7 +222,7 @@ docker compose run --rm lab python scripts/train.py \
 | experiment | MLflow에서 run을 묶는 단위. 이름은 `person` |
 | run | 학습 1회의 기록. 폴더 이름은 `run-<번호>` |
 | tag | run에 붙이는 출처 정보. 걸러 보기에 쓴다 |
-| `person-v<번호>` | 가공 데이터셋 이름. 구성이 바뀌면 번호를 올린다 |
+| `person` | 기준 데이터셋 이름. 같은 이름으로 다시 만들면 `person-v2`부터 쓴다 |
 | `dataset_source` | 원본 폴더 이름을 담는 tag |
 
 ## 9. 읽는 순서

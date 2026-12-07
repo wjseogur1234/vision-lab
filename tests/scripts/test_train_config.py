@@ -29,9 +29,9 @@ def test_training_output_defaults(monkeypatch, overrides, project):
 @pytest.mark.parametrize(
     ("overrides", "expected"),
     [
-        ([], "person-v3"),
-        (["experiment=baseline"], "person-v3"),
-        (["experiment=smoke"], "person-v3-mini"),
+        ([], "person"),
+        (["experiment=baseline"], "person"),
+        (["experiment=smoke"], "person-mini"),
     ],
 )
 def test_default_training_dataset(monkeypatch, overrides, expected):
@@ -49,4 +49,4 @@ def test_default_preprocessing_dataset(monkeypatch):
     monkeypatch.chdir(root)
     with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
         prep = compose(config_name="build_coco")
-    assert prep.name == "person-v3"
+    assert prep.name == "person"

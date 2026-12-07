@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.2"
+version: "0.3.0-draft.3"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-26
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Phase 1 학습 구조 설계
@@ -215,7 +215,7 @@ hydra:
     dir: outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
     subdir: ""
 
-data: person-v3                # configs/data/<data>.yaml
+data: person                   # configs/data/<data>.yaml
 data_config_dir: configs/data
 raw_dir: data/raw
 name: null                     # 자동 번호. 지정 이름이 겹치면 _2, _3
@@ -258,8 +258,8 @@ log_checkpoints: true             # best.pt를 올린다
 - 재개는 `resume=<실행 폴더>`로 요청한다.
   저장된 `config.yaml`에서 학습 인자를 복원한다.
 - `train:` 아래 키는 LibreYOLO `train()` 키워드와 같은 이름을 쓴다. 스크립트가 해석하지 않고 넘긴다.
-- `experiment/smoke.yaml`은 `person-v3-mini`를 1에폭 학습한다. 목적은 `smoke`다.
-- `experiment/baseline.yaml`은 `person-v3`를 학습한다. 목적은 `baseline`이다.
+- `experiment/smoke.yaml`은 `person-mini`를 1에폭 학습한다. 목적은 `smoke`다.
+- `experiment/baseline.yaml`은 `person`을 학습한다. 목적은 `baseline`이다.
 - `experiment`를 고르지 않으면 `purpose`는 `manual`이다.
 - Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).

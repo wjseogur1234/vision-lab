@@ -27,13 +27,14 @@ docker compose run --rm lab python scripts/<파일명>.py [키=값 ...]
 # 예
 docker compose run --rm lab python scripts/build_raw_manifest.py dataset=[101]
 docker compose run --rm lab python scripts/propose_splits.py
-docker compose run --rm lab python scripts/build_coco.py name=person-v3 data@split_plan=aihub101-ped-v2.splits
-docker compose run --rm lab python scripts/build_coco.py name=person-v3-mini fraction=0.065
+docker compose run --rm lab python scripts/build_coco.py name=person data@split_plan=aihub101-ped-v2.splits
+docker compose run --rm lab python scripts/build_coco.py name=person-mini fraction=0.065
 ```
 
 설정은 `configs/prep/<파일명>.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
-새 데이터셋 이름은 `person-v<번호>` 형식을 쓴다. 원본 출처는 `metadata.yaml`에 남는다.
-[이름 규칙](docs/adr/adr-0004-short-run-dataset-names.md)
+첫 생성에는 요청한 이름을 쓴다. 같은 폴더나 학습용 YAML이 있으면 `-v2`, `-v3` 순으로 붙인다.
+예를 들어 `person-mini`가 있으면 다음 축소본은 `person-mini-v2`다.
+원본 출처는 `metadata.yaml`에 남는다. [이름 규칙](docs/adr/adr-0005-processed-dataset-names.md)
 
 ## 학습
 
@@ -54,7 +55,7 @@ docker compose run --rm lab python scripts/train.py [키=값 ...]
 # 예: mini 데이터셋 1 epoch 확인 학습
 docker compose run --rm lab python scripts/train.py experiment=smoke
 
-# 예: person-v3 기준 모델 학습 (yolox-s, 100 epoch)
+# 예: person 기준 모델 학습 (yolox-s, 100 epoch)
 docker compose run --rm lab python scripts/train.py experiment=baseline
 
 # 예: 후보 모델로 학습 (yolox-m, yolo9-t, yolo9-s, yolo9_p2-s, dfine-s)
@@ -79,7 +80,8 @@ MLflow의 `person` experiment에서 같은 이름으로 찾을 수 있다.
 
 ## DVC 데이터 관리
 
-DVC는 `person-v3`와 기존 v2의 가공 데이터, 학습용 YAML, 초기 가중치를 추적한다.
+DVC는 `person`과 `aihub101-ped`의 가공 데이터와 학습용 YAML을 추적한다.
+`yolox-s` 초기 가중치도 추적한다.
 원본 이미지는 `RAW_DATA_DIR`에 연결한다.
 파일이 바뀌면 해당 경로에 `dvc add`를 다시 실행한다.
 

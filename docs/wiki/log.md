@@ -1,10 +1,16 @@
 ---
-version: "0.15.0-draft.3"
+version: "0.15.0-draft.4"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-07] query | 가공 데이터셋 폴더와 학습 입력 이름 일치
+
+- 기준 데이터셋은 `person`, smoke는 `person-mini`를 사용한다. [ADR-0005](../adr/adr-0005-processed-dataset-names.md)
+- `person`과 `aihub101-ped`의 데이터·YAML 포인터 4개를 갱신했다. `lab`에서 DVC 상태와 분할별 이미지·상자 수를 확인했다. [DVC 추적 대상](phase_0/entities/dvc-tracking.md#1-추적-대상)
+- MLflow 기록 규격 초안에 현재 데이터셋 이름과 해시 예시를 반영했다. [필수 태그](requirements/mlflow-tracking-spec.md#52-필수-tags)
 
 ## [2026-12-06] query | 학습 출력과 MLflow 조회 예시
 

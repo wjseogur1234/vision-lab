@@ -1,0 +1,6 @@
+outs:
+- md5: 29f85169915218c08b6e60de81290058.dir
+  size: 99248980
+  nfiles: 6
+  hash: md5
+  path: aihub101-ped

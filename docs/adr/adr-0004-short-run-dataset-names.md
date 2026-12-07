@@ -1,19 +1,20 @@
 ---
 type: adr
 version: "0.1.0"
-status: 승인
-superseded_by:
+status: 대체됨
+superseded_by: adr-0005-processed-dataset-names.md
 tags: [training, logging, run-naming, dataset-naming, mlflow]
 sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0003-training-run-naming.md"]
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # ADR-0004 짧은 실행·데이터셋 이름과 출처 태그
 
 ## 상태
 
-승인 (2026-12-06). [ADR-0003](adr-0003-training-run-naming.md)을 대체한다.
+2026-12-06 승인. [ADR-0003](adr-0003-training-run-naming.md)을 대체했다.
+2026-12-07에 [ADR-0005](adr-0005-processed-dataset-names.md)가 데이터셋 이름을 변경하고 실행·추적 규칙을 승계했다.
 
 ## 맥락
 
