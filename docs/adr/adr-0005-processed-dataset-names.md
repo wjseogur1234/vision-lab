@@ -1,8 +1,8 @@
 ---
 type: adr
-version: "0.1.0"
-status: 승인
-superseded_by:
+version: "0.1.1"
+status: 대체됨
+superseded_by: adr-0006-mlflow-experiment-names.md
 tags: [data, dataset-naming, dvc]
 sources: ["adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-07
@@ -10,6 +10,11 @@ updated: 2026-12-07
 ---
 
 # ADR-0005 가공 데이터셋의 첫 이름과 반복 생성
+
+## 상태
+
+[ADR-0006](adr-0006-mlflow-experiment-names.md)이 MLflow Experiment 이름을 변경했다.
+데이터셋 이름과 실행 번호, 출처 태그 규칙은 승계했다.
 
 ## 결정
 

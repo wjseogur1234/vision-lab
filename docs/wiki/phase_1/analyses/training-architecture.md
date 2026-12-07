@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.3"
+version: "0.3.0-draft.4"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-26
@@ -246,7 +246,7 @@ weights: weights/LibreYOLOXs.pt   # Python API는 모델 ID를 받지 않는다
 # tracking/mlflow.yaml
 kind: mlflow
 uri: http://mlflow:5000           # compose 서비스 이름
-experiment: person                # MLflow experiment. 10.3절
+experiment: person-detection      # MLflow experiment. 10.3절
 log_artifacts: true               # false면 파일을 올리지 않는다
 log_config: true                  # Hydra 설정을 config.yaml로 올린다
 log_checkpoints: true             # best.pt를 올린다
@@ -402,11 +402,8 @@ mlflow:
 
 ### 10.3 experiment 이름과 tag
 
-근거: MLflow 공식 문서와 Databricks 문서, 실험 관리 가이드 (2026-11-27 조사).
-
-- MLflow experiment에는 폴더 계층이 없다. 계층은 이름으로 만든다.
-- 이름은 `person`이다. 데이터셋, 모델, 프로젝트 단계는 이름에 넣지 않는다.
-- 기존 `ped/aihub101/phase1`에서 학습한 Run은 해당 experiment에서 재개한다. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
+- 신규 보행자 탐지 Run의 기본 Experiment는 `person-detection`이다.
+- 재개 시에는 원래 Experiment의 MLflow Run ID를 사용한다. [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md)
 - 데이터셋은 `dataset`, `dataset_source` tag로 구분한다. 학습 목적은 `purpose` tag로 구분한다.
 - run은 폴더로 나누지 않는다. tag로 걸러서 본다. 예: `tags.model = "yolox-s"`.
 

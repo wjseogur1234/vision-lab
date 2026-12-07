@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.5"
+version: "0.7.0-draft.6"
 ---
 
 # Index
@@ -12,7 +12,7 @@ version: "0.7.0-draft.5"
 - [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
-- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 데이터셋 이름과 스모크 추적 기본값을 반영한 초안 `0.4.0-draft.2`
+- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 문제 단위 Experiment 이름을 반영한 초안 `0.4.0-draft.3`
 
 ## Phase 0 — 데이터셋 구조, 전처리, 불러오기
 ### 원본 데이터셋
@@ -31,7 +31,7 @@ version: "0.7.0-draft.5"
 ### 결정
 - [adr-0001-coco-json-labels](../adr/adr-0001-coco-json-labels.md) — 라벨 형식 COCO JSON, 이미지 복사 없음 (승인)
 - [adr-0002-scripts-by-output-stage](../adr/adr-0002-scripts-by-output-stage.md) — 실행 스크립트 산출물 단계 분리, Hydra는 scripts만 (승인)
-- [adr-0005-processed-dataset-names](../adr/adr-0005-processed-dataset-names.md) — 가공 데이터셋 기본 이름과 반복 생성 접미사 (승인)
+- [adr-0005-processed-dataset-names](../adr/adr-0005-processed-dataset-names.md) — 가공 데이터셋 기본 이름과 반복 생성 접미사. ADR-0006이 승계
 
 ## Phase 1 — 학습
 ### 설계
@@ -42,6 +42,7 @@ version: "0.7.0-draft.5"
 
 ### 결정
 - [adr-0004-short-run-dataset-names](../adr/adr-0004-short-run-dataset-names.md) — 실행명, MLflow experiment, 출처 태그. ADR-0005가 승계
+- [adr-0006-mlflow-experiment-names](../adr/adr-0006-mlflow-experiment-names.md) — 보행자 탐지 Experiment 이름과 기존 Run 조회 (승인)
 
 ### 객체 검출
 - [libreyolo-models](phase_1/analyses/libreyolo-models.md) — 보행자 검출 후보, 설치 조건, 실행 환경, 검증 범위

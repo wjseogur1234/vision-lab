@@ -1,10 +1,15 @@
 ---
-version: "0.15.0-draft.5"
+version: "0.15.0-draft.6"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-07] query | 보행자 탐지 MLflow Experiment 이름
+
+- 신규 학습의 Experiment를 `person`에서 `person-detection`으로 변경했다. 모델과 데이터 출처는 태그로 구분한다. [ADR-0006](../adr/adr-0006-mlflow-experiment-names.md)
+- 기존 실행은 원래 Experiment에서 조회하고 재개한다. [MLflow 기록 규격](requirements/mlflow-tracking-spec.md#3-experiment-이름-규칙)
 
 ## [2026-12-07] query | 스모크 학습의 기본 추적 설정
 

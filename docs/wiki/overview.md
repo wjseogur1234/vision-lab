@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.2"
+version: "0.6.0-draft.3"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-16
@@ -167,7 +167,7 @@ docker compose run --rm lab python scripts/train.py \
 - 검사와 예외는 `execution.log`에 남는다.
   학습 진행은 `train.log`에 남는다.
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.
-- experiment 이름은 `person`이다.
+- 새 보행자 탐지 Run은 `person-detection` Experiment에서 조회한다.
 - tag에 git 커밋, 데이터셋, 원본 폴더 이름, 데이터 해시, 분할 해시, 모델, 목적을 남긴다.
 - 실행 폴더 명명과 데이터 출처 태그를 함께 적용한다. [ADR-0004](../adr/adr-0004-short-run-dataset-names.md)
 - 기록 규격: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
@@ -196,7 +196,8 @@ docker compose run --rm lab python scripts/train.py \
 | 클래스 `person` 1개 | [dataset-split-plan 5.2절](phase_0/analyses/dataset-split-plan.md#52-거르는-기준) |
 | 라벨은 COCO JSON, 이미지 복사 없음 | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
-| 실행 `run-<번호>`, experiment `person`, 출처 태그 | [ADR-0004](../adr/adr-0004-short-run-dataset-names.md) |
+| 실행 `run-<번호>`와 출처 태그 | [ADR-0004](../adr/adr-0004-short-run-dataset-names.md) |
+| 보행자 탐지 Experiment `person-detection` | [ADR-0006](../adr/adr-0006-mlflow-experiment-names.md) |
 | 데이터셋은 같은 이름으로 다시 생성할 때 버전을 붙인다 | [ADR-0005](../adr/adr-0005-processed-dataset-names.md) |
 | MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](phase_1/analyses/training-architecture.md#10-libreyolo-연동-지점) |
 | git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](requirements/mlflow-tracking-spec.md#52-필수-tags) |
@@ -219,7 +220,7 @@ docker compose run --rm lab python scripts/train.py \
 | 배경 이미지 | 보행자가 없는 이미지. 오검출을 줄이려고 넣는다 |
 | `mini` | 전체의 약 6.5%로 만든 작은 데이터셋. 빠른 동작 확인용이다 |
 | smoke | 코드가 끝까지 도는지 보는 짧은 학습 |
-| experiment | MLflow에서 run을 묶는 단위. 이름은 `person` |
+| Experiment | MLflow에서 같은 목표의 Run을 묶는 단위. 보행자 탐지는 `person-detection` |
 | run | 학습 1회의 기록. 폴더 이름은 `run-<번호>` |
 | tag | run에 붙이는 출처 정보. 걸러 보기에 쓴다 |
 | `person` | 기준 데이터셋 이름. 같은 이름으로 다시 만들면 `person-v2`부터 쓴다 |

@@ -46,7 +46,7 @@ def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking
     assert config.data == dataset
     assert config.tracking.kind == tracking
     if tracking == "mlflow":
-        assert config.tracking.experiment == "person"
+        assert config.tracking.experiment == "person-detection"
         assert config.tracking.log_system_metrics is True
 
 

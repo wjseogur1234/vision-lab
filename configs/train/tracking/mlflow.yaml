@@ -1,6 +1,6 @@
 kind: mlflow
 uri: http://mlflow:5000
-experiment: person
+experiment: person-detection
 log_artifacts: true
 log_config: true
 log_checkpoints: true

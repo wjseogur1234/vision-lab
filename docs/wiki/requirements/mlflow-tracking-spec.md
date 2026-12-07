@@ -1,8 +1,8 @@
 ---
 type: requirements
-version: "0.4.0-draft.2"
+version: "0.4.0-draft.3"
 tags: [mlflow, experiment-tracking, training, spec]
-sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
+sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-11-29
 updated: 2026-12-07
 ---
@@ -63,11 +63,24 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ## 3. Experiment 이름 규칙
 
-- 이름은 `person`이다.
-- 이름에는 데이터셋, 모델, 프로젝트 단계를 넣지 않는다.
-- 데이터셋은 `dataset` 태그로 구분한다.
-- 학습 목적은 `purpose` 태그로 구분한다.
-- 기존 `ped/aihub101/phase1` experiment의 Run은 그대로 둔다.
+Experiment 이름은 해결할 문제를 영문 소문자 단어로 쓰고 하이픈으로 잇는다.
+보행자 탐지의 기본값은 `person-detection`이다.
+모델이나 데이터 출처가 달라도 같은 문제의 Run은 한 Experiment에 모은다.
+성능을 비교할 때는 평가 데이터와 분할도 확인한다. [ADR-0006](../../adr/adr-0006-mlflow-experiment-names.md) · [MLflow Experiments](https://mlflow.org/docs/latest/ml/tracking/#experiments)
+
+| MLflow UI에서 찾을 것 | 이름 또는 검색 예 |
+|---|---|
+| 보행자 탐지 실험 | Experiment `person-detection` |
+| 개별 실행 | Run `run-001`. 로컬 실행 폴더와 같은 이름 |
+| 기준선 실행 | `tags.purpose = 'baseline'` |
+| 모델과 데이터셋 조합 | `tags.model = 'yolox-s' AND tags.dataset = 'person'` |
+| 같은 이름으로 만든 데이터의 버전 | `dataset_hash`와 `split_hash` 태그 |
+
+Hydra의 `experiment=baseline`은 학습 설정을 선택한다.
+MLflow Experiment 이름은 `tracking.experiment`에서 읽는다.
+기본 스모크는 로컬에만 기록한다. 명시적으로 MLflow를 켠 스모크는 같은 Experiment에 `purpose=smoke`로 기록한다.
+이전 `person`과 `ped/aihub101/phase1`의 실행은 기존 Experiment에서 조회한다.
+재개 시에는 저장된 MLflow Run ID로 해당 실행을 다시 연다.
 
 ## 4. Run 이름 규칙
 
