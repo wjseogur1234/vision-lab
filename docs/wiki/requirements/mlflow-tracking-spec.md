@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.4.0-draft.3"
+version: "0.4.0-draft.4"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-11-29
@@ -19,7 +19,7 @@ updated: 2026-12-07
 - `scripts/train.py`로 실행하는 모든 학습에 적용한다.
 - 기본 학습과 `experiment=baseline`은 `tracking=mlflow`를 사용한다.
 - `experiment=smoke`는 기본으로 `tracking=none`을 사용한다.
-  로그와 체크포인트는 로컬 실행 폴더에 저장한다.
+  로그와 체크포인트는 `outputs/smoke/<실행명>/`에 저장한다.
   MLflow 연동을 점검하려면 `experiment=smoke tracking=mlflow`로 실행한다.
 - 신규 학습에서 `tracking=none`을 지정하면 로컬에만 기록한다.
 - 재개는 기존 실행의 MLflow Run ID를 따른다.
@@ -79,6 +79,8 @@ Experiment 이름은 해결할 문제를 영문 소문자 단어로 쓰고 하�
 Hydra의 `experiment=baseline`은 학습 설정을 선택한다.
 MLflow Experiment 이름은 `tracking.experiment`에서 읽는다.
 기본 스모크는 로컬에만 기록한다. 명시적으로 MLflow를 켠 스모크는 같은 Experiment에 `purpose=smoke`로 기록한다.
+MLflow는 현재 실행에서 로거가 보낸 지표와 파일을 받는다.
+로컬 폴더에만 있는 이전 실행은 자동 등록되지 않는다.
 이전 `person`과 `ped/aihub101/phase1`의 실행은 기존 Experiment에서 조회한다.
 재개 시에는 저장된 MLflow Run ID로 해당 실행을 다시 연다.
 
@@ -92,6 +94,7 @@ MLflow Experiment 이름은 `tracking.experiment`에서 읽는다.
 | 데이터셋 | 기본 이름 | `person`, 반복 시 `person-v2` |
 | 축소본 | 축소본 이름 | `person-mini`, 반복 시 `person-mini-v2` |
 | 기본 실행 폴더 | `outputs/runs/<task>/run-<번호 3자리>/` | `outputs/runs/detect/run-001/` |
+| 스모크 실행 폴더 | `outputs/smoke/run-<번호 3자리>/` | `outputs/smoke/run-001/` |
 
 - 전처리 시 같은 이름의 폴더나 학습용 YAML이 있으면 `-v2`부터 빈 번호를 찾는다.
 - 실행 번호는 결과 루트의 `run-<번호>` 중 가장 큰 값에 1을 더한다.
@@ -99,6 +102,7 @@ MLflow Experiment 이름은 `tracking.experiment`에서 읽는다.
 - `name`을 직접 지정할 수 있다. 이름이 겹치면 `_2`, `_3`을 붙인다.
 - `project`를 직접 지정하면 그 값을 결과 루트로 쓴다.
 - MLflow Run의 표시 이름은 확보한 폴더 이름과 같다.
+- 두 경로의 실행이 모두 `run-001`이면 MLflow Run ID와 `run_dir` 태그로 구분한다.
 - 프로젝트 Run ID와 MLflow Run ID는 `run.json`에서 확인한다.
 
 ### 재개

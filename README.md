@@ -74,16 +74,18 @@ MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
 이 지표는 `lab`에서 보이는 장비의 사용량이다.
 시스템 지표만 끄려면 `tracking.log_system_metrics=false`를 지정한다.
 
-| 실행 목적 | 설정 | 기본 추적 |
-|---|---|---|
-| 학습·로그·체크포인트 동작 확인 | `experiment=smoke` | `none` (로컬만 기록) |
-| 기준선 모델 성능 평가 | `experiment=baseline` | `mlflow` |
+| 실행 목적 | 설정 | 로컬 결과 경로 | 기본 추적 |
+|---|---|---|---|
+| 학습·로그·체크포인트 동작 확인 | `experiment=smoke` | `outputs/smoke/` | `none` (로컬만 기록) |
+| 기준선 모델 성능 평가 | `experiment=baseline` | `outputs/runs/detect/` | `mlflow` |
 
-두 설정 모두 `outputs/runs/detect/`에 결과를 쓴다.
-빈 경로에서 스모크를 먼저 돌리면 `run-001`, 다음 기준선 학습은 `run-002`다.
+각 경로에서 실행 번호는 `run-001`부터 시작한다.
 같은 이름을 직접 지정하면 `_2`, `_3`을 붙인다.
 MLflow UI에서 보행자 탐지 실험 `person-detection`을 선택한다.
-기준선은 `tags.purpose = 'baseline'`으로 찾는다. 모델과 데이터셋은 `model`, `dataset` 태그로 구분한다.
+추적을 켠 스모크는 `tags.purpose = 'smoke'`, 기준선은 `tags.purpose = 'baseline'`으로 찾는다.
+스모크에 `tracking=mlflow`를 붙여도 로컬 경로는 `outputs/smoke/`다.
+MLflow는 실행 중 받은 지표와 파일을 기록한다. 과거에 로컬에만 저장한 실행은 자동 등록되지 않는다.
+모델과 데이터셋은 `model`, `dataset` 태그로 구분한다.
 예를 들어 `run-002`는 실행 이름이고 `person`은 데이터셋 이름이다.
 이전 `person` 실험에서 시작한 실행은 재개해도 그 실험에 기록된다. [명명 규칙](docs/wiki/requirements/mlflow-tracking-spec.md#3-experiment-이름-규칙)
 같은 이름의 실행은 `run_dir` 태그로 찾는다.

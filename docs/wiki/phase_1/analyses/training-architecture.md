@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.4"
+version: "0.3.0-draft.5"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-26
@@ -65,7 +65,7 @@ Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
 | LibreYOLO | 패키지 `libreyolo==1.8.0` | 모델, 데이터 로딩, 학습 루프 |
 | MLflow 클라이언트 | 패키지 `mlflow` (`libreyolo[mlflow]`) | 학습 중 서버로 기록한다 |
 | MLflow 서버 | `compose.yaml`의 `mlflow` 서비스 | 기록 저장, 웹 화면. DB는 SQLite 1개 |
-| 결과 | `outputs/runs/detect/<실행명>/` | 실행 기록, 설정, 로그, 지표, 체크포인트. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md) |
+| 결과 | `outputs/runs/detect/<실행명>/`, 스모크는 `outputs/smoke/<실행명>/` | 실행 기록, 설정, 로그, 지표, 체크포인트. [Run 이름 규칙](../../requirements/mlflow-tracking-spec.md#4-run-이름-규칙) |
 | 스윕 | `outputs/sweeps/<스윕 ID>/` | Hydra의 `multirun.yaml`. 작업별 기록은 각 실행 폴더에 둔다. |
 | 기록 저장소 | `outputs/mlflow/` | `mlflow.db`, artifact 폴더 |
 
@@ -186,7 +186,7 @@ flowchart TB
     CFG[configs/train/*] --> S[scripts/train.py]
     S --> L
     PV --> MT[MLflow tags]
-    S --> OUT[outputs/runs/detect/&lt;실행명&gt;/<br/>run.json, 설정, 로그]
+    S --> OUT[&lt;project&gt;/&lt;실행명&gt;/<br/>run.json, 설정, 로그]
     L --> OUT
     L --> ML[(MLflow<br/>params, metrics, artifacts)]
     MT --> ML
@@ -304,7 +304,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 ### 현재 학습 실행의 기록 형식
 
 프로젝트와 LibreYOLO는 같은 실행 폴더에 쓴다.
-기본 경로는 `outputs/runs/detect/<실행명>/`이다.
+기본 경로는 `outputs/runs/detect/<실행명>/`이다. 스모크는 `outputs/smoke/<실행명>/`에 쓴다.
 
 | 실행 폴더 안의 경로 | 내용 |
 |---|---|

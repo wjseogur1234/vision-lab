@@ -1,10 +1,14 @@
 ---
-version: "0.15.0-draft.6"
+version: "0.15.0-draft.7"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-07] query | 신규 스모크 실행 경로 분리
+
+- 스모크 로그와 체크포인트를 `outputs/smoke/` 아래에 기록한다. MLflow를 켠 실행은 `person-detection`에서 `purpose`와 `run_dir`로 찾는다. [MLflow 기록 규격](requirements/mlflow-tracking-spec.md#4-run-이름-규칙)
 
 ## [2026-12-07] query | 보행자 탐지 MLflow Experiment 이름
 

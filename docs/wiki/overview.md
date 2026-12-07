@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.3"
+version: "0.6.0-draft.4"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-11-16
@@ -158,6 +158,7 @@ docker compose run --rm lab python scripts/train.py \
 | 기록 | 위치 | 내용 |
 |---|---|---|
 | 학습 폴더 | `outputs/runs/detect/<실행명>/` | 상태와 출처, 최초 설정, 로그, 지표, 체크포인트 |
+| 스모크 폴더 | `outputs/smoke/<실행명>/` | 1에폭 동작 확인용 실행 기록과 체크포인트 |
 | 스윕 폴더 | `outputs/sweeps/<스윕 ID>/` | `multirun.yaml`. 작업별 결과는 각 학습 폴더에 저장 |
 | MLflow | `outputs/mlflow/` | params, epoch별 metrics, 출처 tag, 설정과 가중치 파일 |
 

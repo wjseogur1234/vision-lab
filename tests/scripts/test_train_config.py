@@ -8,7 +8,8 @@ from hydra import compose, initialize_config_dir
     ("overrides", "project"),
     [
         ([], "outputs/runs/detect"),
-        (["experiment=smoke"], "outputs/runs/detect"),
+        (["experiment=smoke"], "outputs/smoke"),
+        (["experiment=smoke", "tracking=mlflow"], "outputs/smoke"),
         (["experiment=baseline"], "outputs/runs/detect"),
         (["experiment=smoke", "project=outputs/custom"], "outputs/custom"),
         (["project=outputs/custom"], "outputs/custom"),

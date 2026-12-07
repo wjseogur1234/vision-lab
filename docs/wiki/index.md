@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.6"
+version: "0.7.0-draft.7"
 ---
 
 # Index
@@ -12,7 +12,7 @@ version: "0.7.0-draft.6"
 - [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
-- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 문제 단위 Experiment 이름을 반영한 초안 `0.4.0-draft.3`
+- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 스모크 실행 경로를 반영한 초안 `0.4.0-draft.4`
 
 ## Phase 0 — 데이터셋 구조, 전처리, 불러오기
 ### 원본 데이터셋
