@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.0"
+version: "0.2.0-draft.1"
 tags: [dataset, manifest, preprocessing]
 sources: ["wiki/phase_0/entities/aihub-095-accident.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md"]
 created: 2026-11-24
-updated: 2026-12-04
+updated: 2026-12-07
 ---
 
 # 원본 manifest — AI Hub 095·101·110
@@ -29,16 +29,16 @@ docker compose run --rm lab python scripts/build_raw_manifest.py
 |---|---|---|
 | [095](../entities/aihub-095-accident.md) | MP4와 사고 JSON | 원본 분할과 확장자를 뺀 파일명 |
 | [101](../entities/aihub-101-cctv.md) | Bbox의 JPG와 JSON 이미지 항목 | 원본 분할, 장소, 카메라, JPG 파일명 |
-| [110](../entities/aihub-110-child-zone.md) | JPG 프레임과 XML | 원본 분할, 추가분, 행동 폴더, 영상 폴더, 확장자를 뺀 파일명 |
+| [110](../entities/aihub-110-child-zone.md) | JPG 프레임과 XML. JPG가 없는 `fall_down_3`~`10`은 MP4와 XML | 원본 분할, 추가분, 행동 폴더, 영상 폴더, 확장자를 뺀 파일명. MP4는 영상 이름 |
 
 ## CSV 열과 확인 방법
 
 | 열 | 기록 내용 |
 |---|---|
 | `source_split`, `batch` | 원본 분할과 추가분. 기본 묶음의 `batch`는 빈 값이다. |
-| `media_type` | 이미지 또는 영상 |
+| `media_type` | 이미지(`image`), 영상(`video`), 영상 프레임(`video_frame`). `video_frame`은 110 MP4에서 가져올 프레임이다. `file_name`은 MP4 경로다. |
 | `file_name`, `label_file` | 각 데이터셋 폴더 기준 원본과 라벨의 상대 경로 |
-| `label_image_id` | 101 JSON의 `images[].id` |
+| `label_image_id` | 101 JSON의 `images[].id`. 110 `video_frame`은 XML 번호(1~300)다. |
 | `match_status` | 원본과 라벨의 대응 상태 |
 | `location`, `camera` | 101의 장소와 카메라 |
 | `action`, `video_id` | 110의 행동 폴더와 영상 이름. 095는 영상 이름만 기록한다. |
@@ -52,6 +52,7 @@ docker compose run --rm lab python scripts/build_raw_manifest.py
 | `missing_media` | 라벨에 대응하는 원본을 찾지 못함 | `label_file`을 확인한다. 101은 `label_image_id`로 JSON의 JPG 이름을 찾는다. |
 | `missing_label` | 원본에 대응하는 라벨을 찾지 못함 | `file_name`으로 원본 경로를 확인한다. |
 | `ambiguous` | 원본 또는 라벨 후보가 여러 개임 | 후보마다 한 행이 생긴다. 원본과 라벨 경로를 대조한다. |
+| `ambiguous_video` | 110 영상의 라벨이 여러 벌이라 MP4와 연결하지 않음 | `video_id`로 라벨 폴더를 모두 찾아 대조한다. |
 
 ## 2026-11-24 생성 결과
 
@@ -83,3 +84,69 @@ docker compose run --rm lab python scripts/build_raw_manifest.py
 
 110의 불일치는 기본 묶음에 가장 많다.
 실제 누락과 이름 차이는 원본 경로를 대조해야 구분할 수 있다.
+
+## 2026-12-07 110 재생성 결과
+
+> [!note] 갱신됨 (2026-12-07)
+> 110 매칭 규칙을 보완하고 110 manifest를 다시 만들었다.
+> 101 결과는 바뀌지 않았다.
+
+보완한 규칙은 다음과 같다.
+
+- XML만 있는 영상은 같은 이름의 MP4와 연결한다.
+  대상은 `clip/fall_down_3`~`clip/fall_down_10`의 MP4다.
+- 아래 조건을 모두 만족할 때만 연결한다.
+  - 영상 이름의 MP4가 1개다.
+  - 영상 이름의 라벨 폴더가 1개다.
+  - XML `_00001`~`_00300`이 1개씩 모두 있다.
+- 연결한 행은 `media_type=video_frame`이다.
+  `file_name`은 MP4 경로, `label_image_id`는 XML 번호다.
+- 크기는 3840×2160으로 적는다. 프레임을 추출할 때 실제 영상과 대조한다.
+- 같은 추가분에서 영상과 파일 이름이 같고 행동 폴더만 다르면 연결한다.
+  이번 원본에서 이 규칙으로 늘어난 행은 없다.
+- XML 번호와 MP4 프레임의 대응은 [aihub-110-child-zone 7절](../entities/aihub-110-child-zone.md#7-mp4-프레임-대응)을 따른다.
+
+수치는 110 CSV의 `match_status`별 행 수다.
+
+| `match_status` | 2026-11-24 | 2026-12-07 |
+|---|---:|---:|
+| `matched` | 84,600 | 111,300 |
+| `missing_media` | 45,973 | 18,373 |
+| `missing_label` | 30,301 | 30,301 |
+| `ambiguous_video` | - | 900 |
+
+`matched`가 26,700행 늘었다. 영상 89개 × 300행이다.
+
+| 행동 폴더 | 라벨 영상 | 연결한 영상 |
+|---|---:|---:|
+| `fall_down_3` | 15 | 14 |
+| `fall_down_4` | 15 | 15 |
+| `fall_down_5` | 15 | 15 |
+| `fall_down_6` | 15 | 15 |
+| `fall_down_7` | 7 | 7 |
+| `fall_down_8` | 7 | 6 |
+| `fall_down_9` | 14 | 14 |
+| `fall_down_10` | 3 | 3 |
+| 합계 | 91 | 89 |
+
+`fall_down_3`과 `fall_down_8`에서 빠진 영상은 같은 영상이다(아래 `ambiguous_video`).
+
+남은 불일치 행은 다음과 같다.
+
+| `match_status` | 분류 | 행 |
+|---|---|---:|
+| `missing_media` | `jay_walk`. 원천 파일이 없다 | 18,000 |
+| `missing_media` | 이름이 섞인 영상 1개(`driveway_walk_6_4`) | 300 |
+| `missing_media` | 이름에 접미사가 붙은 XML. 예: `_00300.cfd48bb0.xml` | 71 |
+| `missing_media` | 번호가 300을 넘는 XML | 2 |
+| `missing_label` | `fighting`. 라벨이 없다 | 30,000 |
+| `missing_label` | 이름이 섞인 영상 1개(`driveway_walk_6_4`) | 300 |
+| `missing_label` | 이름에 접미사가 붙은 JPG | 1 |
+| `ambiguous_video` | 라벨이 여러 벌인 영상 1개 | 900 |
+
+- `driveway_walk_6_4`의 영상 1개는 JPG와 XML의 이름이 섞여 있다. 연결하지 않았다.
+- `ambiguous_video`는 `2020_11_09_13_25_fall_down_sun_B_2`다.
+  - 같은 영상의 라벨 300개 묶음이 3벌 있다.
+  - `fall_down_3` 판본과 `fall_down_8` 판본은 마지막 19장이 다르다.
+  - 두 판본의 상자를 MP4 프레임에 그려 비교했다. 맞는 판본을 정하지 못했다.
+  - 그래서 이 영상은 쓰지 않는다.

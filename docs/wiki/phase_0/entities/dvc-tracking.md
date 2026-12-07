@@ -1,8 +1,8 @@
 ---
 type: entity
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [dvc, data-versioning, dataset, weights]
-sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md"]
+sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-12-05
 updated: 2026-12-07
 ---
@@ -32,6 +32,12 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 - 원본 이미지(`RAW_DATA_DIR`)는 추적하지 않는다. 읽기 전용 원본이다.
 - `mini` 데이터셋은 추적하지 않는다.
 - `yolox-s` 외의 가중치 5개는 추적하지 않는다. 없으면 LibreYOLO가 내려받는다.
+
+> [!note] 갱신됨 (2026-12-07)
+> `detect-person-all`, `detect-person-all-mini`, `aihub110-frames`는 아직 추적하지 않는다.
+> `detect-person-all/images/`에는 원본과 추출 폴더로 가는 폴더 링크가 있다. [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md)
+> `dvc add`가 이 링크를 어떻게 다루는지 확인하지 않았다.
+> 링크를 따라가면 원본 수백 GiB를 해시할 수 있다.
 
 ## 2. 명령
 
@@ -70,5 +76,6 @@ DVC 입력이 일치하지 않아도 학습은 계속한다.
 
 - [ ] DVC 원격 저장소의 위치.
 - [ ] `mini` 데이터셋과 다른 모델 가중치를 추적할지.
+- [ ] `detect-person-all/images/` 링크 처리. 확인한 뒤 `detect-person-all`, `aihub110-frames`, 학습용 YAML을 추적한다.
 
 관련 페이지: [dataset-split-plan](../analyses/dataset-split-plan.md), [overview](../../overview.md)

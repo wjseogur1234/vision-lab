@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.1.0"
+version: "0.2.0-draft.1"
 tags: [dataset, aihub, cctv, bbox, video]
-sources: []
+sources: ["wiki/phase_0/analyses/raw-manifest.md"]
 created: 2026-11-16
-updated: 2026-12-04
+updated: 2026-12-07
 ---
 
 # AI Hub 110 — 어린이 보호구역 내 어린이 도로보행 위험행동 영상 데이터
@@ -45,6 +45,11 @@ CCTV로 찍은 위험행동 영상이다. 프레임마다 사람 상자가 있�
 - 대응을 찾을 때 이름의 대소문자 차이를 확인한다.
 - 프레임별 대응 수는 [원본 manifest](../analyses/raw-manifest.md#2026-11-24-생성-결과)에 있다. JPG 114,901개 중 84,600개가 XML과 연결됐다.
 
+> [!note] 갱신됨 (2026-12-07)
+> XML만 있는 영상 89개를 MP4와 연결했다. 26,700행이다.
+> `matched`는 111,300행이 됐다. [원본 manifest](../analyses/raw-manifest.md#2026-12-07-110-재생성-결과)
+> 대응 규칙은 7절에 있다.
+
 ## 4. 이전 조사 기록
 
 2026-11-16 조사에서는 아래 대응 후보를 찾았다.
@@ -83,6 +88,37 @@ Pascal VOC 형식이다. 프레임마다 XML 1개다.
 
 - 이미지와 라벨의 대응을 확인한 프레임을 쓴다.
 - 보조 학습과 별도 평가에 쓴다. ([분할 계획 6절](../analyses/dataset-split-plan.md#6-ai-hub-110-사용-계획))
+- `detect-person-all`에 영상 371개를 넣었다. 영상마다 38장이다. ([분할 계획 6.2절](../analyses/dataset-split-plan.md#62-프레임-샘플링))
 - [aihub-101-cctv](aihub-101-cctv.md)와 다른 점: 영상에서 연속으로 뽑은 프레임이라 서로 매우 비슷하다. 쓸 때는 프레임을 건너뛰어 뽑는다.
 
 관련 데이터셋: [aihub-101-cctv](aihub-101-cctv.md), [aihub-095-accident](aihub-095-accident.md)
+
+## 7. MP4 프레임 대응
+
+> [!note] 근거
+> 2026-12-07에 `lab`에서 확인했다.
+> 확인 파일은 `data/interim/aihub110-frame-check/`에 있다. 이 폴더는 지워도 된다.
+
+- `fall_down_3`~`fall_down_10`의 영상 91개는 XML만 있다. JPG 폴더가 없다.
+- 같은 이름의 MP4가 `원천데이터*/1.(CCTV|cctv)/clip/fall_down_N/` 아래에 있다.
+- MP4는 3840×2160, 15 fps, 450프레임이다. 30초다.
+- XML은 영상마다 `_00001`~`_00300`의 300개다. 30초에 300개라서 10 Hz다.
+- XML 번호 n은 MP4 프레임 `floor((n-1) × 1.5)`에 대응한다.
+  MP4 프레임 번호는 0부터 센다. 예: XML 163번은 MP4 243번이다.
+
+확인 방법은 다음과 같다.
+
+1. JPG와 MP4가 모두 있는 영상 5개를 골랐다.
+   `driveway_walk_1`, `driveway_walk_6_4`, `driveway_walk_7`, `fall_down_1`, `fall_down_2`에서 1개씩이다.
+2. JPG 1,500장을 MP4 프레임과 픽셀로 비교했다. 기준은 평균 절대 오차다.
+3. 1,022장은 가장 가까운 MP4 프레임이 위 규칙과 같았다.
+4. 1,387장은 규칙 프레임의 오차가 최소 오차와 0.05 안쪽이었다.
+5. `fall_down_3`~`fall_down_10`에서 영상 1개씩 골랐다.
+   XML 163번의 상자를 MP4 243번에 그렸다. 8개 모두 사람 위치가 맞았다.
+
+> [!question] 규칙과 다른 최근접 프레임
+> 정지 장면은 이웃 프레임끼리 거의 같다. 그래서 최근접 프레임이 규칙과 다를 수 있다고 본다.
+> 프레임마다 원인을 확인하지는 않았다.
+
+- 영상 `2020_11_09_13_25_fall_down_sun_B_2`는 라벨이 여러 벌이다. 이 영상은 쓰지 않는다. ([원본 manifest](../analyses/raw-manifest.md#2026-12-07-110-재생성-결과))
+- 추출 방법과 저장 위치: [분할 계획 6.3절](../analyses/dataset-split-plan.md#63-mp4-프레임-복구), [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md)

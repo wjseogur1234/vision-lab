@@ -1,15 +1,15 @@
 ---
 type: overview
-version: "0.6.0-draft.5"
+version: "0.6.0-draft.6"
 tags: [overview]
-sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
+sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-16
 updated: 2026-12-07
 ---
 
 # Overview — vision-lab
 
-> [!note] 진행 상태는 2026-12-06 기준이다.
+> [!note] 진행 상태는 2026-12-07 기준이다.
 
 이 페이지는 프로젝트 전체를 한 번에 설명한다.
 자세한 내용은 각 절의 링크를 따라 읽는다.
@@ -46,6 +46,7 @@ updated: 2026-12-07
 - `person-v3`의 분할별 집계가 v2와 일치했다. 기준 데이터와 학습용 YAML을 DVC에 등록했다. [2차 구현과 검증](phase_1/analyses/training-naming-plan.md)
 - `yolox-s`로 1 epoch 학습을 확인했다(`smoke-v2`, 약 22분).
 - `scripts/train.py`로 mini 1 epoch 학습을 마쳤다(`yolox-s_aihub101-ped-mini`, 2026-11-29).
+- 101·110 혼합 `detect-person-all`(100,279장)을 만들었다. mini로 1 epoch 스모크를 마쳤다(2026-12-07).
 - 본격 학습(100 epoch)은 아직 실행하지 않았다.
 
 ## 3. 전체 흐름
@@ -86,7 +87,7 @@ flowchart LR
 | 데이터셋 | 내용 | 쓰임 |
 |---|---|---|
 | [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) | 시내도로 CCTV. Bbox, Tracking, Segmantation | Bbox는 학습에 쓴다. 나머지는 Phase 4 후보 |
-| [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md) | 어린이 보호구역 CCTV. 4K 프레임, VOC XML | 보조 학습과 별도 평가에 쓸 예정. 아직 변환하지 않았다 |
+| [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md) | 어린이 보호구역 CCTV. 4K 프레임, VOC XML, MP4 | `detect-person-all`에 넣었다. 영상 371개, 영상마다 38장 |
 | [aihub-095-accident](phase_0/entities/aihub-095-accident.md) | 교통사고 영상. 상자 라벨 없음 | 학습에 쓰지 않는다. Phase 2 확인 영상 후보 |
 
 - 원본은 `RAW_DATA_DIR`에 있다. 컨테이너에 읽기 전용으로 연결된다.
@@ -113,6 +114,18 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 - test는 Phase 3의 최종 평가에만 쓴다.
 - 자세한 배정 표: [dataset-split-plan 4.1절](phase_0/analyses/dataset-split-plan.md#41-배정-안-v2-검토-전)
 
+`detect-person-all`은 101과 110을 합친 데이터셋이다. 전체 100,279장이다.
+
+| 분할 | 101 장소 | 110 촬영 묶음 | 이미지 | 그중 배경 이미지 |
+|---|---:|---:|---:|---:|
+| train | 23곳 | 162개 | 70,169장 | 6,387장 |
+| val | 6곳 | 35개 | 15,055장 | 1,387장 |
+| test | 8곳 | 35개 | 15,055장 | 1,384장 |
+
+- 110은 촬영 시각(분 단위)으로 묶어 나눈다. 같은 시각의 A/B 카메라는 같은 분할이다.
+- 110의 배경 이미지는 10%보다 적다.
+- 자세한 구성: [dataset-split-plan 6절](phase_0/analyses/dataset-split-plan.md#6-ai-hub-110-사용-계획)
+
 ### 4.3 저장 방식
 
 - 라벨은 COCO JSON이다. 이유: [ADR-0001](../adr/adr-0001-coco-json-labels.md)
@@ -120,6 +133,8 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 - 가공 결과는 `data/processed/<이름>/`에 쓴다.
 - LibreYOLO용 YAML은 `configs/data/<이름>.yaml`에 쓴다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
+- 합친 데이터셋은 `data/processed/<이름>/images/`의 링크를 이미지 루트로 쓴다.
+- MP4만 있는 110 영상은 필요한 프레임만 `data/processed/aihub110-frames/`에 추출한다. ([ADR-0007](../adr/adr-0007-video-frames-image-root.md), 제안)
 - 가공 데이터, 데이터셋 YAML, 초기 가중치는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](phase_0/entities/dvc-tracking.md))
 
 ## 5. 학습
@@ -209,6 +224,9 @@ docker compose run --rm lab python scripts/train.py \
 | 장소 단위 분할 | [dataset-split-plan 3절](phase_0/analyses/dataset-split-plan.md#3-분할-방법-비교) |
 | 클래스 `person` 1개 | [dataset-split-plan 5.2절](phase_0/analyses/dataset-split-plan.md#52-거르는-기준) |
 | 라벨은 COCO JSON, 이미지 복사 없음 | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
+| 110은 촬영 묶음 단위 분할, 영상마다 38장 | [dataset-split-plan 6.1절](phase_0/analyses/dataset-split-plan.md#61-촬영-묶음-단위-분할) |
+| 110 MP4 프레임 추출, 합친 데이터셋의 이미지 루트 링크 (제안) | [ADR-0007](../adr/adr-0007-video-frames-image-root.md) |
+| 장소 배정은 지역 탐색 유지. sklearn 분할은 쓰지 않음 | [dataset-split-plan 4.4절](phase_0/analyses/dataset-split-plan.md#44-배정-도구-비교-2026-12-07) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
 | 실행 `run-<번호>`와 출처 태그 | [ADR-0004](../adr/adr-0004-short-run-dataset-names.md) |
 | 보행자 탐지 Experiment `person-detection` | [ADR-0006](../adr/adr-0006-mlflow-experiment-names.md) |
@@ -221,7 +239,9 @@ docker compose run --rm lab python scripts/train.py \
 - `v2` 장소 배정 안을 고정해야 한다. ([dataset-split-plan 7절](phase_0/analyses/dataset-split-plan.md#7-정해야-할-것))
 - 배경 비율(현재 10%)과 카메라별 프레임 상한을 정해야 한다.
 - HDD 원본 읽기를 유지할지 SSD로 복사할지 정해야 한다.
-- 110 데이터를 COCO로 변환하고 혼합 학습을 비교해야 한다.
+- 101 기준 모델과 101·110 혼합 모델을 비교해야 한다. 110 변환은 끝났다(`detect-person-all`).
+- 110 배경 이미지 부족을 어떻게 다룰지 정해야 한다.
+- `detect-person-all`을 DVC로 추적하기 전에 `images/` 링크 처리를 확인해야 한다.
 - DVC 원격 저장소를 정해야 한다.
 - 101 라벨의 `guideline`이 무엇인지 확인해야 한다. ([aihub-101-cctv 3.3절](phase_0/entities/aihub-101-cctv.md#33-라벨-json-형식))
 
@@ -238,6 +258,10 @@ docker compose run --rm lab python scripts/train.py \
 | run | 학습 1회의 기록. 폴더 이름은 `run-<번호>` |
 | tag | run에 붙이는 출처 정보. 걸러 보기에 쓴다 |
 | `person` | 기준 데이터셋 이름. 같은 이름으로 다시 만들면 `person-v2`부터 쓴다 |
+| `detect-person-all` | 101과 110을 합친 데이터셋. 축소본은 `detect-person-all-mini` |
+| 촬영 묶음 | 110 영상을 촬영 시각(분 단위)으로 묶은 단위. 110 분할의 단위다 |
+| K | 110 영상마다 뽑는 프레임 수(`frames_per_video`). 지금 38 |
+| Bbox | 사람 위치를 나타내는 사각형 라벨 |
 | `dataset_source` | 원본 폴더 이름을 담는 tag |
 
 ## 9. 읽는 순서

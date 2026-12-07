@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.8"
+version: "0.7.0-draft.9"
 ---
 
 # Index
@@ -18,20 +18,21 @@ version: "0.7.0-draft.8"
 ### 원본 데이터셋
 - [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) — AI Hub 101 CCTV 교통 데이터. Bbox·Tracking·Segmantation 구조, 라벨 JSON 형식, 수치 (주 데이터셋. Tracking·Segmantation은 Phase 4 후보)
 - [aihub-095-accident](phase_0/entities/aihub-095-accident.md) — AI Hub 095 교통사고 영상. mp4와 영상 단위 JSON, 상자 라벨 없음 (Phase 2 추론 확인 영상 후보)
-- [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md) — AI Hub 110 어린이 보호구역 위험행동. 4K 프레임, VOC XML, 현재 파일 수
+- [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md) — AI Hub 110 어린이 보호구역 위험행동. 4K 프레임, VOC XML, MP4 프레임 대응, 현재 파일 수
 
 ### 전처리
-- [raw-manifest](phase_0/analyses/raw-manifest.md) — 원본 CSV 열, 파일 대응 결과, 누락 확인 방법
-- [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) — 분할 계획. 장소 단위 분할(`v2`), 장소별 수, COCO JSON 결과 구조, mini·`v2` 검증 결과 (일부 미정)
+- [raw-manifest](phase_0/analyses/raw-manifest.md) — 원본 CSV 열, 파일 대응 결과, 110 MP4 프레임 연결, 누락 확인 방법
+- [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) — 분할 계획. 장소 단위 분할(`v2`), 배정 도구 비교, 110 촬영 묶음 분할, `detect-person-all` 구성, mini·`v2` 검증 결과 (일부 미정)
 - [libreyolo-dataset-formats](phase_0/concepts/libreyolo-dataset-formats.md) — 작업별 라벨, YAML, 파일 구조
 
 ### 데이터 관리
-- [dvc-tracking](phase_0/entities/dvc-tracking.md) — 기준 데이터와 이전 v2, 학습용 YAML, 초기 가중치의 DVC 추적 상태 (초안)
+- [dvc-tracking](phase_0/entities/dvc-tracking.md) — 기준 데이터와 이전 v2, 학습용 YAML, 초기 가중치의 DVC 추적 상태. `detect-person-all` 링크 확인 전 (초안)
 
 ### 결정
 - [adr-0001-coco-json-labels](../adr/adr-0001-coco-json-labels.md) — 라벨 형식 COCO JSON, 이미지 복사 없음 (승인)
 - [adr-0002-scripts-by-output-stage](../adr/adr-0002-scripts-by-output-stage.md) — 실행 스크립트 산출물 단계 분리, Hydra는 scripts만 (승인)
 - [adr-0005-processed-dataset-names](../adr/adr-0005-processed-dataset-names.md) — 가공 데이터셋 기본 이름과 반복 생성 접미사. ADR-0006이 승계
+- [adr-0007-video-frames-image-root](../adr/adr-0007-video-frames-image-root.md) — 110 MP4 프레임 추출, 합친 데이터셋의 이미지 루트 링크 (제안)
 
 ## Phase 1 — 학습
 ### 설계

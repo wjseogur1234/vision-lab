@@ -1,8 +1,8 @@
 ---
 type: analysis
-version: "0.3.0-draft.2"
+version: "0.3.0-draft.3"
 tags: [dataset, split, preprocessing, coco]
-sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md"]
+sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-16
 updated: 2026-12-07
 ---
@@ -16,6 +16,11 @@ updated: 2026-12-07
 > `v2` 장소 배정 안(4.1절)은 큰 장소 6곳 이상 조건을 반영했다. 최종 검토 전이다.
 > 배경 비율과 카메라별 상한은 미정이다(7절).
 > `mini`와 전체 `v2` 데이터셋의 생성과 1 epoch 학습을 확인했다(8절).
+
+> [!note] 갱신됨 (2026-12-07)
+> 101과 110을 합친 `detect-person-all`을 만들었다(6절).
+> 110은 촬영 묶음 단위로 나눈다. MP4만 있는 영상은 프레임을 추출했다.
+> 배정 방법은 지금의 지역 탐색을 유지한다(4.4절).
 
 ## 1. 쓰는 데이터
 
@@ -150,6 +155,34 @@ docker compose run --rm lab python scripts/propose_splits.py
 > `v2`에서는 `충대오거리`와 `충대서문네거리`가 둘 다 `train`에 들어갔다.
 > 다만 부천 시내 장소는 train·val·test에 나뉘어 있다. 현재 배정 조건에는 지역이 없다.
 
+### 4.4 배정 도구 비교 (2026-12-07)
+
+범용 분할 도구를 쓸지 검토했다. 지금 방식을 유지한다.
+
+| 방법 | 장소 단위 | 4절 조건 | 비율 기준 | 판단 |
+|---|---|---|---|---|
+| sklearn `train_test_split` | 아니다. 이미지 단위다 | 보지 않는다 | 이미지 수 | 쓰지 않는다. 같은 장소가 여러 분할에 들어간다 |
+| sklearn `GroupShuffleSplit` | 맞다 | 보지 않는다 | 장소 수 | 쓰지 않는다. 장소 크기 차이로 비율이 흔들린다 |
+| sklearn `StratifiedGroupKFold` | 맞다 | 라벨 1개의 분포만 맞춘다 | fold 수 | 쓰지 않는다. 카메라 종류와 해상도를 함께 맞추지 못한다 |
+| ID 해시 분할 | 맞다 | 보지 않는다 | 해시 값 | 쓰지 않는다. 그룹이 수천 개 이상일 때 맞는다 |
+| 지역 탐색(현재) | 맞다 | 벌점으로 지킨다 | 보행자 이미지 수 | 쓴다 |
+
+지금 방식은 다음과 같다. 코드는 `src/data/split_locations.py`의 `propose()`다.
+
+1. 4절 조건을 어긴 수를 벌점으로 센다.
+2. 보행자 이미지 수의 비율 오차를 센다.
+3. 벌점을 먼저 비교하고, 같으면 오차를 비교한다.
+4. 무작위 배정에서 시작한다. 장소 이동과 맞교환을 반복한다.
+5. 더 나아지지 않으면 멈춘다. 이 과정을 200번 한다.
+6. 벌점 0인 안 중 오차가 가장 작은 안을 고른다.
+
+- 장소는 37곳이다. 장소마다 이미지가 1장~14,062장이다(4.2절).
+- Bbox 수는 목표에 없다. 그래서 분할마다 Bbox 수가 다를 수 있다(6.5절).
+- 어느 방법이든 배정 결과는 파일로 고정한다. LibreYOLO는 YAML과 라벨 파일만 받는다.
+- sklearn 결과에 조건 검사를 더하면 지금 코드와 같은 일을 한다.
+- 데이터 출처가 계속 늘면 해시 분할을 다시 검토한다.
+- 110의 촬영 묶음 배정은 6.1절을 따른다.
+
 ## 5. 데이터셋 만들기
 
 ### 5.1 입력 파일 찾기
@@ -228,6 +261,11 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 - 이미지는 복사하지 않는다. 원본 경로가 이미 겹치지 않는다.
 - YAML의 `path`는 `/app/data/processed/<이름>`이다. `annotations`는 `path` 기준 경로다.
 - YAML의 `train`, `val`, `test`는 모두 `/app/data/raw`로 적는다.
+
+> [!note] 갱신됨 (2026-12-07)
+> 여러 출처를 합친 `detect-person-all`은 루트가 다르다.
+> 루트는 `data/processed/<이름>/images/`다. 6.4절과 [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md)을 본다.
+
 - LibreYOLO는 이 루트와 `file_name`을 이어서 이미지를 읽는다.
 - 저장 위치가 바뀌면 `data/raw/` 링크만 고친다.
 - HDD가 너무 느리면 이미지를 SSD로 복사한다. 그때는 YAML 루트만 바꾼다.
@@ -284,6 +322,12 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 
 ## 6. AI Hub 110 사용 계획
 
+> [!note] 갱신됨 (2026-12-07)
+> 1~3번과 5번을 `detect-person-all`에 반영했다(6.1~6.4절).
+> 4번의 촬영 장소는 확인하지 못했다. 대신 촬영 묶음 단위로 나눈다.
+> 7~8번을 위해 출처별 test 파일을 만들었다. 6번의 비교 학습은 아직 하지 않았다.
+> 프레임 추출 간격은 K=38로 정했다(6.2절).
+
 110은 101과 촬영 환경과 해상도가 다르다.
 영상의 연속 프레임은 서로 비슷하다.
 현재 데이터에는 라벨과 이미지가 없는 짝도 있다.
@@ -300,6 +344,136 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 혼합 비율과 프레임 추출 간격은 전처리에서 정한다.
 110의 평가 영상은 두 모델의 학습에서 제외한다.
 
+### 6.1 촬영 묶음 단위 분할
+
+- 110에는 장소 정보가 없다. 그래서 촬영 시각으로 묶는다.
+- 촬영 묶음은 영상 이름 앞의 `YYYY_MM_DD_HH_MM`이다. 예: `2020_11_09_13_25`.
+- 같은 시각의 A/B 카메라 영상은 같은 묶음이다. 그래서 같은 분할에 들어간다.
+- 카메라 종류와 해상도 조건은 없다. 해상도는 모두 3840×2160이다.
+- 배정은 차례로 한다. 탐색하지 않는다. 코드는 `propose_capture_groups()`다.
+  1. 보행자 이미지가 많은 묶음부터 배정한다. 같은 수는 시드 0으로 섞은 순서를 따른다.
+  2. 목표 비율에 가장 모자란 분할에 넣는다.
+  3. 보행자가 없는 묶음은 전체 이미지 수로 판단한다.
+- 보행자 이미지 수는 6.2절의 샘플링 뒤 값이다.
+- 결과는 `configs/data/detect-person-all.splits.yaml`의 `child_zone`에 있다.
+
+| 분할 | 촬영 묶음 | 영상 | 이미지 | 보행자 이미지 | 배경 이미지 |
+|---|---:|---:|---:|---:|---:|
+| train | 162 | 259 | 9,842 | 9,488 | 354 |
+| val | 35 | 56 | 2,128 | 2,034 | 94 |
+| test | 35 | 56 | 2,128 | 2,037 | 91 |
+| 합계 | 232 | 371 | 14,098 | 13,559 | 539 |
+
+### 6.2 프레임 샘플링
+
+- 영상마다 K장을 같은 간격으로 뽑는다. K는 `frames_per_video`다.
+- 프레임 번호를 정렬한다. `i × 프레임 수 ÷ K`번째를 고른다(i = 0~K−1).
+- 영상의 프레임이 K장보다 적으면 모두 쓴다.
+- 지금 K는 38이다. 371개 영상 모두 38장씩이다.
+- K=38은 전체 100,000장 이상을 맞추려고 정했다(2026-12-07, 사용자 결정).
+- 처음에는 K=33으로 만들었다(커밋 `4c9a1d9`). MP4만 있는 영상을 복구하면서 38로 바꿨다.
+
+### 6.3 MP4 프레임 복구
+
+- `fall_down_3`~`fall_down_10`의 영상 89개는 MP4에서 프레임을 가져온다.
+- 6.2절의 38장만 JPG로 추출한다. 3,382장, 7.2 GiB다.
+- 위치는 `data/processed/aihub110-frames/<행동>/<영상>/<영상>_<XML 번호>.jpg`다.
+- 추출 스크립트는 분할 안의 K와 폴더 이름을 읽는다.
+- 폴더가 이미 있으면 멈춘다. 영상 규격(3840×2160, 15 fps, 450프레임)이 다르면 멈춘다.
+- 대응 규칙과 확인 방법: [aihub-110-child-zone 7절](../entities/aihub-110-child-zone.md#7-mp4-프레임-대응)
+- 매칭 결과와 남은 불일치: [raw-manifest](raw-manifest.md#2026-12-07-110-재생성-결과)
+- 추출과 이미지 루트를 정한 이유: [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md) (제안)
+
+### 6.4 `detect-person-all` 구성
+
+기준: `data/processed/detect-person-all/metadata.yaml` (2026-12-07 생성).
+분할 안: `detect-person-all.splits.yaml`, `background_ratio=0.1`, `fraction=1.0`, `seed=0`.
+
+생성 명령은 다음 순서로 실행한다.
+
+```bash
+docker compose run --rm lab python scripts/propose_splits.py sources=detect-person-all
+docker compose run --rm lab python scripts/extract_child_frames.py
+docker compose run --rm lab python scripts/build_coco.py data@split_plan=detect-person-all.splits name=detect-person-all
+```
+
+- `propose_splits.py`는 101 장소와 110 촬영 묶음을 함께 배정한다.
+- `reuse_locations: false`라서 101 장소도 새로 배정했다. `true`면 기존 101 배정을 유지한다.
+- 101 장소는 train 23곳, val 6곳, test 8곳이다. 장소 목록은 분할 파일에 있다.
+
+| 출처 | 분할 | 보행자 이미지 | 배경 이미지 | 이미지 | Bbox |
+|---|---|---:|---:|---:|---:|
+| 101 | train | 54,294 | 6,033 | 60,327 | 202,782 |
+| 101 | val | 11,634 | 1,293 | 12,927 | 53,480 |
+| 101 | test | 11,634 | 1,293 | 12,927 | 22,278 |
+| 110 | train | 9,488 | 354 | 9,842 | 37,297 |
+| 110 | val | 2,034 | 94 | 2,128 | 6,127 |
+| 110 | test | 2,037 | 91 | 2,128 | 8,622 |
+
+| 분할 | 이미지 | 배경 이미지 | Bbox | 비율 |
+|---|---:|---:|---:|---:|
+| train | 70,169 | 6,387 | 240,079 | 70.0% |
+| val | 15,055 | 1,387 | 59,607 | 15.0% |
+| test | 15,055 | 1,384 | 30,900 | 15.0% |
+| 합계 | 100,279 | 9,158 | 330,586 | 100% |
+
+110 이미지의 원천은 다음과 같다.
+
+| 원천 | train | val | test | 합계 | 영상 |
+|---|---:|---:|---:|---:|---:|
+| 원본 JPG | 7,524 | 1,596 | 1,596 | 10,716 | 282 |
+| MP4 추출 프레임 | 2,318 | 532 | 532 | 3,382 | 89 |
+
+결과 폴더는 다음과 같다.
+
+```text
+data/processed/detect-person-all/
+├── images/                     폴더 링크만 있다
+│   ├── 101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)   → data/raw/의 같은 이름
+│   ├── 110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터 → data/raw/의 같은 이름
+│   └── aihub110-frames         → data/processed/aihub110-frames
+├── annotations/
+│   ├── {train,val,test}.json
+│   └── test-101.json, test-110.json   출처별 test
+├── manifest.csv
+├── issues.csv
+└── metadata.yaml
+```
+
+- YAML의 `train`, `val`, `test`는 `/app/data/processed/detect-person-all/images`다.
+- 원본 이미지의 `file_name`은 기존처럼 데이터셋 폴더 이름으로 시작한다.
+- 추출 프레임의 `file_name`은 `aihub110-frames/`로 시작한다.
+- `test-101.json`과 `test-110.json`은 `test.json`을 출처별로 나눈 것이다.
+- `manifest.csv`에 열 5개를 더했다.
+  - `source`: `101` 또는 `110`
+  - `video_id`: 110 영상 이름
+  - `media_type`: `image` 또는 `video_frame`
+  - `source_clip`: 추출 프레임의 MP4 경로(110 폴더 기준)
+  - `mp4_index`: 추출한 MP4 프레임 번호(0부터)
+- `issues.csv`: 101은 `ambiguous` 12, `empty_box` 7, `missing_media` 4건이다.
+  110은 `missing_media` 18,373, `missing_label` 30,301, `ambiguous_video` 900건이다.
+
+축소본 `detect-person-all-mini`는 `fraction=0.065`로 만들었다. 6,581장이다.
+
+| 분할 | 이미지 | 배경 이미지 | Bbox |
+|---|---:|---:|---:|
+| train | 4,607 | 461 | 15,751 |
+| val | 987 | 99 | 3,935 |
+| test | 987 | 99 | 1,987 |
+
+### 6.5 확인한 점
+
+- 110의 배경 이미지가 목표 10%보다 적다.
+  - 목표 대비 train 354/1,054장, val 94/226장, test 91/226장이다.
+  - 110에는 사람이 없는 프레임이 적다. 있는 만큼만 넣었다.
+- 101의 val과 test는 보행자 이미지가 11,634장으로 같다.
+  - Bbox는 val 53,480개, test 22,278개다.
+  - 배정 목표는 보행자 이미지 수다. Bbox 수는 보지 않는다(4.4절).
+  - val 6곳은 `v2`의 test 6곳과 같다. Bbox 수도 `v2` test와 같다(8.4절).
+- K=33 생성본과 K=38 생성본의 101 선택은 같다. 파일 목록과 Bbox 수의 해시로 확인했다.
+- mini로 1 epoch 스모크를 마쳤다. 결과는 `outputs/smoke/run-003`이고 상태는 `completed`다.
+- 스모크 중 추출 프레임 파일을 읽은 것을 확인했다.
+
 ## 7. 정해야 할 것
 
 - [x] 분할 방법: 장소 단위(C)로 정했다.
@@ -312,6 +486,8 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 - [ ] 배경 이미지의 비율. 현재 기본값은 10%다.
 - [ ] 같은 카메라의 프레임 수에 상한을 둘지. 카메라마다 1장~7,064장으로 차이가 크다. 현재 상한은 없다.
 - [ ] HDD 원본 읽기를 유지할지, SSD로 복사할지. `smoke-v2` 기준 1 epoch에 약 22분 걸린다(8.4절).
+- [ ] 110의 배경 이미지 부족을 어떻게 다룰지. 지금은 있는 만큼만 넣는다(6.5절).
+- [ ] 추출 프레임과 이미지 루트 링크 방식 승인. [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md)은 제안 상태다.
 
 ## 8. mini 검증 결과 (2026-11-24)
 
@@ -395,4 +571,9 @@ LibreYOLO 1.8.0으로 1 epoch를 학습했다(`smoke-v2`).
 
 ## 9. 확인하지 않은 것
 
-- 110 데이터의 COCO 변환.
+> [!note] 갱신됨 (2026-12-07)
+> 110 데이터의 COCO 변환은 `detect-person-all`에서 했다(6.4절).
+
+- `detect-person-all` 전체 학습. mini 1 epoch만 확인했다.
+- `dvc add`가 `images/` 링크를 어떻게 다루는지. ([dvc-tracking 5절](../entities/dvc-tracking.md#5-정해야-할-것))
+- 추출 프레임과 AI Hub JPG의 화질 차이.

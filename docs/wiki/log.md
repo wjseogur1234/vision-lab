@@ -1,10 +1,24 @@
 ---
-version: "0.15.0-draft.8"
+version: "0.15.0-draft.9"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-07] query | detect-person-all 구성과 110 MP4 프레임 복구
+
+- 생성: [ADR-0007](../adr/adr-0007-video-frames-image-root.md) `0.0.0-draft.1` — 110 MP4 프레임 추출과 이미지 루트 링크 (제안)
+- 갱신: [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) `0.3.0-draft.3`
+  - 4.4절에 배정 도구 비교를 적었다. 지역 탐색을 유지한다. sklearn 분할은 쓰지 않는다.
+  - 6절에 110 촬영 묶음 분할, K=38 샘플링, MP4 프레임 복구, `detect-person-all` 구성을 적었다.
+  - 110 배경 부족과 101 val·test의 Bbox 수 차이를 적었다.
+- 갱신: [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md) `0.2.0-draft.1` — 7절 MP4 프레임 대응과 확인 방법
+- 갱신: [raw-manifest](phase_0/analyses/raw-manifest.md) `0.2.0-draft.1` — 110 재생성 결과, `video_frame`, `ambiguous_video`, 남은 불일치 분류
+- 갱신: [dvc-tracking](phase_0/entities/dvc-tracking.md) `0.0.0-draft.6` — 합친 데이터셋 미추적, `images/` 링크 확인 필요
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.7` — 9절 `hydra.searchpath` 제거와 `common.yaml` 링크, 8절 이미지 루트
+- 갱신: [overview](overview.md) `0.6.0-draft.6` — 2절, 4절, 6~8절, [index](index.md)
+- 근거: `data/processed/detect-person-all/metadata.yaml`, `data/interim/aihub110-frame-check/`, 커밋 `5c148ec`·`4c9a1d9`·`48e2853`
 
 ## [2026-12-07] query | 스모크·기준선 실행 기록과 시스템 지표
 

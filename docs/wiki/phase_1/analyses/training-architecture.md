@@ -1,8 +1,8 @@
 ---
 type: analysis
-version: "0.3.0-draft.6"
+version: "0.3.0-draft.7"
 tags: [architecture, training, libreyolo, hydra, mlflow]
-sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
+sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
 updated: 2026-12-07
 ---
@@ -80,6 +80,7 @@ configs/
 ├── prep/                  # 전처리 설정
 └── train/
     ├── train.yaml         # 기본 설정과 defaults
+    ├── common.yaml        # ../common.yaml 링크
     ├── model/
     ├── tracking/
     └── experiment/
@@ -194,6 +195,7 @@ flowchart TB
 ```
 
 - 이미지는 `data/raw/` 링크를 따라 원본에서 읽는다. 복사하지 않는다 ([ADR-0001](../../../adr/adr-0001-coco-json-labels.md)).
+- 여러 출처를 합친 데이터셋은 `data/processed/<이름>/images/` 링크로 읽는다. 110 추출 프레임도 이 루트로 읽는다 ([ADR-0007](../../../adr/adr-0007-video-frames-image-root.md), 제안).
 - 라벨은 `data/processed/<이름>/annotations/<분할>.json`에서 읽는다.
 - 학습은 `data/processed/`와 `configs/data/`를 읽기만 한다.
 
@@ -210,8 +212,7 @@ defaults:
   - optional experiment: null
 
 hydra:
-  searchpath:
-    - file://configs
+  # 공통 설정은 common.yaml 링크로 읽는다
   sweep:
     dir: outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
     subdir: ""
@@ -268,7 +269,15 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 - `experiment`를 고르지 않으면 `purpose`는 `manual`이다.
 - Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
-- 전처리와 학습은 `configs/common.yaml`을 공유한다(`hydra.searchpath`에 `file://configs` 지정).
+- 전처리와 학습은 `configs/common.yaml`을 공유한다.
+  학습은 `configs/train/common.yaml` 링크로 읽는다. `hydra.searchpath`는 쓰지 않는다.
+- 학습 데이터셋은 `data=<이름>`으로 바꾼다. 예: `data=detect-person-all-mini`.
+
+> [!note] 갱신됨 (2026-12-07)
+> 이전에는 `hydra.searchpath`에 `file://configs`를 지정했다.
+> 그러면 `configs/data/`가 Hydra 설정 그룹 `data`로 잡힌다.
+> 명령줄의 `data=<이름>`이 `Could not override 'data'` 오류로 실패했다.
+> 그래서 searchpath를 빼고 `common.yaml` 링크를 두었다(커밋 `5c148ec`).
 
 ### Hydra 실행 기록
 
