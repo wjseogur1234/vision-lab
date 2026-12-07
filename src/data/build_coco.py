@@ -1,15 +1,18 @@
 import csv
 import json
 import logging
+import os
 import random
 import re
 import shutil
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+from pathlib import Path
 
 import yaml
 from tqdm import tqdm
 
+from .child_frames import frame_path, mp4_index
 from .child_zone import capture_group, sample_frames, voc_person_boxes
 
 logger = logging.getLogger(__name__)
@@ -111,7 +114,8 @@ def collect(manifest, dataset_root, dataset_folder, split_names, split_of, sourc
     return items, issues
 
 
-def collect_child_zone(manifest, raw_dir, dataset_folder, split_names, split_of, frames_per_video):
+def collect_child_zone(manifest, raw_dir, dataset_folder, split_names, split_of, frames_per_video,
+                       frames_dir=None):
     items = {split: {"person": [], "background": []} for split in split_names}
     rows = read_manifest(manifest)
     issues = [
@@ -119,7 +123,17 @@ def collect_child_zone(manifest, raw_dir, dataset_folder, split_names, split_of,
         for row in rows if row["match_status"] != "matched"
     ]
     for row in sample_frames(rows, frames_per_video):
-        file_name = f"{dataset_folder}/{row['file_name']}"
+        if row.get("media_type") == "video_frame":
+            if frames_dir is None:
+                raise ValueError("분할 안에 110 추출 프레임 폴더가 없습니다.")
+            path = frame_path(row)
+            if not (frames_dir / path).is_file():
+                raise FileNotFoundError(f"110 추출 프레임이 없습니다: {frames_dir / path}")
+            file_name = (Path(frames_dir.name) / path).as_posix()
+            row["source_clip"] = row["file_name"]
+            row["mp4_index"] = mp4_index(int(row["label_image_id"]))
+        else:
+            file_name = f"{dataset_folder}/{row['file_name']}"
         group = capture_group(row["video_id"])
         if group not in split_of:
             raise ValueError(f"분할 안에 없는 촬영 묶음: {group}")
@@ -218,13 +232,21 @@ def write_test_subsets(directory, document, items, sources):
 
 def write_dataset(
     destination, selected, issues, split_names, class_name,
-    manifest_fields, issue_fields, provenance, overwrite=False,
+    manifest_fields, issue_fields, provenance, overwrite=False, image_sources=(),
 ):
     if destination.exists() and not overwrite:
         raise FileExistsError(f"이미 있습니다: {destination}. 버전을 올리거나 overwrite=true를 쓴다.")
     temporary = destination.with_name(destination.name + ".tmp")
     shutil.rmtree(temporary, ignore_errors=True)
     (temporary / "annotations").mkdir(parents=True)
+    if image_sources:
+        # 루트 아래에는 링크만 둔다. COCO의 원본 상대 경로를 그대로 읽는다.
+        images = temporary / "images"
+        images.mkdir()
+        for source in image_sources:
+            if not source.is_dir():
+                raise FileNotFoundError(f"이미지 원본 폴더가 없습니다: {source}")
+            (images / source.name).symlink_to(os.path.relpath(source, images), target_is_directory=True)
 
     summary = {}
     manifest_rows = []

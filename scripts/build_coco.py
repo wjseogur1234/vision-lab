@@ -44,6 +44,7 @@ def prepare(args, split_names, split_of):
     child_items, child_issues = collect_child_zone(
         Path(child["source_manifest"]), args.raw_dir, child["dataset_folder"],
         split_names, capture_split, child["frames_per_video"],
+        args.output_dir / child["frames_folder"] if child.get("frames_folder") else None,
     )
     selected, summary = select_sources(
         {"101": items, "110": child_items}, split_names, args.background_ratio,
@@ -61,6 +62,9 @@ def prepare(args, split_names, split_of):
             for source, rows in source_issues.items()
         },
     }
+    if any(item["row"].get("media_type") == "video_frame"
+           for split in child_items.values() for items in split.values() for item in items):
+        provenance["frames_folder"] = child["frames_folder"]
     issues = [(*row, source) for source, rows in source_issues.items() for row in rows]
     return selected, issues, provenance
 
@@ -88,6 +92,13 @@ def main(cfg):
             selected, issues, source_info = prepare(args, split_names, split_of)
             combined = "child_zone" in args.split_plan
             manifest_fields = args.manifest_fields + (["source", "video_id"] if combined else [])
+            image_sources = []
+            image_root = args.raw_dir
+            if "frames_folder" in source_info:
+                image_sources = [args.raw_dir / name for name in source_info["dataset_folder"]]
+                image_sources.append(args.output_dir / source_info["frames_folder"])
+                image_root = destination / "images"
+                manifest_fields.extend(["media_type", "source_clip", "mp4_index"])
             issue_fields = args.issue_fields + (["source"] if combined else [])
             metadata = write_dataset(
                 destination, selected, issues, split_names, args.class_name,
@@ -96,16 +107,16 @@ def main(cfg):
                     "command": " ".join(sys.argv),
                     **source_info,
                     "splits_file": splits_file,
-                    "image_root": args.raw_dir.as_posix(),
+                    "image_root": image_root.as_posix(),
                     "classes": {1: args.class_name},
                     "background_ratio": args.background_ratio,
                     "fraction": args.fraction,
                     "seed": args.seed,
                 },
-                overwrite=args.overwrite,
+                overwrite=args.overwrite, image_sources=image_sources,
             )
             write_config(
-                args.config_dir / f"{args.name}.yaml", destination, args.raw_dir,
+                args.config_dir / f"{args.name}.yaml", destination, image_root,
                 split_names, args.class_name,
             )
     except (OSError, ValueError, KeyError) as error:

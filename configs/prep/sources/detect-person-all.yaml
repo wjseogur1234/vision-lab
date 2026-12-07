@@ -3,7 +3,10 @@
 # python scripts/build_coco.py data@split_plan=detect-person-all.splits name=detect-person-all
 
 output: configs/data/detect-person-all.splits.yaml
+# true면 기존 분할 파일의 101 배정을 유지한다.
+reuse_locations: false
 child_zone:
   source_manifest: data/interim/raw-manifests/110/manifest.csv
   dataset_folder: 110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터
-  frames_per_video: 33
+  frames_per_video: 38
+  frames_folder: aihub110-frames

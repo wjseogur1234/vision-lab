@@ -6,7 +6,14 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from data.raw_manifest import bbox_labels, find_dataset_root, voc_label, write_manifest
+from data.raw_manifest import (
+    bbox_labels,
+    find_dataset_root,
+    manifest_rows,
+    recover_child_media,
+    voc_label,
+    write_manifest,
+)
 
 
 def _save_jpg(path: Path, size: tuple[int, int] = (160, 90)) -> None:
@@ -155,3 +162,53 @@ def test_find_dataset_root_requires_unique_match(tmp_path: Path):
     (tmp_path / "101.duplicate").mkdir()
     with pytest.raises(ValueError):
         find_dataset_root(tmp_path, "101")
+
+
+def test_110_matches_unique_filename_across_action_folders_only():
+    group = ("train", "batch", "fall_down_3", "video")
+    key = (*group, "video_00001")
+    alias = ("train", "batch", "video", "video", "video_00001")
+    other = (*group, "jay_walk_00002")
+    media = {key: [Path("1.jpg")], other: [Path("2.jpg")]}
+    labels = {alias: ["xml"], (*group, "video_00002"): ["xml"]}
+    recovered, _ = recover_child_media(media, labels, {group: [Path("clip.mp4")]})
+    assert media == {alias: [Path("1.jpg")], other: [Path("2.jpg")]}
+    assert not recovered
+
+
+def test_110_accepts_complete_unique_clip_and_excludes_conflicting_editions():
+    group = ("train", "", "fall_down_3", "video")
+    alias = ("train", "", "video", "video")
+    labels = {(*alias, f"video_{n:05}"): ["xml"] for n in range(1, 301)}
+    labels[(*alias, "video_00300.hash")] = ["extra"]
+    clip = Path("clip.mp4")
+    recovered, ambiguous = recover_child_media({}, labels, {group: [clip]})
+    assert len(recovered) == 300 and not ambiguous
+    assert recovered[(*alias, "video_00300")] == (clip, 300)
+    second = ("train", "add", "fall_down_8", "video")
+    recovered, ambiguous = recover_child_media({}, labels, {group: [clip], second: [Path("copy.mp4")]})
+    assert not recovered and ambiguous == {"video"}
+    del labels[(*alias, "video_00001")]
+    assert not recover_child_media({}, labels, {group: [clip]})[0]
+
+
+def test_110_manifest_references_direct_clip_and_actual_xml_name(tmp_path):
+    batch = tmp_path / "01.데이터" / "1.Training"
+    clip = batch / "원천데이터_add" / "1.cctv" / "clip" / "fall_down_3" / "Video_A.mp4"
+    clip.parent.mkdir(parents=True)
+    clip.touch()
+    copy = clip.parent / "Video_A" / clip.name
+    copy.parent.mkdir()
+    copy.touch()
+    labels = batch / "라벨링데이터_add" / "1.CCTV" / "fall_down_3" / "video_a"
+    labels.mkdir(parents=True)
+    for n in range(1, 301):
+        (labels / f"Video_A_{n:05}.xml").write_text("<annotation><filename>wrong.jpg</filename></annotation>")
+    (labels / "Video_A_00301.xml").write_text("<annotation/>")
+    rows = list(manifest_rows(tmp_path, "110", [".jpg"], {}))
+    assert len(rows) == 301
+    assert all(r["media_type"] == "video_frame" and r["match_status"] == "matched"
+               and r["file_name"] == clip.relative_to(tmp_path).as_posix() for r in rows[:300])
+    assert rows[283]["label_image_id"] == 284
+    assert rows[283]["label_file"].endswith("Video_A_00284.xml")
+    assert rows[-1]["match_status"] == "missing_media"

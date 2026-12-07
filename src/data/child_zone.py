@@ -21,7 +21,10 @@ def sample_frames(rows, frames_per_video):
         if row["match_status"] != "matched":
             continue
         video = row["video_id"].casefold()
-        frame = int(Path(row["file_name"]).stem.rsplit("_", 1)[-1])
+        if row.get("media_type") == "video_frame":
+            frame = int(row["label_image_id"])
+        else:
+            frame = int(Path(row["file_name"]).stem.rsplit("_", 1)[-1])
         if frame in videos[video]:
             raise ValueError(f"중복 프레임: {video}, {frame}")
         videos[video][frame] = row

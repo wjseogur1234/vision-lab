@@ -153,3 +153,14 @@ def test_propose_and_build_combined_dataset(tmp_path):
     config = yaml.safe_load((config_root / "mixed.yaml").read_text())
     assert config["path"] == str(dataset)
     assert config["annotations"]["test"] == "annotations/test.json"
+
+    # 101의 수동 배정도 보존하는지 확인한다.
+    plan["splits"]["train"].reverse()
+    plan_file.write_text(yaml.safe_dump(plan))
+    cli("propose_splits", "sources=detect-person-all", "reuse_locations=true",
+        f"manifest={manifest101}", f"child_zone.source_manifest={manifest110}",
+        "child_zone.frames_per_video=3", f"output={plan_file}")
+    updated = yaml.safe_load(plan_file.read_text())
+    assert updated.pop("child_zone")["frames_per_video"] == 3
+    del plan["child_zone"]
+    assert updated == plan
