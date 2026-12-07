@@ -188,3 +188,6 @@ def test_collect_select_write_dataset_and_config(tmp_path: Path):
     cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
     assert cfg["annotations"] == {"train": "annotations/train.json"}
     assert cfg["names"] == {0: "person"}
+    assert cfg_path.read_text(encoding="utf-8").startswith("# scripts/build_coco.py가 만든다.")
+    write_config(cfg_path, dest, tmp_path / "raw", ["train"], "person", generator="scripts/x.py")
+    assert cfg_path.read_text(encoding="utf-8").startswith("# scripts/x.py가 만든다.")

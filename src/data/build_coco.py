@@ -291,7 +291,8 @@ def write_dataset(
     return metadata
 
 
-def write_config(path, dataset_dir, image_root, split_names, class_name):
+def write_config(path, dataset_dir, image_root, split_names, class_name,
+                 generator="scripts/build_coco.py"):
     image_root = image_root.absolute().as_posix()
     config = {"path": dataset_dir.absolute().as_posix()}
     config |= {split: image_root for split in split_names}
@@ -299,6 +300,6 @@ def write_config(path, dataset_dir, image_root, split_names, class_name):
     config["names"] = {0: class_name}
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as stream:
-        stream.write("# scripts/build_coco.py가 만든다. 손으로 고치지 않는다.\n")
+        stream.write(f"# {generator}가 만든다. 손으로 고치지 않는다.\n")
         yaml.safe_dump(config, stream, allow_unicode=True, sort_keys=False)
     logger.info("LibreYOLO YAML 저장: %s", path)

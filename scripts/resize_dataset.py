@@ -41,7 +41,8 @@ def main():
     except (OSError, ValueError, KeyError) as error:
         logger.error("%s", error)
         sys.exit(1)
-    write_config(config_path, destination, destination / "images", SPLITS, "person")
+    write_config(config_path, destination, destination / "images", SPLITS, "person",
+                 generator="scripts/resize_dataset.py")
 
 
 if __name__ == "__main__":
