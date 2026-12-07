@@ -4,3 +4,4 @@ experiment: person
 log_artifacts: true
 log_config: true
 log_checkpoints: true
+log_system_metrics: true

@@ -1,6 +1,7 @@
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
@@ -20,24 +21,30 @@ def check_server(uri: str, timeout: int = 5) -> None:
         raise ConnectionError(f"MLflow 서버 상태를 확인할 수 없습니다: {error}") from error
 
 
-def check_run(uri: str, run_id: str, timeout: int = 5) -> None:
-    check_server(uri, timeout=timeout)
-    options = {
-        "MLFLOW_HTTP_REQUEST_MAX_RETRIES": "0",
-        "MLFLOW_HTTP_REQUEST_TIMEOUT": str(timeout),
-    }
+@contextmanager
+def _temporary_env(options: dict[str, str]) -> Iterator[None]:
     previous = {name: os.environ.get(name) for name in options}
     try:
         os.environ.update(options)
-        run = mlflow.MlflowClient(tracking_uri=uri).get_run(run_id)
-        if run.info.lifecycle_stage == "deleted":
-            raise ValueError(f"삭제된 MLflow Run입니다: {run_id}")
+        yield
     finally:
         for name, value in previous.items():
             if value is None:
                 os.environ.pop(name, None)
             else:
                 os.environ[name] = value
+
+
+def check_run(uri: str, run_id: str, timeout: int = 5) -> None:
+    check_server(uri, timeout=timeout)
+    options = {
+        "MLFLOW_HTTP_REQUEST_MAX_RETRIES": "0",
+        "MLFLOW_HTTP_REQUEST_TIMEOUT": str(timeout),
+    }
+    with _temporary_env(options):
+        run = mlflow.MlflowClient(tracking_uri=uri).get_run(run_id)
+        if run.info.lifecycle_stage == "deleted":
+            raise ValueError(f"삭제된 MLflow Run입니다: {run_id}")
 
 
 class TaggedMLflowLogger(MLflowLogger):
@@ -49,6 +56,7 @@ class TaggedMLflowLogger(MLflowLogger):
         run_name: str | None = None,
         log_artifacts: bool = True,
         log_checkpoints: bool = True,
+        log_system_metrics: bool | None = None,
         tags: dict[str, str] | None = None,
         config: dict | None = None,
         on_run_start: Callable[[str], None] | None = None,
@@ -61,6 +69,7 @@ class TaggedMLflowLogger(MLflowLogger):
             log_artifacts=log_artifacts,
             log_checkpoints=log_checkpoints,
         )
+        self.log_system_metrics = log_system_metrics
         self.tags = {key: str(value) for key, value in (tags or {}).items()}
         self.config = config
         self.on_run_start = on_run_start
@@ -80,12 +89,17 @@ class TaggedMLflowLogger(MLflowLogger):
         if self.resume_run_id is not None:
             if self.tracking_uri:
                 mlflow.set_tracking_uri(self.tracking_uri)
-            mlflow.start_run(run_id=self.resume_run_id)
+            mlflow.start_run(run_id=self.resume_run_id, log_system_metrics=self.log_system_metrics)
             self._run_active = True
             return
 
+        # LibreYOLO는 신규 Run을 직접 연다. MLflow는 이때 수집 환경 변수를 읽는다.
+        options = {}
+        if self.log_system_metrics is not None:
+            options["MLFLOW_ENABLE_SYSTEM_METRICS_LOGGING"] = str(self.log_system_metrics).lower()
         try:
-            super()._handle_start(event)
+            with _temporary_env(options):
+                super()._handle_start(event)
         finally:
             if self._run_active and self.on_run_start is not None:
                 self.on_run_start(mlflow.active_run().info.run_id)
@@ -144,6 +158,7 @@ def make_loggers(
                 run_name=run_name,
                 log_artifacts=bool(options.get("log_artifacts", True)),
                 log_checkpoints=bool(options.get("log_checkpoints", True)),
+                log_system_metrics=options.get("log_system_metrics"),
                 tags=tags,
                 config=config,
                 on_run_start=on_run_start,

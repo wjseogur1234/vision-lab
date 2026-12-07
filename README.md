@@ -68,6 +68,10 @@ docker compose run --rm lab python scripts/train.py experiment=smoke tracking=no
 `weights/`에 가중치 파일이 없으면 LibreYOLO가 공식 가중치를 자동으로 내려받는다.
 `cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
 MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
+MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
+실행 화면의 **System metrics**에서 CPU·GPU 사용률과 메모리 사용량을 확인한다.
+이 지표는 `lab`에서 보이는 장비의 사용량이다.
+시스템 지표만 끄려면 `tracking.log_system_metrics=false`를 지정한다.
 기본 결과 경로는 `outputs/runs/detect/run-<번호>/`다.
 첫 폴더는 `run-001/`이다. 같은 이름을 직접 지정하면 `_2`, `_3`을 붙인다.
 MLflow의 `person` experiment에서 같은 이름으로 찾을 수 있다.

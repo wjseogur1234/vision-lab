@@ -1,3 +1,4 @@
+import os
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,6 +30,26 @@ def test_make_loggers_handles_none_mlflow_and_unknown():
 
     with pytest.raises(ValueError, match="tracking kind"):
         tracking.make_loggers("wandb", "exp", "run1", {}, {})
+
+
+@pytest.mark.parametrize(
+    ("enabled", "inherited", "expected"),
+    [(True, "false", "true"), (False, "true", "false"), (None, "true", "true")],
+)
+def test_new_run_scopes_system_metrics_to_libreyolo_start(monkeypatch, enabled, inherited, expected):
+    key = "MLFLOW_ENABLE_SYSTEM_METRICS_LOGGING"
+    monkeypatch.setenv(key, inherited)
+    options = {} if enabled is None else {"log_system_metrics": enabled}
+    (logger,) = tracking.make_loggers("mlflow", None, "smoke", {}, options)
+
+    def start_run(**kwargs):
+        assert os.environ[key] == expected
+        raise RuntimeError("offline")
+
+    monkeypatch.setattr(tracking.mlflow, "start_run", start_run)
+    with pytest.raises(RuntimeError, match="offline"):
+        logger._handle_start(SimpleNamespace())
+    assert os.environ[key] == inherited
 
 
 def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(
@@ -112,9 +133,6 @@ def test_check_server_reports_connection_failure(monkeypatch):
         tracking.check_server("http://mlflow:5000")
 
 
-import os
-
-
 def test_check_run_limits_requests_and_restores_environment(monkeypatch):
     def check_server(uri, timeout):
         assert uri == "http://mlflow:5000"
@@ -141,7 +159,10 @@ def test_check_run_limits_requests_and_restores_environment(monkeypatch):
     assert "MLFLOW_HTTP_REQUEST_MAX_RETRIES" not in os.environ
 
 
-def test_resume_logger_reuses_run_without_relogging_initial_artifacts(tmp_path, monkeypatch):
+@pytest.mark.parametrize("enabled", [True, False, None])
+def test_resume_logger_reuses_run_without_relogging_initial_artifacts(
+    tmp_path, monkeypatch, enabled
+):
     (tmp_path / "train_config.yaml").touch()
     (tmp_path / "metrics.jsonl").touch()
     (tmp_path / "weights").mkdir()
@@ -158,14 +179,17 @@ def test_resume_logger_reuses_run_without_relogging_initial_artifacts(tmp_path, 
     monkeypatch.setattr(tracking.mlflow, "end_run", lambda **kw: calls.append(("end", kw)))
     monkeypatch.setattr(tracking.mlflow, "log_artifact", lambda path: calls.append(Path(path).name))
 
-    logger = tracking.TaggedMLflowLogger(tracking_uri="http://mlflow:5000", resume_run_id="id")
+    options = {"uri": "http://mlflow:5000"}
+    if enabled is not None:
+        options["log_system_metrics"] = enabled
+    (logger,) = tracking.make_loggers("mlflow", None, "run1", {}, options, resume_run_id="id")
     logger._handle_start(SimpleNamespace())
     logger._handle_end(SimpleNamespace(save_dir=str(tmp_path)))
     logger.close()
 
     assert calls == [
         "http://mlflow:5000",
-        ("start", {"run_id": "id"}),
+        ("start", {"run_id": "id", "log_system_metrics": enabled}),
         "metrics.jsonl",
         "best.pt",
         ("end", {"status": "FINISHED"}),

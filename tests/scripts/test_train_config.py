@@ -41,6 +41,7 @@ def test_default_training_dataset(monkeypatch, overrides, expected):
         config = compose(config_name="train", overrides=overrides)
     assert config.data == expected
     assert config.tracking.experiment == "person"
+    assert config.tracking.log_system_metrics is True
 
 
 def test_default_preprocessing_dataset(monkeypatch):
