@@ -1,10 +1,10 @@
 ---
 type: requirements
-version: "0.4.0-draft.6"
+version: "0.4.0-draft.7"
 tags: [mlflow, experiment-tracking, training, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-11-29
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # MLflow 실험 기록 규격
@@ -171,7 +171,7 @@ ID가 `null`이면 로컬에만 기록한다.
 
 | tag | 값 예 | 출처 |
 |---|---|---|
-| `git_commit` | `9a9698ac8894fd94da5d4959b5f31c2db7376844` (전체 SHA) | `training.provenance` |
+| `git_commit` | 학습 시점의 전체 Git SHA | `training.provenance` |
 | `git_branch` | `refactor/hydra-config` | `training.provenance` |
 | `git_dirty` | `true`, `false`, `unknown` | `training.provenance` |
 | `dataset` | `person` | `training.provenance` (`metadata.yaml`의 `name`) |

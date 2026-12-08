@@ -1,10 +1,15 @@
 ---
-version: "0.15.0-draft.12"
+version: "0.15.0-draft.13"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-08] lint | 문서의 커밋 ID 정리
+
+- 문서에서 개별 커밋 ID를 뺐다.
+- 기존 실행의 `git_commit`은 학습 당시 ID다. 각 실행 폴더의 `git-revision.json`에 대응 ID를 기록했다. MLflow에서는 `git_commit_rewritten` 태그로 조회한다.
 
 ## [2026-12-08] query | yolo9_p2-s 가중치 옮겨 받기
 
@@ -46,7 +51,7 @@ version: "0.15.0-draft.12"
 - 갱신: [dvc-tracking](phase_0/entities/dvc-tracking.md) `0.0.0-draft.6` — 합친 데이터셋 미추적, `images/` 링크 확인 필요
 - 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.7` — 9절 `hydra.searchpath` 제거와 `common.yaml` 링크, 8절 이미지 루트
 - 갱신: [overview](overview.md) `0.6.0-draft.6` — 2절, 4절, 6~8절, [index](index.md)
-- 근거: `data/processed/detect-person-all/metadata.yaml`, `data/interim/aihub110-frame-check/`, 커밋 `5c148ec`·`4c9a1d9`·`48e2853`
+- 근거: `data/processed/detect-person-all/metadata.yaml`, `data/interim/aihub110-frame-check/`
 
 ## [2026-12-07] query | 스모크·기준선 실행 기록과 시스템 지표
 
@@ -221,16 +226,16 @@ version: "0.15.0-draft.12"
 
 ## [2026-12-04] schema | 문서 시작 버전을 0.0.0으로 변경 (소급 기록)
 
-- 갱신: 시작 버전을 기존 문서 `0.0.0`, 새 초안 `0.0.0-draft.1`로 바꿨다. [문서 작성 지침](../AGENTS.md) (커밋 `102a56a`)
+- 갱신: 시작 버전을 기존 문서 `0.0.0`, 새 초안 `0.0.0-draft.1`로 바꿨다. [문서 작성 지침](../AGENTS.md)
 
 ## [2026-12-04] query | 학습 결과 폴더 명명 규칙 (소급 기록)
 
-- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)에 `outputs/runs/<task>/<실행명>/` 규칙을 넣었다. [학습 구조](phase_1/analyses/training-architecture.md), [index](index.md) (커밋 `5dd0b6d`)
+- 갱신: [학습 기록 설계](phase_1/analyses/training-logging-design.md)에 `outputs/runs/<task>/<실행명>/` 규칙을 넣었다. [학습 구조](phase_1/analyses/training-architecture.md), [index](index.md)
 
 ## [2026-12-04] schema | 템플릿 위치 이동과 버전 규칙 정리 (소급 기록)
 
 - 이동: `wiki/.templates/`를 `docs/.templates/`로 옮겼다. [ADR 템플릿](../.templates/adr-template.md), [설계 규격 템플릿](../.templates/design-spec-template.md)
-- 갱신: [문서 작성 지침](../AGENTS.md)의 버전 규칙 (커밋 `589e2e2`)
+- 갱신: [문서 작성 지침](../AGENTS.md)의 버전 규칙
 
 ## [2026-12-04] query | 학습 기록 설계 검토 반영
 

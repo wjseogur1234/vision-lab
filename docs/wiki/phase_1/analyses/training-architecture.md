@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.8"
+version: "0.3.0-draft.9"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -291,7 +291,7 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 > 이전에는 `hydra.searchpath`에 `file://configs`를 지정했다.
 > 그러면 `configs/data/`가 Hydra 설정 그룹 `data`로 잡힌다.
 > 명령줄의 `data=<이름>`이 `Could not override 'data'` 오류로 실패했다.
-> 그래서 searchpath를 빼고 `common.yaml` 링크를 두었다(커밋 `5c148ec`).
+> 그래서 searchpath를 빼고 `common.yaml` 링크를 두었다.
 
 ### Hydra 실행 기록
 
@@ -489,7 +489,7 @@ flowchart TB
 ## 12. 결정 사항
 
 - [x] MLflow 저장소: compose `mlflow` 서비스 + SQLite. artifact는 `outputs/mlflow/artifacts/` (2026-11-26).
-- [x] 컨테이너 git: 설치한다 (2026-11-26, 커밋 `e7208a2`).
+- [x] 컨테이너 git: 설치한다 (2026-11-26).
 - [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27). `person`으로 바꿈 (2026-12-06, [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)). `person-detection`으로 바꿈 (2026-12-07, [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md)).
 - [x] tag 목록: `git_branch`, `model` 추가 (2026-11-27, 10.3절).
 - [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29). `run-<번호 3자리>`로 바꿈 (2026-12-06, ADR-0004).

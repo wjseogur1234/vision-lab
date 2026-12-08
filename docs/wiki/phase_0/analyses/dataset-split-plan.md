@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.4"
+version: "0.3.0-draft.5"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-16
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
@@ -371,7 +371,7 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 - 영상의 프레임이 K장보다 적으면 모두 쓴다.
 - 지금 K는 38이다. 371개 영상 모두 38장씩이다.
 - K=38은 전체 100,000장 이상을 맞추려고 정했다(2026-12-07, 사용자 결정).
-- 처음에는 K=33으로 만들었다(커밋 `4c9a1d9`). MP4만 있는 영상을 복구하면서 38로 바꿨다.
+- 처음에는 K=33으로 만들었다. MP4만 있는 영상을 복구하면서 38로 바꿨다.
 
 ### 6.3 MP4 프레임 복구
 

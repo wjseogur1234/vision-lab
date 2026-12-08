@@ -1,6 +1,6 @@
 ---
 type: entity
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 tags: [dvc, data-versioning, dataset, weights]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-12-05
@@ -16,7 +16,7 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 > [!note] 근거
 > 2026-12-05에 기존 포인터와 `uv.lock`을 확인했다.
 > 2026-12-06에 `person-v3` 포인터 두 개를 등록했다.
-> 도입 커밋은 `d148afc`(2026-12-04)다.
+> 2026-12-04에 DVC를 도입했다.
 > 2026-12-07에 `detect-person-all` 관련 포인터 3개를 등록했다.
 
 ## 1. 추적 대상

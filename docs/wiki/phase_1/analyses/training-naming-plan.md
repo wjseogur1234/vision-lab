@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [training, mlflow, dvc, hydra]
 sources: ["adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-12-06
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # 학습 이름 규칙 2차 구현과 검증
@@ -103,7 +103,7 @@ docker compose run --rm lab tail -n 1 "$R/metrics.jsonl"
 ## 2026-12-06 검증 기록
 
 아래 내용은 2026-12-06 검증 당시의 기록이다.
-기준 커밋은 `86f80f1`이다. 검증은 `lab`에서 수행했다.
+검증은 `lab`에서 수행했다.
 실행명, 데이터셋 이름과 출처 태그는 [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)를 따른다.
 경로, Experiment 이름, Run ID, 수치는 당시 값이다.
 당시 스모크는 `outputs/runs/detect/`와 `tracking=mlflow`를 기본으로 썼다.
