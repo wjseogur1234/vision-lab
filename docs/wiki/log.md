@@ -1,15 +1,10 @@
 ---
-version: "0.15.0-draft.13"
+version: "0.15.0-draft.14"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
-
-## [2026-12-08] lint | 문서의 커밋 ID 정리
-
-- 문서에서 개별 커밋 ID를 뺐다.
-- 기존 실행의 `git_commit`은 학습 당시 ID다. 각 실행 폴더의 `git-revision.json`에 대응 ID를 기록했다. MLflow에서는 `git_commit_rewritten` 태그로 조회한다.
 
 ## [2026-12-08] query | yolo9_p2-s 가중치 옮겨 받기
 
