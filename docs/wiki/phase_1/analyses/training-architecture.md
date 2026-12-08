@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.7"
+version: "0.3.0-draft.8"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Phase 1 학습 구조 설계
@@ -243,6 +243,20 @@ train:                         # LibreYOLO train()에 그대로 넘긴다
 id: yolox-s
 weights: weights/LibreYOLOXs.pt   # Python API는 모델 ID를 받지 않는다
 ```
+
+```yaml
+# model/yolo9_p2-s.yaml
+id: yolo9_p2-s
+weights: weights/LibreYOLO9s.pt   # 옮겨 받을 가중치
+model_class: LibreYOLO9P2         # 빈 모델을 만들 LibreYOLO 클래스
+size: s
+```
+
+- `model_class`가 없으면 `weights`에서 모델을 읽는다(`LibreYOLO(weights)`).
+- `model_class`가 있으면 빈 모델을 만든다. `weights`를 `train(pretrained=...)`로 넘긴다.
+  공개 가중치가 없는 모델에 쓴다. [yolo9_p2-s 가중치 옮겨 받기](libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
+- 재개할 때는 `model_class`를 쓰지 않는다. `last.pt`에서 모델을 읽는다.
+- `train.pretrained`는 지정할 수 없다. `model_class`로만 정한다.
 
 ```yaml
 # tracking/mlflow.yaml

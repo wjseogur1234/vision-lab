@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.11"
+version: "0.7.0-draft.12"
 ---
 
 # Index
@@ -46,7 +46,7 @@ version: "0.7.0-draft.11"
 - [adr-0006-mlflow-experiment-names](../adr/adr-0006-mlflow-experiment-names.md) — 보행자 탐지 Experiment 이름과 기존 Run 조회 (승인)
 
 ### 객체 검출
-- [libreyolo-models](phase_1/analyses/libreyolo-models.md) — 보행자 검출 후보, 설치 조건, 실행 환경, 검증 범위
+- [libreyolo-models](phase_1/analyses/libreyolo-models.md) — 보행자 검출 후보, 설치 조건, 실행 환경, 검증 범위, P2 가중치 옮겨 받기
 
 ### 실험 관리
 - [libreyolo-mlflow](phase_1/analyses/libreyolo-mlflow.md) — MLflow 지원 여부, MLflowLogger 사용법, 기록 항목, 도입 할 일 (규격 확정)

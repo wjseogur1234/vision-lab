@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 tags: [dvc, data-versioning, dataset, weights]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-12-05
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -28,6 +28,7 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 | `data/processed/aihub101-ped.dvc` | AI Hub 101 가공 데이터. 파일 6개 | 99,248,980 B |
 | `configs/data/aihub101-ped.yaml.dvc` | AI Hub 101 데이터셋 YAML | 290 B |
 | `weights/LibreYOLOXs.pt.dvc` | `yolox-s` 초기 가중치 | 72,083,203 B (약 69 MiB) |
+| `weights/LibreYOLO9s.pt.dvc` | `yolo9-s` 초기 가중치. `yolo9_p2-s`가 옮겨 받는다 | 29,471,532 B (약 28 MiB) |
 | `data/processed/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,863 B |
 | `configs/data/detect-person-all.yaml.dvc` | 혼합 데이터셋 YAML | 388 B |
 | `data/processed/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
@@ -36,7 +37,7 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 - `detect-person-all`은 출처별 test JSON 2개가 더 있어 8개다.
 - 원본 이미지(`RAW_DATA_DIR`)는 추적하지 않는다. 읽기 전용 원본이다.
 - `mini` 데이터셋은 추적하지 않는다.
-- `yolox-s` 외의 가중치 5개는 추적하지 않는다. 없으면 LibreYOLO가 내려받는다.
+- 나머지 가중치 3개(`LibreYOLOXm.pt`, `LibreYOLO9t.pt`, `LibreDFINEs.pt`)는 추적하지 않는다. 없으면 LibreYOLO가 내려받는다.
 
 - `detect-person-all-mini`는 추적하지 않는다. 다른 `mini`와 같다.
 - 캐시는 복사 방식이다. ext4라 reflink를 쓰지 못한다.

@@ -1,10 +1,21 @@
 ---
-version: "0.15.0-draft.11"
+version: "0.15.0-draft.12"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-08] query | yolo9_p2-s 가중치 옮겨 받기
+
+- 갱신: [libreyolo-models](phase_1/analyses/libreyolo-models.md) `0.2.0-draft.1` — 설정 모델 표, "yolo9_p2-s 가중치 옮겨 받기" 절
+  - `LibreYOLO9P2s.pt`는 공개 가중치가 아니다(HTTP 401). VisDrone 미리보기는 비상업 라이선스라 쓰지 않는다.
+  - yolo9-s COCO 가중치를 옮겨 받는다. P2 검출 층만 새로 학습한다.
+  - 스모크: 텐서 1,332개 옮김, 6개 건너뜀. val mAP50-95 0.0723(`outputs/smoke/run-007`).
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.8` — 모델 설정의 `model_class`, `size`
+- 갱신: [dvc-tracking](phase_0/entities/dvc-tracking.md) `0.0.0-draft.8` — `weights/LibreYOLO9s.pt` 추적 추가
+- 갱신: [index](index.md)
+- 근거: `lab` 이미지의 LibreYOLO 1.8.0 소스(`models/yolo9_p2/model.py`, `models/yolo9/model.py`), `outputs/smoke/run-006`·`run-007`
 
 ## [2026-12-07] query | LibreYOLO 학습 지표 설명
 

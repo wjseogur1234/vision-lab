@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.1.1"
+version: "0.2.0-draft.1"
 tags: [libreyolo, object-detection]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-19
-updated: 2026-12-05
+updated: 2026-12-08
 ---
 
 # LibreYOLO 모델
@@ -22,6 +22,7 @@ updated: 2026-12-05
 - `lab`은 호스트와 같은 UID(기본 1000)의 `lab` 계정으로 실행한다. 결과 파일이 root 소유가 되지 않는다.
 - 가중치는 프로젝트 루트의 `weights/`에 내려받는다. 파일이 없으면 LibreYOLO가 자동으로 내려받는다.
 - YOLOX-s(`yolox-s`)로 COCO JSON 학습 1 epoch를 확인했다(2026-11-24). 결과는 [분할 계획 8.2절](../../phase_0/analyses/dataset-split-plan.md#82-학습-확인)에 있다.
+- YOLOv9-P2-s(`yolo9_p2-s`)로 1 epoch 학습을 확인했다(2026-12-08, `outputs/smoke/run-007`). yolo9-s 가중치를 옮겨 받았다. [P2 가중치 옮겨 받기](#yolo9_p2-s-가중치-옮겨-받기)
 - 다른 모델의 학습은 아직 실행하지 않았다.
 - 실험 기록 도구 연동은 [libreyolo-mlflow](libreyolo-mlflow.md)에 있다.
 
@@ -35,8 +36,42 @@ updated: 2026-12-05
 | `yolox-m` | `weights/LibreYOLOXm.pt` | YOLOX 계열 상위 크기 비교 |
 | `yolo9-t` | `weights/LibreYOLO9t.pt` | 경량 후보(공식 기본 예제) |
 | `yolo9-s` | `weights/LibreYOLO9s.pt` | `yolox-s` 동급 크기 비교 |
-| `yolo9_p2-s` | `weights/LibreYOLO9P2s.pt` | 작은 보행자(`mAP_small`) 개선 후보 |
+| `yolo9_p2-s` | `weights/LibreYOLO9s.pt` (옮겨 받기) | 작은 보행자(`mAP_small`) 개선 후보 |
 | `dfine-s` | `weights/LibreDFINEs.pt` | Transformer 계열 비교 후보 |
+
+### yolo9_p2-s 가중치 옮겨 받기
+
+2026-12-08에 확인했다. LibreYOLO 1.8.0 기준이다.
+
+- `LibreYOLO9P2s.pt`는 공개 가중치가 아니다. 자동 내려받기가 HTTP 401로 실패한다(`outputs/smoke/run-006`).
+- 공개된 P2 가중치는 `LibreYOLO9P2s-visdrone.pt`뿐이다.
+  - VisDrone2019-DET 연구용 미리보기다. 항공 영상 10 클래스를 학습했다.
+  - 라이선스는 CC BY-NC-SA 3.0이다. 비상업 용도로만 쓸 수 있다. 이 프로젝트는 쓰지 않는다.
+- LibreYOLO는 yolo9 가중치를 yolo9_p2 모델로 옮겨 받는다(`TRANSFER_COMPATIBLE_FAMILIES`).
+  - P3, P4, P5 검출 층은 yolo9 값을 받는다. 층 번호를 1칸씩 민다.
+  - 새 P2(stride 4) 검출 층은 처음부터 학습한다.
+- 모델 설정에 `model_class`와 `size`를 적으면 옮겨 받기로 학습한다.
+  - 학습 코드는 빈 모델(`LibreYOLO9P2(None, size="s")`)을 만든다.
+  - `weights`의 파일을 `train(pretrained=...)`로 넘긴다.
+  - 재개는 실행 폴더의 `last.pt`에서 모델을 읽는다. 옮겨 받기를 다시 하지 않는다.
+
+```yaml
+# configs/train/model/yolo9_p2-s.yaml
+id: yolo9_p2-s
+weights: weights/LibreYOLO9s.pt
+model_class: LibreYOLO9P2
+size: s
+```
+
+스모크 결과(`detect-person-all-mini`, 1 epoch):
+
+| 항목 | 값 |
+|---|---|
+| 옮겨 받은 텐서 | 1,332개 |
+| 건너뛴 텐서 | 6개 (클래스 수가 다른 출력 층) |
+| val mAP50 | 0.1668 |
+| val mAP50-95 | 0.0723 |
+| `last.pt` 다시 읽기 | `LibreYOLO9P2`, size `s`, 클래스 1개 |
 
 ## 보행자 박스 검출 후보
 
@@ -60,7 +95,7 @@ RF-DETR은 설치 시 `rfdetr` 옵션을 확인한다.
 LibreYOLO 1.8.0 공식 문서를 기준으로 정리했다.
 모델별 학습 예제와 공통 검출 형식을 대조했다.
 표의 형식은 검출 작업에만 적용한다.
-실제 학습은 YOLOX만 확인했다.
+실제 학습은 YOLOX와 YOLOv9-P2만 확인했다.
 [공통 데이터 형식](https://www.libreyolo.com/docs/reference/dataset-formats)
 작업별 규격은 [LibreYOLO 데이터셋 형식](../../phase_0/concepts/libreyolo-dataset-formats.md)을 참고한다.
 
