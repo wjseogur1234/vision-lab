@@ -52,6 +52,24 @@ def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking
         assert config.tracking.log_system_metrics is True
 
 
+@pytest.mark.parametrize(
+    ("model", "weights", "model_class", "size"),
+    [
+        ("yolox-s", "weights/LibreYOLOXs.pt", None, None),
+        ("yolo9_p2-s", "weights/LibreYOLO9s.pt", "LibreYOLO9P2", "s"),
+    ],
+)
+def test_model_weights_and_transfer_class(monkeypatch, model, weights, model_class, size):
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.chdir(root)
+    with initialize_config_dir(config_dir=str(root / "configs/train"), version_base=None):
+        config = compose(config_name="train", overrides=[f"model={model}"])
+    assert config.model.id == model
+    assert config.model.weights == weights
+    assert config.model.get("model_class") == model_class
+    assert config.model.get("size") == size
+
+
 def test_default_preprocessing_dataset(monkeypatch):
     root = Path(__file__).resolve().parents[2]
     monkeypatch.chdir(root)

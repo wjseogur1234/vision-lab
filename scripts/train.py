@@ -182,7 +182,17 @@ def _run_attempt(
             exist_ok=True,
         )
         logger.info("학습 시작: %s", record["run_name"])
-        result = runner.train(weights, data_yaml, options, loggers, on_start=mark_training)
+        model_options = config["model"]
+        result = runner.train(
+            weights,
+            data_yaml,
+            options,
+            loggers,
+            on_start=mark_training,
+            # 재개는 체크포인트에서 모델을 읽는다. 옮겨 받기는 새 학습에만 쓴다.
+            model_class=model_options.get("model_class") if checkpoint is None else None,
+            size=model_options.get("size"),
+        )
         stage = "finalize"
         if checkpoint is None:
             preserve_initial_config(run_dir)

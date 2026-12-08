@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
+import libreyolo
 from libreyolo import LibreYOLO
 from libreyolo.training import TrainStartEvent
 
@@ -13,6 +14,15 @@ class _TrainStartCallback:
         self.on_start(event.start_epoch)
 
 
+def _empty_model(model_class: str, size: str | None):
+    if not size:
+        raise ValueError("model_class를 쓸 때는 size도 지정하세요.")
+    cls = getattr(libreyolo, model_class, None)
+    if not isinstance(cls, type):
+        raise ValueError(f"LibreYOLO 모델 클래스를 찾을 수 없습니다: {model_class}")
+    return cls(None, size=size)
+
+
 def train(
     weights: Path,
     data_yaml: Path,
@@ -20,14 +30,29 @@ def train(
     loggers: list,
     *,
     on_start: Callable[[int], None] | None = None,
+    model_class: str | None = None,
+    size: str | None = None,
 ) -> dict:
+    """LibreYOLO 학습을 실행한다.
+
+    model_class가 없으면 weights에서 모델을 읽는다.
+    model_class가 있으면 빈 모델을 만들고 weights를 pretrained로 옮겨 받는다.
+    """
     if weights.exists() and not weights.is_file():
         raise ValueError(f"가중치 경로가 파일이 아닙니다: {weights}")
     if "cache" in options:
         raise ValueError("cache 옵션은 지정할 수 없습니다. 항상 false로 고정합니다.")
+    if "pretrained" in options:
+        raise ValueError("pretrained 옵션은 지정할 수 없습니다. model_class로 정합니다.")
+    if model_class is not None and options.get("resume"):
+        raise ValueError("재개할 때는 model_class를 쓰지 않습니다. 체크포인트에서 읽습니다.")
     weights.parent.mkdir(parents=True, exist_ok=True)
-    model = LibreYOLO(str(weights))
     kwargs = dict(options)
+    if model_class is None:
+        model = LibreYOLO(str(weights))
+    else:
+        model = _empty_model(model_class, size)
+        kwargs["pretrained"] = str(weights)
     if on_start is not None:
         callback = _TrainStartCallback(on_start)
         previous = kwargs.get("callbacks")

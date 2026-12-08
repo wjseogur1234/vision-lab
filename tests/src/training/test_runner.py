@@ -46,6 +46,51 @@ def test_runner_train_validates_weights_and_enforces_cache_false(tmp_path: Path,
     assert calls[2][1]["exist_ok"] is True
 
 
+def test_runner_builds_empty_model_and_transfers_weights(tmp_path: Path, monkeypatch):
+    weights = tmp_path / "LibreYOLO9s.pt"
+    data_yaml = tmp_path / "data.yaml"
+    calls = []
+
+    class FakeP2:
+        def __init__(self, model_path, size):
+            calls.append(("init", model_path, size))
+
+        def train(self, **kwargs):
+            calls.append(("train", kwargs["pretrained"], kwargs["resume"]))
+            return {}
+
+    def factory_must_not_run(path):
+        raise AssertionError("model_class가 있으면 LibreYOLO()를 쓰지 않는다.")
+
+    monkeypatch.setattr(runner, "libreyolo", SimpleNamespace(LibreYOLO9P2=FakeP2))
+    monkeypatch.setattr(runner, "LibreYOLO", factory_must_not_run)
+
+    runner.train(
+        weights, data_yaml, {"resume": False}, [], model_class="LibreYOLO9P2", size="s"
+    )
+    assert calls == [("init", None, "s"), ("train", str(weights), False)]
+
+
+@pytest.mark.parametrize(
+    ("options", "model_class", "size", "message"),
+    [
+        ({"pretrained": "x.pt"}, None, None, "pretrained"),
+        ({"resume": "last.pt"}, "LibreYOLO9P2", "s", "재개"),
+        ({}, "LibreYOLO9P2", None, "size"),
+        ({}, "NotAModel", "s", "찾을 수 없습니다"),
+    ],
+)
+def test_runner_rejects_invalid_transfer_options(
+    tmp_path: Path, monkeypatch, options, model_class, size, message
+):
+    monkeypatch.setattr(runner, "libreyolo", SimpleNamespace(LibreYOLO9P2=object))
+    with pytest.raises(ValueError, match=message):
+        runner.train(
+            tmp_path / "w.pt", tmp_path / "d.yaml", options, [],
+            model_class=model_class, size=size,
+        )
+
+
 def test_runner_reports_start_epoch_and_keeps_other_callbacks(tmp_path: Path, monkeypatch):
     events = []
 

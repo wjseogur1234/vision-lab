@@ -65,7 +65,8 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(
         assert kwargs["tags"]["run_dir"] == "runs/baseline_2"
         return [FakeLogger(kwargs["on_run_start"])]
 
-    def train(weights, data_yaml, options, loggers, *, on_start):
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size):
+        assert model_class is None
         assert options["project"] == str(root)
         assert options["name"] == "baseline_2"
         assert options["exist_ok"] is True
@@ -181,7 +182,8 @@ def test_resume_uses_saved_batch_exact_folder_and_same_run(
         assert kwargs["run_name"] == saved_run.name
         return []
 
-    def train(weights, data_yaml, options, loggers, *, on_start):
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size):
+        assert model_class is None
         assert weights == saved_run / "weights" / "last.pt"
         assert options["resume"] == str(weights)
         assert options["project"] == str(saved_run.parent)
@@ -284,3 +286,32 @@ def test_new_training_without_name_records_distinct_run_ids(
         assert record["run_name"] == name
         run_ids.add(record["run_id"])
     assert len(run_ids) == 3
+
+
+def test_model_class_transfers_weights_only_for_a_new_run(
+    train_script, config, tmp_path, monkeypatch
+):
+    config["model"].update(id="yolo9_p2-s", model_class="LibreYOLO9P2", size="s")
+    config["tracking"] = {"kind": "none"}
+    calls = []
+
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size):
+        calls.append((weights, options["resume"], model_class, size))
+        return {}
+
+    monkeypatch.setattr(train_script.checks, "check_dataset", lambda *args: tmp_path)
+    monkeypatch.setattr(train_script.runner, "train", train)
+    train_script.run_new(config, [], tmp_path)
+
+    run_dir = Path(config["project"]) / "baseline"
+    assert calls == [(Path(config["model"]["weights"]), False, "LibreYOLO9P2", "s")]
+    saved = yaml.safe_load((run_dir / "config.yaml").read_text())
+    assert saved["model"]["model_class"] == "LibreYOLO9P2"
+
+    checkpoint = run_dir / "weights" / "last.pt"
+    checkpoint.parent.mkdir(parents=True)
+    checkpoint.write_bytes(b"p2 checkpoint")
+    folder = str(run_dir.relative_to(tmp_path))
+    train_script.run_resume(folder, [f"resume={folder}"], tmp_path)
+
+    assert calls[1] == (checkpoint, str(checkpoint), None, "s")
