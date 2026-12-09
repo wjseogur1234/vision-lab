@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.5"
+version: "0.3.0-draft.6"
 tags: [dataset, split, preprocessing, coco]
-sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md"]
+sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-11-16
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
@@ -269,6 +269,7 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 - LibreYOLO는 이 루트와 `file_name`을 이어서 이미지를 읽는다.
 - 저장 위치가 바뀌면 `data/raw/` 링크만 고친다.
 - HDD가 너무 느리면 이미지를 SSD로 복사한다. 그때는 YAML 루트만 바꾼다.
+  - 2026-12-07: 긴 변 640 축소 복사본 `detect-person-all-640`을 SSD에 만들었다. [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)
 - YAML의 `names`는 `{0: person}`으로 적는다. COCO의 카테고리 이름과 같아야 한다.
 - 결과 폴더나 학습용 YAML 이름이 겹치면 `-v2`부터 빈 번호를 찾는다. `overwrite=true`면 덮어쓴다.
 - 실행 스크립트를 단계별로 나눈 이유: [ADR-0002](../../../adr/adr-0002-scripts-by-output-stage.md).
@@ -485,7 +486,7 @@ data/processed/detect-person-all/
   - 부천 시내 인접 장소를 한 묶음으로 볼지 정한다(4.3절).
 - [ ] 배경 이미지의 비율. 현재 기본값은 10%다.
 - [ ] 같은 카메라의 프레임 수에 상한을 둘지. 카메라마다 1장~7,064장으로 차이가 크다. 현재 상한은 없다.
-- [ ] HDD 원본 읽기를 유지할지, SSD로 복사할지. `smoke-v2` 기준 1 epoch에 약 22분 걸린다(8.4절).
+- [x] HDD 원본 대신 SSD의 640 축소 복사본으로 학습한다(2026-12-07). [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)
 - [ ] 110의 배경 이미지 부족을 어떻게 다룰지. 지금은 있는 만큼만 넣는다(6.5절).
 - [ ] 추출 프레임과 이미지 루트 링크 방식 승인. [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md)은 제안 상태다.
 
@@ -568,6 +569,9 @@ LibreYOLO 1.8.0으로 1 epoch를 학습했다(`smoke-v2`).
 
 - 이 수치는 HDD 원본 읽기 속도와 동작 확인용이다.
 - 100 epoch 기준 약 37시간이 걸린다. 본격 학습 전에 SSD 복사 여부를 검토한다.
+
+> [!note] 갱신됨 (2026-12-07)
+> SSD의 640 축소 복사본으로 학습하기로 했다. [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)
 
 ## 9. 확인하지 않은 것
 

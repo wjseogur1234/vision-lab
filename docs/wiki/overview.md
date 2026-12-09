@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.6.0-draft.8"
+version: "0.6.0-draft.9"
 tags: [overview]
-sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
+sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-11-16
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 # Overview — vision-lab
@@ -22,7 +22,7 @@ updated: 2026-12-07
 | 첫 과제 | CCTV 영상에서 보행자를 검출한다 |
 | 주 데이터 | AI Hub 101 CCTV 데이터의 Bbox |
 | 클래스 | `person` 1개 |
-| 라벨 형식 | COCO JSON. 이미지는 복사하지 않는다 |
+| 라벨 형식 | COCO JSON. 원본은 복사하지 않는다. 학습용 축소 복사본만 SSD에 둔다 |
 | 분할 기준 | 장소 단위. train 70%, val 15%, test 15% |
 | 기준 모델 | `yolox-s` |
 | 실험 기록 | MLflow 서버 (`compose.yaml`의 `mlflow`) |
@@ -51,20 +51,30 @@ updated: 2026-12-07
 
 ## 3. 전체 흐름
 
-원본에서 학습 결과까지 다섯 단계를 거친다.
+원본에서 학습 결과까지 일곱 단계를 거친다. 4번과 6번은 필요할 때만 실행한다.
 각 단계는 별도 스크립트로 실행한다. 이유: [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md)
 
 ```mermaid
 flowchart LR
-    RAW[(원본 데이터<br/>RAW_DATA_DIR)] -.링크.-> DR[data/raw/]
+    subgraph HDD[HDD]
+      RAW[(원본 데이터<br/>RAW_DATA_DIR)]
+    end
+    RAW -.링크.-> DR[data/raw/]
     DR --> M[build_raw_manifest]
     M --> MI[data/interim/<br/>raw-manifests/]
     MI --> SP[propose_splits]
     SP --> SY[configs/data/<br/>*.splits.yaml<br/>사람이 검토]
+    SY --> EX[extract_child_frames<br/>110 MP4만]
+    DR --> EX
+    EX --> FR[data/processed/<br/>aihub110-frames/]
     SY --> BC[build_coco]
     MI --> BC
+    FR --> BC
     BC --> PD[data/processed/&lt;이름&gt;/<br/>configs/data/&lt;이름&gt;.yaml]
+    PD --> RS[resize_dataset<br/>선택]
+    RS --> PR[data/processed/&lt;이름&gt;-640/<br/>SSD 축소 복사본]
     PD --> TR[train]
+    PR --> TR
     DR --> TR
     TR --> OUT[outputs/runs/detect/&lt;실행명&gt;/]
     TR --> MF[(MLflow)]
@@ -75,10 +85,14 @@ flowchart LR
 | 1 | 원본 연결 (README) | `data/raw/<데이터셋>` 심볼릭 링크 | [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) |
 | 2 | `scripts/build_raw_manifest.py` | 원본과 라벨의 대응표 | [raw-manifest](phase_0/analyses/raw-manifest.md) |
 | 3 | `scripts/propose_splits.py` | 장소별 분할 안 | [dataset-split-plan 4절](phase_0/analyses/dataset-split-plan.md#4-분할-절차) |
-| 4 | `scripts/build_coco.py` | COCO JSON과 데이터셋 YAML | [dataset-split-plan 5절](phase_0/analyses/dataset-split-plan.md#5-데이터셋-만들기) |
-| 5 | `scripts/train.py` | 실행 기록, 가중치, 지표, MLflow Run | [training-architecture](phase_1/analyses/training-architecture.md) |
+| 4 | `scripts/extract_child_frames.py` | 110 MP4에서 뽑은 JPG. MP4만 있는 영상에 쓴다 | [ADR-0007](../adr/adr-0007-video-frames-image-root.md) |
+| 5 | `scripts/build_coco.py` | COCO JSON과 데이터셋 YAML | [dataset-split-plan 5절](phase_0/analyses/dataset-split-plan.md#5-데이터셋-만들기) |
+| 6 | `scripts/resize_dataset.py` | 긴 변 640 축소 복사본과 데이터셋 YAML. SSD에 둔다 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
+| 7 | `scripts/train.py` | 실행 기록, 가중치, 지표, MLflow Run | [training-architecture](phase_1/analyses/training-architecture.md) |
 
-모든 명령은 `docker compose run --rm lab python <스크립트> [키=값 ...]` 형식으로 실행한다.
+Hydra 스크립트(2, 3, 5, 7번)는 `docker compose run --rm lab python <스크립트> [키=값 ...]` 형식으로 실행한다.
+4번과 6번은 `--옵션 값` 형식으로 실행한다. 예: `--source detect-person-all --name detect-person-all-640`.
+이미지를 읽는 경로: [training-architecture 8절](phase_1/analyses/training-architecture.md#8-데이터-흐름)
 
 ## 4. 데이터
 
@@ -130,6 +144,7 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 
 - 라벨은 COCO JSON이다. 이유: [ADR-0001](../adr/adr-0001-coco-json-labels.md)
 - COCO의 `file_name`은 `data/raw/` 기준 원본 경로다. 이미지는 복사하지 않는다.
+- 학습용 축소 복사본은 `data/processed/<이름>-640/`에 둔다. SSD에서 읽는다. ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md))
 - 가공 결과는 `data/processed/<이름>/`에 쓴다.
 - LibreYOLO용 YAML은 `configs/data/<이름>.yaml`에 쓴다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
@@ -215,7 +230,7 @@ docker compose run --rm lab python scripts/train.py \
 - `yolox-s_aihub101-ped-mini`는 `scripts/train.py`로 실행했다. MLflow에도 기록돼 있다.
 - 작은 보행자의 mAP가 낮다(mAP_small 약 0.03).
 - 지표의 뜻: [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md). `precision`과 `recall`은 실제 정밀도·재현율이 아니다.
-- HDD 원본에서 읽으면 100 epoch에 약 37시간이 걸린다.
+- HDD 원본에서 읽으면 100 epoch에 약 37시간이 걸린다. 그래서 SSD 축소 복사본으로 학습한다. ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md))
 - 출처: [dataset-split-plan 8절](phase_0/analyses/dataset-split-plan.md#8-mini-검증-결과-2026-11-24)
 
 ## 6. 주요 결정
@@ -227,6 +242,7 @@ docker compose run --rm lab python scripts/train.py \
 | 라벨은 COCO JSON, 이미지 복사 없음 | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
 | 110은 촬영 묶음 단위 분할, 영상마다 38장 | [dataset-split-plan 6.1절](phase_0/analyses/dataset-split-plan.md#61-촬영-묶음-단위-분할) |
 | 110 MP4 프레임 추출, 합친 데이터셋의 이미지 루트 링크 (제안) | [ADR-0007](../adr/adr-0007-video-frames-image-root.md) |
+| 학습용 이미지는 긴 변 640 축소 복사본을 SSD에 둔다 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
 | 장소 배정은 지역 탐색 유지. sklearn 분할은 쓰지 않음 | [dataset-split-plan 4.4절](phase_0/analyses/dataset-split-plan.md#44-배정-도구-비교-2026-12-07) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
 | 실행 `run-<번호>`와 출처 태그 | [ADR-0004](../adr/adr-0004-short-run-dataset-names.md) |
@@ -239,7 +255,6 @@ docker compose run --rm lab python scripts/train.py \
 
 - `v2` 장소 배정 안을 고정해야 한다. ([dataset-split-plan 7절](phase_0/analyses/dataset-split-plan.md#7-정해야-할-것))
 - 배경 비율(현재 10%)과 카메라별 프레임 상한을 정해야 한다.
-- HDD 원본 읽기를 유지할지 SSD로 복사할지 정해야 한다.
 - 101 기준 모델과 101·110 혼합 모델을 비교해야 한다. 110 변환은 끝났다(`detect-person-all`).
 - 110 배경 이미지 부족을 어떻게 다룰지 정해야 한다.
 - DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법을 정해야 한다. ([dvc-tracking 1.1절](phase_0/entities/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))

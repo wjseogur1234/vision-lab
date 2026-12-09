@@ -1,10 +1,30 @@
 ---
-version: "0.15.0-draft.14"
+version: "0.15.0-draft.16"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-09] query | 학습 이미지 경로 HDD·SSD 반영
+
+- 생성: [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) `0.1.0` — 학습용 640 축소 복사본을 SSD에 둔다. 2026-12-07 사용자 결정
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.11` — 8절 데이터 흐름 다이어그램과 이미지 경로 표
+  - 이미지 경로 3가지: HDD 원본, 원본+110 추출 프레임, SSD 축소 복사본
+  - `checks`는 축소본으로 학습해도 `data/raw/` 링크 대상을 확인한다.
+- 갱신: [overview](overview.md) `0.6.0-draft.9` — 3절 전체 흐름(7단계), 1절, 4.3절, 5.3절, 6절. 7절의 HDD·SSD 열린 질문 삭제
+- 갱신: [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) `0.3.0-draft.6` — 5.4절, 7절 체크 항목, 8절
+- 갱신: [ADR-0001](../adr/adr-0001-coco-json-labels.md) `0.1.1` — 관련 절에 ADR-0008 링크만 추가
+- 갱신: [index](index.md)
+- 근거: `configs/data/*.yaml`의 이미지 루트, `lsblk`, `detect-person-all-640/metadata.yaml`, `run-001`·`run-002`의 `metrics.jsonl`
+
+## [2026-12-09] query | 학습 구조 아키텍처 다이어그램 갱신
+
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.10` — 11절 다이어그램, 3절 전처리 행, 4절 `train` 의존성
+  - 실행 층에 `_common`, `extract_child_frames`, `resize_dataset`을 추가했다.
+  - LibreYOLO에 학습 가능 모델 계열을 적었다. 외부 저장소에 `weights/`를 추가했다.
+  - `train` 그룹에 `rfdetr-train`과 `torch-hungarian`을 적었다.
+- 근거: `scripts/`, `src/`의 import, `configs/train/model/`, `pyproject.toml`
 
 ## [2026-12-08] query | yolo9_p2-s 가중치 옮겨 받기
 

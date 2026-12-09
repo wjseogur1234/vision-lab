@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.12"
+version: "0.7.0-draft.13"
 ---
 
 # Index
@@ -33,6 +33,7 @@ version: "0.7.0-draft.12"
 - [adr-0002-scripts-by-output-stage](../adr/adr-0002-scripts-by-output-stage.md) — 실행 스크립트 산출물 단계 분리, Hydra는 scripts만 (승인)
 - [adr-0005-processed-dataset-names](../adr/adr-0005-processed-dataset-names.md) — 가공 데이터셋 기본 이름과 반복 생성 접미사. ADR-0006이 승계
 - [adr-0007-video-frames-image-root](../adr/adr-0007-video-frames-image-root.md) — 110 MP4 프레임 추출, 합친 데이터셋의 이미지 루트 링크 (제안)
+- [adr-0008-resized-ssd-training-copy](../adr/adr-0008-resized-ssd-training-copy.md) — 학습용 640 축소 복사본, SSD 저장, HDD 읽기 병목 (승인)
 
 ## Phase 1 — 학습
 ### 설계

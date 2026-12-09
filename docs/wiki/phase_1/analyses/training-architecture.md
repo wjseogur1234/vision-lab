@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.9"
+version: "0.3.0-draft.11"
 tags: [architecture, training, libreyolo, hydra, mlflow]
-sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
+sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Phase 1 학습 구조 설계
@@ -57,7 +57,7 @@ Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
 
 | 구성 요소 | 위치 | 역할 |
 |---|---|---|
-| 전처리 | `scripts/` 3개, `src/data/` | Phase 0. COCO 데이터셋과 YAML을 만든다 |
+| 전처리 | `scripts/` 5개, `src/data/` | Phase 0. COCO 데이터셋과 YAML을 만든다. 110 프레임 추출과 이미지 축소를 포함한다 |
 | 학습 스크립트 | `scripts/train.py` | Hydra 진입점. 설정을 값으로 풀어 라이브러리에 넘긴다 |
 | 학습 라이브러리 | `src/training/` | 폴더와 로그, 입력 검사, 출처, LibreYOLO 및 MLflow 연동 |
 | 학습 설정 | `configs/train/` | 모델, 학습 값, 기록 설정 |
@@ -107,7 +107,9 @@ compose.yaml              # lab과 mlflow 서비스
 ```
 
 - `pyproject.toml`의 wheel 대상에 `src/training`을 추가했다.
-- `train` 그룹은 `libreyolo[fast-eval,mlflow]==1.8.0`이다. `fast-eval`은 2026-11-30에 추가했다.
+- `train` 그룹은 `libreyolo[fast-eval,mlflow,rfdetr-train]==1.8.0`이다.
+  - `fast-eval`은 2026-11-30에 추가했다.
+  - `rfdetr-train`과 `torch-hungarian==0.1.0rc0`은 2026-12-09에 추가했다.
 
 ## 5. 모듈별 책임
 
@@ -174,12 +176,24 @@ flowchart TD
 
 ```mermaid
 flowchart TB
-    RAW[(RAW_DATA_DIR<br/>읽기 전용)] -.링크.-> DR[data/raw/&lt;데이터셋&gt;]
-    subgraph Phase0[Phase 0]
+    subgraph HDD[HDD · /mnt/data1]
+      RAW[(RAW_DATA_DIR<br/>읽기 전용)]
+    end
+    subgraph SSD[SSD · 프로젝트 폴더]
+      DR[data/raw/&lt;데이터셋&gt;<br/>링크]
+      FR[data/processed/aihub110-frames/<br/>110 추출 프레임]
+      DI[data/processed/&lt;합친 이름&gt;/images/<br/>폴더 링크]
+      RS[data/processed/&lt;이름&gt;-640/images/<br/>축소 복사본]
       DP[data/processed/&lt;이름&gt;/<br/>annotations/*.json<br/>metadata.yaml]
       DY[configs/data/&lt;이름&gt;.yaml]
     end
-    DR --> L[LibreYOLO COCODataset]
+    RAW -.링크.-> DR
+    DR -.링크.-> DI
+    FR -.링크.-> DI
+    DI -->|resize_dataset| RS
+    DR -->|"① person, aihub101-ped*"| L[LibreYOLO COCODataset]
+    DI -->|"② detect-person-all"| L
+    RS -->|"③ detect-person-all-640"| L
     DY --> L
     DP --> L
     DP --> PV[provenance]
@@ -194,8 +208,20 @@ flowchart TB
     MT --> ML
 ```
 
-- 이미지는 `data/raw/` 링크를 따라 원본에서 읽는다. 복사하지 않는다 ([ADR-0001](../../../adr/adr-0001-coco-json-labels.md)).
-- 여러 출처를 합친 데이터셋은 `data/processed/<이름>/images/` 링크로 읽는다. 110 추출 프레임도 이 루트로 읽는다 ([ADR-0007](../../../adr/adr-0007-video-frames-image-root.md), 제안).
+이미지를 읽는 경로는 데이터셋 YAML의 루트에 따라 3가지다(2026-12-09 확인).
+
+| # | 데이터셋 | 이미지 루트 | 읽는 장치 | 근거 |
+|---|---|---|---|---|
+| ① | `person`, `person-mini`, `aihub101-ped*` | `/app/data/raw` | HDD | [ADR-0001](../../../adr/adr-0001-coco-json-labels.md) |
+| ② | `detect-person-all`, `detect-person-all-mini` | `data/processed/<이름>/images/` | 원본은 HDD, 110 추출 프레임은 SSD | [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md), 제안 |
+| ③ | `detect-person-all-640` | `data/processed/<이름>/images/` | SSD만 | [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md) |
+
+- ①과 ②는 원본을 복사하지 않는다. 링크를 따라 읽는다.
+- ③은 `resize_dataset`이 ②를 긴 변 640으로 줄여 복사한 것이다. 링크가 없다.
+- run-002~005는 모두 ③으로 학습했다. 학습 중에 HDD를 읽지 않는다.
+- HDD로 학습한 `run-001`은 첫 에폭에 6,061초가 걸렸다. ③으로 학습한 `run-002`는 에폭 중앙값이 472초다. 둘 다 `yolox-s`다.
+- `checks`는 데이터셋과 관계없이 `data/raw/` 링크와 그 대상을 확인한다.
+  그래서 ③으로 학습할 때도 HDD가 연결돼 있어야 한다.
 - 라벨은 `data/processed/<이름>/annotations/<분할>.json`에서 읽는다.
 - 학습은 `data/processed/`와 `configs/data/`를 읽기만 한다.
 
@@ -442,12 +468,17 @@ mlflow:
 
 ## 11. 소프트웨어 아키텍처
 
+2026-12-09의 코드 기준이다.
+
 ```mermaid
 flowchart TB
     subgraph Entry[실행 층 · scripts/]
+      CM[_common]
       B1[build_raw_manifest]
       B2[propose_splits]
+      B4[extract_child_frames]
       B3[build_coco]
+      B5[resize_dataset]
       TR[train]
     end
     subgraph Lib[라이브러리 층 · src/]
@@ -464,18 +495,21 @@ flowchart TB
     end
     subgraph Cfg[설정 층 · configs/]
       CP[prep/]
-      CD[data/]
-      CT[train/]
+      CD[data/<br/>데이터셋 YAML, *.splits.yaml]
+      CT[train/<br/>model, tracking, experiment]
     end
     subgraph Ext[외부]
-      LY[LibreYOLO 1.8.0]
+      LY[LibreYOLO 1.8.0<br/>YOLOX · YOLOv9 · D-FINE · RF-DETR]
       MF[MLflow 서버<br/>compose 서비스]
-      FS[(data/, outputs/)]
+      FS[(data/, outputs/, weights/)]
     end
+    CM --> B1 & B2 & B3 & TR
     CP --> B1 & B2 & B3
-    B1 & B2 & B3 --> D
+    B1 & B2 & B3 & B4 & B5 --> D
     D --> FS
-    B3 --> CD
+    B2 --> CD
+    CD --> B3 & B4
+    B3 & B5 --> CD
     CT --> TR
     CD --> TR
     TR --> CK & PV & TK & RN & RD & RL & RE
@@ -485,6 +519,13 @@ flowchart TB
     RD & RL --> FS
     LY --> FS
 ```
+
+- `_common`은 Hydra를 쓰는 스크립트의 로그와 설정 경로를 맡는다.
+- `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다. `configs/prep/`를 읽지 않는다.
+- `extract_child_frames`는 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/`에 추출한다.
+- `resize_dataset`은 `data/processed/<원본>/`을 읽는다. 새 데이터셋과 `configs/data/<이름>.yaml`을 만든다.
+- 학습 모델은 `configs/train/model/`에서 고른다. 지금 `yolox-s`, `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`가 있다.
+- RF-DETR 학습 의존성(`rfdetr-train`)은 설치했다. 모델 설정은 아직 없다.
 
 ## 12. 결정 사항
 
