@@ -1,0 +1,108 @@
+# vision-lab
+
+## 환경 구성
+
+```bash
+cp .env.example .env            # RAW_DATA_DIR에 원본 데이터 경로를 적는다
+ln -s "<RAW_DATA_DIR>/<데이터셋 폴더>" data/raw/
+docker compose build
+```
+
+호스트에 NVIDIA 드라이버와 NVIDIA Container Toolkit이 필요하다.
+`data/raw/` 아래 항목은 직접 마운트하지 않고 `.env`의 `RAW_DATA_DIR` 경로를 가리키는 심볼릭 링크로 둔다.
+
+## 데이터셋 만들기
+
+```bash
+docker compose run --rm lab python scripts/<파일명>.py [키=값 ...]
+```
+
+`<파일명>`은 아래 순서로 실행한다.
+
+1. `build_raw_manifest`
+2. `propose_splits`
+3. `build_coco`
+
+```bash
+# 예
+docker compose run --rm lab python scripts/build_raw_manifest.py dataset=[101]
+docker compose run --rm lab python scripts/propose_splits.py
+docker compose run --rm lab python scripts/build_coco.py name=person data@split_plan=aihub101-ped-v2.splits
+docker compose run --rm lab python scripts/build_coco.py name=person-mini fraction=0.065
+```
+
+설정은 `configs/prep/<파일명>.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
+첫 생성에는 요청한 이름을 쓴다. 같은 폴더나 학습용 YAML이 있으면 `-v2`, `-v3` 순으로 붙인다.
+예를 들어 `person-mini`가 있으면 다음 축소본은 `person-mini-v2`다.
+원본 출처는 `metadata.yaml`에 남는다. [이름 규칙](docs/adr/adr-0005-processed-dataset-names.md)
+
+## 학습
+
+MLflow에 기록할 때만 서버를 먼저 띄운다.
+
+```bash
+mkdir -p outputs/mlflow
+docker compose up -d mlflow
+```
+
+학습을 실행한다.
+
+```bash
+docker compose run --rm lab python scripts/train.py [키=값 ...]
+```
+
+```bash
+# 예: mini 데이터셋 1 epoch 확인 학습
+docker compose run --rm lab python scripts/train.py experiment=smoke
+
+# 예: person 기준 모델 학습 (yolox-s, 100 epoch)
+docker compose run --rm lab python scripts/train.py experiment=baseline
+
+# 예: 후보 모델로 학습 (yolox-m, yolo9-t, yolo9-s, yolo9_p2-s, dfine-s)
+docker compose run --rm lab python scripts/train.py experiment=baseline model=yolo9_p2-s
+
+# 스모크 학습에서 MLflow 연동도 확인
+docker compose run --rm lab python scripts/train.py experiment=smoke tracking=mlflow
+```
+
+설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
+`weights/`에 가중치 파일이 없으면 LibreYOLO가 공식 가중치를 자동으로 내려받는다.
+`cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
+MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
+MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
+실행 화면의 **System metrics**에서 CPU·GPU 사용률과 메모리 사용량을 확인한다.
+이 지표는 `lab`에서 보이는 장비의 사용량이다.
+시스템 지표만 끄려면 `tracking.log_system_metrics=false`를 지정한다.
+
+| 실행 목적 | 설정 | 로컬 결과 경로 | 기본 추적 |
+|---|---|---|---|
+| 학습·로그·체크포인트 동작 확인 | `experiment=smoke` | `outputs/smoke/` | `none` (로컬만 기록) |
+| 기준선 모델 성능 평가 | `experiment=baseline` | `outputs/runs/detect/` | `mlflow` |
+
+각 경로에서 실행 번호는 `run-001`부터 시작한다.
+같은 이름을 직접 지정하면 `_2`, `_3`을 붙인다.
+MLflow UI에서 보행자 탐지 실험 `person-detection`을 선택한다.
+추적을 켠 스모크는 `tags.purpose = 'smoke'`, 기준선은 `tags.purpose = 'baseline'`으로 찾는다.
+스모크에 `tracking=mlflow`를 붙여도 로컬 경로는 `outputs/smoke/`다.
+MLflow는 실행 중 받은 지표와 파일을 기록한다. 과거에 로컬에만 저장한 실행은 자동 등록되지 않는다.
+모델과 데이터셋은 `model`, `dataset` 태그로 구분한다.
+예를 들어 `run-002`는 실행 이름이고 `person`은 데이터셋 이름이다.
+이전 `person` 실험에서 시작한 실행은 재개해도 그 실험에 기록된다. [명명 규칙](docs/wiki/requirements/mlflow-tracking-spec.md#3-experiment-이름-규칙)
+같은 이름의 실행은 `run_dir` 태그로 찾는다.
+실행 하나의 설정, 체크포인트, MLflow 지표를 찾는 순서는 [실제 실행 기록 확인](docs/wiki/phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)을 따른다.
+
+## DVC 데이터 관리
+
+DVC는 `person`과 `aihub101-ped`의 가공 데이터와 학습용 YAML을 추적한다.
+`yolox-s` 초기 가중치도 추적한다.
+원본 이미지는 `RAW_DATA_DIR`에 연결한다.
+파일이 바뀌면 해당 경로에 `dvc add`를 다시 실행한다.
+
+```bash
+docker compose run --rm lab dvc status
+docker compose run --rm lab dvc add weights/LibreYOLOXs.pt
+```
+
+Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
+팀 저장소를 DVC 원격으로 설정한 뒤 `dvc push`로 업로드한다.
+다른 환경에서는 같은 Git 버전에서 `dvc pull`로 복원한다.

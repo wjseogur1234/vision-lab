@@ -1,0 +1,16 @@
+.git
+.venv
+.env
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+data
+docs
+.vscode
+.claude
+.agent
+
+.dvc
+weights
+outputs

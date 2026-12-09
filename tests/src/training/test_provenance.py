@@ -1,0 +1,107 @@
+import hashlib
+import subprocess
+from importlib.metadata import version
+from pathlib import Path
+
+import pytest
+import yaml
+
+from training.provenance import collect, file_sha256, libreyolo_version
+
+
+def _init_git_repo(repo_dir: Path) -> None:
+    subprocess.run(["git", "init", "-b", "main"], cwd=repo_dir, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"],
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.name", "tester"],
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+    )
+
+
+def test_collect_reads_metadata_split_hash_and_git_status(tmp_path: Path):
+    repo_dir = tmp_path / "repo"
+    repo_dir.mkdir()
+    _init_git_repo(repo_dir)
+
+    splits_rel = "configs/data/ped-v2.splits.yaml"
+    splits_path = repo_dir / splits_rel
+    splits_path.parent.mkdir(parents=True)
+    splits_bytes = b"splits:\n  train: [LocA]\n"
+    splits_path.write_bytes(splits_bytes)
+
+    subprocess.run(["git", "add", "."], cwd=repo_dir, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-m", "init"], cwd=repo_dir, check=True, capture_output=True)
+
+    dataset_dir = tmp_path / "processed" / "ped-v2"
+    dataset_dir.mkdir(parents=True)
+    (dataset_dir / "metadata.yaml").write_text(
+        yaml.safe_dump({"name": "aihub101-ped-v2", "splits_file": splits_rel}),
+        encoding="utf-8",
+    )
+
+    clean = collect(dataset_dir, repo_dir)
+    assert clean["dataset"] == "aihub101-ped-v2"
+    assert clean["split_hash"] == hashlib.sha256(splits_bytes).hexdigest()[:12]
+    assert clean["git_branch"] == "main"
+    assert clean["git_dirty"] == "false"
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo_dir, text=True).strip()
+    assert clean["git_commit"] == commit
+
+    (repo_dir / "untracked.txt").write_text("dirty", encoding="utf-8")
+    dirty = collect(dataset_dir, repo_dir)
+    assert dirty["git_dirty"] == "true"
+
+
+def test_collect_falls_back_to_unknown_without_git_or_metadata(tmp_path: Path):
+    dataset_dir = tmp_path / "ped-mini"
+    dataset_dir.mkdir()
+    non_git = tmp_path / "plain"
+    non_git.mkdir()
+
+    tags = collect(dataset_dir, non_git)
+    assert tags == {
+        "git_commit": "unknown",
+        "git_branch": "unknown",
+        "git_dirty": "unknown",
+        "dataset": "ped-mini",
+        "dataset_source": "unknown",
+        "dataset_hash": "unknown",
+        "split_hash": "unknown",
+    }
+
+
+@pytest.mark.parametrize(("folder", "expected"), [("101", "101"), (["101", "110"], "101,110")])
+def test_collect_reads_dataset_source_and_dvc_hash(tmp_path, folder, expected):
+    dataset = tmp_path / "person-v3"
+    dataset.mkdir()
+    (dataset / "metadata.yaml").write_text(yaml.safe_dump({"dataset_folder": folder}))
+    (tmp_path / "person-v3.dvc").write_text("outs:\n- md5: 7ccf2d143be24f83e0b88feee2d8e656.dir\n")
+    tags = collect(dataset, tmp_path)
+    assert tags["dataset_source"] == expected
+    assert tags["dataset_hash"] == "7ccf2d143be2"
+
+
+@pytest.mark.parametrize("contents", ["invalid: [", "outs: []", "outs: [{md5: invalid}]"])
+def test_collect_handles_malformed_dvc_pointer(tmp_path, contents):
+    (tmp_path / "person-v3.dvc").write_text(contents)
+    assert collect(tmp_path / "person-v3", tmp_path)["dataset_hash"] == "unknown"
+
+
+def test_file_sha256_reads_complete_file_and_handles_missing_file(tmp_path: Path):
+    path = tmp_path / "weights.pt"
+    payload = b"weights" * 200000
+    path.write_bytes(payload)
+
+    assert file_sha256(path) == hashlib.sha256(payload).hexdigest()
+    assert file_sha256(tmp_path / "missing.pt") is None
+
+
+def test_reads_installed_libreyolo_version():
+    assert libreyolo_version() == version("libreyolo")

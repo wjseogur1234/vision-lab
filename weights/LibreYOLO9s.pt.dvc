@@ -1,0 +1,5 @@
+outs:
+- md5: 3d1e86981b0cd4c1b799944196177820
+  size: 29471532
+  hash: md5
+  path: LibreYOLO9s.pt

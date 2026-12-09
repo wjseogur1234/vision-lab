@@ -1,0 +1,35 @@
+# python scripts/train.py
+defaults:
+  - /common@_here_
+  - model: yolox-s
+  - tracking: mlflow
+  - _self_
+  - optional experiment: null
+
+hydra:
+  # 공통 설정은 common.yaml 링크로 읽는다. data는 데이터셋 이름으로 받는다.
+  sweep:
+    dir: outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
+    subdir: ""
+
+# configs/data/<data>.yaml
+data: person
+data_config_dir: configs/data
+raw_dir: data/raw
+# null이면 run-<번호>. 지정 이름이 겹치면 _2, _3을 붙인다.
+name: null
+purpose: manual
+# MLflow run이 열린 채 fork하면 worker가 멈춘다. forkserver를 쓴다.
+workers_start: forkserver
+task: detect
+project: outputs/runs/${task}
+resume: null
+seed: 0
+# LibreYOLO train()에 그대로 넘긴다. cache는 false로 고정한다.
+train:
+  epochs: 100
+  batch: 16
+  imgsz: 640
+  workers: 4
+  amp: true
+  patience: 50

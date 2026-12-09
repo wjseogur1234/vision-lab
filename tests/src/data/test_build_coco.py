@@ -1,0 +1,193 @@
+import csv
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from data.build_coco import (
+    clip_box,
+    coco_document,
+    collect,
+    free_name,
+    load_splits,
+    select,
+    write_config,
+    write_dataset,
+)
+
+
+def test_free_name_increments_version_across_output_and_config(tmp_path: Path):
+    out_dir = tmp_path / "processed"
+    cfg_dir = tmp_path / "configs"
+    out_dir.mkdir()
+    cfg_dir.mkdir()
+
+    assert free_name("ped", out_dir, cfg_dir) == "ped"
+
+    (out_dir / "ped").mkdir()
+    assert free_name("ped", out_dir, cfg_dir) == "ped-v2"
+
+    (cfg_dir / "ped-v2.yaml").write_text("", encoding="utf-8")
+    assert free_name("ped", out_dir, cfg_dir) == "ped-v3"
+    assert free_name("ped-v2", out_dir, cfg_dir) == "ped-v3"
+
+
+def test_load_splits_detects_duplicate_location():
+    split_names, split_of = load_splits({"splits": {"train": ["A"], "val": ["B"]}})
+    assert split_names == ["train", "val"]
+    assert split_of == {"A": "train", "B": "val"}
+
+    with pytest.raises(ValueError):
+        load_splits({"splits": {"train": ["A"], "val": ["A"]}})
+
+
+def test_clip_box_sorts_and_clamps_coordinates():
+    assert clip_box([120, 80, 20, 10], width=100, height=50) == [20.0, 10.0, 80.0, 40.0]
+    assert clip_box([-10, -5, 10, 15], width=100, height=50) == [0.0, 0.0, 10.0, 15.0]
+    out_of_bounds = clip_box([150, 10, 200, 20], width=100, height=50)
+    assert out_of_bounds[2] <= 0
+
+
+def test_collect_select_write_dataset_and_config(tmp_path: Path):
+    dataset_root = tmp_path / "raw" / "101.cctv"
+    label_rel = "labels/locA.json"
+    label_path = dataset_root / label_rel
+    label_path.parent.mkdir(parents=True)
+    label_payload = {
+        "annotations": [
+            {
+                "image_id": 1,
+                "category_id": [7, 7, 6],
+                "bbox": [[10, 20, 50, 80], [200, 10, 250, 20], [5, 5, 15, 15]],
+            },
+            {"image_id": 2, "category_id": [6], "bbox": [[1, 1, 10, 10]]},
+            {"image_id": 3, "category_id": [7], "bbox": [[0, 0, 20, 30]]},
+        ]
+    }
+    label_path.write_text(json.dumps(label_payload), encoding="utf-8")
+
+    manifest = tmp_path / "manifest.csv"
+    manifest_rows = [
+        {
+            "file_name": "img1.jpg",
+            "label_file": label_rel,
+            "label_image_id": "1",
+            "match_status": "matched",
+            "location": "LocA",
+            "camera": "BC01",
+            "weather": "sunny",
+            "time_of_day": "day",
+            "width": "100",
+            "height": "100",
+            "source_split": "1.Training",
+        },
+        {
+            "file_name": "img2.jpg",
+            "label_file": label_rel,
+            "label_image_id": "2",
+            "match_status": "matched",
+            "location": "LocA",
+            "camera": "BC01",
+            "weather": "sunny",
+            "time_of_day": "day",
+            "width": "100",
+            "height": "100",
+            "source_split": "1.Training",
+        },
+        {
+            "file_name": "img3.jpg",
+            "label_file": label_rel,
+            "label_image_id": "3",
+            "match_status": "matched",
+            "location": "UnknownLoc",
+            "camera": "BC01",
+            "weather": "sunny",
+            "time_of_day": "day",
+            "width": "100",
+            "height": "100",
+            "source_split": "1.Training",
+        },
+        {
+            "file_name": "",
+            "label_file": label_rel,
+            "label_image_id": "4",
+            "match_status": "missing_media",
+            "location": "LocA",
+            "camera": "BC01",
+            "weather": "sunny",
+            "time_of_day": "day",
+            "width": "",
+            "height": "",
+            "source_split": "1.Training",
+        },
+    ]
+    with manifest.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(manifest_rows[0]))
+        writer.writeheader()
+        writer.writerows(manifest_rows)
+
+    items, issues = collect(
+        manifest=manifest,
+        dataset_root=dataset_root,
+        dataset_folder="101.cctv",
+        split_names=["train"],
+        split_of={"LocA": "train"},
+        source_category=7,
+    )
+
+    assert len(items["train"]["person"]) == 1
+    assert len(items["train"]["background"]) == 1
+    assert sorted(issue[1] for issue in issues) == [
+        "empty_box",
+        "missing_media",
+        "unassigned_location",
+    ]
+
+    selected = select(items, ["train"], background_ratio=0.5, fraction=1.0, seed=0)
+    assert len(selected["train"]) == 2
+
+    doc = coco_document(selected["train"], "person")
+    assert doc["categories"] == [{"id": 1, "name": "person"}]
+    assert len(doc["images"]) == 2
+    assert len(doc["annotations"]) == 1
+    assert doc["annotations"][0]["bbox"] == [10.0, 20.0, 40.0, 60.0]
+    assert doc["annotations"][0]["area"] == 2400.0
+
+    dest = tmp_path / "processed" / "ped-v1"
+    meta = write_dataset(
+        destination=dest,
+        selected=selected,
+        issues=issues,
+        split_names=["train"],
+        class_name="person",
+        manifest_fields=["file_name", "split", "num_persons"],
+        issue_fields=["file_name", "issue", "detail"],
+        provenance={"seed": 0},
+        overwrite=False,
+    )
+    assert meta["summary"]["train"] == {"images": 2, "background_images": 1, "boxes": 1}
+    assert (dest / "annotations" / "train.json").is_file()
+    assert (dest / "metadata.yaml").is_file()
+
+    with pytest.raises(FileExistsError):
+        write_dataset(
+            destination=dest,
+            selected=selected,
+            issues=issues,
+            split_names=["train"],
+            class_name="person",
+            manifest_fields=["file_name", "split", "num_persons"],
+            issue_fields=["file_name", "issue", "detail"],
+            provenance={"seed": 0},
+            overwrite=False,
+        )
+
+    cfg_path = tmp_path / "configs" / "ped-v1.yaml"
+    write_config(cfg_path, dest, tmp_path / "raw", ["train"], "person")
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    assert cfg["annotations"] == {"train": "annotations/train.json"}
+    assert cfg["names"] == {0: "person"}
+    assert cfg_path.read_text(encoding="utf-8").startswith("# scripts/build_coco.py가 만든다.")
+    write_config(cfg_path, dest, tmp_path / "raw", ["train"], "person", generator="scripts/x.py")
+    assert cfg_path.read_text(encoding="utf-8").startswith("# scripts/x.py가 만든다.")

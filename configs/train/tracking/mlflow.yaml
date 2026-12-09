@@ -1,0 +1,7 @@
+kind: mlflow
+uri: http://mlflow:5000
+experiment: person-detection
+log_artifacts: true
+log_config: true
+log_checkpoints: true
+log_system_metrics: true

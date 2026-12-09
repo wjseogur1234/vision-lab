@@ -1,0 +1,90 @@
+from pathlib import Path
+
+import pytest
+from hydra import compose, initialize_config_dir
+
+
+@pytest.mark.parametrize(
+    ("overrides", "project"),
+    [
+        ([], "outputs/runs/detect"),
+        (["experiment=smoke"], "outputs/smoke"),
+        (["experiment=smoke", "tracking=mlflow"], "outputs/smoke"),
+        (["experiment=baseline"], "outputs/runs/detect"),
+        (["experiment=smoke", "project=outputs/custom"], "outputs/custom"),
+        (["project=outputs/custom"], "outputs/custom"),
+    ],
+)
+def test_training_output_defaults(monkeypatch, overrides, project):
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.chdir(root)
+
+    with initialize_config_dir(config_dir=str(root / "configs/train"), version_base=None):
+        config = compose(config_name="train", overrides=overrides, return_hydra_config=True)
+
+    assert config.task == "detect"
+    assert config.project == project
+    assert config.resume is None
+    assert config.name is None
+    assert config.hydra.sweep.dir.startswith("outputs/sweeps/")
+    assert config.hydra.sweep.subdir == ""
+
+
+@pytest.mark.parametrize(
+    ("overrides", "dataset", "tracking"),
+    [
+        ([], "person", "mlflow"),
+        (["experiment=baseline"], "person", "mlflow"),
+        (["experiment=smoke"], "person-mini", "none"),
+        (["experiment=smoke", "data=detect-person-all-mini"], "detect-person-all-mini", "none"),
+        (["experiment=smoke", "tracking=mlflow"], "person-mini", "mlflow"),
+    ],
+)
+def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking):
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.chdir(root)
+    with initialize_config_dir(config_dir=str(root / "configs/train"), version_base=None):
+        config = compose(config_name="train", overrides=overrides)
+    assert config.data == dataset
+    assert config.tracking.kind == tracking
+    if tracking == "mlflow":
+        assert config.tracking.experiment == "person-detection"
+        assert config.tracking.log_system_metrics is True
+
+
+@pytest.mark.parametrize(
+    ("model", "weights", "model_class", "size"),
+    [
+        ("yolox-s", "weights/LibreYOLOXs.pt", None, None),
+        ("yolo9_p2-s", "weights/LibreYOLO9s.pt", "LibreYOLO9P2", "s"),
+    ],
+)
+def test_model_weights_and_transfer_class(monkeypatch, model, weights, model_class, size):
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.chdir(root)
+    with initialize_config_dir(config_dir=str(root / "configs/train"), version_base=None):
+        config = compose(config_name="train", overrides=[f"model={model}"])
+    assert config.model.id == model
+    assert config.model.weights == weights
+    assert config.model.get("model_class") == model_class
+    assert config.model.get("size") == size
+
+
+def test_default_preprocessing_dataset(monkeypatch):
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.chdir(root)
+    with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
+        prep = compose(config_name="build_coco")
+    assert prep.name == "person"
+
+
+@pytest.mark.parametrize("version", ["v1", "v2"])
+def test_original_split_plans_remain_single_source(version):
+    root = Path(__file__).resolve().parents[2]
+    with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
+        prep = compose(config_name="build_coco", overrides=[
+            "name=person", f"data@split_plan=aihub101-ped-{version}.splits",
+        ])
+    assert prep.split_plan.unit == "location"
+    assert set(prep.split_plan.splits) == {"train", "val", "test"}
+    assert "child_zone" not in prep.split_plan

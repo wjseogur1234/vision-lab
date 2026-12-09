@@ -1,0 +1,6 @@
+outs:
+- md5: b7dd7637b8be3b7e15a0de6879c49dc3.dir
+  size: 137893863
+  nfiles: 8
+  hash: md5
+  path: detect-person-all

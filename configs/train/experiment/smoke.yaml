@@ -1,0 +1,9 @@
+# @package _global_
+defaults:
+  - override /tracking: none
+
+data: person-mini
+purpose: smoke
+project: outputs/smoke
+train:
+  epochs: 1
