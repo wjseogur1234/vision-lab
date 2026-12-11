@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.24"
+version: "0.3.0-draft.25"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -292,13 +292,13 @@ train:                         # LibreYOLO train()에 그대로 넘긴다
 ```yaml
 # model/yolox-s.yaml
 id: yolox-s
-weights: weights/baseline/LibreYOLOXs.pt   # Python API는 모델 ID를 받지 않는다
+weights: weights/baseline/yolox-s.pt   # Python API는 모델 ID를 받지 않는다
 ```
 
 ```yaml
 # model/yolo9_p2-s.yaml
 id: yolo9_p2-s
-weights: weights/baseline/LibreYOLO9s.pt   # 옮겨 받을 가중치
+weights: weights/baseline/yolo9-s.pt   # 옮겨 받을 가중치
 model_class: LibreYOLO9P2         # 빈 모델을 만들 LibreYOLO 클래스
 size: s
 ```

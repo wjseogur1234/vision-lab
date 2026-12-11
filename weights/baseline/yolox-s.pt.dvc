@@ -2,4 +2,4 @@ outs:
 - md5: 7315b49ad316860f70cdc67f148f7036
   size: 72083203
   hash: md5
-  path: LibreYOLOXs.pt
+  path: yolox-s.pt

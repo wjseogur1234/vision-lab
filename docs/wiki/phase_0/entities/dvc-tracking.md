@@ -1,6 +1,6 @@
 ---
 type: entity
-version: "0.0.0-draft.11"
+version: "0.0.0-draft.12"
 tags: [dvc, data-versioning, dataset, weights]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-12-05
@@ -28,8 +28,8 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 | `configs/data/person.yaml.dvc` | 기준 데이터셋 YAML | 284 B |
 | `data/processed/aihub101-ped.dvc` | AI Hub 101 가공 데이터. 파일 6개 | 99,248,980 B |
 | `configs/data/aihub101-ped.yaml.dvc` | AI Hub 101 데이터셋 YAML | 290 B |
-| `weights/baseline/LibreYOLOXs.pt.dvc` | `yolox-s` 초기 가중치 | 72,083,203 B (약 69 MiB) |
-| `weights/baseline/LibreYOLO9s.pt.dvc` | `yolo9-s` 초기 가중치. `yolo9_p2-s`가 옮겨 받는다 | 29,471,532 B (약 28 MiB) |
+| `weights/baseline/yolox-s.pt.dvc` | `yolox-s` 초기 가중치 | 72,083,203 B (약 69 MiB) |
+| `weights/baseline/yolo9-s.pt.dvc` | `yolo9-s` 초기 가중치. `yolo9_p2-s`가 옮겨 받는다 | 29,471,532 B (약 28 MiB) |
 | `data/processed/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,863 B |
 | `configs/data/detect-person-all.yaml.dvc` | 혼합 데이터셋 YAML | 388 B |
 | `data/processed/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
@@ -45,10 +45,10 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 | 구분 | 추적 여부 | 이유 |
 |---|---|---|
 | 전체 가공 데이터셋·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
-| 기준 모델 초기 가중치(`LibreYOLOXs.pt`, `LibreYOLO9s.pt`) | 추적한다 | 기준선·P2 옮겨 받기의 시작 가중치다 |
+| 기준 모델 초기 가중치(`yolox-s.pt`, `yolo9-s.pt`) | 추적한다 | 기준선·P2 옮겨 받기의 시작 가중치다 |
 | 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
 | `mini` 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
-| 나머지 초기 가중치 4개(`LibreYOLOXm.pt`, `LibreYOLO9t.pt`, `LibreDFINEs.pt`, `LibreRFDETRs.pt`) | 제외한다 | 없으면 LibreYOLO가 공식 가중치를 자동 내려받는다 |
+| 나머지 초기 가중치 4개(`yolox-m.pt`, `yolo9-t.pt`, `dfine-s.pt`, `rfdetr-s.pt`) | 제외한다 | 없으면 LibreYOLO가 공식 가중치를 자동 내려받는다 |
 
 - 캐시는 복사 방식이다. ext4라 reflink를 쓰지 못한다.
   추출 프레임을 등록하자 `.dvc/cache`가 164 MB에서 7.5 GB로 늘었다.
@@ -77,7 +77,7 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 
 ```bash
 docker compose run --rm lab dvc status                      # 작업 폴더와 포인터 비교
-docker compose run --rm lab dvc add weights/baseline/LibreYOLOXs.pt  # 파일을 바꾼 뒤 포인터 갱신
+docker compose run --rm lab dvc add weights/baseline/yolox-s.pt  # 파일을 바꾼 뒤 포인터 갱신
 ```
 
 - 추적 파일을 바꾸면 `dvc add`를 다시 실행한다.

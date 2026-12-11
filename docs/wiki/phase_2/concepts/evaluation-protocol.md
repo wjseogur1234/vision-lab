@@ -1,6 +1,6 @@
 ---
 type: concept
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 sources: ["wiki/requirements/baseline-spec.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_2/analyses/phase2-plan.md"]
 created: 2026-12-11
@@ -58,10 +58,10 @@ updated: 2026-12-11
 
 | 모델 ID | 역할 | 가중치 | 비교할 Initial Baseline |
 |---|---|---|---|
-| `yolox-s.pretrained` | `initial_baseline` | `weights/baseline/LibreYOLOXs.pt` | — |
-| `yolo9-s.pretrained` | `initial_baseline` | `weights/baseline/LibreYOLO9s.pt` | — |
-| `dfine-s.pretrained` | `initial_baseline` | `weights/baseline/LibreDFINEs.pt` | — |
-| `rfdetr-s.pretrained` | `initial_baseline` | `weights/baseline/LibreRFDETRs.pt` | — |
+| `yolox-s.pretrained` | `initial_baseline` | `weights/baseline/yolox-s.pt` | — |
+| `yolo9-s.pretrained` | `initial_baseline` | `weights/baseline/yolo9-s.pt` | — |
+| `dfine-s.pretrained` | `initial_baseline` | `weights/baseline/dfine-s.pt` | — |
+| `rfdetr-s.pretrained` | `initial_baseline` | `weights/baseline/rfdetr-s.pt` | — |
 | `yolox-s.run-002.best` | `finetuned` | `outputs/runs/detect/run-002/weights/best.pt` | `yolox-s.pretrained` |
 | `yolo9_p2-s.run-003.best` | `finetuned` | `outputs/runs/detect/run-003/weights/best.pt` | `yolo9-s.pretrained` |
 | `yolo9-s.run-004.best` | `finetuned` | `outputs/runs/detect/run-004/weights/best.pt` | `yolo9-s.pretrained` |

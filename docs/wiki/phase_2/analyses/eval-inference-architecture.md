@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.11"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md"]
 created: 2026-12-11
@@ -180,7 +180,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    DS[(data/processed/detect-person-all-640/)] --> VAL[validate_dataset] --> VO[outputs/valid/데이터셋/]
+    DS[(data/processed/detect-person-all-640/)] --> VAL[validate_dataset] --> VO[outputs/runs/detect/eval/data/데이터셋/]
     DS --> MB[build_metadata] --> MD[(data/processed/metadata/데이터셋/)]
     RAW[(data/raw/ 101 원본 meta)] -.보강.-> MB
     REG[configs/eval/models.yaml] --> RI[run_inference]
@@ -209,7 +209,7 @@ models:
   yolo9-s.pretrained:
     model: yolo9-s            # configs/train/model/ 이름
     role: initial_baseline
-    weights: weights/baseline/LibreYOLO9s.pt
+    weights: weights/baseline/yolo9-s.pt
     weights_sha256: <앞 12자리>
     class_map: {0: 1}         # 모델 class index → 평가 category_id. 나머지는 버린다
     train_run_dir: null
@@ -358,10 +358,10 @@ outputs/eval/run-001/
 - 측정 조건: [evaluation-protocol 9절](../concepts/evaluation-protocol.md#9-지연-시간)
 - `gpu_busy_before`는 측정 직전에 다른 프로세스가 GPU를 쓰고 있었는지다.
 
-### 5.5 데이터 검증 폴더 `outputs/valid/<데이터셋>/`
+### 5.5 데이터 검증 폴더 `outputs/runs/detect/eval/data/<데이터셋>/`
 
 ```text
-outputs/valid/detect-person-all-640/
+outputs/runs/detect/eval/data/detect-person-all-640/
 ├── report.json     검사 항목별 결과, 수치, 생성 시각, 입력 해시
 ├── issues.csv      문제 행. 열: check, split, file_name, ann_id, detail
 ├── stats/          분할별 분포 CSV (양성/음성, 이미지당 객체 수, 크기)

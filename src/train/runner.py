@@ -6,6 +6,7 @@ from tempfile import NamedTemporaryFile
 import libreyolo
 from libreyolo import LibreYOLO
 from libreyolo.training import TrainEpochEvent, TrainStartEvent
+from libreyolo.utils.download import download_url_to_path
 
 
 class _TrainingCallback:
@@ -48,6 +49,26 @@ def build_train_call(config: dict) -> tuple[Path, Path, dict]:
     return weights, data_yaml, options
 
 
+def _download_missing_baseline(weights: Path) -> None:
+    """공식 배포 파일을 모델 ID 경로에 내려받는다."""
+    if weights.is_file() or weights.parent.parts[-2:] != ("weights", "baseline"):
+        return
+    families = {
+        "dfine": "LibreDFINE",
+        "rfdetr": "LibreRFDETR",
+        "yolo9": "LibreYOLO9",
+        "yolox": "LibreYOLOX",
+    }
+    family, _, size = weights.stem.rpartition("-")
+    if weights.suffix != ".pt" or family not in families:
+        return
+    model_class = getattr(libreyolo, families[family])
+    filename = f"{model_class.FILENAME_PREFIX}{size}{model_class.WEIGHT_EXT}"
+    url = model_class.get_download_url(filename)
+    if url:
+        download_url_to_path(url, weights, verify=model_class.verify_downloaded_file)
+
+
 def _empty_model(model_class: str, size: str | None):
     if not size:
         raise ValueError("model_class를 쓸 때는 size도 지정하세요.")
@@ -82,6 +103,7 @@ def train(
     if model_class is not None and options.get("resume"):
         raise ValueError("재개할 때는 model_class를 쓰지 않습니다. 체크포인트에서 읽습니다.")
     weights.parent.mkdir(parents=True, exist_ok=True)
+    _download_missing_baseline(weights)
     kwargs = dict(options)
     if model_class is None:
         model = LibreYOLO(str(weights))

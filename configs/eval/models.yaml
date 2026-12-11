@@ -7,7 +7,7 @@ models:
   yolox-s.pretrained:
     model: yolox-s
     role: initial_baseline
-    weights: weights/baseline/LibreYOLOXs.pt
+    weights: weights/baseline/yolox-s.pt
     weights_sha256: e02339e14e24
     class_map:
       0: 1
@@ -19,7 +19,7 @@ models:
   yolo9-s.pretrained:
     model: yolo9-s
     role: initial_baseline
-    weights: weights/baseline/LibreYOLO9s.pt
+    weights: weights/baseline/yolo9-s.pt
     weights_sha256: 4ea4a3591c27
     class_map:
       0: 1
@@ -31,7 +31,7 @@ models:
   dfine-s.pretrained:
     model: dfine-s
     role: initial_baseline
-    weights: weights/baseline/LibreDFINEs.pt
+    weights: weights/baseline/dfine-s.pt
     weights_sha256: 5bc37efad304
     class_map:
       0: 1
@@ -43,7 +43,7 @@ models:
   rfdetr-s.pretrained:
     model: rfdetr-s
     role: initial_baseline
-    weights: weights/baseline/LibreRFDETRs.pt
+    weights: weights/baseline/rfdetr-s.pt
     weights_sha256: e12c99ed5c2c
     class_map:
       0: 1

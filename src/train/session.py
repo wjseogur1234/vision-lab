@@ -89,8 +89,8 @@ def _run_attempt(
         model_options = config["model"]
         baseline_path = None
         if checkpoint is None and model_options.get("model_class"):
-            baseline_dir = repo_dir / "weights" / "baseline" / model_options["id"]
-            baseline_path = baseline_dir / f"{record['run_id']}.pt"
+            baseline_dir = repo_dir / "weights" / "baseline" / record["run_id"]
+            baseline_path = baseline_dir / f"{model_options['id']}.pt"
 
         def mark_training(start_epoch: int) -> None:
             nonlocal stage

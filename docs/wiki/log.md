@@ -1,10 +1,20 @@
 ---
-version: "0.15.0-draft.42"
+version: "0.15.0-draft.44"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 데이터 검증 결과 저장 경로
+
+- 데이터 검증 결과는 `outputs/runs/detect/eval/data/<데이터셋>/`에 저장한다.
+- 갱신: [데이터 검증 폴더](phase_2/analyses/eval-inference-architecture.md), [기준 평가 결과](phase_2/analyses/baseline-evaluation-report.md)
+
+## [2026-12-11] query | 기준 가중치의 모델 ID 파일명
+
+- 기준 가중치의 파일명은 `<모델 ID>.pt`다. 실행별 P2 기준 가중치는 실행 ID 폴더에 저장한다.
+- 갱신: [초기 가중치](phase_1/analyses/libreyolo-models.md), [DVC 포인터](phase_0/entities/dvc-tracking.md), [평가 대상](phase_2/concepts/evaluation-protocol.md)
 
 ## [2026-12-11] query | 기준 가중치와 중간 체크포인트 저장 경로
 
