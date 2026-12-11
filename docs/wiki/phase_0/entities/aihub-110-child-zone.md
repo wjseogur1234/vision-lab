@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.2.0-draft.2"
+version: "0.2.0-draft.3"
 tags: [dataset, aihub, cctv, bbox, video]
 sources: ["wiki/phase_0/analyses/raw-manifest.md"]
 created: 2026-11-16
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # AI Hub 110 — 어린이 보호구역 내 어린이 도로보행 위험행동 영상 데이터
@@ -97,7 +97,7 @@ Pascal VOC 형식이다. 프레임마다 XML 1개다.
 
 > [!note] 근거
 > 2026-12-07에 `lab`에서 확인했다.
-> 확인 파일은 `.agent/tmp/aihub110-frame-check/`에 있다. 이 폴더는 지워도 된다.
+> 확인 파일은 `.agents/tmp/aihub110-frame-check/`에 있다. 이 폴더는 지워도 된다.
 
 - `fall_down_3`~`fall_down_10`의 영상 91개는 XML만 있다. JPG 폴더가 없다.
 - 같은 이름의 MP4가 `원천데이터*/1.(CCTV|cctv)/clip/fall_down_N/` 아래에 있다.

@@ -9,7 +9,7 @@ data
 docs
 .vscode
 .claude
-.agent
+.agents/tmp
 
 .dvc
 weights
