@@ -1,5 +1,10 @@
 ---
-version: "0.7.0-draft.25"
+type: overview
+version: "0.7.0-draft.26"
+tags: [wiki, index]
+sources: ["AGENTS.md"]
+created: 2026-11-16
+updated: 2026-12-12
 ---
 
 # Index
@@ -12,7 +17,7 @@ version: "0.7.0-draft.25"
 - [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
-- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`. 초안 `0.5.0-draft.1`: ADR-0009 반영(`train`/`eval` Experiment 분리, `smoke` 로컬 전용, 구조화 Run Name, 9축 Taxonomy, Config Diff, 네이티브 Dataset·Model)
+- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`. 초안 `0.5.0-draft.4`: ADR-0009 반영(`train`/`eval` Experiment 분리, `smoke` 로컬 전용, 구조화 Run Name, 9축 Taxonomy, Config Diff, 네이티브 Dataset·Model)
 - [baseline-spec](requirements/baseline-spec.md) — 기준선 정의. 기준 모델 후보, 학습·평가 조건, test 지표, Orin Nano 30 fps 측정 조건, 합격 기준 (초안, 일부 미정). 결과 비교는 baseline-comparison-e50
 - [evaluation-spec](requirements/evaluation-spec.md) — 추론·평가 시스템 요구사항. 데이터 검증, 메타데이터, 추론, 정량·slice·정성 평가, 실험 기록, API의 기능·비기능 요구사항 (초안). 기준 모델과 합격 기준은 baseline-spec
 
@@ -40,7 +45,7 @@ version: "0.7.0-draft.25"
 ## Phase 1 — 학습
 ### 설계
 - [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈과 LibreYOLO 연동 구조 (확정)
-- [training-logging-design](phase_1/analyses/training-logging-design.md) — 학습 기록 설계. 실행 폴더, 로그, 재개, MLflow 연결. 발행본 `0.2.0`, 스모크 결과 루트를 반영한 초안 `0.3.0-draft.1`
+- [training-logging-design](phase_1/analyses/training-logging-design.md) — 학습 기록 설계. 실행 폴더, 로그, 재개, MLflow 연결. 발행본 `0.2.0`, 초안 `0.3.0-draft.2`. [현재 학습·스모크 설정](overview.md#51-실행)
 - [training-naming-plan](phase_1/analyses/training-naming-plan.md) — [스모크·기준선 실행 기록 조회 예시](phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인), 2차 구현과 출처 태그 검증 기록(2026-12-06)
 - [training-logging-plan](phase_1/analyses/training-logging-plan.md) — 1차 구현 W1~W10과 검증 기록. [W9 결과](phase_1/analyses/training-logging-plan.md#54-실행-결과-2026-12-05)
 

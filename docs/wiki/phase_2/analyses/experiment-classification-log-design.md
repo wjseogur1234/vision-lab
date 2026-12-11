@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.1"
+version: "0.3.2"
 tags: [phase-2, mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/phase_2/concepts/evaluation-protocol.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0005-processed-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0010-local-folder-matches-mlflow-run-name.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md"]
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
@@ -12,7 +12,7 @@ updated: 2026-12-11
 현재 저장소(`src/{data,train,infer,eval,utils}`, `scripts/{data,train,infer,eval}`, `outputs/{runs,smoke,eval,valid,mlflow}`)의 실험 추적 구조를 분석하고 새 로그 기록 계층을 정의한다.
 기존 `run-NNN` 단일 규칙과 단일 Experiment 혼합 기록을 대체한다.
 MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model Registry`) 연동 기준도 함께 정의한다.
-설계 결정의 이유는 [ADR-0009](../../../adr/adr-0009-experiment-classification-and-log-separation.md)(제안)에 적는다.
+사용자는 2026-12-11에 실험 분류와 로그 분리 규칙을 승인했다. [ADR-0009](../../../adr/adr-0009-experiment-classification-and-log-separation.md)
 
 > [!note] 승인본 (`0.1.0`, 2026-12-11)
 > 사용자가 결정 항목 6건(`1B, 2A, 3A, 4A, 5A, 6A`)을 확정하고 [ADR-0009](../../../adr/adr-0009-experiment-classification-and-log-separation.md)를 승인했다.

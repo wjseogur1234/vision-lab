@@ -1,13 +1,14 @@
 ---
 type: source
-version: "0.1.0"
+version: "0.1.1"
 tags: [libreyolo, object-detection]
 sources: []
+raw: null  # 공식 웹 문서를 사용한다. 원문 주소는 url에 기록한다.
 authors: LibreYOLO Team
 year: 2026
 url: https://www.libreyolo.com/docs/models
 created: 2026-11-19
-updated: 2026-12-04
+updated: 2026-12-12
 ---
 
 # LibreYOLO 공식 모델 목록

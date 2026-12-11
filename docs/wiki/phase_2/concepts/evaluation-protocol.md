@@ -1,6 +1,6 @@
 ---
 type: concept
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 sources: ["wiki/requirements/baseline-spec.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_2/analyses/phase2-plan.md"]
 created: 2026-12-11
@@ -54,7 +54,7 @@ updated: 2026-12-12
 
 ## 3. 평가 대상
 
-사전 학습 4종과 fine-tuned 5종, 모두 9개다.
+아래 9개 모델의 가중치 경로와 해시는 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 확인한다.
 
 | 모델 ID | 역할 | 가중치 | 비교할 Initial Baseline |
 |---|---|---|---|
@@ -62,11 +62,11 @@ updated: 2026-12-12
 | `yolo9-s.pretrained` | `initial_baseline` | `weights/baseline/v1/yolo9-s.pt` | — |
 | `dfine-s.pretrained` | `initial_baseline` | `weights/baseline/v1/dfine-s.pt` | — |
 | `rfdetr-s.pretrained` | `initial_baseline` | `weights/baseline/v1/rfdetr-s.pt` | — |
-| `yolox-s.run-002.best` | `finetuned` | `outputs/runs/detect/run-002/weights/best.pt` | `yolox-s.pretrained` |
-| `yolo9_p2-s.run-003.best` | `finetuned` | `outputs/runs/detect/run-003/weights/best.pt` | `yolo9-s.pretrained` |
-| `yolo9-s.run-004.best` | `finetuned` | `outputs/runs/detect/run-004/weights/best.pt` | `yolo9-s.pretrained` |
-| `dfine-s.run-005.best` | `finetuned` | `outputs/runs/detect/run-005/weights/best.pt` | `dfine-s.pretrained` |
-| `rfdetr-s.run-007.best` | `finetuned` | `outputs/runs/detect/run-007/weights/best.pt` | `rfdetr-s.pretrained` |
+| `yolox-s.run-002.best` | `finetuned` | `outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `yolox-s.pretrained` |
+| `yolo9_p2-s.run-003.best` | `finetuned` | `outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/best.pt` | `yolo9-s.pretrained` |
+| `yolo9-s.run-004.best` | `finetuned` | `outputs/runs/detect/train/run-004__yolo9-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `yolo9-s.pretrained` |
+| `dfine-s.run-005.best` | `finetuned` | `outputs/runs/detect/train/run-005__dfine-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `dfine-s.pretrained` |
+| `rfdetr-s.run-007.best` | `finetuned` | `outputs/runs/detect/train/run-007__rfdetr-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `rfdetr-s.pretrained` |
 
 - 모델 ID 형식: 사전 학습은 `<모델>.pretrained`, 학습 결과는 `<모델>.<학습 run>.<checkpoint>`다.
 - `<모델>`은 `configs/train/model/`의 이름과 같다.

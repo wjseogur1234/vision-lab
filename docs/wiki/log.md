@@ -1,10 +1,21 @@
 ---
-version: "0.15.0-draft.46"
+type: overview
+version: "0.15.0-draft.47"
+tags: [wiki, log]
+sources: ["AGENTS.md"]
+created: 2026-11-16
+updated: 2026-12-12
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] lint | 평가 가중치 경로와 실행 안내 정정
+
+- 학습된 모델 5개의 경로를 레지스트리와 맞췄다. [평가 대상](phase_2/concepts/evaluation-protocol.md#3-평가-대상)
+- Phase 2 평가 결과와 스모크 실행 조건을 반영했다. [프로젝트 개요](overview.md)
+- 학습 로거 링크, MLflow 규격 버전, ADR 승인 상태와 문서 출처 정보를 고쳤다.
 
 ## [2026-12-12] query | 기준 가중치 v1 경로
 

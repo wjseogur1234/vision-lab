@@ -1,15 +1,15 @@
 ---
 type: overview
-version: "0.6.0-draft.17"
+version: "0.6.0-draft.18"
 tags: [overview]
-sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/phase2-plan.md"]
+sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md"]
 created: 2026-11-16
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # Overview — vision-lab
 
-> [!note] 진행 상태는 2026-12-11 기준이다.
+> [!note] 진행 상태는 2026-12-12 기준이다.
 
 이 페이지는 프로젝트 전체를 한 번에 설명한다.
 자세한 내용은 각 절의 링크를 따라 읽는다.
@@ -36,7 +36,7 @@ updated: 2026-12-11
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
 | Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의 초안을 썼다. 확정이 남았다 |
-| Phase 2 | 추론, test 평가, checkpoint 비교, API 설계 | 계획과 설계 초안을 썼다(2026-12-11). 구현 전이다. [phase2-plan](phase_2/analyses/phase2-plan.md) |
+| Phase 2 | 추론, test 평가, checkpoint 비교, API 설계 | 9개 모델의 val·test 평가를 마쳤다. 추론 API는 설계 단계다. [평가 보고서](phase_2/analyses/baseline-evaluation-report.md) · [API 설계](phase_2/analyses/inference-api-spec.md) |
 | Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
 지금까지 확인한 것은 다음과 같다.
@@ -82,7 +82,7 @@ flowchart LR
     PD --> TR[train]
     PR --> TR
     DR --> TR
-    TR --> OUT[outputs/runs/detect/&lt;실행명&gt;/]
+    TR --> OUT[outputs/runs/detect/train/&lt;실행명&gt;/]
     TR --> MF[(MLflow)]
 ```
 
@@ -173,8 +173,8 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 
 | 실행 목적 | 설정 | 데이터, 에폭 | 로컬 결과 루트 | 기본 추적 |
 |---|---|---|---|---|
-| 동작 확인(스모크) | `experiment=smoke` | `person-mini`, 1에폭 | `outputs/smoke/` | `none`. 서버가 필요 없다 |
-| 기준선 | `experiment=baseline` | `person`, 기본 100에폭 | `outputs/runs/detect/` | `mlflow` |
+| 동작 확인(스모크) | `experiment=smoke` | `person-mini`, 1에폭 | `outputs/runs/detect/smoke/` | `none`. 서버가 필요 없다 |
+| 기준선 | `experiment=baseline` | `person`, 기본 100에폭 | `outputs/runs/detect/train/` | `mlflow` |
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py experiment=smoke                             # 서버 없이 실행
@@ -184,19 +184,17 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=base
 ```
 
 - 두 결과 루트는 실행 번호를 따로 매긴다. 둘 다 `run-001`부터 시작한다.
-- 스모크에 `tracking=mlflow`를 붙여도 로컬 결과 루트는 같다.
-- 추적한 스모크와 기준선은 `person-detection` Experiment에 모인다.
-- 표시 이름이 같아도 별개의 Run이다. `purpose`, `run_dir`, MLflow Run ID로 찾는다.
+- 스모크는 로컬에서 `tracking=none`으로 실행한다. `tracking=mlflow`를 지정하면 실행이 중단된다. [스모크 설정](../../configs/train/experiment/smoke.yaml)
 - 과거에 로컬에만 기록한 실행은 MLflow에 자동 등록되지 않는다.
 - MLflow 추적 시 시스템 지표도 수집한다. 에폭별 학습 지표와 별개다.
   `tracking.log_system_metrics=false`로 끈다. [mlflow-tracking-spec 5.1절](requirements/mlflow-tracking-spec.md#51-params와-metrics)
 - 조회 순서: [실제 실행 기록 확인](phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)
 
-중단된 학습은 실행 폴더를 지정해 재개한다.
+학습을 재개할 때는 아래 예시에 중단된 실행의 폴더명을 넣는다.
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
-  resume=outputs/runs/detect/run-001
+  resume="outputs/runs/detect/train/<중단된 실행의 폴더명>"
 ```
 
 재개는 저장한 설정과 `weights/last.pt`를 쓴다.
@@ -207,7 +205,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 |---|---|---|
 | `model` | `yolox-s`(기본), `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s` | `configs/train/model/` |
 | `tracking` | `mlflow`(기본), `none`(스모크 기본) | `configs/train/tracking/` |
-| `experiment` | `smoke`, `baseline` | `configs/train/experiment/` |
+| `experiment` | `smoke`, `baseline`, `p2_baseline` | `configs/train/experiment/` |
 
 - `cache`는 항상 `false`다. 원본이 읽기 전용이다.
 - 모델 후보와 설치 조건: [libreyolo-models](phase_1/analyses/libreyolo-models.md)
@@ -216,20 +214,20 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 | 기록 | 위치 | 내용 |
 |---|---|---|
-| 학습 폴더 | `outputs/runs/detect/<실행명>/` | 상태와 출처, 최초 설정, 로그, 지표, 체크포인트 |
-| 스모크 폴더 | `outputs/smoke/<실행명>/` | 1에폭 동작 확인용 실행 기록과 체크포인트 |
-| 스윕 폴더 | `outputs/sweeps/<스윕 ID>/` | `multirun.yaml`. 작업별 결과는 각 학습 폴더에 저장 |
+| 학습 폴더 | `outputs/runs/detect/train/<실행명>/` | 상태와 출처, 최초 설정, 로그, 지표, 체크포인트 |
+| 스모크 폴더 | `outputs/runs/detect/smoke/<실행명>/` | 1에폭 동작 확인용 실행 기록과 체크포인트 |
+| 스윕 폴더 | `outputs/runs/detect/sweeps/<스윕 ID>/` | `multirun.yaml`. 작업별 결과는 각 학습 폴더에 저장 |
 | MLflow | `outputs/mlflow/` | params, epoch별 metrics, 시스템 지표, 출처 tag, 설정과 가중치 파일 |
 
-- 기본 실행명은 `run-<번호 3자리>`다. 예: `run-001`.
-  모델과 데이터셋은 폴더 이름이 아니라 tag와 `run.json`에서 확인한다.
+- 기본 학습 실행명에는 번호, 모델, 변경 내용, 데이터셋이 들어간다.
+  스모크 실행명은 `run-<번호>__<모델>__smoke`다.
 - 실행 ID와 상태는 `run.json`에서 확인한다.
 - 검사와 예외는 `execution.log`에 남는다.
   학습 진행은 `train.log`에 남는다.
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.
-- 새 보행자 탐지 Run은 `person-detection` Experiment에서 조회한다.
+- MLflow에서 학습 Run은 `person-detection/train`, 평가 Run은 `person-detection/eval`에서 조회한다.
 - tag에 git 커밋, 데이터셋, 원본 폴더 이름, 데이터 해시, 분할 해시, 모델, 목적을 남긴다.
-- 실행 폴더 명명과 데이터 출처 태그를 함께 적용한다. [ADR-0004](../adr/adr-0004-short-run-dataset-names.md)
+- 로컬 실행 폴더와 MLflow Run은 같은 이름을 쓴다. [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)
 - 기록 규격: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
 - 학습 실행 기록: [training-logging-design](phase_1/analyses/training-logging-design.md)
 
@@ -261,8 +259,8 @@ docker compose run --rm lab python scripts/train/run_training.py \
 | 학습용 이미지는 긴 변 640 축소 복사본을 SSD에 둔다 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
 | 장소 배정은 지역 탐색 유지. sklearn 분할은 쓰지 않음 | [dataset-split-plan 4.4절](phase_0/analyses/dataset-split-plan.md#44-배정-도구-비교-2026-12-07) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
-| 실행 `run-<번호>`와 출처 태그 | [ADR-0004](../adr/adr-0004-short-run-dataset-names.md) |
-| 보행자 탐지 Experiment `person-detection` | [ADR-0006](../adr/adr-0006-mlflow-experiment-names.md) |
+| 작업별 결과 폴더와 `run-` 접두사 | [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md) |
+| 학습·평가 Experiment 분리와 로컬 스모크 | [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md) |
 | 데이터셋은 같은 이름으로 다시 생성할 때 버전을 붙인다 | [ADR-0005](../adr/adr-0005-processed-dataset-names.md) |
 | MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](phase_1/analyses/training-architecture.md#10-libreyolo-연동-지점) |
 | git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](requirements/mlflow-tracking-spec.md#52-필수-tags) |
@@ -287,8 +285,8 @@ docker compose run --rm lab python scripts/train/run_training.py \
 | 배경 이미지 | 보행자가 없는 이미지. 오검출을 줄이려고 넣는다 |
 | `mini` | 전체의 약 6.5%로 만든 작은 데이터셋. 빠른 동작 확인용이다 |
 | smoke | 코드가 끝까지 도는지 보는 짧은 학습 |
-| Experiment | MLflow에서 같은 목표의 Run을 묶는 단위. 보행자 탐지는 `person-detection` |
-| run | 학습 1회의 기록. 폴더 이름은 `run-<번호>` |
+| Experiment | MLflow에서 학습 또는 평가 Run을 묶는 단위 |
+| run | 학습·평가 등 한 번의 실행 기록 |
 | tag | run에 붙이는 출처 정보. 걸러 보기에 쓴다 |
 | `person` | 기준 데이터셋 이름. 같은 이름으로 다시 만들면 `person-v2`부터 쓴다 |
 | `detect-person-all` | 101과 110을 합친 데이터셋. 축소본은 `detect-person-all-mini` |
