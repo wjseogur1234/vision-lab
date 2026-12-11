@@ -1,7 +1,7 @@
 """학습 실행 한 번의 흐름. 신규 학습과 재개를 맡는다.
 
 실행 폴더 확보, 실행 기록, 데이터 검사, 출처 수집, MLflow 연결, LibreYOLO 호출을 묶는다.
-진입점(scripts/train.py)은 Hydra 설정을 읽고 run_new 또는 run_resume을 부른다.
+진입점(scripts/training/train.py)은 Hydra 설정을 읽고 run_new 또는 run_resume을 부른다.
 """
 
 import logging
@@ -210,8 +210,8 @@ def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
         except Exception as error:
             logger.error(
                 "학습 재개 거부: %s\n"
-                "처음부터 새 학습: docker compose run --rm lab python scripts/train.py\n"
-                "이전 가중치로 새 학습: docker compose run --rm lab python scripts/train.py %s",
+                "처음부터 새 학습: docker compose run --rm lab python scripts/training/train.py\n"
+                "이전 가중치로 새 학습: docker compose run --rm lab python scripts/training/train.py %s",
                 error,
                 shlex.quote(f"model.weights={Path(str(folder)) / 'weights' / 'last.pt'}"),
             )

@@ -6,7 +6,7 @@ from hydra.core.hydra_config import HydraConfig
 from hydra.types import RunMode
 from omegaconf import OmegaConf
 
-from _common import (
+from scripts._common import (
     TRAIN_CONFIG_PATH,
     configure_multiprocessing,
     interrupt_on_sigterm,

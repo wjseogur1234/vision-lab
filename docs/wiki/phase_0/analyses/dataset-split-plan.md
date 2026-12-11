@@ -69,7 +69,7 @@ updated: 2026-12-09
 결과 목록은 파일로 고정한다. 다시 실행해도 같은 결과가 나온다.
 
 ```bash
-docker compose run --rm lab python scripts/propose_splits.py
+docker compose run --rm lab python scripts/data/propose_splits.py
 ```
 
 ### 4.1 배정 안 (`v2`, 검토 전)
@@ -241,7 +241,7 @@ configs/data/
 생성 명령은 다음과 같다.
 
 ```bash
-docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F overwrite=true]
+docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F overwrite=true]
 ```
 
 - `name` 기본값은 `person`이다. 기존 v2 분할 파일을 사용한다.
@@ -393,9 +393,9 @@ docker compose run --rm lab python scripts/build_coco.py [name=N fraction=F over
 생성 명령은 다음 순서로 실행한다.
 
 ```bash
-docker compose run --rm lab python scripts/propose_splits.py sources=detect-person-all
-docker compose run --rm lab python scripts/extract_child_frames.py
-docker compose run --rm lab python scripts/build_coco.py data@split_plan=detect-person-all.splits name=detect-person-all
+docker compose run --rm lab python scripts/data/propose_splits.py sources=detect-person-all
+docker compose run --rm lab python scripts/data/extract_child_frames.py
+docker compose run --rm lab python scripts/data/build_coco.py data@split_plan=detect-person-all.splits name=detect-person-all
 ```
 
 - `propose_splits.py`는 101 장소와 110 촬영 묶음을 함께 배정한다.
@@ -496,7 +496,7 @@ data/processed/detect-person-all/
 
 명령: `build_coco --name aihub101-ped-mini --fraction 0.065 --overwrite` (당시 형식)
 
-현재 형식: `python scripts/build_coco.py name=aihub101-ped-mini fraction=0.065 overwrite=true`
+현재 형식: `python scripts/data/build_coco.py name=aihub101-ped-mini fraction=0.065 overwrite=true`
 
 | 분할 | 이미지 | 배경 이미지 | 보행자 상자 |
 |---|---:|---:|---:|
@@ -527,7 +527,7 @@ docker compose run --rm lab libreyolo train --data configs/data/aihub101-ped-min
 - 이 수치는 동작 확인용이다. 성능 비교에 쓰지 않는다.
 > [!note] 갱신됨 (2026-12-05)
 > `smoke-mini`의 결과 폴더는 지금 없다. 위 수치는 이 문서에만 남아 있다.
-> 같은 조건으로 `scripts/train.py`를 다시 실행했다(2026-11-29).
+> 같은 조건으로 `scripts/training/train.py`를 다시 실행했다(2026-11-29).
 > 결과는 `outputs/runs/yolox-s_aihub101-ped-mini/`에 있다.
 > val mAP50 0.429, mAP50-95 0.183, mAP_small 0.027, 약 107초다.
 

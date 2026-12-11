@@ -16,7 +16,7 @@ from hydra import compose, initialize_config_dir
     ],
 )
 def test_training_output_defaults(monkeypatch, overrides, project):
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     monkeypatch.chdir(root)
 
     with initialize_config_dir(config_dir=str(root / "configs/train"), version_base=None):
@@ -41,7 +41,7 @@ def test_training_output_defaults(monkeypatch, overrides, project):
     ],
 )
 def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking):
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     monkeypatch.chdir(root)
     with initialize_config_dir(config_dir=str(root / "configs/train"), version_base=None):
         config = compose(config_name="train", overrides=overrides)
@@ -60,7 +60,7 @@ def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking
     ],
 )
 def test_model_weights_and_transfer_class(monkeypatch, model, weights, model_class, size):
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     monkeypatch.chdir(root)
     with initialize_config_dir(config_dir=str(root / "configs/train"), version_base=None):
         config = compose(config_name="train", overrides=[f"model={model}"])
@@ -71,7 +71,7 @@ def test_model_weights_and_transfer_class(monkeypatch, model, weights, model_cla
 
 
 def test_default_preprocessing_dataset(monkeypatch):
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     monkeypatch.chdir(root)
     with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
         prep = compose(config_name="build_coco")
@@ -80,7 +80,7 @@ def test_default_preprocessing_dataset(monkeypatch):
 
 @pytest.mark.parametrize("version", ["v1", "v2"])
 def test_original_split_plans_remain_single_source(version):
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
         prep = compose(config_name="build_coco", overrides=[
             "name=person", f"data@split_plan=aihub101-ped-{version}.splits",

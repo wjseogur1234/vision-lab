@@ -122,8 +122,8 @@ docker compose run --rm lab tail -n 1 "$R/metrics.jsonl"
 ### 데이터 생성과 확인
 
 ```bash
-docker compose run --rm lab python scripts/build_coco.py name=person-v3
-docker compose run --rm lab python scripts/build_coco.py name=person-v3-mini fraction=0.065
+docker compose run --rm lab python scripts/data/build_coco.py name=person-v3
+docker compose run --rm lab python scripts/data/build_coco.py name=person-v3-mini fraction=0.065
 docker compose run --rm lab dvc add data/processed/person-v3 configs/data/person-v3.yaml
 docker compose run --rm lab dvc status data/processed/person-v3.dvc configs/data/person-v3.yaml.dvc
 ```
@@ -140,12 +140,12 @@ mini는 각각 3,921장, 840장, 840장이다. 두 데이터의 `dataset_folder`
 ```bash
 docker compose up -d mlflow
 P=outputs/verification/naming-v2
-docker compose run --rm lab python scripts/train.py experiment=smoke project="$P"
-docker compose run --rm lab python scripts/train.py experiment=smoke project="$P"
-docker compose run --rm lab python scripts/train.py experiment=smoke project="$P" name=baseline
-docker compose run --rm lab python scripts/train.py experiment=smoke project="$P" name=baseline
-docker compose run --rm lab python scripts/train.py -m experiment=smoke project="$P" train.batch=8,16
-docker compose run --rm lab python scripts/train.py experiment=smoke project="$P" tracking=none
+docker compose run --rm lab python scripts/training/train.py experiment=smoke project="$P"
+docker compose run --rm lab python scripts/training/train.py experiment=smoke project="$P"
+docker compose run --rm lab python scripts/training/train.py experiment=smoke project="$P" name=baseline
+docker compose run --rm lab python scripts/training/train.py experiment=smoke project="$P" name=baseline
+docker compose run --rm lab python scripts/training/train.py -m experiment=smoke project="$P" train.batch=8,16
+docker compose run --rm lab python scripts/training/train.py experiment=smoke project="$P" tracking=none
 ```
 
 로컬 `run.json`의 UUID, 폴더 이름, 출처를 확인한다.

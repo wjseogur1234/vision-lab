@@ -1,4 +1,4 @@
-# python scripts/build_coco.py
+# python scripts/data/build_coco.py
 defaults:
   - /common@_here_
   # configs/data/의 분할 파일을 split_plan 키로 읽는다.

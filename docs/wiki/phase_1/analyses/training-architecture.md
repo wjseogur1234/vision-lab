@@ -58,7 +58,7 @@ Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
 | 구성 요소 | 위치 | 역할 |
 |---|---|---|
 | 전처리 | `scripts/` 5개, `src/data/` | Phase 0. COCO 데이터셋과 YAML을 만든다. 110 프레임 추출과 이미지 축소를 포함한다 |
-| 학습 스크립트 | `scripts/train.py` | Hydra 진입점. 설정을 값으로 풀어 라이브러리에 넘긴다 |
+| 학습 스크립트 | `scripts/training/train.py` | Hydra 진입점. 설정을 값으로 풀어 라이브러리에 넘긴다 |
 | 학습 라이브러리 | `src/training/` | 폴더와 로그, 입력 검사, 출처, LibreYOLO 및 MLflow 연동 |
 | 학습 설정 | `configs/train/` | 모델, 학습 값, 기록 설정 |
 | 데이터셋 설정 | `configs/data/<이름>.yaml` | `build_coco`가 만든다. 학습이 읽는다 |
@@ -117,7 +117,7 @@ compose.yaml              # lab과 mlflow 서비스
 
 | 모듈 | 책임 |
 |---|---|
-| `scripts/train.py` | Hydra 설정과 오버라이드를 읽는다. 로그, SIGTERM, 워커 시작 방식을 설정한다. `session`을 부른다. |
+| `scripts/training/train.py` | Hydra 설정과 오버라이드를 읽는다. 로그, SIGTERM, 워커 시작 방식을 설정한다. `session`을 부른다. |
 | `training.session` | 신규·재개 시도 흐름을 조립한다. 실행 기록을 남기고 설정을 보존한다. |
 | `training.checks` | 데이터셋 YAML, COCO JSON, 원본 링크를 확인한다. |
 | `training.provenance` | 코드, 데이터, 가중치 해시와 LibreYOLO 버전을 수집한다. |
@@ -131,7 +131,7 @@ compose.yaml              # lab과 mlflow 서비스
 
 ```mermaid
 flowchart LR
-    S[scripts/train.py] --> C[scripts/_common]
+    S[scripts/training/train.py] --> C[scripts/_common]
     S --> SE[training.session]
     SE --> CK[training.checks]
     SE --> P[training.provenance]
@@ -151,15 +151,15 @@ flowchart LR
 
 - `src/training/`은 `src/data/`를 import하지 않는다. 둘은 파일(YAML, `metadata.yaml`)로만 연결된다.
 - `src/training/` 모듈끼리는 서로 import하지 않는다. 예외는 `session` 하나다.
-  `session`이 다른 모듈의 반환값을 다음 함수로 넘긴다(2026-12-11, 이전에는 `scripts/train.py`가 맡음).
-- `scripts/train.py`는 `training.session`만 import한다.
+  `session`이 다른 모듈의 반환값을 다음 함수로 넘긴다(2026-12-11, 이전에는 `scripts/training/train.py`가 맡음).
+- `scripts/training/train.py`는 `training.session`만 import한다.
 - `libreyolo`는 `tracking`과 `runner`만 import한다.
 
 ## 7. 함수 호출 관계
 
 ```mermaid
 flowchart TD
-    S["main (scripts/train.py): Hydra 설정 해석, 콘솔 로그·SIGTERM·워커 설정"]
+    S["main (scripts/training/train.py): Hydra 설정 해석, 콘솔 로그·SIGTERM·워커 설정"]
     S -->|"resume이 null"| N["run_new: MLflow 확인, 새 폴더 확보 및 잠금"]
     S -->|"resume에 폴더 지정"| RE["run_resume: 잠금, 재개 입력 검사, 저장 설정 읽기"]
     N --> A["_run_attempt: run.json과 execution.log 열기"]
@@ -177,7 +177,7 @@ flowchart TD
 재개 시도와 시작 에폭은 `run.json`에 추가한다.
 학습 도중 예외가 나면 실패 단계와 종료 시각을 기록한다.
 `run_new`, `run_resume`, `_run_attempt`는 `training.session`에 있다.
-[학습 진입점](../../../../scripts/train.py) · [학습 흐름](../../../../src/training/session.py) · [시도 상태](training-logging-design.md#시도-상태)
+[학습 진입점](../../../../scripts/training/train.py) · [학습 흐름](../../../../src/training/session.py) · [시도 상태](training-logging-design.md#시도-상태)
 
 ## 8. 데이터 흐름
 
@@ -206,7 +206,7 @@ flowchart TB
     DP --> PV[provenance]
     SP[configs/data/*.splits.yaml] --> PV
     GIT[(git HEAD)] --> PV
-    CFG[configs/train/*] --> S[scripts/train.py]
+    CFG[configs/train/*] --> S[scripts/training/train.py]
     S --> L
     PV --> MT[MLflow tags]
     S --> OUT[&lt;project&gt;/&lt;실행명&gt;/<br/>run.json, 설정, 로그]
@@ -402,7 +402,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 | 데이터 로딩 | `load_data_config`, `COCODataset` | 데이터셋 YAML | `annotations` 키가 있으면 COCO를 쓴다 |
 | 실험 기록 | `libreyolo.training.MLflowLogger` | `tracking.TaggedMLflowLogger` | 상속해서 `_handle_start`, `_handle_end`를 확장한다. CLI에는 logger 옵션이 없다 |
 | callback | `on_train_start` | `runner._TrainStartCallback` | 실제 시작 에폭을 재개 기록에 쓴다. MLflow는 호출하지 않는다. |
-| 이어하기 | `train(resume=<last.pt 경로>)` | `scripts/train.py resume=<실행 폴더>` | 모델도 `weights/last.pt`에서 읽는다. `project`와 `name`은 선택한 폴더에서 정한다. |
+| 이어하기 | `train(resume=<last.pt 경로>)` | `scripts/training/train.py resume=<실행 폴더>` | 모델도 `weights/last.pt`에서 읽는다. `project`와 `name`은 선택한 폴더에서 정한다. |
 | 검증 | `model.val(data, split=...)` | Phase 3 | Phase 1은 학습 중 val만 쓴다 |
 
 > [!warning] 알려진 제약

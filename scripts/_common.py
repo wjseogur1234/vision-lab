@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 from omegaconf import DictConfig, OmegaConf
 
-CONFIG_PATH = "../configs/prep"
-TRAIN_CONFIG_PATH = "../configs/train"
+CONFIG_PATH = "../../configs/prep"
+TRAIN_CONFIG_PATH = "../../configs/train"
 
 logger = logging.getLogger(__name__)
 

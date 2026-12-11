@@ -45,7 +45,7 @@ updated: 2026-12-11
 - 전체 `aihub101-ped-v2` 데이터셋을 만들었다.
 - `person-v3`의 분할별 집계가 v2와 일치했다. 기준 데이터와 학습용 YAML을 DVC에 등록했다. [2차 구현과 검증](phase_1/analyses/training-naming-plan.md)
 - `yolox-s`로 1 epoch 학습을 확인했다(`smoke-v2`, 약 22분).
-- `scripts/train.py`로 mini 1 epoch 학습을 마쳤다(`yolox-s_aihub101-ped-mini`, 2026-11-29).
+- `scripts/training/train.py`로 mini 1 epoch 학습을 마쳤다(`yolox-s_aihub101-ped-mini`, 2026-11-29).
 - 101·110 혼합 `detect-person-all`(100,279장)을 만들었다. mini로 1 epoch 스모크를 마쳤다(2026-12-07).
 - 학습용 SSD 640 축소 복사본 `detect-person-all-640`(100,279장)을 만들고 DVC에 등록했다(2026-12-07). [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)
 - `yolo9_p2-s`가 `yolo9-s` 가중치를 옮겨 받아 1 epoch 스모크를 마쳤다(2026-12-08). [libreyolo-models](phase_1/analyses/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
@@ -88,12 +88,12 @@ flowchart LR
 | 순서 | 명령 | 만드는 것 | 자세한 문서 |
 |---|---|---|---|
 | 1 | 원본 연결 (README) | `data/raw/<데이터셋>` 심볼릭 링크 | [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) |
-| 2 | `scripts/build_raw_manifest.py` | 원본과 라벨의 대응표 | [raw-manifest](phase_0/analyses/raw-manifest.md) |
-| 3 | `scripts/propose_splits.py` | 장소별 분할 안 | [dataset-split-plan 4절](phase_0/analyses/dataset-split-plan.md#4-분할-절차) |
-| 4 | `scripts/extract_child_frames.py` | 110 MP4에서 뽑은 JPG. MP4만 있는 영상에 쓴다 | [ADR-0007](../adr/adr-0007-video-frames-image-root.md) |
-| 5 | `scripts/build_coco.py` | COCO JSON과 데이터셋 YAML | [dataset-split-plan 5절](phase_0/analyses/dataset-split-plan.md#5-데이터셋-만들기) |
-| 6 | `scripts/resize_dataset.py` | 긴 변 640 축소 복사본과 데이터셋 YAML. SSD에 둔다 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
-| 7 | `scripts/train.py` | 실행 기록, 가중치, 지표, MLflow Run | [training-architecture](phase_1/analyses/training-architecture.md) |
+| 2 | `scripts/data/build_raw_manifest.py` | 원본과 라벨의 대응표 | [raw-manifest](phase_0/analyses/raw-manifest.md) |
+| 3 | `scripts/data/propose_splits.py` | 장소별 분할 안 | [dataset-split-plan 4절](phase_0/analyses/dataset-split-plan.md#4-분할-절차) |
+| 4 | `scripts/data/extract_child_frames.py` | 110 MP4에서 뽑은 JPG. MP4만 있는 영상에 쓴다 | [ADR-0007](../adr/adr-0007-video-frames-image-root.md) |
+| 5 | `scripts/data/build_coco.py` | COCO JSON과 데이터셋 YAML | [dataset-split-plan 5절](phase_0/analyses/dataset-split-plan.md#5-데이터셋-만들기) |
+| 6 | `scripts/data/resize_dataset.py` | 긴 변 640 축소 복사본과 데이터셋 YAML. SSD에 둔다 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
+| 7 | `scripts/training/train.py` | 실행 기록, 가중치, 지표, MLflow Run | [training-architecture](phase_1/analyses/training-architecture.md) |
 
 Hydra 스크립트(2, 3, 5, 7번)는 `docker compose run --rm lab python <스크립트> [키=값 ...]` 형식으로 실행한다.
 4번과 6번은 `--옵션 값` 형식으로 실행한다. 예: `--source detect-person-all --name detect-person-all-640`.
@@ -176,10 +176,10 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 | 기준선 | `experiment=baseline` | `person`, 기본 100에폭 | `outputs/runs/detect/` | `mlflow` |
 
 ```bash
-docker compose run --rm lab python scripts/train.py experiment=smoke                             # 서버 없이 실행
+docker compose run --rm lab python scripts/training/train.py experiment=smoke                             # 서버 없이 실행
 docker compose up -d mlflow                                                                      # MLflow 서버
-docker compose run --rm lab python scripts/train.py experiment=baseline                          # person 기준선
-docker compose run --rm lab python scripts/train.py experiment=baseline data=detect-person-all-640  # SSD 축소본 학습
+docker compose run --rm lab python scripts/training/train.py experiment=baseline                          # person 기준선
+docker compose run --rm lab python scripts/training/train.py experiment=baseline data=detect-person-all-640  # SSD 축소본 학습
 ```
 
 - 두 결과 루트는 실행 번호를 따로 매긴다. 둘 다 `run-001`부터 시작한다.
@@ -194,7 +194,7 @@ docker compose run --rm lab python scripts/train.py experiment=baseline data=det
 중단된 학습은 실행 폴더를 지정해 재개한다.
 
 ```bash
-docker compose run --rm lab python scripts/train.py \
+docker compose run --rm lab python scripts/training/train.py \
   resume=outputs/runs/detect/run-001
 ```
 
@@ -242,7 +242,7 @@ docker compose run --rm lab python scripts/train.py \
 
 - 세 값은 동작 확인용이다. 성능 비교에 쓰지 않는다.
 - `smoke-mini`는 MLflow 연동 전 실행이다. 결과 폴더는 지금 없다.
-- `yolox-s_aihub101-ped-mini`는 `scripts/train.py`로 실행했다. MLflow에도 기록돼 있다.
+- `yolox-s_aihub101-ped-mini`는 `scripts/training/train.py`로 실행했다. MLflow에도 기록돼 있다.
 - 작은 보행자의 mAP가 낮다(mAP_small 약 0.03).
 - 지표의 뜻: [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md). `precision`과 `recall`은 실제 정밀도·재현율이 아니다.
 - HDD 원본에서 읽으면 100 epoch에 약 37시간이 걸린다. 그래서 SSD 축소 복사본으로 학습한다. ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md))

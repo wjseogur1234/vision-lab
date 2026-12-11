@@ -1,4 +1,4 @@
-# python scripts/propose_splits.py
+# python scripts/data/propose_splits.py
 defaults:
   - /common@_here_
   - _self_

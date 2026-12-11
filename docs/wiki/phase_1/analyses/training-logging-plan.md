@@ -32,7 +32,7 @@ updated: 2026-12-11
 - 모든 명령은 `lab` 컨테이너에서 실행한다.
   예: `docker compose run --rm lab pytest tests/src/training`
 - `src/training/` 모듈끼리는 서로 import하지 않는다.
-  `scripts/train.py`가 반환값을 다음 함수로 넘긴다.
+  `scripts/training/train.py`가 반환값을 다음 함수로 넘긴다.
   [학습 구조 6절](training-architecture.md#6-모듈-간-의존성)
 - Hydra와 OmegaConf는 `scripts/`에서만 쓴다.
   [ADR-0002](../../../adr/adr-0002-scripts-by-output-stage.md)
@@ -49,7 +49,7 @@ updated: 2026-12-11
 | 파일 | 현재 동작 | 바뀌는 점 | 작업 |
 |---|---|---|---|
 | `configs/train/train.yaml` | `project: outputs/runs`, `resume: false` | `task`, `project: outputs/runs/${task}`, `resume: null`, 스윕 경로 | W1, W8 |
-| `scripts/train.py` | 검사, 출처, 로거, 학습을 차례로 호출한다. 실패하면 `sys.exit(1)` | 신규 학습과 재개 흐름을 조립한다. 예외를 Hydra에 넘긴다 | W5, W7, W8 |
+| `scripts/training/train.py` | 검사, 출처, 로거, 학습을 차례로 호출한다. 실패하면 `sys.exit(1)` | 신규 학습과 재개 흐름을 조립한다. 예외를 Hydra에 넘긴다 | W5, W7, W8 |
 | `scripts/_common.py` | 콘솔 로그 설정, 설정 값 풀기 | 변경 없음 | — |
 | `src/training/runner.py` | `free_run_name`이 `exists()`로 이름을 찾는다. `exist_ok=resume` | 이름 확보는 `rundir`로 옮긴다. `exist_ok=True` 고정. 학습 시작 알림 | W2, W3 |
 | `src/training/tracking.py` | 시작 시 태그와 `config.yaml`, 종료 시 `metrics.jsonl`을 올린다 | 서버 확인, Run 조회, 재개 모드, Run ID 알림 | W5, W7 |
@@ -78,7 +78,7 @@ W6은 다른 작업과 따로 진행할 수 있다.
 
 ### W1. 학습 설정 변경
 
-바꿀 파일: `configs/train/train.yaml`, `tests/scripts/test_train_config.py`
+바꿀 파일: `configs/train/train.yaml`, `tests/scripts/training/test_train_config.py`
 
 - [x] `task: detect`를 추가한다.
 - [x] `project`를 `outputs/runs/${task}`로 바꾼다.
@@ -87,7 +87,7 @@ W6은 다른 작업과 따로 진행할 수 있다.
 
 완료 조건:
 
-- `python scripts/train.py --cfg job --resolve`에서 `project: outputs/runs/detect`가 보인다.
+- `python scripts/training/train.py --cfg job --resolve`에서 `project: outputs/runs/detect`가 보인다.
 - `resume: null`이 보인다.
 
 ### W2. 실행 폴더 확보와 잠금
@@ -201,10 +201,10 @@ SIGKILL 같은 강제 종료로 `running`이 남으면 잠금이 풀린 것으�
 
 ### W5. 신규 학습 흐름
 
-바꿀 파일: `scripts/train.py`, `src/training/runner.py`, `src/training/tracking.py`
+바꿀 파일: `scripts/training/train.py`, `src/training/runner.py`, `src/training/tracking.py`
 설계: [CLI 변경 이력](training-logging-design.md#cli-변경-이력), [신규 학습의 서버 확인](training-logging-design.md#신규-학습의-서버-확인), [MLflow 연결](training-logging-design.md#mlflow-연결)
 
-`scripts/train.py`의 신규 학습 순서다.
+`scripts/training/train.py`의 신규 학습 순서다.
 
 1. 설정을 풀고 콘솔 로그를 연다.
 2. `tracking=mlflow`이면 `tracking.check_server(uri, timeout=5)`를 부른다.
@@ -258,10 +258,10 @@ SIGKILL 같은 강제 종료로 `running`이 남으면 잠금이 풀린 것으�
 
 ### W7. 재개
 
-바꿀 파일: `src/training/resume.py`(신규), `src/training/tracking.py`, `scripts/train.py`
+바꿀 파일: `src/training/resume.py`(신규), `src/training/tracking.py`, `scripts/training/train.py`
 설계: [재개 설정 이력](training-logging-design.md#재개-설정-이력), [재개를 거부한 뒤](training-logging-design.md#재개를-거부한-뒤), [재개 시 로거 동작](training-logging-design.md#재개-시-로거-동작)
 
-`scripts/train.py`의 재개 순서다.
+`scripts/training/train.py`의 재개 순서다.
 
 1. `resume` 경로를 저장소 루트 기준 상대 경로로 바꾼다.
 2. 재개 전 검사 1~6을 한다. 하나라도 걸리면 거부 사유와 두 대안을 출력하고 예외를 낸다.
@@ -303,7 +303,7 @@ SIGKILL 같은 강제 종료로 `running`이 남으면 잠금이 풀린 것으�
 
 ### W8. 스윕 기록과 종료 코드
 
-바꿀 파일: `configs/train/train.yaml`, `scripts/train.py`
+바꿀 파일: `configs/train/train.yaml`, `scripts/training/train.py`
 설계: [스윕 출력과 실패 처리](training-logging-design.md#스윕-출력과-실패-처리)
 
 - [x] `hydra.sweep.dir`을 `outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}`로 둔다.
@@ -365,7 +365,7 @@ MLflow의 스모크 Run은 `purpose=smoke` 태그로 구분한다.
 | 스윕의 모든 작업 성공 | 스모크 | `-m experiment=smoke tracking=none train.batch=8,16` | W8 |
 | 스윕 중 한 작업 실패 | 스모크 | `-m experiment=smoke tracking=none data_config_dir=configs/missing-data,configs/data` | W8 |
 
-명령 앞에는 `docker compose run --rm lab python scripts/train.py`를 붙인다.
+명령 앞에는 `docker compose run --rm lab python scripts/training/train.py`를 붙인다.
 
 ### 5.3 재개 검증 절차
 
@@ -426,7 +426,7 @@ W9 검증과 사용자 승인에 따라 1차 규격을 발행했다.
 | `flock`이 마운트된 폴더에서 동작하지 않는다 | `outputs/`는 로컬 디스크의 바인드 마운트다. W2 단위 테스트를 `lab`에서 돌려 확인한다. |
 | 학습 체크포인트를 `model.weights`로 읽을 때 모델 계열마다 동작이 다르다 | 1차 검증은 YOLOX로 한다. 다른 계열은 쓸 때 확인한다. |
 | 재개 모드 로거가 상위 클래스 내부 상태(`_run_active`)에 기대 | LibreYOLO 버전을 올릴 때 다시 확인한다. [학습 구조 10.1절](training-architecture.md#101-mlflow-시험-결과-2026-11-26)의 점검 목록에 넣는다. |
-| `scripts/train.py`가 길어진다 | 신규 학습과 재개를 함수로 나눈다. 계산과 파일 쓰기는 `src/training/`에 둔다. |
+| `scripts/training/train.py`가 길어진다 | 신규 학습과 재개를 함수로 나눈다. 계산과 파일 쓰기는 `src/training/`에 둔다. |
 
 ## 8. 미결 사항
 

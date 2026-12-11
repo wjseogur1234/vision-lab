@@ -8,6 +8,8 @@ services:
         GID: ${GID:-1000}
     image: vision-lab
     working_dir: /app
+    environment:
+      PYTHONPATH: /app
     volumes:
       - .:/app
       - ${RAW_DATA_DIR:?.env 파일에 RAW_DATA_DIR을 적는다}:${RAW_DATA_DIR}:ro

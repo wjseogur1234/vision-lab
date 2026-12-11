@@ -357,7 +357,7 @@ def write_dataset(
 
 
 def write_config(path, dataset_dir, image_root, split_names, class_name,
-                 generator="scripts/build_coco.py"):
+                 generator="scripts/data/build_coco.py"):
     image_root = image_root.absolute().as_posix()
     config = {"path": dataset_dir.absolute().as_posix()}
     config |= {split: image_root for split in split_names}

@@ -14,7 +14,7 @@ docker compose build
 ## 데이터셋 만들기
 
 ```bash
-docker compose run --rm lab python scripts/<파일명>.py [키=값 ...]
+docker compose run --rm lab python scripts/data/<파일명>.py [키=값 ...]
 ```
 
 `<파일명>`은 아래 순서로 실행한다.
@@ -25,10 +25,10 @@ docker compose run --rm lab python scripts/<파일명>.py [키=값 ...]
 
 ```bash
 # 예
-docker compose run --rm lab python scripts/build_raw_manifest.py dataset=[101]
-docker compose run --rm lab python scripts/propose_splits.py
-docker compose run --rm lab python scripts/build_coco.py name=person data@split_plan=aihub101-ped-v2.splits
-docker compose run --rm lab python scripts/build_coco.py name=person-mini fraction=0.065
+docker compose run --rm lab python scripts/data/build_raw_manifest.py dataset=[101]
+docker compose run --rm lab python scripts/data/propose_splits.py
+docker compose run --rm lab python scripts/data/build_coco.py name=person data@split_plan=aihub101-ped-v2.splits
+docker compose run --rm lab python scripts/data/build_coco.py name=person-mini fraction=0.065
 ```
 
 설정은 `configs/prep/<파일명>.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
@@ -48,21 +48,21 @@ docker compose up -d mlflow
 학습을 실행한다.
 
 ```bash
-docker compose run --rm lab python scripts/train.py [키=값 ...]
+docker compose run --rm lab python scripts/training/train.py [키=값 ...]
 ```
 
 ```bash
 # 예: mini 데이터셋 1 epoch 확인 학습
-docker compose run --rm lab python scripts/train.py experiment=smoke
+docker compose run --rm lab python scripts/training/train.py experiment=smoke
 
 # 예: person 기준 모델 학습 (yolox-s, 100 epoch)
-docker compose run --rm lab python scripts/train.py experiment=baseline
+docker compose run --rm lab python scripts/training/train.py experiment=baseline
 
 # 예: 후보 모델로 학습 (yolox-m, yolo9-t, yolo9-s, yolo9_p2-s, dfine-s)
-docker compose run --rm lab python scripts/train.py experiment=baseline model=yolo9_p2-s
+docker compose run --rm lab python scripts/training/train.py experiment=baseline model=yolo9_p2-s
 
 # 스모크 학습에서 MLflow 연동도 확인
-docker compose run --rm lab python scripts/train.py experiment=smoke tracking=mlflow
+docker compose run --rm lab python scripts/training/train.py experiment=smoke tracking=mlflow
 ```
 
 설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.

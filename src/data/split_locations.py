@@ -140,5 +140,5 @@ def propose_capture_groups(manifest, frames_per_video, ratios, seed):
 def write_split_plan(path, document):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as stream:
-        stream.write("# scripts/propose_splits.py가 만든 안이다. 검토 후 고정한다.\n")
+        stream.write("# scripts/data/propose_splits.py가 만든 안이다. 검토 후 고정한다.\n")
         yaml.safe_dump(document, stream, allow_unicode=True, sort_keys=False)

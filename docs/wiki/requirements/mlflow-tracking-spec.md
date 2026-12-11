@@ -16,7 +16,7 @@ updated: 2026-12-08
 
 ## 1. 적용 범위
 
-- `scripts/train.py`로 실행하는 모든 학습에 적용한다.
+- `scripts/training/train.py`로 실행하는 모든 학습에 적용한다.
 - 기본 학습과 `experiment=baseline`은 `tracking=mlflow`를 사용한다.
   `experiment=baseline`은 `person`을 기본 100에폭 학습한다.
   결과는 `outputs/runs/detect/<실행명>/`에 저장한다.
@@ -119,7 +119,7 @@ MLflow는 현재 실행에서 로거가 보낸 지표와 파일을 받는다.
 ### 재개
 
 ```bash
-docker compose run --rm lab python scripts/train.py \
+docker compose run --rm lab python scripts/training/train.py \
   resume=outputs/runs/detect/run-001
 ```
 
@@ -178,8 +178,8 @@ ID가 `null`이면 로컬에만 기록한다.
 | `dataset_source` | `101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)` | `training.provenance` (`metadata.yaml`의 `dataset_folder`) |
 | `dataset_hash` | `a46ccda46855` (person), `unknown` (mini) | 가공 데이터 DVC 포인터의 `outs[0].md5` 앞 12자리 |
 | `split_hash` | 분할 파일 SHA-256의 앞 12자리 | `training.provenance` |
-| `model` | `yolox-s` | `scripts/train.py` (`model.id`) |
-| `purpose` | `manual`(기본), `smoke`, `baseline` | `scripts/train.py` (`purpose` 값. `experiment` 그룹이 바꾼다) |
+| `model` | `yolox-s` | `scripts/training/train.py` (`model.id`) |
+| `purpose` | `manual`(기본), `smoke`, `baseline` | `scripts/training/train.py` (`purpose` 값. `experiment` 그룹이 바꾼다) |
 | `run_id` | 프로젝트 Run UUID | `run.json` |
 | `run_dir` | `outputs/runs/detect/run-001` | `run.json` (저장소 루트 기준 상대 경로) |
 
@@ -205,7 +205,7 @@ ID가 `null`이면 로컬에만 기록한다.
 `best.pt`는 이전 시도에서 저장한 가중치일 수 있다.
 LibreYOLO 기본 로거는 신규 학습 종료 시
 `results.csv`와 `summary.json`도 파일이 있으면 올린다.
-[학습 스크립트](../../../scripts/train.py) · [자체 로거](../../../src/training/tracking.py)
+[학습 스크립트](../../../scripts/training/train.py) · [자체 로거](../../../src/training/tracking.py)
 
 ## 6. 연동 제약
 

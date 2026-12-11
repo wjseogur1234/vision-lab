@@ -189,7 +189,7 @@ LibreYOLO 로그는 프로젝트의 파일 핸들러에서 제외한다.
 `resume`의 기본값은 `null`이다.
 
 ```bash
-docker compose run --rm lab python scripts/train.py \
+docker compose run --rm lab python scripts/training/train.py \
   resume=outputs/runs/detect/run-001
 ```
 
@@ -257,7 +257,7 @@ LibreYOLO 버전을 검사하는 이유는 모델별 기본값 때문이다.
 | 이전 가중치로 새 학습 | `model.weights=<폴더>/weights/last.pt`로 실행한다. | 가중치만 이어받는다. 에폭과 옵티마이저 상태는 처음부터 시작한다. |
 
 ```bash
-docker compose run --rm lab python scripts/train.py \
+docker compose run --rm lab python scripts/training/train.py \
   model.weights=outputs/runs/smoke-v2/weights/last.pt
 ```
 
@@ -296,7 +296,7 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 | 출력 폴더와 작업 경로 | 프로젝트가 실행별 폴더를 확보한다. `hydra.job.chdir: false`를 유지한다. `data/raw/`는 기존 작업 경로를 기준으로 읽는다. [공통 설정](../../../../configs/common.yaml) · [Hydra 작업 경로](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
 | 설정 스냅샷 | `.hydra/` 자동 저장을 끈다. 프로젝트가 `config.yaml`과 `overrides.yaml`을 쓴다. Hydra 내부 설정을 담는 `hydra.yaml`은 생략한다. [Hydra 스냅샷](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
 | 자동 로깅 | Hydra의 `job_logging`과 `hydra_logging`을 끈다. 실행 폴더의 [로그 보존과 기록 범위](#로그-보존과-기록-범위)를 따른다. [Hydra 로깅 설정](https://hydra.cc/docs/1.3/configure_hydra/logging/) |
-| 설정 기반 객체 생성 | 출력 설정과 독립된 기능이다. 현재 로거는 `make_loggers()`로 생성한다. `_target_`을 쓰려면 `instantiate()`를 연결한다. [학습 코드](../../../../scripts/train.py) · [Hydra 객체 생성](https://hydra.cc/docs/1.3/advanced/instantiate_objects/overview/) |
+| 설정 기반 객체 생성 | 출력 설정과 독립된 기능이다. 현재 로거는 `make_loggers()`로 생성한다. `_target_`을 쓰려면 `instantiate()`를 연결한다. [학습 코드](../../../../scripts/training/train.py) · [Hydra 객체 생성](https://hydra.cc/docs/1.3/advanced/instantiate_objects/overview/) |
 
 ### CLI 변경 이력
 
@@ -513,7 +513,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 
 작업 단위, 바꿀 파일, 진행 현황은 [구현 계획](training-logging-plan.md)에 적는다.
 
-`scripts/train.py`는 실행 순서를 조립한다.
+`scripts/training/train.py`는 실행 순서를 조립한다.
 학습 호출, MLflow 연결, 출처 수집은 기존 모듈에서 담당한다.
 `rundir`는 폴더 확보와 잠금, 실행 기록을 관리한다.
 `runlog`는 실행 로그의 파일 핸들러를 관리한다.

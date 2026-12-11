@@ -5,7 +5,7 @@ import hydra
 from hydra.core.hydra_config import HydraConfig
 from tqdm.contrib.logging import logging_redirect_tqdm
 
-from _common import CONFIG_PATH, setup_logging, to_args
+from scripts._common import CONFIG_PATH, setup_logging, to_args
 from data.build_coco import (
     free_name,
     load_splits,

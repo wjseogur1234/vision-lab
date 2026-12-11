@@ -15,7 +15,7 @@ def write_rows(path, rows):
 
 
 def cli(script, *overrides):
-    subprocess.run([sys.executable, f"scripts/{script}.py", *overrides], check=True)
+    subprocess.run([sys.executable, f"scripts/data/{script}.py", *overrides], check=True)
 
 
 def test_propose_and_build_combined_dataset(tmp_path):

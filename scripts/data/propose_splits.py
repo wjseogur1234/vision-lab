@@ -4,7 +4,7 @@ from pathlib import Path
 import hydra
 import yaml
 
-from _common import CONFIG_PATH, setup_logging, to_args
+from scripts._common import CONFIG_PATH, setup_logging, to_args
 from data.split_locations import (
     group_summary,
     location_stats,
