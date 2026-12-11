@@ -9,17 +9,20 @@
   - Breaking change는 type 뒤에 `!`를 붙이거나 footer에 `BREAKING CHANGE:`를 적는다.
   - 예: `docs: add glossary for residual pedestrian terms`
 
-## 글쓰기 규칙
+## 테스트 지침
 
-비행기 정비 매뉴얼 문체(ASD-STE100 Simplified Technical English)에 80% 정도만 맞춰서 한국어로 쓴다.
+빠르게 반복하려고 테스트는 작업 마지막에 한 번에 실행한다.
 
-- 한 문장에 한 가지 생각만 쓴다.
-- 문장은 짧게 쓴다. 한 문장은 40자 안쪽으로 쓴다.
-- 꾸밈말, 감탄, 빈 인사말과 맺음말은 뺀다.
-- 같은 대상은 끝까지 같은 단어로 부른다.
-- 숫자, 날짜, 조건, 예외는 빠짐없이 그대로 둔다.
-- 해야 할 일은 동사로 분명하게 쓴다.
-- 읽기 어색할 만큼 딱딱해지면 조금 풀어도 된다.
+- 수정 중간에는 테스트를 돌리지 않는다.
+- 커밋 전에 한 번 실행한다. 실패하면 고치고 다시 실행한다.
+- 테스트는 `lab`에서 실행한다.
+
+```bash
+docker compose run --rm lab python -m pytest -q tests
+docker compose run --rm lab ruff check scripts src tests
+```
+
+- 이번 변경과 관계없는 기존 실패는 고치지 않는다. 결과 보고에 따로 적는다.
 
 ## Docker 서비스
 
@@ -51,3 +54,15 @@ docker compose run --rm lab python scripts/build_coco.py --cfg job
   그다음 `lab`에서 `uv lock`을 실행하고 이미지를 다시 빌드한다.
 
 프로젝트 폴더 밖의 파일은 컨테이너 삭제 시 사라질 수 있다.
+
+## 글쓰기 규칙
+
+비행기 정비 매뉴얼 문체(ASD-STE100 Simplified Technical English)에 80% 정도만 맞춰서 한국어로 쓴다.
+
+- 한 문장에 한 가지 생각만 쓴다.
+- 문장은 짧게 쓴다. 한 문장은 40자 안쪽으로 쓴다.
+- 꾸밈말, 감탄, 빈 인사말과 맺음말은 뺀다.
+- 같은 대상은 끝까지 같은 단어로 부른다.
+- 숫자, 날짜, 조건, 예외는 빠짐없이 그대로 둔다.
+- 해야 할 일은 동사로 분명하게 쓴다.
+- 읽기 어색할 만큼 딱딱해지면 조금 풀어도 된다.
