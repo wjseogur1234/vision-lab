@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.2.0-draft.3"
+version: "0.2.0-draft.4"
 tags: [libreyolo, object-detection]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-19
@@ -33,13 +33,13 @@ updated: 2026-12-11
 
 | 모델 ID | 계열 | 가중치 경로 | 가중치 준비 | 용도 |
 |---|---|---|---|---|
-| `yolox-s` | YOLOX | `weights/LibreYOLOXs.pt` | 자동 내려받기 (DVC 추적) | 첫 기준 모델(기본값) |
-| `yolox-m` | YOLOX | `weights/LibreYOLOXm.pt` | 자동 내려받기 | YOLOX 계열 상위 크기 비교 |
-| `yolo9-t` | YOLOv9 | `weights/LibreYOLO9t.pt` | 자동 내려받기 | 경량 후보(공식 기본 예제) |
-| `yolo9-s` | YOLOv9 | `weights/LibreYOLO9s.pt` | 자동 내려받기 (DVC 추적) | `yolox-s` 동급 크기 비교 |
-| `yolo9_p2-s` | YOLOv9-P2 | `weights/LibreYOLO9s.pt` | `yolo9-s`에서 옮겨 받기 | 작은 보행자(`mAP_small`) 개선 후보 |
-| `dfine-s` | D-FINE | `weights/LibreDFINEs.pt` | 자동 내려받기 | Transformer 계열 비교 후보 |
-| `rfdetr-s` | RF-DETR | `weights/LibreRFDETRs.pt` | 자동 내려받기 | Transformer 계열 비교 후보 |
+| `yolox-s` | YOLOX | `weights/baseline/LibreYOLOXs.pt` | 자동 내려받기 (DVC 추적) | 첫 기준 모델(기본값) |
+| `yolox-m` | YOLOX | `weights/baseline/LibreYOLOXm.pt` | 자동 내려받기 | YOLOX 계열 상위 크기 비교 |
+| `yolo9-t` | YOLOv9 | `weights/baseline/LibreYOLO9t.pt` | 자동 내려받기 | 경량 후보(공식 기본 예제) |
+| `yolo9-s` | YOLOv9 | `weights/baseline/LibreYOLO9s.pt` | 자동 내려받기 (DVC 추적) | `yolox-s` 동급 크기 비교 |
+| `yolo9_p2-s` | YOLOv9-P2 | `weights/baseline/LibreYOLO9s.pt` | `yolo9-s`에서 옮겨 받기 | 작은 보행자(`mAP_small`) 개선 후보 |
+| `dfine-s` | D-FINE | `weights/baseline/LibreDFINEs.pt` | 자동 내려받기 | Transformer 계열 비교 후보 |
+| `rfdetr-s` | RF-DETR | `weights/baseline/LibreRFDETRs.pt` | 자동 내려받기 | Transformer 계열 비교 후보 |
 
 - `yolox-m`, `yolo9-t`를 뺀 5개는 50 epoch 기준선 학습을 마쳤다. 결과: [baseline-comparison-e50](baseline-comparison-e50.md)
 
@@ -62,7 +62,7 @@ updated: 2026-12-11
 ```yaml
 # configs/train/model/yolo9_p2-s.yaml
 id: yolo9_p2-s
-weights: weights/LibreYOLO9s.pt
+weights: weights/baseline/LibreYOLO9s.pt
 model_class: LibreYOLO9P2
 size: s
 ```

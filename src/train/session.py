@@ -86,15 +86,28 @@ def _run_attempt(
                 record["registry_version"] = registry_version
             rundir.write_record(run_dir, record)
 
+        model_options = config["model"]
+        baseline_path = None
+        if checkpoint is None and model_options.get("model_class"):
+            baseline_dir = repo_dir / "weights" / "baseline" / model_options["id"]
+            baseline_path = baseline_dir / f"{record['run_id']}.pt"
+
         def mark_training(start_epoch: int) -> None:
             nonlocal stage
             stage = "training"
             if checkpoint is not None:
                 attempt["start_epoch"] = start_epoch
-                rundir.write_record(run_dir, record)
-            elif weights_info["sha256"] is None:
-                weights_info["sha256"] = provenance.file_sha256(weights)
-                rundir.write_record(run_dir, record)
+            else:
+                if weights_info["sha256"] is None:
+                    weights_info["sha256"] = provenance.file_sha256(weights)
+                if baseline_path is None:
+                    record["provenance"]["baseline_weights"] = weights_info
+                else:
+                    record["provenance"]["baseline_weights"] = {
+                        "path": rundir.relative_path(baseline_path, repo_dir),
+                        "sha256": provenance.file_sha256(baseline_path),
+                    }
+            rundir.write_record(run_dir, record)
 
         tracking_options = config["tracking"]
         tracking_kind = tracking_options["kind"]
@@ -181,7 +194,6 @@ def _run_attempt(
             exist_ok=True,
         )
         logger.info("학습 시작: %s", record["run_name"])
-        model_options = config["model"]
         result = runner.train(
             weights,
             data_yaml,
@@ -191,6 +203,7 @@ def _run_attempt(
             # 재개는 체크포인트에서 모델을 읽는다. 옮겨 받기는 새 학습에만 쓴다.
             model_class=model_options.get("model_class") if checkpoint is None else None,
             size=model_options.get("size"),
+            baseline_path=baseline_path,
         )
         stage = "finalize"
         if checkpoint is None:

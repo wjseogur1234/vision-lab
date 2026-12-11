@@ -1,10 +1,16 @@
 ---
-version: "0.15.0-draft.41"
+version: "0.15.0-draft.42"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 기준 가중치와 중간 체크포인트 저장 경로
+
+- 갱신: [기준 가중치](phase_0/entities/dvc-tracking.md), [학습 모델](phase_1/analyses/libreyolo-models.md), [학습 구조](phase_1/analyses/training-architecture.md), [평가 대상](phase_2/concepts/evaluation-protocol.md), [추론 구조](phase_2/analyses/eval-inference-architecture.md)
+- 기준 가중치 4개를 `weights/baseline/`으로 옮겼다. 학습 5회의 중간 체크포인트 25개를 각 실행의 `weights/checkpoint/`로 옮겼다.
+- 새 P2 학습은 가중치 전이 직후의 모델을 저장한다. 파일 경로와 SHA-256은 실행의 `run.json`에 기록한다.
 
 ## [2026-12-11] query | detect 실행 결과 폴더 통합 및 run 접두사·모델 우선 명명 (ADR-0011)
 

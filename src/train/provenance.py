@@ -38,10 +38,13 @@ def file_sha256(path: Path) -> str | None:
 
 
 def source_run_id(weights: Path) -> str | None:
-    """가중치가 다른 실행의 weights/ 폴더에 있으면 그 실행의 run_id를 돌려준다."""
-    if weights.parent.name != "weights":
+    """실행의 weights/ 또는 weights/checkpoint/에서 출처 run_id를 찾는다."""
+    folder = weights.parent
+    if folder.name == "checkpoint":
+        folder = folder.parent
+    if folder.name != "weights":
         return None
-    record_path = weights.parent.parent / "run.json"
+    record_path = folder.parent / "run.json"
     if not record_path.is_file():
         return None
     # rundir.read_record와 같은 읽기다. train 모듈끼리 import하지 않으려고 직접 읽는다.

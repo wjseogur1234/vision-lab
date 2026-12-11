@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md"]
 created: 2026-12-11
@@ -209,7 +209,7 @@ models:
   yolo9-s.pretrained:
     model: yolo9-s            # configs/train/model/ 이름
     role: initial_baseline
-    weights: weights/LibreYOLO9s.pt
+    weights: weights/baseline/LibreYOLO9s.pt
     weights_sha256: <앞 12자리>
     class_map: {0: 1}         # 모델 class index → 평가 category_id. 나머지는 버린다
     train_run_dir: null

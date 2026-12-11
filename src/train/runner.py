@@ -1,22 +1,48 @@
+import re
 from collections.abc import Callable
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import libreyolo
 from libreyolo import LibreYOLO
-from libreyolo.training import TrainStartEvent
+from libreyolo.training import TrainEpochEvent, TrainStartEvent
 
 
-class _TrainStartCallback:
-    def __init__(self, on_start: Callable[[int], None]):
+class _TrainingCallback:
+    def __init__(self, model, baseline_path: Path | None, on_start: Callable[[int], None] | None):
+        self.model = model
+        self.baseline_path = baseline_path
         self.on_start = on_start
 
     def on_train_start(self, event: TrainStartEvent) -> None:
-        self.on_start(event.start_epoch)
+        # LibreYOLO가 클래스 수 조정과 가중치 전이를 끝낸 시점이다.
+        path = self.baseline_path
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(dir=path.parent, suffix=".pt") as temp:
+                self.model.save(temp.name)
+                # 완전히 저장한 파일만 공개한다. 기존 기준 가중치는 보존한다.
+                path.hardlink_to(temp.name)
+        if self.on_start is not None:
+            self.on_start(event.start_epoch)
+
+    def on_train_epoch_end(self, event: TrainEpochEvent) -> None:
+        weights_dir = Path(event.save_dir) / "weights"
+        periodic = weights_dir / f"epoch_{event.epoch}.pt"
+        if periodic.is_file():
+            checkpoint_dir = weights_dir / "checkpoint"
+            checkpoint_dir.mkdir(exist_ok=True)
+            periodic.replace(checkpoint_dir / periodic.name)
 
 
 def build_train_call(config: dict) -> tuple[Path, Path, dict]:
     """Hydra 학습 설정을 train()의 가중치, 데이터 YAML, 옵션으로 바꾼다."""
     weights = Path(config["model"]["weights"])
+    # 이전 실행 설정에 남은 중간 체크포인트 경로도 읽는다.
+    if weights.parent.name == "weights" and re.fullmatch(r"epoch_[0-9]+\.pt", weights.name):
+        archived = weights.parent / "checkpoint" / weights.name
+        if not weights.exists() and archived.is_file():
+            weights = archived
     data_yaml = Path(config["data_config_dir"]) / f"{config['data']}.yaml"
     options = {**config["train"], "seed": config["seed"]}
     return weights, data_yaml, options
@@ -40,6 +66,7 @@ def train(
     on_start: Callable[[int], None] | None = None,
     model_class: str | None = None,
     size: str | None = None,
+    baseline_path: Path | None = None,
 ) -> dict:
     """LibreYOLO 학습을 실행한다.
 
@@ -61,15 +88,14 @@ def train(
     else:
         model = _empty_model(model_class, size)
         kwargs["pretrained"] = str(weights)
-    if on_start is not None:
-        callback = _TrainStartCallback(on_start)
-        previous = kwargs.get("callbacks")
-        if previous is None:
-            kwargs["callbacks"] = [callback]
-        elif isinstance(previous, (list, tuple)):
-            kwargs["callbacks"] = [*previous, callback]
-        else:
-            kwargs["callbacks"] = [previous, callback]
+    callback = _TrainingCallback(model, baseline_path, on_start)
+    previous = kwargs.get("callbacks")
+    if previous is None:
+        kwargs["callbacks"] = [callback]
+    elif isinstance(previous, (list, tuple)):
+        kwargs["callbacks"] = [*previous, callback]
+    else:
+        kwargs["callbacks"] = [previous, callback]
     kwargs.setdefault("exist_ok", bool(kwargs.get("resume", False)))
     return model.train(
         data=str(data_yaml),

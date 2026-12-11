@@ -7,7 +7,7 @@ models:
   yolox-s.pretrained:
     model: yolox-s
     role: initial_baseline
-    weights: weights/LibreYOLOXs.pt
+    weights: weights/baseline/LibreYOLOXs.pt
     weights_sha256: e02339e14e24
     class_map:
       0: 1
@@ -19,7 +19,7 @@ models:
   yolo9-s.pretrained:
     model: yolo9-s
     role: initial_baseline
-    weights: weights/LibreYOLO9s.pt
+    weights: weights/baseline/LibreYOLO9s.pt
     weights_sha256: 4ea4a3591c27
     class_map:
       0: 1
@@ -31,7 +31,7 @@ models:
   dfine-s.pretrained:
     model: dfine-s
     role: initial_baseline
-    weights: weights/LibreDFINEs.pt
+    weights: weights/baseline/LibreDFINEs.pt
     weights_sha256: 5bc37efad304
     class_map:
       0: 1
@@ -43,7 +43,7 @@ models:
   rfdetr-s.pretrained:
     model: rfdetr-s
     role: initial_baseline
-    weights: weights/LibreRFDETRs.pt
+    weights: weights/baseline/LibreRFDETRs.pt
     weights_sha256: e12c99ed5c2c
     class_map:
       0: 1
@@ -72,6 +72,7 @@ models:
     class_map:
       0: 1
     train_run_dir: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640
+    # run-003의 전이 원본이다. 같은 P2 구조의 학습 직전 파일은 없다.
     initial_baseline: yolo9-s.pretrained
     logged_model_id: m-49bf6dddfbdb468c9d8db454e4a4d722
     registry_version: "2"

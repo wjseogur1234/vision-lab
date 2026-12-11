@@ -1,6 +1,6 @@
 ---
 type: concept
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 sources: ["wiki/requirements/baseline-spec.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_2/analyses/phase2-plan.md"]
 created: 2026-12-11
@@ -58,10 +58,10 @@ updated: 2026-12-11
 
 | 모델 ID | 역할 | 가중치 | 비교할 Initial Baseline |
 |---|---|---|---|
-| `yolox-s.pretrained` | `initial_baseline` | `weights/LibreYOLOXs.pt` | — |
-| `yolo9-s.pretrained` | `initial_baseline` | `weights/LibreYOLO9s.pt` | — |
-| `dfine-s.pretrained` | `initial_baseline` | `weights/LibreDFINEs.pt` | — |
-| `rfdetr-s.pretrained` | `initial_baseline` | `weights/LibreRFDETRs.pt` | — |
+| `yolox-s.pretrained` | `initial_baseline` | `weights/baseline/LibreYOLOXs.pt` | — |
+| `yolo9-s.pretrained` | `initial_baseline` | `weights/baseline/LibreYOLO9s.pt` | — |
+| `dfine-s.pretrained` | `initial_baseline` | `weights/baseline/LibreDFINEs.pt` | — |
+| `rfdetr-s.pretrained` | `initial_baseline` | `weights/baseline/LibreRFDETRs.pt` | — |
 | `yolox-s.run-002.best` | `finetuned` | `outputs/runs/detect/run-002/weights/best.pt` | `yolox-s.pretrained` |
 | `yolo9_p2-s.run-003.best` | `finetuned` | `outputs/runs/detect/run-003/weights/best.pt` | `yolo9-s.pretrained` |
 | `yolo9-s.run-004.best` | `finetuned` | `outputs/runs/detect/run-004/weights/best.pt` | `yolo9-s.pretrained` |
@@ -71,7 +71,7 @@ updated: 2026-12-11
 - 모델 ID 형식: 사전 학습은 `<모델>.pretrained`, 학습 결과는 `<모델>.<학습 run>.<checkpoint>`다.
 - `<모델>`은 `configs/train/model/`의 이름과 같다.
 - `yolo9_p2-s`는 공개된 사전 학습 가중치가 없다. 학습은 `yolo9-s` 가중치를 옮겨 받아 시작했다.
-  그래서 Initial Baseline은 `yolo9-s.pretrained`다. [libreyolo-models](../../phase_1/analyses/libreyolo-models.md)
+  기존 `run-003`의 비교 기준은 전이 원본인 `yolo9-s.pretrained`다. 이 비교에는 구조 변경 효과도 포함된다. 새 P2 학습은 실행별 `provenance.baseline_weights`로 같은 구조의 초기 상태를 찾는다. [libreyolo-models](../../phase_1/analyses/libreyolo-models.md)
 - fine-tuned는 `best.pt`를 쓴다. `best.pt`는 val `mAP50-95`가 가장 높은 epoch다. [baseline-spec 3절](../../requirements/baseline-spec.md#3-학습-조건-제안)
 
 ### 3.1 class 대응

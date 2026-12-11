@@ -75,7 +75,17 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 ```
 
 설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
-`weights/`에 가중치 파일이 없으면 LibreYOLO가 공식 가중치를 자동으로 내려받는다.
+공식 사전 학습 가중치는 `weights/baseline/`에 둔다.
+새 P2 학습은 가중치 전이 후 첫 epoch 직전에 기준 가중치를 저장한다.
+경로는 `weights/baseline/yolo9_p2-s/<run_id>.pt`다.
+실행의 `run.json`에 기준 가중치 경로와 SHA-256을 기록한다.
+
+| 실행 폴더 안의 파일 | 용도 |
+|---|---|
+| `weights/best.pt` | 최고 검증 성능 평가 |
+| `weights/last.pt` | 마지막 epoch부터 학습 재개 |
+| `weights/checkpoint/epoch_<N>.pt` | 지정한 epoch의 중간 가중치 |
+
 `cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
 MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
 MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
@@ -110,7 +120,7 @@ DVC는 가공 데이터, 학습용 YAML, 기준 모델 가중치를 추적한다
 
 ```bash
 docker compose run --rm lab dvc status
-docker compose run --rm lab dvc add weights/LibreYOLOXs.pt
+docker compose run --rm lab dvc add weights/baseline/LibreYOLOXs.pt
 ```
 
 Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
