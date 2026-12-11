@@ -11,6 +11,7 @@ from data.build_coco import (
     collect,
     free_name,
     load_splits,
+    prepare,
     select,
     write_config,
     write_dataset,
@@ -191,3 +192,198 @@ def test_collect_select_write_dataset_and_config(tmp_path: Path):
     assert cfg_path.read_text(encoding="utf-8").startswith("# scripts/build_coco.py가 만든다.")
     write_config(cfg_path, dest, tmp_path / "raw", ["train"], "person", generator="scripts/x.py")
     assert cfg_path.read_text(encoding="utf-8").startswith("# scripts/x.py가 만든다.")
+
+
+def _write_csv(path: Path, rows: list[dict]) -> None:
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def test_prepare_single_source_returns_selected_and_provenance(tmp_path: Path):
+    raw_dir = tmp_path / "raw"
+    dataset_root = raw_dir / "101.sample"
+    label_path = dataset_root / "labels" / "locA.json"
+    label_path.parent.mkdir(parents=True)
+    label_path.write_text(
+        json.dumps({"annotations": [{"image_id": 1, "category_id": [7], "bbox": [[0, 0, 20, 30]]}]}),
+        encoding="utf-8",
+    )
+    manifest = tmp_path / "101.csv"
+    _write_csv(
+        manifest,
+        [
+            {
+                "file_name": "img1.jpg",
+                "label_file": "labels/locA.json",
+                "label_image_id": "1",
+                "match_status": "matched",
+                "location": "LocA",
+                "width": "100",
+                "height": "100",
+            }
+        ],
+    )
+    split_plan = {"splits": {"train": ["LocA"]}}
+    split_names, split_of = load_splits(split_plan)
+
+    selected, issues, provenance = prepare(
+        split_plan,
+        split_names,
+        split_of,
+        manifest,
+        raw_dir,
+        "101.sample",
+        7,
+        0.1,
+        1.0,
+        0,
+    )
+
+    assert len(selected["train"]) == 1
+    assert issues == []
+    assert provenance == {
+        "dataset_folder": "101.sample",
+        "source_manifest": str(manifest),
+        "source_category": 7,
+    }
+
+
+def test_prepare_combined_source_and_validation_errors(tmp_path: Path):
+    raw_dir = tmp_path / "raw"
+    cctv_root = raw_dir / "101.sample"
+    (cctv_root / "labels").mkdir(parents=True)
+    (cctv_root / "labels" / "locA.json").write_text(
+        json.dumps({"annotations": [{"image_id": 1, "category_id": [7], "bbox": [[0, 0, 20, 30]]}]}),
+        encoding="utf-8",
+    )
+    manifest101 = tmp_path / "101.csv"
+    _write_csv(
+        manifest101,
+        [
+            {
+                "file_name": "img1.jpg",
+                "label_file": "labels/locA.json",
+                "label_image_id": "1",
+                "match_status": "matched",
+                "location": "LocA",
+                "width": "100",
+                "height": "100",
+            }
+        ],
+    )
+
+    zone_root = raw_dir / "110.sample"
+    video_id = "2020_11_05_13_02_walk_A"
+    xml_rel = f"labels/{video_id}_00001.xml"
+    (zone_root / "labels").mkdir(parents=True)
+    (zone_root / xml_rel).write_text(
+        "<annotation><object><name>person</name><bndbox>"
+        "<xmin>5</xmin><ymin>10</ymin><xmax>25</xmax><ymax>50</ymax>"
+        "</bndbox></object></annotation>",
+        encoding="utf-8",
+    )
+    frames_root = tmp_path / "processed"
+    frame_file = frames_root / "aihub110-frames" / "fall_down_3" / video_id / f"{video_id}_00001.jpg"
+    frame_file.parent.mkdir(parents=True)
+    frame_file.write_bytes(b"jpg")
+
+    manifest110 = tmp_path / "110.csv"
+    _write_csv(
+        manifest110,
+        [
+            {
+                "media_type": "video_frame",
+                "match_status": "matched",
+                "action": "fall_down_3",
+                "video_id": video_id,
+                "file_name": f"clip/{video_id}.mp4",
+                "label_file": xml_rel,
+                "label_image_id": "1",
+                "width": "100",
+                "height": "100",
+            }
+        ],
+    )
+
+    split_plan = {
+        "source_manifest": str(manifest101),
+        "splits": {"train": ["LocA"]},
+        "child_zone": {
+            "source_manifest": str(manifest110),
+            "dataset_folder": "110.sample",
+            "frames_per_video": 1,
+            "frames_folder": "aihub110-frames",
+            "splits": {"train": ["2020_11_05_13_02"]},
+        },
+    }
+    split_names, split_of = load_splits(split_plan)
+
+    selected, issues, provenance = prepare(
+        split_plan,
+        split_names,
+        split_of,
+        manifest101,
+        raw_dir,
+        "101.sample",
+        7,
+        0.1,
+        1.0,
+        0,
+        frames_root=frames_root,
+    )
+
+    assert len(selected["train"]) == 2
+    assert issues == []
+    assert provenance["frames_folder"] == "aihub110-frames"
+    assert provenance["dataset_folder"] == ["101.sample", "110.sample"]
+    assert set(provenance["source_summary"]) == {"101", "110"}
+
+    with pytest.raises(ValueError, match="101 manifest"):
+        prepare(
+            split_plan,
+            split_names,
+            split_of,
+            tmp_path / "other.csv",
+            raw_dir,
+            "101.sample",
+            7,
+            0.1,
+            1.0,
+            0,
+            frames_root=frames_root,
+        )
+
+    wrong_splits = {
+        **split_plan,
+        "child_zone": {**split_plan["child_zone"], "splits": {"val": ["2020_11_05_13_02"]}},
+    }
+    with pytest.raises(ValueError, match="분할 이름"):
+        prepare(
+            wrong_splits,
+            split_names,
+            split_of,
+            manifest101,
+            raw_dir,
+            "101.sample",
+            7,
+            0.1,
+            1.0,
+            0,
+            frames_root=frames_root,
+        )
+
+    with pytest.raises(ValueError, match="frames_root"):
+        prepare(
+            split_plan,
+            split_names,
+            split_of,
+            manifest101,
+            raw_dir,
+            "101.sample",
+            7,
+            0.1,
+            1.0,
+            0,
+        )

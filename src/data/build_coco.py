@@ -186,6 +186,71 @@ def select_sources(candidates, split_names, background_ratio, fraction, seed):
     return selected, summaries
 
 
+def prepare(
+    split_plan,
+    split_names,
+    split_of,
+    manifest,
+    raw_dir,
+    dataset_folder,
+    source_category,
+    background_ratio,
+    fraction,
+    seed,
+    *,
+    frames_root=None,
+):
+    manifest = Path(manifest)
+    raw_dir = Path(raw_dir)
+    child = split_plan.get("child_zone")
+    if child and Path(split_plan["source_manifest"]) != manifest:
+        raise ValueError("101 manifest가 통합 분할 안과 다릅니다.")
+    items, issues = collect(
+        manifest, raw_dir / dataset_folder, dataset_folder,
+        split_names, split_of, source_category,
+    )
+    if not child:
+        selected = select(items, split_names, background_ratio, fraction, seed)
+        return selected, issues, {
+            "dataset_folder": dataset_folder,
+            "source_manifest": str(manifest),
+            "source_category": source_category,
+        }
+
+    child_splits, capture_split = load_splits(child)
+    if set(child_splits) != set(split_names):
+        raise ValueError("101과 110의 분할 이름이 다릅니다.")
+    frames_folder = child.get("frames_folder")
+    if frames_folder and frames_root is None:
+        raise ValueError("110 추출 프레임 기준 폴더(frames_root)를 지정하세요.")
+    frames_dir = Path(frames_root) / frames_folder if frames_folder else None
+    child_items, child_issues = collect_child_zone(
+        Path(child["source_manifest"]), raw_dir, child["dataset_folder"],
+        split_names, capture_split, child["frames_per_video"], frames_dir,
+    )
+    selected, summary = select_sources(
+        {"101": items, "110": child_items}, split_names, background_ratio,
+        fraction, seed,
+    )
+    source_issues = {"101": issues, "110": child_issues}
+    provenance = {
+        "dataset_folder": [dataset_folder, child["dataset_folder"]],
+        "source_manifest": {"101": str(manifest), "110": child["source_manifest"]},
+        "source_category": {"101": source_category, "110": "person"},
+        "frames_per_video": child["frames_per_video"],
+        "source_summary": summary,
+        "source_issues": {
+            source: dict(Counter(row[1] for row in rows))
+            for source, rows in source_issues.items()
+        },
+    }
+    if any(item["row"].get("media_type") == "video_frame"
+           for split in child_items.values() for bucket in split.values() for item in bucket):
+        provenance["frames_folder"] = frames_folder
+    issues = [(*row, source) for source, rows in source_issues.items() for row in rows]
+    return selected, issues, provenance
+
+
 def coco_document(items, class_name):
     images, annotations = [], []
     for image_id, item in enumerate(items, start=1):
