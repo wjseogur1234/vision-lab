@@ -1,15 +1,15 @@
 ---
 type: overview
-version: "0.6.0-draft.13"
+version: "0.6.0-draft.14"
 tags: [overview]
-sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
+sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/phase2-plan.md"]
 created: 2026-11-16
 updated: 2026-12-11
 ---
 
 # Overview — vision-lab
 
-> [!note] 진행 상태는 2026-12-10 기준이다.
+> [!note] 진행 상태는 2026-12-11 기준이다.
 
 이 페이지는 프로젝트 전체를 한 번에 설명한다.
 자세한 내용은 각 절의 링크를 따라 읽는다.
@@ -36,7 +36,7 @@ updated: 2026-12-11
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
 | Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의 초안을 썼다. 확정이 남았다 |
-| Phase 2 | 추론, test 평가, checkpoint 비교, API 설계 | 시작 전 |
+| Phase 2 | 추론, test 평가, checkpoint 비교, API 설계 | 계획과 설계 초안을 썼다(2026-12-11). 구현 전이다. [phase2-plan](phase_2/analyses/phase2-plan.md) |
 | Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
 지금까지 확인한 것은 다음과 같다.
@@ -52,6 +52,8 @@ updated: 2026-12-11
 - 기준선 50 epoch 학습 5개를 마쳤다(2026-12-08~10). `yolo9_p2-s`가 val mAP50-95 0.3450으로 가장 높다. [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md)
 - 5개 모두 epoch 30~40에서 최고점이고 epoch 50에서 떨어졌다. 원인은 확인하지 않았다. [5.2절](phase_1/analyses/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
 - `experiment=baseline`의 기본값 100 epoch로는 아직 학습하지 않았다.
+- Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](phase_2/analyses/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
+- Phase 2는 새 학습 없이 사전 학습 4종과 fine-tuned 5종을 같은 조건으로 평가한다. test는 최종 비교에 1회만 쓴다. [evaluation-protocol](phase_2/concepts/evaluation-protocol.md)
 
 ## 3. 전체 흐름
 
@@ -306,5 +308,6 @@ docker compose run --rm lab python scripts/training/train.py \
 4. [training-architecture](phase_1/analyses/training-architecture.md) — 학습 코드 구조
 5. [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — 기록 규격
 6. [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, 로그, 재개 설계
+7. [phase2-plan](phase_2/analyses/phase2-plan.md) — Phase 2 계획. 설계 문서 5건으로 이어진다
 
 전체 목록은 [index](index.md)에 있다.

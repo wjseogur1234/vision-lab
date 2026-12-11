@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 sources: ["wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/phase_0/analyses/dataset-split-plan.md"]
 created: 2026-12-11
@@ -11,7 +11,7 @@ updated: 2026-12-11
 
 보행자 검출의 기준선을 정의한다.
 기준선은 이후 모델을 비교하는 기준점이다.
-이 페이지는 Phase 1~3에 걸친 기준을 적는다.
+이 페이지는 Phase 1~2에 걸친 기준을 적는다.
 
 - 학습 결과의 비교는 [baseline-comparison-e50](../phase_1/analyses/baseline-comparison-e50.md)에 있다.
 - 이 페이지는 비교 결과가 아니라 기준과 합격 조건을 정한다.
@@ -32,6 +32,8 @@ updated: 2026-12-11
 
 - `experiment=baseline`으로 학습한 run이 모두 기준선은 아니다.
 - 기준선 run은 3절의 조건을 모두 따른 run이다.
+- Phase 2의 모델 역할과의 대응: 이 페이지의 기준 모델은 `current_best` 역할이다.
+  사전 학습 모델(`initial_baseline`)과 다르다. [evaluation-protocol 2절](../phase_2/concepts/evaluation-protocol.md#2-모델-역할)
 
 ## 2. 기준 모델
 
@@ -89,7 +91,7 @@ test 분할로 평가한다. test는 최종 평가에만 쓴다.
 | 항목 | 값 |
 |---|---|
 | 데이터 | `detect-person-all-640`의 test 분할 |
-| 방법 | `model.val(data, split="test")` ([training-architecture 10절](../phase_1/analyses/training-architecture.md#10-libreyolo-연동-지점)) |
+| 방법 | Phase 2 평가 코드(`scripts/evaluation/evaluate.py`). 조건은 [evaluation-protocol 5절](../phase_2/concepts/evaluation-protocol.md#5-고정-평가-조건)을 따른다. `model.val`은 회귀 확인의 참고값이다 |
 | 입력 크기 | 640 |
 | 주 지표 | `mAP50-95` |
 | 보조 지표 | `mAP50`, `mAP_small`, `mAP_medium`, `AR100`, `AR_small` |

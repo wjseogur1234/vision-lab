@@ -1,15 +1,16 @@
 ---
 type: requirements
-version: "0.4.0-draft.7"
-tags: [mlflow, experiment-tracking, training, spec]
-sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
+version: "0.4.0-draft.8"
+tags: [mlflow, experiment-tracking, training, evaluation, spec]
+sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md"]
 created: 2026-11-29
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # MLflow 실험 기록 규격
 
-모든 모델 학습의 MLflow 기록 기준을 정의한다.
+모든 모델 학습과 평가의 MLflow 기록 기준을 정의한다.
+1~6절은 학습 Run, 7절은 평가 Run(Phase 2)의 규칙이다.
 학습 상태는 로컬의 `run.json`을 기준으로 본다.
 호환성 변경 사항은 학습 실행 기록 설계에 정리했다.
 [학습 실행 기록 설계](../phase_1/analyses/training-logging-design.md#호환성-기준)
@@ -29,6 +30,7 @@ updated: 2026-12-08
   `run.json`의 `mlflow_run_id`는 `null`이다.
   [조회 예시](../phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)
 - 재개는 기존 실행의 MLflow Run ID를 따른다.
+- `scripts/evaluation/evaluate.py`의 평가 Run은 7절을 따른다(2026-12-11 추가).
 
 ## 2. 서버와 저장소
 
@@ -187,6 +189,7 @@ ID가 `null`이면 로컬에만 기록한다.
 - Git 정보나 분할 해시를 읽을 수 없으면 해당 값은 `unknown`이다.
 - `dataset_source`는 원본 폴더 이름을 그대로 쓴다. 원본이 여러 개면 `,`로 잇는다.
 - DVC 포인터가 없으면 `dataset_hash`는 `unknown`이다.
+- 평가 Run의 값은 7.2절, 확장 tag는 7.3절에 있다.
 
 ### 5.3 Artifacts
 
@@ -220,4 +223,147 @@ LibreYOLO 기본 로거는 신규 학습 종료 시
 - 태그와 아티팩트는 `TaggedMLflowLogger`에서 관리한다.
 - callback에서 `mlflow.set_tags()`를 직접 호출하지 않는다.
 
-관련 페이지: [training-architecture](../phase_1/analyses/training-architecture.md), [libreyolo-mlflow](../phase_1/analyses/libreyolo-mlflow.md)
+## 7. 평가 Run
+
+Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
+평가 조건과 지표 정의는 [evaluation-protocol](../phase_2/concepts/evaluation-protocol.md)에 있다.
+결정 근거: [phase2-plan 2절](../phase_2/analyses/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인) (1A, 2A)
+
+### 7.1 Experiment와 이름
+
+| 항목 | 규칙 |
+|---|---|
+| 기록 주체 | `scripts/evaluation/evaluate.py` (`evaluation.tracking`) |
+| Experiment | `person-detection`. 학습 Run과 같은 Experiment다(3절) |
+| 결과 루트 | `outputs/eval/run-<번호 3자리>/` |
+| 번호 | `outputs/eval/`에서 따로 센다. 학습 번호와 관계없다 |
+| Run 표시 이름 | 결과 폴더 이름. 예: `run-001` |
+
+- 평가 Run 1개는 모델 1개 × 분할 1개다.
+- 학습 `run-003`과 평가 `run-003`은 표시 이름이 같을 수 있다.
+  `experiment.type` tag와 `run_dir` tag로 구분한다.
+- 실행 이름에 모델이나 목적을 넣지 않는다([ADR-0004](../../adr/adr-0004-short-run-dataset-names.md)).
+  목적, 가설, 변경 사항은 Description(7.4절)과 tag(7.3절)에 쓴다.
+
+### 7.2 필수 Tags (평가 Run 값)
+
+5.2절의 11개 tag를 평가 Run에도 붙인다.
+
+| tag | 평가 Run 값 |
+|---|---|
+| `git_commit`, `git_branch`, `git_dirty` | 평가 실행 시점의 코드 상태 |
+| `dataset`, `dataset_source`, `dataset_hash`, `split_hash` | 평가 데이터셋. 규칙은 5.2절과 같다 |
+| `model` | `configs/train/model/` 이름. 예: `yolo9_p2-s` |
+| `purpose` | `evaluation` |
+| `run_id` | 평가 `run.json`의 `id` |
+| `run_dir` | `outputs/eval/run-001` |
+
+### 7.3 확장 Tags
+
+평가 Run에 9개를 더 붙인다. 기존 11개를 대신하지 않는다.
+
+| tag | 값 | 평가 Run |
+|---|---|---|
+| `experiment.type` | `training`, `evaluation` | `evaluation` |
+| `experiment.objective` | 영문 소문자 snake_case. 예: `baseline_comparison`, `final_test` | 설정 값 |
+| `change.target` | `none`, `model`, `data`, `training`, `postprocess`, `evaluation` | 설정 값. 기준 평가는 `none` |
+| `change.method` | 영문 소문자 snake_case. 예: `pretrained`, `vanilla_finetune` | 설정 값 |
+| `model.role` | `initial_baseline`, `finetuned`, `current_best`, `candidate` | 레지스트리의 역할 |
+| `dataset.version` | `<dataset>@<dataset_hash>`. 예: `detect-person-all-640@1a2b3c4d5e6f` | 계산 |
+| `baseline.run_id` | 비교 기준 평가 Run의 MLflow Run ID | Initial Baseline 자신은 `none` |
+| `experiment.status` | `valid`, `invalid`, `failed` | 7.8절 |
+| `train.run_id` | 가중치를 만든 학습 Run의 MLflow Run ID | 사전 학습은 `none`. 학습 Run에 MLflow ID가 없으면 `unknown` |
+
+- MLflow tag 값은 문자열이다. 값이 없으면 `null` 대신 `none`을 쓴다.
+- 점이 든 tag를 검색할 때는 이름을 백틱으로 감싼다.
+  예: ``tags.`experiment.type` = 'evaluation' AND tags.`experiment.status` = 'valid'``
+- 학습 Run에 확장 tag를 붙이는 일은 09b에서 정한다. 그때 이 표에 학습 Run 열을 더한다.
+- Phase 2 이전의 학습 Run에는 확장 tag를 더하지 않는다. tag가 없으면 `experiment.type=training`으로 본다.
+
+### 7.4 Description
+
+`mlflow.note.content`에 Markdown으로 쓴다.
+
+```markdown
+## 목적
+<무엇을 확인하려는 평가인가>
+
+## 가설
+<기대하는 결과. 없으면 "없음">
+
+## 변경 사항
+<비교 기준 대비 바뀐 것. 기준 평가는 "없음">
+
+## 비교 기준
+<baseline.run_id의 모델 ID와 평가 Run 이름>
+```
+
+- 내용은 평가 설정에서 받는다. 비어 있으면 평가를 시작하지 않는다.
+- 나중에 덧붙일 때는 끝에 날짜와 함께 쓴다. 앞 내용은 지우지 않는다.
+
+### 7.5 Params
+
+| param | 내용 |
+|---|---|
+| `model.id` | 레지스트리 모델 ID. 예: `yolo9_p2-s.run-003.best` |
+| `model.weights`, `model.weights_sha256` | 가중치 경로와 SHA-256 앞 12자리 |
+| `model.class_map` | 예: `{0: 1}` |
+| `model.train_run_dir` | 학습 실행 폴더. 사전 학습은 `none` |
+| `eval.split`, `eval.annotation_file` | 평가 분할과 COCO 파일 |
+| `inference.imgsz`, `inference.conf`, `inference.iou`, `inference.max_det`, `inference.batch` | 추론 조건 |
+| `eval.conf_fixed`, `eval.iou_match` | 고정 기준값 |
+| `eval.conf_sweep`, `eval.iou_sweep` | 스윕 범위. 예: `0.10:0.90:0.05` |
+| `eval.metadata_build` | 메타데이터 `build.json`의 입력 해시. 없으면 `none` |
+| `env.device`, `env.libreyolo`, `env.torch` | 실행 환경 |
+
+### 7.6 Metrics
+
+이름은 `eval/<분할>/<지표>`다. 스텝은 0이다.
+
+| 지표 | 예 |
+|---|---|
+| COCO | `eval/val/AP50-95`, `eval/val/AP50`, `eval/val/AP75`, `eval/val/AP_small`, `eval/val/AP_medium`, `eval/val/AR100` |
+| 고정 기준값 | `eval/val/fixed/precision`, `eval/val/fixed/recall`, `eval/val/fixed/f1`, `eval/val/fixed/tp`, `eval/val/fixed/fp`, `eval/val/fixed/fn` |
+| `best_conf` | `eval/val/best/conf`, `eval/val/best/f1`, `eval/val/best/precision`, `eval/val/best/recall` |
+| 음성 이미지 | `eval/val/neg/fp_images`, `eval/val/neg/fp` |
+| 지연 | `eval/latency/mean_ms`, `eval/latency/p95_ms` |
+| 출처별 test | `eval/test-101/AP50-95`, `eval/test-110/fixed/recall` 등 |
+
+- 학습 Run의 `val/<지표>`와 이름이 겹치지 않는다. 앞에 `eval/`이 붙는다.
+
+### 7.7 Artifacts
+
+| 파일 | 올린다 |
+|---|---|
+| `config.yaml`, `run.json`, `metrics.json`, `latency.json` | 예 |
+| `per_image.csv`, `confusion_matrix.csv`, `curves/`, `slices.csv` | 예 |
+| `qualitative/cases.csv`와 그린 이미지 | 예 |
+| `predictions.jsonl`, `matches.jsonl` | 아니오. 크다. 로컬 경로와 SHA-256을 `run.json`에 남긴다 |
+
+- 파일 형식: [eval-inference-architecture 5.3절](../phase_2/analyses/eval-inference-architecture.md#53-평가-실행-폴더-outputsevalrun-번호)
+
+### 7.8 실패·무효 Run
+
+| 상태 | 조건 | MLflow Run 상태 | `experiment.status` |
+|---|---|---|---|
+| 성공 | 평가를 끝냈다 | `FINISHED` | `valid` |
+| 실패 | 평가 중 예외가 났다 | `FAILED` | `failed` |
+| 무효 | 사용자가 비교에서 빼기로 정했다 | 그대로 | `invalid` |
+
+- 실패와 무효 Run은 지우지 않는다.
+- 비교와 보고는 `experiment.status = 'valid'`인 Run만 쓴다.
+- `invalid`로 바꾸는 것만 기존 평가 Run에 허용한 변경이다. 사용자가 정한다.
+  이유를 Description 끝에 날짜와 함께 쓴다.
+- 기존 Run의 지표, param, 다른 tag는 바꾸지 않는다.
+
+### 7.9 학습 Run과 연결
+
+| 방향 | 방법 |
+|---|---|
+| 평가 → 학습 | `train.run_id` tag, `model.train_run_dir` param |
+| 평가 → 기준 평가 | `baseline.run_id` tag |
+| 학습 → 평가 | ``tags.`train.run_id` = '<학습 MLflow Run ID>'``로 검색한다 |
+
+- 학습 Run에는 평가 Run ID를 쓰지 않는다. 학습 Run을 바꾸지 않는다.
+
+관련 페이지: [training-architecture](../phase_1/analyses/training-architecture.md), [libreyolo-mlflow](../phase_1/analyses/libreyolo-mlflow.md), [eval-inference-architecture](../phase_2/analyses/eval-inference-architecture.md)

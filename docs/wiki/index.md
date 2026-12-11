@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.17"
+version: "0.7.0-draft.18"
 ---
 
 # Index
@@ -12,8 +12,9 @@ version: "0.7.0-draft.17"
 - [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
-- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 스모크·기준선 조회와 시스템 지표를 반영한 초안 `0.4.0-draft.7`
+- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`. 초안 `0.4.0-draft.8`: 스모크·기준선 조회, 시스템 지표, 7절 평가 Run(이름, 확장 tag 9개, Description, 실패·무효 Run, 학습 Run 연결)
 - [baseline-spec](requirements/baseline-spec.md) — 기준선 정의. 기준 모델 후보, 학습·평가 조건, test 지표, Orin Nano 30 fps 측정 조건, 합격 기준 (초안, 일부 미정). 결과 비교는 baseline-comparison-e50
+- [evaluation-spec](requirements/evaluation-spec.md) — 추론·평가 시스템 요구사항. 데이터 검증, 메타데이터, 추론, 정량·slice·정성 평가, 실험 기록, API의 기능·비기능 요구사항 (초안). 기준 모델과 합격 기준은 baseline-spec
 
 ## Phase 0 — 데이터셋 구조, 전처리, 불러오기
 ### 원본 데이터셋
@@ -61,7 +62,16 @@ version: "0.7.0-draft.17"
 - [libreyolo-model-reference](phase_1/sources/libreyolo-model-reference.md) — LibreYOLO 모델 목록과 PyPI 배포 정보
 
 ## Phase 2 — 추론, 평가, API
-(페이지 없음)
+### 계획
+- [phase2-plan](phase_2/analyses/phase2-plan.md) — Phase 2 통합 계획. 결정 1A~7A, 실행 순서(09a 조정), TASK-01~10 분해와 완료 조건, 문서 목록 (초안)
+
+### 설계
+- [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) — 추론·평가 구조. 모듈 책임과 의존 관계, 데이터 흐름, 파일 형식(모델 레지스트리, `predictions.jsonl`, 평가 실행 폴더), LibreYOLO 연동 지점 (초안)
+- [inference-api-spec](phase_2/analyses/inference-api-spec.md) — 추론 API 설계. 엔드포인트, 요청·응답, 오류, 모델 수명, 컨테이너 연동. 구현·배포 전 (초안)
+
+### 평가 기준
+- [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 평가 프로토콜. 모델 역할 4개, 평가 대상 9개, val·test 정책, 고정 평가 조건, 짝짓기와 고정 기준값, 지연 측정, 비교 규칙 (초안)
+- [metadata-schema](phase_2/concepts/metadata-schema.md) — 메타데이터 스키마. 이미지·객체 표, 출처(`source`·`derived`·`inferred`), `missing`·`unknown` 구분, `density` 경계 (초안)
 
 ## Phase 3 — vision task 확장
 (페이지 없음)

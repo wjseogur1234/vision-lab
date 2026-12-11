@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.17"
+version: "0.3.0-draft.18"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -85,7 +85,10 @@ configs/
     └── experiment/
 scripts/
 ├── _common.py             # 콘솔 로그, SIGTERM 처리, multiprocessing 시작 방식
-└── train.py               # 학습 진입점. Hydra 설정을 읽고 session을 부른다
+├── data/                  # 전처리 진입점 5개 (build_raw_manifest, propose_splits,
+│                          #   extract_child_frames, build_coco, resize_dataset)
+└── training/
+    └── train.py           # 학습 진입점. Hydra 설정을 읽고 session을 부른다
 src/
 ├── data/
 └── training/
@@ -480,22 +483,27 @@ mlflow:
 
 ## 11. 소프트웨어 아키텍처
 
-2026-12-09의 코드 기준이다.
+2026-12-11의 코드 기준이다.
 
 ```mermaid
 flowchart TB
     subgraph Entry[실행 층 · scripts/]
       CM[_common]
-      B1[build_raw_manifest]
-      B2[propose_splits]
-      B4[extract_child_frames]
-      B3[build_coco]
-      B5[resize_dataset]
-      TR[train]
+      subgraph SD[data/]
+        B1[build_raw_manifest]
+        B2[propose_splits]
+        B4[extract_child_frames]
+        B3[build_coco]
+        B5[resize_dataset]
+      end
+      subgraph ST[training/]
+        TR[train]
+      end
     end
     subgraph Lib[라이브러리 층 · src/]
       D[data/*]
       subgraph TRL[training/]
+        SE[session]
         CK[checks]
         PV[provenance]
         TK[tracking]
@@ -524,7 +532,8 @@ flowchart TB
     B3 & B5 --> CD
     CT --> TR
     CD --> TR
-    TR --> CK & PV & TK & RN & RD & RL & RE
+    TR --> SE
+    SE --> CK & PV & TK & RN & RD & RL & RE
     RN --> LY
     TK --> LY
     TK --> MF
@@ -532,8 +541,11 @@ flowchart TB
     LY --> FS
 ```
 
+- 실행 층은 과업별 폴더로 나뉜다. 전처리는 `scripts/data/`, 학습은 `scripts/training/`이다.
+- `train`은 `training.session`만 부른다. 다른 training 모듈은 `session`이 부른다(6절).
 - `_common`은 Hydra를 쓰는 스크립트의 로그와 설정 경로를 맡는다.
 - `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다. `configs/prep/`를 읽지 않는다.
+- Phase 2의 추론·평가 모듈은 [eval-inference-architecture](../../phase_2/analyses/eval-inference-architecture.md)에 있다.
 - `extract_child_frames`는 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/`에 추출한다.
 - `resize_dataset`은 `data/processed/<원본>/`을 읽는다. 새 데이터셋과 `configs/data/<이름>.yaml`을 만든다.
 - 학습 모델은 `configs/train/model/`에서 고른다. 지금 7개(`yolox-s`, `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s`)가 있다.

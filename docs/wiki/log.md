@@ -1,10 +1,22 @@
 ---
-version: "0.15.0-draft.26"
+version: "0.15.0-draft.27"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | Phase 2 계획과 추론·평가 설계 문서
+
+- 생성: [phase2-plan](phase_2/analyses/phase2-plan.md), [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md), [inference-api-spec](phase_2/analyses/inference-api-spec.md), [evaluation-protocol](phase_2/concepts/evaluation-protocol.md), [metadata-schema](phase_2/concepts/metadata-schema.md), [evaluation-spec](requirements/evaluation-spec.md) — 모두 `0.0.0-draft.1`
+- 갱신: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.4.0-draft.8` — 7절 평가 Run(Experiment·이름, 필수 tag 값, 확장 tag 9개, Description, params, metrics, artifacts, 실패·무효 Run, 학습 Run 연결)
+- 갱신: [baseline-spec](requirements/baseline-spec.md) `0.0.0-draft.4` — 1절 기준 모델 = `current_best` 대응, 4.1절 평가 방법을 Phase 2 평가 코드로, Phase 범위 1~2
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.18` — 4절 `scripts/` 폴더 구조(`data/`, `training/`), 11절 그림에 `session`과 과업별 폴더
+- 갱신: [overview](overview.md) `0.6.0-draft.14` — 2절 Phase 2 상태와 승인 결정, 9절 읽는 순서
+- 갱신: [index](index.md) `0.7.0-draft.18` — Phase 2 계획·설계·평가 기준 분류, 요구사항에 evaluation-spec
+- 결정: 사용자가 Phase 2 결정 1A~7A를 승인했다(w8:pE 경유). 내용은 phase2-plan 2절
+- 근거: LibreYOLO 1.8.0 동작(`lab`에서 확인: `predict` 인자, `boxes.xyxy` 원본 좌표, `boxes.xywh` 중심 좌표, 사전 학습 4종 COCO 80 class `person`=0, `rfdetr-s` 기본 입력 512, `speed` 빈 값), `detect-person-all-640` 메타데이터 값과 이미지당 GT 분포
+- 미작성: `baseline-evaluation-report`, `error-analysis-strategy` (실행 뒤 w8:pE가 작성)
 
 ## [2026-12-11] query | 기준선 속도 목표 30 fps의 근거 확정
 
