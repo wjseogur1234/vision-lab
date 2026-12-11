@@ -51,7 +51,7 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
         assert kwargs["tags"]["run_dir"] == "runs/baseline_2"
         return [FakeLogger(kwargs["on_run_start"])]
 
-    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size):
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
         assert model_class is None
         assert options["project"] == str(root)
         assert options["name"] == "baseline_2"
@@ -175,7 +175,7 @@ def test_resume_uses_saved_batch_exact_folder_and_same_run(saved_run, tmp_path, 
         assert kwargs["run_name"] == saved_run.name
         return []
 
-    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size):
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
         assert model_class is None
         assert weights == saved_run / "weights" / "last.pt"
         assert options["resume"] == str(weights)
@@ -299,8 +299,15 @@ def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monk
     config["tracking"] = {"kind": "none"}
     calls = []
 
-    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size):
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
         calls.append((weights, options["resume"], model_class, size))
+        if model_class:
+            baseline_path.parent.mkdir(parents=True)
+            baseline_path.write_bytes(b"transferred model")
+            on_start(1)
+        else:
+            assert baseline_path is None
+            on_start(2)
         return {}
 
     monkeypatch.setattr(session.checks, "check_dataset", lambda *args: tmp_path)
@@ -319,3 +326,10 @@ def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monk
     session.run_resume(folder, [f"resume={folder}"], tmp_path)
 
     assert calls[1] == (checkpoint, str(checkpoint), None, "s")
+    record = session.rundir.read_record(run_dir)
+    baseline_path = tmp_path / "weights/baseline/yolo9_p2-s" / f"{record['run_id']}.pt"
+    assert record["provenance"]["baseline_weights"] == {
+        "path": str(baseline_path.relative_to(tmp_path)),
+        "sha256": session.provenance.file_sha256(baseline_path),
+    }
+    assert (tmp_path / record["provenance"]["weights"]["path"]).read_bytes() == b"initial weights"

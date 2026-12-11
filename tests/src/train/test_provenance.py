@@ -116,6 +116,7 @@ def test_source_run_id_reads_the_run_that_owns_the_weights(tmp_path, caplog):
 
     (run_dir / "run.json").write_text('{"run_id": "source-id"}', encoding="utf-8")
     assert source_run_id(weights) == "source-id"
+    assert source_run_id(weights.parent / "checkpoint/epoch_10.pt") == "source-id"
     assert source_run_id(tmp_path / "LibreYOLO9s.pt") is None
 
     (run_dir / "run.json").write_text("{broken", encoding="utf-8")

@@ -55,8 +55,8 @@ def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking
 @pytest.mark.parametrize(
     ("model", "weights", "model_class", "size"),
     [
-        ("yolox-s", "weights/LibreYOLOXs.pt", None, None),
-        ("yolo9_p2-s", "weights/LibreYOLO9s.pt", "LibreYOLO9P2", "s"),
+        ("yolox-s", "weights/baseline/LibreYOLOXs.pt", None, None),
+        ("yolo9_p2-s", "weights/baseline/LibreYOLO9s.pt", "LibreYOLO9P2", "s"),
     ],
 )
 def test_model_weights_and_transfer_class(monkeypatch, model, weights, model_class, size):

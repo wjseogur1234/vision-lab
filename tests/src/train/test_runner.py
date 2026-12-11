@@ -133,3 +133,45 @@ def test_build_train_call_uses_saved_values():
     assert weights == Path("weights/model.pt")
     assert data_yaml == Path("configs/data/mini.yaml")
     assert options == {"epochs": 1, "batch": 8, "seed": 13}
+
+
+def test_transferred_baseline_precedes_training_and_periodic_checkpoints_are_archived(tmp_path, monkeypatch):
+    weights = tmp_path / "weights"
+    weights.mkdir()
+    baseline = tmp_path / "baselines" / "initial.pt"
+
+    class FakeP2:
+        def __init__(self, model_path, size):
+            self.state = None
+
+        def save(self, filename):
+            Path(filename).write_bytes(self.state)
+
+        def train(self, pretrained, callbacks, **kwargs):
+            self.state = b"transferred"
+            (callback,) = callbacks
+            callback.on_train_start(SimpleNamespace(start_epoch=1))
+            self.state = b"trained"
+            for name in ["last.pt", "best.pt", "epoch_10.pt"]:
+                (weights / name).write_bytes(self.state)
+            callback.on_train_epoch_end(SimpleNamespace(save_dir=tmp_path, epoch=10))
+            return {}
+
+    monkeypatch.setattr(runner.libreyolo, "LibreYOLO9P2", FakeP2)
+    runner.train(
+        tmp_path / "donor.pt", tmp_path / "data.yaml", {}, [],
+        model_class="LibreYOLO9P2", size="s", baseline_path=baseline,
+    )
+    assert baseline.read_bytes() == b"transferred"
+    assert (weights / "checkpoint/epoch_10.pt").read_bytes() == b"trained"
+    assert not (weights / "epoch_10.pt").exists()
+    assert (weights / "last.pt").is_file()
+    assert (weights / "best.pt").is_file()
+    config = {
+        "model": {"weights": str(weights / "epoch_10.pt")},
+        "data": "d",
+        "data_config_dir": ".",
+        "train": {},
+        "seed": 0,
+    }
+    assert runner.build_train_call(config)[0] == weights / "checkpoint/epoch_10.pt"
