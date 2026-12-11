@@ -1,6 +1,6 @@
 ---
 type: entity
-version: "0.0.0-draft.13"
+version: "0.0.0-draft.14"
 tags: [dvc, data-versioning, dataset, weights]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-12-05
@@ -22,16 +22,21 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 
 ## 1. 추적 대상
 
+기준 가중치의 파일 크기는 각 포인터의 `outs.size`에서 확인한다. 단위는 바이트다.
+
+| 가중치 포인터 | 대상 |
+|---|---|
+| [yolox-s.pt.dvc](../../../../weights/baseline/yolox-s.pt.dvc) | `yolox-s` 초기 가중치 |
+| [yolo9-s.pt.dvc](../../../../weights/baseline/yolo9-s.pt.dvc) | `yolo9-s` 초기 가중치. `yolo9_p2-s`가 옮겨 받는다 |
+| [dfine-s.pt.dvc](../../../../weights/baseline/dfine-s.pt.dvc) | `dfine-s` 초기 가중치 |
+| [rfdetr-s.pt.dvc](../../../../weights/baseline/rfdetr-s.pt.dvc) | `rfdetr-s` 초기 가중치 |
+
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
 | `data/processed/person.dvc` | 기준 데이터셋. 파일 6개 | 99,248,910 B |
 | `configs/data/person.yaml.dvc` | 기준 데이터셋 YAML | 284 B |
 | `data/processed/aihub101-ped.dvc` | AI Hub 101 가공 데이터. 파일 6개 | 99,248,980 B |
 | `configs/data/aihub101-ped.yaml.dvc` | AI Hub 101 데이터셋 YAML | 290 B |
-| `weights/baseline/yolox-s.pt.dvc` | `yolox-s` 초기 가중치 | 72,083,203 B (약 69 MiB) |
-| `weights/baseline/yolo9-s.pt.dvc` | `yolo9-s` 초기 가중치. `yolo9_p2-s`가 옮겨 받는다 | 29,471,532 B (약 28 MiB) |
-| `weights/baseline/dfine-s.pt.dvc` | `dfine-s` 초기 가중치 | 41,852,591 B |
-| `weights/baseline/rfdetr-s.pt.dvc` | `rfdetr-s` 초기 가중치 | 128,647,342 B |
 | `data/processed/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,863 B |
 | `configs/data/detect-person-all.yaml.dvc` | 혼합 데이터셋 YAML | 388 B |
 | `data/processed/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
