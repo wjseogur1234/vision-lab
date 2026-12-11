@@ -1,10 +1,17 @@
 ---
-version: "0.15.0-draft.31"
+version: "0.15.0-draft.32"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | src/utils 공용 함수와 의존 방향 정리
+
+- 파일 입출력은 `utils.file_io`에 모았다. 상자 변환과 IoU는 `utils.boxes`에 둔다.
+- 검증·추론·평가는 `utils.visualizer`로 상자를 그린다. 학습·평가는 `utils.logger`로 실행 로그를 남긴다.
+- 갱신: [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) `0.0.0-draft.5`, [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.22`
+- 검증: 테스트 153개 통과. `utils`와 `data`의 의존 방향을 검사했다. 스크립트 모듈 12개와 학습 설정 출력을 확인했다.
 
 ## [2026-12-11] query | src 패키지 폴더 이름 줄이기
 

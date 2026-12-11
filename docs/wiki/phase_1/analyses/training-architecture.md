@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.21"
+version: "0.3.0-draft.22"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -93,7 +93,10 @@ scripts/
     └── run_training.py    # 학습 진입점. Hydra 설정을 읽고 session을 부른다
 src/
 ├── utils/                 # 도메인과 무관한 공용 함수. 프로젝트 패키지를 import하지 않는다
-│   └── files.py           # 파일 SHA-256, CSV·JSONL 입출력
+│   ├── file_io.py         # 파일 해시와 JSON·JSONL·CSV·YAML 입출력
+│   ├── boxes.py           # 상자 좌표 변환과 IoU 계산
+│   ├── visualizer.py      # 상자 그리기와 이미지 저장
+│   └── logger.py          # 로그 파일 핸들러 연결과 해제
 ├── data/
 ├── infer/                 # Phase 2 추론
 ├── eval/                  # Phase 2 평가
@@ -103,7 +106,6 @@ src/
     ├── provenance.py      # 데이터·코드·가중치 출처, 가중치 출처 run
     ├── resume.py          # 재개 입력, 설정 읽기와 비교
     ├── rundir.py          # 실행 폴더, 잠금, run.json, execution 상태, 최초 설정 보존
-    ├── runlog.py          # execution.log 파일 핸들러
     ├── runner.py          # 학습 인자 만들기, LibreYOLO 호출
     ├── session.py         # 신규·재개 학습 흐름. 다른 training 모듈을 묶는다
     └── tracking.py        # MLflow 연결
@@ -135,7 +137,7 @@ compose.yaml              # lab과 mlflow 서비스
 | `train.provenance` | 코드, 데이터, 가중치 해시와 LibreYOLO 버전을 수집한다. |
 | `train.resume` | 재개 입력과 버전을 검사한다. 유효 학습 설정을 비교한다. |
 | `train.rundir` | 폴더를 확보하고 `flock`을 건다. `run.json`을 원자적으로 갱신한다. |
-| `train.runlog` | `execution.log` 핸들러를 연결하고 해제한다. |
+| `utils.logger` | 로그 파일 핸들러를 연결하고 해제한다. 학습과 평가는 `execution.log`에 쓴다. |
 | `train.runner` | LibreYOLO 모델을 만든다. 시작 콜백을 연결하고 학습한다. |
 | `train.tracking` | 서버와 Run을 조회한다. MLflow Run, 태그, 지표, 아티팩트를 기록한다. 확장 tag 8개를 만드는 `extended_tags`는 평가 Run도 쓴다. |
 
@@ -150,20 +152,19 @@ flowchart LR
     SE --> T[train.tracking]
     SE --> R[train.runner]
     SE --> RD[train.rundir]
-    SE --> RL[train.runlog]
+    SE --> RL[utils.logger]
     SE --> RE[train.resume]
     C --> H[(hydra / omegaconf)]
     S --> H
     T --> M[(mlflow)]
     T --> L[(libreyolo)]
     R --> L
-    CK --> Y[(pyyaml)]
-    P --> Y
-    P --> U[utils.files]
+    P & RE & CK & RD & SE --> U[utils.file_io]
+    U & P & RE --> Y[(pyyaml)]
 ```
 
 - `src/train/`은 `src/data/`를 import하지 않는다. 둘은 파일(YAML, `metadata.yaml`)로만 연결된다.
-- `src/train/`이 import하는 프로젝트 패키지는 `utils`뿐이다. `provenance.file_sha256`은 `utils.files.sha256_file`을 감싼다. 파일이 없으면 `None`을 돌려준다.
+- `src/train/`이 import하는 프로젝트 패키지는 `utils`뿐이다. `provenance.file_sha256`은 `utils.file_io.sha256_file`을 감싼다. 파일이 없으면 `None`을 돌려준다.
 - `src/train/` 모듈끼리는 서로 import하지 않는다. 예외는 `session` 하나다.
   `session`이 다른 모듈의 반환값을 다음 함수로 넘긴다(2026-12-11, 이전에는 학습 진입점 스크립트가 맡음).
 - `scripts/training/run_training.py`는 `train.session`만 import한다.
@@ -522,8 +523,10 @@ flowchart TB
         TK[tracking]
         RN[runner]
         RD[rundir]
-        RL[runlog]
         RE[resume]
+      end
+      subgraph UT[utils/]
+        RL[logger]
       end
     end
     subgraph Cfg[설정 층 · configs/]

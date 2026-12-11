@@ -4,8 +4,9 @@ import random
 from collections import defaultdict
 from pathlib import Path
 
-import yaml
 from tqdm import tqdm
+
+from utils.file_io import write_yaml
 
 from .child_zone import capture_group, sample_frames
 
@@ -186,7 +187,4 @@ def reuse_location_plan(plan, manifest, ratios, seed, child):
 
 
 def write_split_plan(path, document):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as stream:
-        stream.write("# scripts/data/propose_splits.py가 만든 안이다. 검토 후 고정한다.\n")
-        yaml.safe_dump(document, stream, allow_unicode=True, sort_keys=False)
+    write_yaml(path, document, header="scripts/data/propose_splits.py가 만든 안이다. 검토 후 고정한다.")

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from eval.metrics import compute_coco_metrics, safe_prf1
 from infer.schema import ImagePrediction
-from utils.files import read_csv, write_csv
+from utils.file_io import read_csv, write_csv
 
 SLICE_FIELDS = (
     "slice_key",

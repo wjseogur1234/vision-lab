@@ -4,18 +4,16 @@
 """
 
 import csv
-import json
 import logging
 import shutil
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
 from PIL import Image
 from tqdm import tqdm
 
-from utils.files import write_csv
+from utils.file_io import read_json, read_yaml, write_csv
 
 from .dataset_output import finalize_dataset, write_annotations
 
@@ -94,9 +92,9 @@ def resize_dataset(source_dir, destination, max_side, quality, workers, overwrit
     source_dir, destination = Path(source_dir), Path(destination)
     if destination.exists() and not overwrite:
         raise FileExistsError(f"이미 있습니다: {destination}")
-    metadata = yaml.safe_load((source_dir / "metadata.yaml").read_text(encoding="utf-8"))
+    metadata = read_yaml(source_dir / "metadata.yaml")
     documents = {
-        path.name: json.loads(path.read_text(encoding="utf-8"))
+        path.name: read_json(path)
         for path in sorted((source_dir / "annotations").glob("*.json"))
     }
     names = sorted({image["file_name"] for doc in documents.values() for image in doc["images"]})

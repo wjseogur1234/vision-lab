@@ -6,7 +6,6 @@ PR·F1 곡선, 혼동 행렬, 크기별 재현율, 음성 이미지 오탐을 �
 
 import contextlib
 import io
-import json
 import logging
 from collections.abc import Sequence
 from pathlib import Path
@@ -17,7 +16,8 @@ from faster_coco_eval import COCO, COCOeval_faster
 
 from data.metadata import MEDIUM_AREA_MAX, SMALL_AREA_MAX, size_bucket
 from infer.schema import Detection, ImagePrediction
-from utils.files import write_csv
+from utils.boxes import compute_iou_matrix
+from utils.file_io import write_csv, write_json, write_jsonl
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -41,31 +41,6 @@ def safe_prf1(tp: int, fp: int, fn: int) -> tuple[float | None, float | None, fl
         round(recall, 6) if recall is not None else None,
         round(f1, 6) if f1 is not None else None,
     )
-
-
-def compute_iou_matrix(pred_boxes: np.ndarray, gt_boxes: np.ndarray) -> np.ndarray:
-    """COCO [x, y, w, h] 박스 배열 간 IoU 행렬(N x M)을 계산한다."""
-    if pred_boxes.size == 0 or gt_boxes.size == 0:
-        return np.zeros((len(pred_boxes), len(gt_boxes)), dtype=np.float64)
-
-    px1 = pred_boxes[:, 0:1]
-    py1 = pred_boxes[:, 1:2]
-    px2 = px1 + np.maximum(0.0, pred_boxes[:, 2:3])
-    py2 = py1 + np.maximum(0.0, pred_boxes[:, 3:4])
-
-    gx1 = gt_boxes[:, 0:1].T
-    gy1 = gt_boxes[:, 1:2].T
-    gx2 = gx1 + np.maximum(0.0, gt_boxes[:, 2:3].T)
-    gy2 = gy1 + np.maximum(0.0, gt_boxes[:, 3:4].T)
-
-    inter_w = np.maximum(0.0, np.minimum(px2, gx2) - np.maximum(px1, gx1))
-    inter_h = np.maximum(0.0, np.minimum(py2, gy2) - np.maximum(py1, gy1))
-    inter = inter_w * inter_h
-
-    area_p = np.maximum(0.0, pred_boxes[:, 2:3]) * np.maximum(0.0, pred_boxes[:, 3:4])
-    area_g = np.maximum(0.0, gt_boxes[:, 2:3].T) * np.maximum(0.0, gt_boxes[:, 3:4].T)
-    union = area_p + area_g - inter
-    return np.where(union > 0.0, inter / union, 0.0)
 
 
 def match_image(
@@ -708,18 +683,14 @@ def evaluate_predictions(
         metrics["subsets"] = subsets_out
 
     # 파일 저장 (eval-inference-architecture 5.3절)
-    (output_dir / "metrics.json").write_text(
-        json.dumps(metrics, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json(output_dir / "metrics.json", metrics)
     write_csv(
         output_dir / "per_image.csv",
         ("image_id", "file_name", "gt", "pred", "tp", "fp", "fn", "is_negative"),
         per_image_rows,
         extrasaction="ignore",
     )
-    with (output_dir / "matches.jsonl").open("w", encoding="utf-8") as stream:
-        for rec in match_records:
-            stream.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    write_jsonl(output_dir / "matches.jsonl", match_records)
 
     cm_rows = [
         {"gt_class": "person", "pred_person": fixed["tp"], "pred_background": fixed["fn"]},

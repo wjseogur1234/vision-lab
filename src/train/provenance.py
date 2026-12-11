@@ -1,4 +1,3 @@
-import json
 import logging
 import re
 import subprocess
@@ -7,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from utils.files import sha256_file
+from utils.file_io import read_json, read_yaml, sha256_file
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +46,7 @@ def source_run_id(weights: Path) -> str | None:
         return None
     # rundir.read_record와 같은 읽기다. train 모듈끼리 import하지 않으려고 직접 읽는다.
     try:
-        record = json.loads(record_path.read_text(encoding="utf-8"))
+        record = read_json(record_path)
     except (OSError, ValueError) as error:
         logger.warning("가중치 출처의 실행 기록을 읽을 수 없습니다: %s", error)
         return None
@@ -60,7 +59,7 @@ def source_run_id(weights: Path) -> str | None:
 def _dataset_hash(dataset_dir: Path) -> str:
     pointer = dataset_dir.parent / f"{dataset_dir.name}.dvc"
     try:
-        document = yaml.safe_load(pointer.read_text(encoding="utf-8"))
+        document = read_yaml(pointer)
     except (OSError, UnicodeError, yaml.YAMLError):
         return "unknown"
     outputs = document.get("outs") if isinstance(document, dict) else None
@@ -84,8 +83,7 @@ def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
     meta_path = dataset_dir / "metadata.yaml"
     metadata = {}
     if meta_path.is_file():
-        with meta_path.open(encoding="utf-8") as stream:
-            metadata = yaml.safe_load(stream) or {}
+        metadata = read_yaml(meta_path) or {}
 
     dataset_name = str(metadata.get("name") or dataset_dir.name)
     source = metadata.get("dataset_folder")

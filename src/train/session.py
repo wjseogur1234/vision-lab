@@ -10,11 +10,14 @@ import uuid
 from contextlib import ExitStack
 from pathlib import Path
 
-import yaml
-
-from train import checks, provenance, resume, rundir, runlog, runner, tracking
+from train import checks, provenance, resume, rundir, runner, tracking
+from utils.file_io import write_yaml
+from utils.logger import attach_file_handler, detach_handler
 
 logger = logging.getLogger(__name__)
+
+# LibreYOLO 로그는 execution.log에 쓰지 않는다.
+EXCLUDED_LOGGERS = ("libreyolo",)
 
 
 def _run_attempt(
@@ -33,15 +36,11 @@ def _run_attempt(
     loggers = []
     try:
         rundir.write_record(run_dir, record)
-        handler = runlog.attach(run_dir / "execution.log")
+        handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
         if checkpoint is None:
             logger.info("실행 시작: %s", record["run_dir"])
-            (run_dir / "config.yaml").write_text(
-                yaml.safe_dump(config, allow_unicode=True), "utf-8"
-            )
-            (run_dir / "overrides.yaml").write_text(
-                yaml.safe_dump(overrides, allow_unicode=True), "utf-8"
-            )
+            write_yaml(run_dir / "config.yaml", config, sort_keys=True)
+            write_yaml(run_dir / "overrides.yaml", overrides, sort_keys=True)
         else:
             logger.info("재개 %d 시작: %s", attempt["number"], record["run_dir"])
         weights, data_yaml, options = runner.build_train_call(config)
@@ -149,7 +148,7 @@ def _run_attempt(
         for backend in loggers:
             backend.close()
         if handler is not None:
-            runlog.detach(handler)
+            detach_handler(handler)
 
 
 def run_new(

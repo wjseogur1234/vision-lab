@@ -14,7 +14,8 @@ from tqdm import tqdm
 
 from infer.models import Detector, sync_if_cuda
 from infer.schema import ImagePrediction
-from infer.visualize import PRED_COLOR, draw_boxes, save_image
+from utils.file_io import read_json
+from utils.visualizer import PRED_COLOR, draw_boxes, save_image
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +123,7 @@ def run_dataset_inference(
     visualize_conf: float = 0.25,
 ) -> dict:
     """COCO 분할 JSON 전체를 배치 추론해 predictions.jsonl에 스트리밍 저장한다."""
-    doc = json.loads(Path(annotation_path).read_text(encoding="utf-8"))
+    doc = read_json(annotation_path)
     images = list(doc.get("images", []))
     if limit is not None and limit > 0:
         images = images[: int(limit)]
@@ -222,7 +223,7 @@ def measure_latency(
 
     파일 읽기를 제외한 모델 호출 1회(전처리·추론·후처리) 시간을 잰다.
     """
-    doc = json.loads(Path(annotation_path).read_text(encoding="utf-8"))
+    doc = read_json(annotation_path)
     sorted_imgs = sorted(doc.get("images", []), key=lambda item: item["file_name"])
     selected = sorted_imgs[: int(num_images)]
     if not selected:

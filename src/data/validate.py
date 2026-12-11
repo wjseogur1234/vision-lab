@@ -3,7 +3,6 @@
 데이터셋 폴더는 읽기만 한다. 결과는 outputs/validation/<데이터셋>/에 저장한다.
 """
 
-import json
 import logging
 import math
 import random
@@ -14,11 +13,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
 from PIL import Image, UnidentifiedImageError
 
-from infer.visualize import GT_COLOR, draw_boxes, save_image
-from utils.files import read_csv, sha256_file, write_csv
+from utils.file_io import read_csv, read_json, read_yaml, sha256_file, write_csv, write_json
+from utils.visualizer import GT_COLOR, draw_boxes, save_image
 
 from .child_zone import capture_group
 from .metadata import size_bucket
@@ -58,7 +56,7 @@ def resolve_image_root(dataset_dir: Path, metadata: dict | None = None) -> Path:
     if metadata is None:
         meta_path = dataset_dir / "metadata.yaml"
         metadata = (
-            yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
+            read_yaml(meta_path) or {}
             if meta_path.is_file()
             else {}
         )
@@ -182,7 +180,7 @@ def validate_dataset(
 
     metadata_path = dataset_dir / "metadata.yaml"
     metadata = (
-        yaml.safe_load(metadata_path.read_text(encoding="utf-8")) or {}
+        read_yaml(metadata_path) or {}
         if metadata_path.is_file()
         else {}
     )
@@ -199,7 +197,7 @@ def validate_dataset(
         if not ann_path.is_file():
             raise FileNotFoundError(f"{split} COCO JSON이 없습니다: {ann_path}")
         inputs_hash[f"annotations/{split}.json"] = sha256_file(ann_path, 12)
-        documents[split] = json.loads(ann_path.read_text(encoding="utf-8"))
+        documents[split] = read_json(ann_path)
 
     manifest_path = dataset_dir / "manifest.csv"
     manifest_rows: list[dict] = []
@@ -539,9 +537,7 @@ def validate_dataset(
         "splits": split_summary,
         "samples": saved_samples,
     }
-    (temporary / "report.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json(temporary / "report.json", report)
 
     if output_dir.exists():
         shutil.rmtree(output_dir)

@@ -1,13 +1,12 @@
 from pathlib import Path
 
-import yaml
+from utils.file_io import read_yaml
 
 
 def check_dataset(data_yaml: Path, raw_dir: Path) -> Path:
     if not data_yaml.is_file():
         raise FileNotFoundError(f"데이터셋 YAML이 없습니다: {data_yaml}")
-    with data_yaml.open(encoding="utf-8") as stream:
-        config = yaml.safe_load(stream)
+    config = read_yaml(data_yaml)
     if not isinstance(config, dict) or not config.get("path"):
         raise ValueError(f"데이터셋 YAML에 path가 없습니다: {data_yaml}")
     dataset_dir = Path(config["path"])

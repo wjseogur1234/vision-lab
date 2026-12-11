@@ -1,12 +1,9 @@
 """평가 실행 및 두 평가 Run 비교 오케스트레이션 모듈 (TASK-02, 04, 06, 07, 08)."""
 
-import json
 import logging
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-
-import yaml
 
 from data.metadata import verify_metadata_inputs
 from data.validate import resolve_image_root
@@ -16,10 +13,14 @@ from eval import qualitative as eval_qual
 from eval import slices as eval_slices
 from eval import tracking as eval_tracking
 from infer.schema import ModelSpec, read_predictions_jsonl
-from train import provenance, rundir, runlog
-from utils.files import read_csv, read_jsonl
+from train import provenance, rundir
+from utils.file_io import read_csv, read_json, read_jsonl, write_json, write_yaml
+from utils.logger import attach_file_handler, detach_handler
 
 logger = logging.getLogger(__name__)
+
+# LibreYOLO 로그는 execution.log에 쓰지 않는다. 학습 실행 폴더와 같은 규칙이다.
+EXCLUDED_LOGGERS = ("libreyolo",)
 
 SHARED_INFERENCE_KEYS = (
     "log_level",
@@ -116,12 +117,10 @@ def run_inference_job(
 
     run_dir = rundir.claim(Path(config["output_root"]), config.get("name"))
     with rundir.lock(run_dir):
-        handler = runlog.attach(run_dir / "execution.log")
+        handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
         record: dict | None = None
         try:
-            (run_dir / "config.yaml").write_text(
-                yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8"
-            )
+            write_yaml(run_dir / "config.yaml", config)
             prov = provenance.collect(dataset_dir, repo_dir)
             inf_cfg = config["inference"]
             record = _build_prediction_record(
@@ -180,10 +179,7 @@ def run_inference_job(
                     imgsz=int(inf_cfg["imgsz"]),
                     max_det=int(inf_cfg["max_det"]),
                 )
-                (run_dir / "latency.json").write_text(
-                    json.dumps(lat_result, ensure_ascii=False, indent=2) + "\n",
-                    encoding="utf-8",
-                )
+                write_json(run_dir / "latency.json", lat_result)
                 logger.info(
                     "지연 측정 완료: mean=%.2f ms, p50=%.2f ms, p95=%.2f ms",
                     lat_result["mean_ms"],
@@ -202,7 +198,7 @@ def run_inference_job(
                 _mark_run_failed(run_dir, record, error)
             raise
         finally:
-            runlog.detach(handler)
+            detach_handler(handler)
 
 
 def parse_sweep(eval_cfg: dict, prefix: str) -> tuple[list[float], str]:
@@ -228,10 +224,7 @@ def load_test_subsets(dataset_dir: Path, split: str) -> dict[str, dict] | None:
     if split != "test":
         return None
     ann_dir = Path(dataset_dir) / "annotations"
-    subsets = {
-        path.stem: json.loads(path.read_text(encoding="utf-8"))
-        for path in sorted(ann_dir.glob("test-*.json"))
-    }
+    subsets = {path.stem: read_json(path) for path in sorted(ann_dir.glob("test-*.json"))}
     return subsets or None
 
 
@@ -319,7 +312,7 @@ def run_evaluation_job(
         run_dir = run_inference(inf_config, repo_dir)
 
     with rundir.lock(run_dir):
-        handler = runlog.attach(run_dir / "execution.log")
+        handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
         record = rundir.read_record(run_dir)
         record["status"] = "evaluating"
         rundir.write_record(run_dir, record)
@@ -339,7 +332,7 @@ def run_evaluation_job(
             annotation_path = repo_dir / record["annotation_file"]
             if not annotation_path.is_file():
                 annotation_path = dataset_dir / "annotations" / f"{split}.json"
-            coco_doc = json.loads(annotation_path.read_text(encoding="utf-8"))
+            coco_doc = read_json(annotation_path)
 
             pred_path = run_dir / "predictions.jsonl"
             if not pred_path.is_file():
@@ -348,11 +341,9 @@ def run_evaluation_job(
 
             latency_path = run_dir / "latency.json"
             if latency_path.is_file():
-                latency_data = json.loads(latency_path.read_text(encoding="utf-8"))
+                latency_data = read_json(latency_path)
 
-            (run_dir / "config.yaml").write_text(
-                yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8"
-            )
+            write_yaml(run_dir / "config.yaml", config)
 
             inf_rec = record["inference"]
             conditions = {
@@ -487,7 +478,7 @@ def run_evaluation_job(
                     logger.exception("실패 평가 Run의 MLflow 기록에 실패했습니다.")
             raise
         finally:
-            runlog.detach(handler)
+            detach_handler(handler)
 
 
 def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:
@@ -499,9 +490,9 @@ def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:
         )
     if info.get("experiment_status") == "invalid":
         raise ValueError(f"invalid 처리된 평가 Run은 비교할 수 없습니다: {run_dir}")
-    metrics = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
+    metrics = read_json(run_dir / "metrics.json")
     lat_path = run_dir / "latency.json"
-    latency = json.loads(lat_path.read_text(encoding="utf-8")) if lat_path.is_file() else None
+    latency = read_json(lat_path) if lat_path.is_file() else None
     return info, metrics, latency
 
 
@@ -554,7 +545,7 @@ def compare_runs(
         split = str(info_a["split"])
         ann_path = Path(dataset_dir) / "annotations" / f"{split}.json"
         if ann_path.is_file():
-            coco_doc = json.loads(ann_path.read_text(encoding="utf-8"))
+            coco_doc = read_json(ann_path)
             preds_a, per_a, matches_a = load_run_artifacts(run_a_dir)
             preds_b, per_b, matches_b = load_run_artifacts(run_b_dir)
             comparison["side_by_side"] = eval_qual.render_side_by_side_comparisons(
@@ -573,9 +564,7 @@ def compare_runs(
                 max_degraded=max_degraded,
             )
 
-    (out_dir / "comparison.json").write_text(
-        json.dumps(comparison, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json(out_dir / "comparison.json", comparison)
 
     logger.info(
         "비교 완료: %s (ΔAP50-95=%s, ΔRecall=%s, ΔFN=%s)",

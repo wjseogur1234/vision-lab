@@ -10,7 +10,8 @@ from pathlib import Path
 from PIL import Image
 
 from infer.schema import ImagePrediction
-from infer.visualize import (
+from utils.file_io import write_csv
+from utils.visualizer import (
     FN_COLOR,
     FP_COLOR,
     GT_COLOR,
@@ -19,7 +20,6 @@ from infer.visualize import (
     make_side_by_side,
     save_image,
 )
-from utils.files import write_csv
 
 CASE_FIELDS = (
     "case_type",

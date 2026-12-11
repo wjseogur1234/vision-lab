@@ -8,10 +8,9 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
 from tqdm import tqdm
 
-from utils.files import read_csv, write_csv
+from utils.file_io import read_csv, read_json, write_csv, write_yaml
 
 from .child_frames import frame_path, mp4_index
 from .child_zone import capture_group, sample_frames, voc_person_boxes
@@ -50,8 +49,7 @@ def person_boxes(dataset_root, label_file, category_id, cache):
     if label_file not in cache:
         cache.clear()
         logger.debug("라벨 읽기: %s", label_file)
-        with (dataset_root / label_file).open(encoding="utf-8-sig") as stream:
-            data = json.load(stream)
+        data = read_json(dataset_root / label_file, encoding="utf-8-sig")
         boxes = defaultdict(list)
         for annotation in data["annotations"]:
             for bbox, category in zip(annotation["bbox"], annotation["category_id"]):
@@ -371,8 +369,5 @@ def write_config(path, dataset_dir, image_root, split_names, class_name,
     config |= {split: image_root for split in split_names}
     config["annotations"] = {split: f"annotations/{split}.json" for split in split_names}
     config["names"] = {0: class_name}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as stream:
-        stream.write(f"# {generator}가 만든다. 손으로 고치지 않는다.\n")
-        yaml.safe_dump(config, stream, allow_unicode=True, sort_keys=False)
+    write_yaml(path, config, header=f"{generator}가 만든다. 손으로 고치지 않는다.")
     logger.info("LibreYOLO YAML 저장: %s", path)

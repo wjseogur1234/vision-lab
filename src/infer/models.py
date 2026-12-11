@@ -12,8 +12,9 @@ import torch
 from libreyolo import LibreYOLO
 from PIL import Image
 
-from infer.schema import Detection, ImagePrediction, ModelSpec, clip_xyxy_to_coco_bbox
-from utils.files import sha256_file
+from infer.schema import Detection, ImagePrediction, ModelSpec
+from utils.boxes import clip_xyxy_to_coco_bbox
+from utils.file_io import sha256_file
 
 
 def verify_weights_hash(weights: Path, expected_prefix: str) -> str:

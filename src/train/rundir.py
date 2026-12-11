@@ -9,6 +9,8 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from utils.file_io import read_json
+
 RUN_NUMBER = re.compile(r"run-([0-9]+)")
 
 
@@ -120,8 +122,7 @@ def write_record(run_dir: Path, record: dict) -> None:
 
 def read_record(run_dir: Path) -> dict:
     path = run_dir / "run.json"
-    with path.open(encoding="utf-8") as stream:
-        record = json.load(stream)
+    record = read_json(path)
     if not isinstance(record, dict):
         raise TypeError(f"실행 기록은 JSON 객체여야 합니다: {path}")
     return record

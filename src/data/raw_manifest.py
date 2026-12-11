@@ -1,5 +1,4 @@
 import csv
-import json
 import logging
 import os
 import re
@@ -10,6 +9,8 @@ from typing import NamedTuple
 
 from PIL import Image
 from tqdm import tqdm
+
+from utils.file_io import read_json
 
 from .child_zone import voc_person_objects
 
@@ -35,13 +36,8 @@ def source_files(root):
                 yield split.name, Path(folder) / name
 
 
-def load_json(path):
-    with path.open(encoding="utf-8-sig") as stream:
-        return json.load(stream)
-
-
 def bbox_labels(path, time_of_day):
-    data = load_json(path)
+    data = read_json(path, encoding="utf-8-sig")
     meta_by_id = {meta["id"]: meta for meta in data["meta"]}
     counts = Counter()
     for annotation in data["annotations"]:

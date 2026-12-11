@@ -4,7 +4,6 @@
 """
 
 import csv
-import json
 import logging
 import shutil
 from collections import Counter
@@ -12,9 +11,7 @@ from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
-
-from utils.files import sha256_file, write_csv
+from utils.file_io import read_json, read_yaml, sha256_file, write_csv, write_json
 
 from .child_zone import capture_group as video_capture_group
 
@@ -136,7 +133,7 @@ def _load_101_raw_meta_for_file(
     if not json_path.is_file():
         return None
     try:
-        data = json.loads(json_path.read_text(encoding="utf-8-sig"))
+        data = read_json(json_path, encoding="utf-8-sig")
     except (OSError, ValueError):
         return None
     meta_by_id = {m.get("id"): m for m in data.get("meta", []) if isinstance(m, dict)}
@@ -231,7 +228,7 @@ def verify_metadata_inputs(metadata_dir: Path, dataset_dir: Path) -> dict:
     build_path = Path(metadata_dir) / "build.json"
     if not build_path.is_file():
         raise FileNotFoundError(f"메타데이터 build.json이 없습니다: {build_path}")
-    build = json.loads(build_path.read_text(encoding="utf-8"))
+    build = read_json(build_path)
     for rel_path, expected_hash in build.get("inputs", {}).items():
         actual_path = Path(dataset_dir) / rel_path
         if not actual_path.is_file():
@@ -267,7 +264,7 @@ def build_metadata(
 
     metadata_path = dataset_dir / "metadata.yaml"
     ds_meta = (
-        yaml.safe_load(metadata_path.read_text(encoding="utf-8"))
+        read_yaml(metadata_path)
         if metadata_path.is_file()
         else {}
     )
@@ -288,7 +285,7 @@ def build_metadata(
         if not ann_path.is_file():
             raise FileNotFoundError(f"{split} COCO JSON이 없습니다: {ann_path}")
         inputs_hash[f"annotations/{split}.json"] = sha256_file(ann_path, 12)
-        documents[split] = json.loads(ann_path.read_text(encoding="utf-8"))
+        documents[split] = read_json(ann_path)
 
     raw_101_root = _find_101_folder(ds_meta, Path(raw_dir)) if enrich_raw_meta else None
     raw_meta_cache: dict[Path, dict[int, dict[str, str]]] = {}
@@ -471,9 +468,7 @@ def build_metadata(
     temporary.mkdir(parents=True, exist_ok=True)
     write_csv(temporary / "images.csv", IMAGE_FIELDS, image_rows)
     write_csv(temporary / "objects.csv", OBJECT_FIELDS, object_rows)
-    (temporary / "build.json").write_text(
-        json.dumps(build_info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_json(temporary / "build.json", build_info)
 
     if output_dir.exists():
         shutil.rmtree(output_dir)

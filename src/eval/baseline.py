@@ -1,11 +1,9 @@
 """모델 레지스트리, 기준선 비교 조건 검증 및 Δ 계산 모듈 (TASK-02)."""
 
-import json
 from pathlib import Path
 
-import yaml
-
 from infer.schema import ModelSpec
+from utils.file_io import read_json, read_yaml
 
 VALID_ROLES = ("initial_baseline", "finetuned", "current_best", "candidate")
 COMPARABLE_CONDITION_KEYS = (
@@ -27,7 +25,7 @@ def load_registry(path: Path) -> tuple[str | None, dict[str, ModelSpec]]:
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"모델 레지스트리가 없습니다: {path}")
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    raw = read_yaml(path) or {}
     if not isinstance(raw, dict) or not isinstance(raw.get("models"), dict):
         raise TypeError(f"모델 레지스트리 형식이 잘못되었습니다: {path}")
 
@@ -77,7 +75,7 @@ def read_train_mlflow_run_id(train_run_dir: Path | None) -> str | None:
     if not record_path.is_file():
         return None
     try:
-        record = json.loads(record_path.read_text(encoding="utf-8"))
+        record = read_json(record_path)
     except (OSError, ValueError):
         return None
     val = record.get("mlflow_run_id") if isinstance(record, dict) else None

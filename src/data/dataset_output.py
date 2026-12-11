@@ -3,17 +3,17 @@
 import json
 import shutil
 
-import yaml
+from utils.file_io import write_yaml
 
 
 def write_annotations(path, document):
+    # 큰 COCO JSON이라 들여쓰지 않는다. 바이트가 바뀌면 DVC 해시도 바뀌므로 write_json을 쓰지 않는다.
     with path.open("w", encoding="utf-8") as stream:
         json.dump(document, stream, ensure_ascii=False)
 
 
 def finalize_dataset(temporary, destination, metadata):
-    with (temporary / "metadata.yaml").open("w", encoding="utf-8") as stream:
-        yaml.safe_dump(metadata, stream, allow_unicode=True, sort_keys=False)
+    write_yaml(temporary / "metadata.yaml", metadata)
 
     if destination.exists():
         shutil.rmtree(destination)

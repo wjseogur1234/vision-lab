@@ -3,6 +3,8 @@ from pathlib import Path
 
 import yaml
 
+from utils.file_io import read_yaml
+
 logger = logging.getLogger(__name__)
 
 
@@ -41,8 +43,7 @@ def diff_config(initial: dict, current: dict, ignore: set[str]) -> dict[str, tup
 
 
 def load_config(path: Path) -> dict:
-    with path.open(encoding="utf-8") as stream:
-        values = yaml.safe_load(stream)
+    values = read_yaml(path)
     if not isinstance(values, dict):
         raise TypeError(f"학습 설정은 YAML 매핑이어야 합니다: {path}")
     return values
