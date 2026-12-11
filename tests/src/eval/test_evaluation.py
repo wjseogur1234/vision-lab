@@ -16,6 +16,7 @@ from eval.metrics import (
     safe_prf1,
 )
 from eval.qualitative import render_side_by_side_comparisons, select_and_render_cases
+from eval.session import parse_sweep, run_evaluation_job
 from eval.slices import compute_slices_delta, evaluate_slices
 from eval.tracking import (
     build_description,
@@ -295,3 +296,26 @@ def test_project_model_registry_valid():
     assert len(specs) == 9
     assert specs["yolo9_p2-s.run-003.best"].initial_baseline == "yolo9-s.pretrained"
     assert specs["yolo9-s.pretrained"].role == "initial_baseline"
+
+
+def test_probability_sweep_includes_endpoint():
+    cfg = {"conf_sweep_start": 0.1, "conf_sweep_end": 0.3, "conf_sweep_step": 0.1}
+    assert parse_sweep(cfg, "conf") == ([0.1, 0.2, 0.3], "0.1:0.3:0.1")
+
+
+@pytest.mark.parametrize("step", [0, -0.1, float("nan"), float("inf")])
+def test_invalid_sweep_preserves_run(tmp_path, step):
+    record = tmp_path / "run.json"
+    record.write_text('{"status": "predicted"}')
+    cfg = {
+        "run_dir": str(tmp_path),
+        "tracking": {"kind": "none"},
+        "eval": {
+            "conf_fixed": 0.25, "iou_match": 0.5,
+            "conf_sweep_start": 0.1, "conf_sweep_end": 0.9, "conf_sweep_step": step,
+        },
+    }
+    with pytest.raises(ValueError, match="스윕 간격"):
+        run_evaluation_job(cfg, tmp_path)
+    assert json.loads(record.read_text()) == {"status": "predicted"}
+    assert not (tmp_path / "execution.log").exists()

@@ -29,3 +29,9 @@ def test_compute_iou_matrix_uses_coco_xywh():
 def test_compute_iou_matrix_empty_input_keeps_shape():
     assert compute_iou_matrix(np.zeros((0, 4)), np.ones((3, 4))).shape == (0, 3)
     assert compute_iou_matrix(np.ones((2, 4)), np.zeros((0, 4))).shape == (2, 0)
+
+
+def test_zero_area_boxes_have_zero_iou():
+    boxes = np.array([[0, 0, 0, 2], [0, 0, 1, 1]])
+    with np.errstate(divide="raise", invalid="raise"):
+        np.testing.assert_array_equal(compute_iou_matrix(boxes, boxes), [[0, 0], [0, 1]])

@@ -9,6 +9,7 @@ import torch
 from PIL import Image
 
 from infer.models import Detector, verify_weights_hash
+from infer.pipeline import run_batch, run_dataset_inference
 from infer.schema import (
     Detection,
     ImagePrediction,
@@ -148,3 +149,18 @@ def test_load_forces_inner_module_eval_mode(tmp_path: Path, monkeypatch):
     )
     detector = inf_models.load(spec, device="cpu")
     assert detector._model.model.training is False
+
+
+@pytest.mark.parametrize("batch_size", [0, -1])
+def test_invalid_batch_size_preserves_predictions(tmp_path, batch_size):
+    detector = SimpleNamespace(model_id="test")
+    output = tmp_path / "predictions.jsonl"
+    output.write_text("previous result")
+    annotation = tmp_path / "val.json"
+    annotation.write_text('{"images": []}')
+    with pytest.raises(ValueError, match="batch_size"):
+        run_dataset_inference(detector, annotation, tmp_path, output, batch_size=batch_size)
+    with pytest.raises(ValueError, match="batch_size"):
+        run_batch(detector, [], tmp_path, batch_size=batch_size)
+    assert output.read_text() == "previous result"
+    assert not (tmp_path / "predictions.jsonl.tmp").exists()
