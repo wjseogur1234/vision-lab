@@ -8,6 +8,10 @@
   - 주요 type: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
   - Breaking change는 type 뒤에 `!`를 붙이거나 footer에 `BREAKING CHANGE:`를 적는다.
   - 예: `docs: add glossary for residual pedestrian terms`
+- 테스트 코드(`tests/`)는 다른 변경과 나눠 커밋한다.
+  - 코드와 문서를 먼저 커밋한다. 테스트는 그다음 커밋에 넣는다.
+  - 테스트 커밋의 type은 `test`다. 예: `test(train): session 재개 흐름 검증`
+  - 두 커밋의 메시지와 대상 파일을 함께 보여주고 검토를 받는다.
 
 ## 테스트 지침
 
