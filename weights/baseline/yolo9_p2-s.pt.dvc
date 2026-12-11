@@ -1,0 +1,23 @@
+outs:
+- md5: 5fbd289047cd53693c71a3b197e1c7cb
+  size: 32068019
+  hash: md5
+  path: yolo9_p2-s.pt
+
+desc: YOLO9-S 가중치를 전이한 보행자 1클래스 P2 초기 가중치
+meta:
+  model_id: yolo9_p2-s
+  architecture: yolo9_p2-s
+  role: initial_baseline
+  source:
+    model_id: yolo9-s.pretrained
+    path: weights/baseline/yolo9-s.pt
+    sha256: 4ea4a3591c27c66769702bdba5703920d2eb03bbb427e37ed461fcd65e083fb2
+  initialization:
+    run_id: 92fdb2ee-0d1b-4405-9437-152134d5e26c
+    libreyolo_version: 1.8.0
+    dataset: detect-person-all-640
+    seed: 0
+    classes: [person]
+  pretraining_epochs: null
+  finetuning_epochs: 0

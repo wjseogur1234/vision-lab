@@ -37,6 +37,10 @@ def main(cfg):
     else:
         result = session.run_resume(config["resume"], overrides, Path.cwd())
 
+    if result.get("epoch_metrics") == []:
+        logger.info("학습 0에폭 완료. 실행 기록: %s/run.json", result["save_dir"])
+        return
+
     logger.info(
         "학습 완료: best_epoch=%s, best_mAP50=%.4f, best_mAP50_95=%.4f",
         result.get("best_epoch"),

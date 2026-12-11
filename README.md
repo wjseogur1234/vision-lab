@@ -81,6 +81,14 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 경로는 `weights/baseline/<run_id>/yolo9_p2-s.pt`다.
 실행의 `run.json`에 기준 가중치 경로와 SHA-256을 기록한다.
 
+P2 기준 가중치만 만들 때는 다음 명령을 쓴다.
+결과는 `weights/baseline/yolo9_p2-s.pt`에 저장한다.
+가중치 전이 후 0에폭에서 종료한다. [P2 기준 가중치 기록](weights/baseline/yolo9_p2-s.pt.dvc)
+
+```bash
+docker compose run --rm lab python scripts/train/run_training.py experiment=p2_baseline
+```
+
 | 실행 폴더 안의 파일 | 용도 |
 |---|---|
 | `weights/best.pt` | 최고 검증 성능 평가 |

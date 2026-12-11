@@ -1,0 +1,13 @@
+# @package _global_
+defaults:
+  - override /model: yolo9_p2-s
+  - override /tracking: none
+
+purpose: initial_baseline
+data: detect-person-all-640
+tracking:
+  change_target: architecture
+  change_method: p2_init
+train:
+  epochs: 0
+  workers: 0
