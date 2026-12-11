@@ -198,6 +198,9 @@ def test_missing_baseline_download_uses_published_filename(tmp_path, monkeypatch
         path.parent.mkdir(parents=True)
         path.write_bytes(b"weights")
 
+    if name == "rfdetr-s":
+        # 가중치 다운로드에는 RF-DETR 학습 모듈이 필요 없다.
+        monkeypatch.setattr(runner, "libreyolo", SimpleNamespace())
     monkeypatch.setattr(runner, "download_url_to_path", download)
     runner._download_missing_baseline(weights)
     runner._download_missing_baseline(weights)

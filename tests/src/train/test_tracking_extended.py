@@ -116,7 +116,7 @@ def test_ensure_experiment_dataset_external_model_and_baseline_config(tmp_path: 
 
     with mlflow.start_run(experiment_id=exp_id, run_name="tr-001__yolo9_p2-s__finetuning-vanilla__all640") as active:
         mlflow.set_tag("local.run_dir", "outputs/runs/detect/tr-001")
-        tracking.log_dataset_input(
+        dataset = tracking.log_dataset_input(
             ds_dir,
             "detect-person-all-640",
             "train",
@@ -125,6 +125,7 @@ def test_ensure_experiment_dataset_external_model_and_baseline_config(tmp_path: 
             dataset_source="101,110",
             split_hash="12ea96177138",
         )
+        assert dataset.source.uri == ds_dir.resolve().as_uri()
         lm_id = tracking.create_external_logged_model(
             name="yolo9_p2-s__tr-001",
             source_run_id=active.info.run_id,

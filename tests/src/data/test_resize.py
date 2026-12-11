@@ -55,7 +55,8 @@ def test_resize_dataset_writes_new_dataset_and_keeps_source(tmp_path):
         assert image.size == (640, 360)
     train = json.loads((dest / "annotations" / "train.json").read_text())
     assert train["annotations"][0]["bbox"] == [10.0, 10.0, 100.0, 200.0]
-    rows = list(csv.DictReader((dest / "manifest.csv").open()))
+    with (dest / "manifest.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
     assert (rows[0]["width"], rows[0]["height"]) == ("640", "360")
     saved = yaml.safe_load((dest / "metadata.yaml").read_text())
     assert saved["name"] == "dst" and saved["resized_from"]["name"] == "src"
