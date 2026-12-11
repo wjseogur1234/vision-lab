@@ -1,0 +1,297 @@
+"""evaluation 패키지 단위·지표 정확성·스키마·MLflow 테스트 (TASK-02, 04, 06, 07, 08)."""
+
+import json
+from pathlib import Path
+
+import mlflow
+import pytest
+from PIL import Image
+
+from evaluation.baseline import check_comparable, compare_metrics, load_registry
+from evaluation.metrics import (
+    compute_coco_metrics,
+    compute_fixed_metrics,
+    compute_sweeps,
+    evaluate_predictions,
+    safe_prf1,
+)
+from evaluation.qualitative import render_side_by_side_comparisons, select_and_render_cases
+from evaluation.slices import compute_slices_delta, evaluate_slices
+from evaluation.tracking import (
+    build_description,
+    build_evaluation_params,
+    build_evaluation_tags,
+    flatten_evaluation_metrics,
+    log_evaluation_run,
+    mark_run_invalid,
+)
+from inference.schema import Detection, ImagePrediction
+
+
+def _sample_coco_and_preds():
+    # 이미지 3장:
+    # id=1: GT 2개 (small 20x20, medium 40x40) -> 예측 2개 (small TP 0.9, medium TP 0.6) + 1 FP 0.3
+    # id=2: GT 1개 (small 15x15) -> 예측 0개 (FN 1)
+    # id=3: GT 0개 (음성 이미지) -> 예측 1개 (FP 0.4)
+    coco = {
+        "images": [
+            {"id": 1, "file_name": "img1.jpg", "width": 640, "height": 360},
+            {"id": 2, "file_name": "img2.jpg", "width": 640, "height": 360},
+            {"id": 3, "file_name": "img3.jpg", "width": 640, "height": 360},
+        ],
+        "annotations": [
+            {"id": 10, "image_id": 1, "category_id": 1, "bbox": [10, 10, 20, 20], "area": 400, "iscrowd": 0},
+            {"id": 11, "image_id": 1, "category_id": 1, "bbox": [100, 100, 40, 40], "area": 1600, "iscrowd": 0},
+            {"id": 12, "image_id": 2, "category_id": 1, "bbox": [50, 50, 15, 15], "area": 225, "iscrowd": 0},
+        ],
+        "categories": [{"id": 1, "name": "person"}],
+    }
+    preds = [
+        ImagePrediction(
+            image_id=1,
+            file_name="img1.jpg",
+            width=640,
+            height=360,
+            model_id="m_test",
+            detections=[
+                Detection(1, [10, 10, 20, 20], 0.9),
+                Detection(1, [100, 100, 40, 40], 0.6),
+                Detection(1, [300, 300, 20, 20], 0.3),
+            ],
+        ),
+        ImagePrediction(image_id=2, file_name="img2.jpg", width=640, height=360, model_id="m_test", detections=[]),
+        ImagePrediction(
+            image_id=3,
+            file_name="img3.jpg",
+            width=640,
+            height=360,
+            model_id="m_test",
+            detections=[Detection(1, [20, 20, 20, 20], 0.4)],
+        ),
+    ]
+    return coco, preds
+
+
+def test_safe_prf1_zero_denominators():
+    assert safe_prf1(0, 0, 5) == (None, 0.0, None)
+    assert safe_prf1(0, 3, 0) == (0.0, None, None)
+    assert safe_prf1(0, 0, 0) == (None, None, None)
+    assert safe_prf1(2, 2, 1) == (0.5, 0.666667, 0.571429)
+
+
+def test_hand_computed_metrics_and_sweeps():
+    coco, preds = _sample_coco_and_preds()
+    fixed, negatives, per_image, matches = compute_fixed_metrics(
+        coco, preds, conf_thres=0.25, iou_thres=0.50
+    )
+    # 손계산: TP=2, FP=2(img1 0.3 + img3 0.4), FN=1(img2)
+    assert fixed["tp"] == 2
+    assert fixed["fp"] == 2
+    assert fixed["fn"] == 1
+    assert fixed["precision"] == pytest.approx(0.5)
+    assert fixed["recall"] == pytest.approx(2 / 3, abs=1e-5)
+    assert fixed["recall_small"] == pytest.approx(0.5)
+    assert fixed["recall_medium"] == pytest.approx(1.0)
+    assert negatives == {"images": 1, "fp_images": 1, "fp": 1}
+    assert len(per_image) == 3
+    assert len(matches) == 3
+
+    coco_m = compute_coco_metrics(coco, preds)
+    assert coco_m["AP50"] is not None and 0.6 < coco_m["AP50"] <= 0.7
+    assert coco_m["AP_large"] is None
+
+    # conf=0.50에서는 FP 2개가 모두 걸러져 TP=2, FP=0, FN=1 -> F1=0.8 (최대)
+    f1_rows, iou_rows, best = compute_sweeps(coco, preds, conf_fixed=0.25, iou_match=0.50)
+    assert len(f1_rows) == 17
+    assert len(iou_rows) == 10
+    assert best["f1"] == pytest.approx(0.8)
+    # tie-break: 0.45, 0.50, 0.55, 0.60 모두 F1=0.8 -> 낮은 conf(0.45) 선택
+    assert best["conf"] == 0.45
+
+    _, _, best_fixed = compute_sweeps(coco, preds, override_best_conf=0.35)
+    assert best_fixed["conf"] == 0.35
+    assert best_fixed["source"] == "val_fixed"
+
+
+def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
+    coco, preds = _sample_coco_and_preds()
+    img_root = tmp_path / "imgs"
+    img_root.mkdir()
+    for img in coco["images"]:
+        Image.new("RGB", (640, 360), (20, 30, 40)).save(img_root / img["file_name"], "JPEG")
+
+    cond = {
+        "dataset": "ds",
+        "dataset_hash": "abc",
+        "split": "val",
+        "split_hash": "def",
+        "imgsz": 640,
+        "conf": 0.001,
+        "iou": 0.6,
+        "max_det": 300,
+    }
+    run_a = tmp_path / "run-001"
+    m_a, per_a, mat_a = evaluate_predictions(coco, preds, run_a, conditions=cond, model_id="m_a")
+    assert (run_a / "metrics.json").is_file()
+    assert (run_a / "confusion_matrix.csv").is_file()
+    assert (run_a / "curves" / "pr_curve.png").is_file()
+
+    meta_map = {
+        "img1.jpg": {"source": "101", "weather": "sunny", "time_of_day": "day", "presence": "positive", "density": "multiple"},
+        "img2.jpg": {"source": "110", "weather": "missing", "time_of_day": "missing", "presence": "positive", "density": "single"},
+        "img3.jpg": {"source": "101", "weather": "rainy", "time_of_day": "dawn", "presence": "negative", "density": "none"},
+    }
+    slices_a = evaluate_slices(
+        coco,
+        preds,
+        per_a,
+        meta_map,
+        single_keys=("source", "weather", "presence"),
+        composite_keys=(("weather", "time_of_day"),),
+        low_sample_threshold=50,
+        output_csv=run_a / "slices.csv",
+    )
+    missing_weather = [r for r in slices_a if r["slice_key"] == "weather" and r["slice_value"] == "missing"]
+    assert len(missing_weather) == 1
+    assert missing_weather[0]["missing_share"] == pytest.approx(1 / 3, abs=1e-4)
+    assert missing_weather[0]["low_sample"] == "true"
+
+    cases = select_and_render_cases(
+        coco, preds, per_a, mat_a, img_root, run_a / "qualitative", model_id="m_a", cases_per_type=2
+    )
+    assert (run_a / "qualitative" / "cases.csv").is_file()
+    assert all(c["review_cause"] == "" for c in cases)
+
+    # 비교 조건 불일치 거부 (EV-8)
+    m_bad = json.loads(json.dumps(m_a))
+    m_bad["conditions"]["imgsz"] = 512
+    with pytest.raises(ValueError, match="평가 조건이 달라"):
+        check_comparable(m_a, m_bad)
+
+    # 동일 조건 비교 + slices_delta + side_by_side
+    run_b = tmp_path / "run-002"
+    preds_b = [
+        preds[0],
+        ImagePrediction(
+            image_id=2,
+            file_name="img2.jpg",
+            width=640,
+            height=360,
+            model_id="m_b",
+            detections=[Detection(1, [50, 50, 15, 15], 0.8)],
+        ),
+        ImagePrediction(image_id=3, file_name="img3.jpg", width=640, height=360, model_id="m_b", detections=[]),
+    ]
+    m_b, per_b, mat_b = evaluate_predictions(coco, preds_b, run_b, conditions=cond, model_id="m_b")
+    evaluate_slices(
+        coco, preds_b, per_b, meta_map, single_keys=("source", "weather", "presence"), composite_keys=(("weather", "time_of_day"),), output_csv=run_b / "slices.csv"
+    )
+    cmp_out = compare_metrics(run_a, run_b, m_a, m_b)
+    assert cmp_out["fixed"]["fn"]["delta"] == -1
+    assert cmp_out["fixed"]["fp"]["delta"] == -1
+
+    delta_rows = compute_slices_delta(run_a / "slices.csv", run_b / "slices.csv", tmp_path / "slices_delta.csv")
+    assert len(delta_rows) > 0
+
+    sbs = render_side_by_side_comparisons(
+        coco, preds, preds_b, per_a, per_b, mat_a, mat_b, img_root, tmp_path / "sbs", label_a="A", label_b="B"
+    )
+    assert len(sbs) >= 1
+
+
+def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
+    run_dir = tmp_path / "run-001"
+    run_dir.mkdir()
+    (run_dir / "metrics.json").write_text("{}", encoding="utf-8")
+    (run_dir / "predictions.jsonl").write_text("{}\n", encoding="utf-8")
+    (run_dir / "matches.jsonl").write_text("{}\n", encoding="utf-8")
+
+    record = {
+        "id": "eval-uuid-1",
+        "name": "run-001",
+        "run_dir": "outputs/eval/run-001",
+        "model_id": "yolo9-s.pretrained",
+        "model": "yolo9-s",
+        "role": "initial_baseline",
+        "weights": "weights/LibreYOLO9s.pt",
+        "weights_sha256": "4ea4a3591c27",
+        "class_map": {"0": 1},
+        "train_run_dir": None,
+        "train_mlflow_run_id": None,
+        "dataset": "detect-person-all-640",
+        "dataset_source": "101,110",
+        "dataset_hash": "8ed478d6be04",
+        "split": "val",
+        "split_hash": "12ea96177138",
+        "annotation_file": "data/processed/detect-person-all-640/annotations/val.json",
+        "inference": {"imgsz": 640, "conf": 0.001, "iou": 0.6, "max_det": 300, "batch": 16, "device": "cpu"},
+        "git_commit": "abc123",
+        "git_branch": "feat/training",
+        "git_dirty": "false",
+        "libreyolo_version": "1.8.0",
+    }
+    desc = build_description(
+        objective="기준 평가",
+        hypothesis="없음",
+        changes="없음",
+        baseline_ref="없음",
+    )
+    tags = build_evaluation_tags(
+        record,
+        experiment_objective="baseline_comparison",
+        change_target="none",
+        change_method="pretrained",
+        baseline_run_id=None,
+    )
+    assert tags["experiment.type"] == "evaluation"
+    assert tags["baseline.run_id"] == "none"
+    assert tags["train.run_id"] == "none"
+    assert tags["dataset.version"] == "detect-person-all-640@8ed478d6be04"
+
+    params = build_evaluation_params(
+        record, conf_fixed=0.25, iou_match=0.50, conf_sweep_spec="0.10:0.90:0.05", iou_sweep_spec="0.50:0.95:0.05"
+    )
+    metrics = {
+        "coco": {"AP50-95": 0.30, "AP50": 0.55},
+        "fixed": {"precision": 0.7, "recall": 0.6, "f1": 0.646, "tp": 60, "fp": 25, "fn": 40},
+        "best_conf": {"conf": 0.30, "f1": 0.66, "precision": 0.72, "recall": 0.61},
+        "negatives": {"images": 10, "fp_images": 2, "fp": 3},
+    }
+    flat = flatten_evaluation_metrics("val", metrics, {"mean_ms": 5.0, "p95_ms": 7.0})
+    assert flat["eval/val/AP50-95"] == 0.30
+    assert flat["eval/latency/p95_ms"] == 7.0
+
+    tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
+    run_id = log_evaluation_run(
+        tracking_uri=tracking_uri,
+        experiment_name="person-detection-test",
+        run_dir=run_dir,
+        record=record,
+        metrics=metrics,
+        latency={"mean_ms": 5.0, "p95_ms": 7.0},
+        description=desc,
+        tags=tags,
+        params=params,
+        log_artifacts=True,
+    )
+    client = mlflow.MlflowClient(tracking_uri=tracking_uri)
+    logged = client.get_run(run_id)
+    assert logged.data.tags["experiment.status"] == "valid"
+    assert logged.data.metrics["eval/val/AP50-95"] == 0.30
+    artifacts = {a.path for a in client.list_artifacts(run_id)}
+    assert "metrics.json" in artifacts
+    assert "predictions.jsonl" not in artifacts
+    assert "matches.jsonl" not in artifacts
+
+    mark_run_invalid(tracking_uri, run_id, "테스트 무효화")
+    updated = client.get_run(run_id)
+    assert updated.data.tags["experiment.status"] == "invalid"
+    assert "테스트 무효화" in updated.data.tags["mlflow.note.content"]
+
+
+def test_project_model_registry_valid():
+    current_best, specs = load_registry(Path("configs/eval/models.yaml"))
+    assert current_best is None
+    assert len(specs) == 9
+    assert specs["yolo9_p2-s.run-003.best"].initial_baseline == "yolo9-s.pretrained"
+    assert specs["yolo9-s.pretrained"].role == "initial_baseline"
