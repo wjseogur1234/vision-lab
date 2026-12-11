@@ -77,7 +77,7 @@ def test_propose_and_build_combined_dataset(tmp_path):
 
     # Hydra가 생성한 분할 안을 실제 build_coco 진입점에서도 읽도록 한다.
     config_root = tmp_path / "config"
-    plan_file = config_root / "data" / "mixed.splits.yaml"
+    plan_file = config_root / "splits" / "mixed.splits.yaml"
     cli(
         "propose_splits",
         "sources=detect-person-all",
@@ -106,8 +106,8 @@ def test_propose_and_build_combined_dataset(tmp_path):
     dataset = out / "mixed"
     cli(
         "build_coco",
-        f"hydra.searchpath=[file://configs,file://{config_root}]",
-        "data@split_plan=mixed.splits",
+        f"hydra.searchpath=[file://{config_root}]",
+        "splits@split_plan=mixed.splits",
         "name=mixed",
         "dataset_folder=101.sample",
         f"manifest={manifest101}",
@@ -117,6 +117,7 @@ def test_propose_and_build_combined_dataset(tmp_path):
         "background_ratio=0.6",
     )
     meta = yaml.safe_load((dataset / "metadata.yaml").read_text())
+    assert meta["splits_file"] == str(plan_file)
     assert meta["dataset_folder"] == ["101.sample", "110.sample"]
     assert meta["frames_per_video"] == 2
     assert meta["source_issues"]["110"] == {"empty_box": 12}

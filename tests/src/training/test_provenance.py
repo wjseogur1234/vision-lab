@@ -25,13 +25,14 @@ def _init_git_repo(repo_dir: Path) -> None:
     )
 
 
-def test_collect_reads_metadata_split_hash_and_git_status(tmp_path: Path):
+@pytest.mark.parametrize("splits_dir", ["configs/data", "configs/prep/splits"])
+def test_collect_reads_metadata_split_hash_and_git_status(tmp_path: Path, splits_dir: str):
     repo_dir = tmp_path / "repo"
     repo_dir.mkdir()
     _init_git_repo(repo_dir)
 
     splits_rel = "configs/data/ped-v2.splits.yaml"
-    splits_path = repo_dir / splits_rel
+    splits_path = repo_dir / splits_dir / Path(splits_rel).name
     splits_path.parent.mkdir(parents=True)
     splits_bytes = b"splits:\n  train: [LocA]\n"
     splits_path.write_bytes(splits_bytes)

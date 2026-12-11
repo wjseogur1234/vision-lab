@@ -83,7 +83,7 @@ def test_original_split_plans_remain_single_source(version):
     root = Path(__file__).resolve().parents[3]
     with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
         prep = compose(config_name="build_coco", overrides=[
-            "name=person", f"data@split_plan=aihub101-ped-{version}.splits",
+            "name=person", f"splits@split_plan=aihub101-ped-{version}.splits",
         ])
     assert prep.split_plan.unit == "location"
     assert set(prep.split_plan.splits) == {"train", "val", "test"}
