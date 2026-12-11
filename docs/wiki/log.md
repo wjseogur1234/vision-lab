@@ -1,10 +1,16 @@
 ---
-version: "0.15.0-draft.25"
+version: "0.15.0-draft.26"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 기준선 속도 목표 30 fps의 근거 확정
+
+- 갱신: [baseline-spec](requirements/baseline-spec.md) `0.0.0-draft.3` — 4.2절 배포 조건(Orin Nano 1대당 카메라 1대, 카메라 30 fps), 학습 데이터 원본 fps(101 10 fps, 110 MP4 15 fps), 2.1절 `yolo9_p2-s` 속도 우선 확인, 6절 근거, 7절 출처 항목 완료
+- 근거: 사용자 확인(2026-12-11)
+- 미확정: 4.2절의 측정 세부 조건(기기 종류, 전원 모드, 정밀도, 입력 크기, 측정 범위)은 그대로 미정이다
 
 ## [2026-12-11] schema | Phase 2와 Phase 3 통합
 

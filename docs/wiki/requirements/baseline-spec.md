@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 sources: ["wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/phase_0/analyses/dataset-split-plan.md"]
 created: 2026-12-11
@@ -18,6 +18,7 @@ updated: 2026-12-11
 
 > [!warning] 초안
 > 2절~5절의 값은 제안이다. 사용자가 아직 확인하지 않았다.
+> 예외: 4.2절의 속도 목표(30 fps)와 그 근거는 사용자가 확인했다(2026-12-11).
 > 확정할 항목은 7절에 모았다.
 
 ## 1. 용어
@@ -48,6 +49,7 @@ val 결과로 후보를 2개로 좁힌다.
   - `rfdetr-s`는 연산량이 77.82 GFLOPs로 가장 크다. 정확도는 3위다.
   - `yolo9-s`, `yolox-s`는 정확도가 4위, 5위다.
 - 최종 선택은 Orin Nano 속도를 잰 뒤에 한다(4절).
+- `yolo9_p2-s`의 연산량은 `dfine-s`의 약 1.9배다. 30 fps를 넘는지 먼저 잰다.
 - 두 후보가 모두 속도 기준을 넘으면 test mAP50-95가 높은 쪽을 고른다.
 
 > [!note] 갱신됨
@@ -119,6 +121,19 @@ test 분할의 크기 분포는 다음과 같다.
 30 fps는 프레임당 33.3 ms다.
 측정은 Phase 2에서 한다.
 
+목표는 배포 조건에서 정했다(2026-12-11 사용자 확인).
+
+| 배포 조건 | 값 |
+|---|---|
+| Orin Nano 1대가 맡는 카메라 | 1대 |
+| 배포 카메라의 fps | 30 fps |
+| 필요한 처리 속도 | 30 fps (1대 × 30 fps) |
+
+- 모든 프레임을 처리하려면 카메라 fps만큼 빨라야 한다.
+- 학습 데이터 원본은 30 fps보다 느리다. 속도 목표는 학습 데이터로 정하지 않는다.
+  - 101: 10 fps. 라벨 `meta`의 예시 1건 기준이다. 전체 분포는 세지 않았다([aihub-101-cctv 3.3절](../phase_0/entities/aihub-101-cctv.md#33-라벨-json-형식)).
+  - 110: MP4 15 fps. 라벨 XML은 10 Hz다([aihub-110-child-zone 7절](../phase_0/entities/aihub-110-child-zone.md#7-mp4-프레임-대응)).
+
 | 항목 | 제안 값 | 상태 |
 |---|---|---|
 | 기기 | Jetson Orin Nano (4GB / 8GB / Super 중 1개) | 미정 |
@@ -157,7 +172,7 @@ test 분할의 크기 분포는 다음과 같다.
 | test 평가 결과 | 없다 |
 | ONNX·TensorRT 변환 | 하지 않았다 |
 | Orin Nano 측정 | 하지 않았다 |
-| "Orin Nano 30 fps" 출처 | 요구사항 문서가 없다. [baseline-comparison-e50 7절](../phase_1/analyses/baseline-comparison-e50.md#7-다음-할-일)에만 있다 |
+| "Orin Nano 30 fps" 근거 | 배포 조건. Orin Nano 1대당 카메라 1대, 카메라 30 fps (2026-12-11 사용자 확인, 4.2절) |
 
 ## 7. 정해야 할 것
 
@@ -168,6 +183,6 @@ test 분할의 크기 분포는 다음과 같다.
 - [ ] 합격 기준의 절대값. 예: test `mAP50-95`의 최솟값.
 - [ ] 출처별 합격 기준. `test-101`, `test-110`에 따로 기준을 둘지.
 - [ ] Orin Nano 세부 조건: 기기 종류, 전원 모드, 정밀도, 입력 크기, 측정 범위(4.2절).
-- [ ] 30 fps 기준의 출처. 요구사항으로 확정할지.
+- [x] 30 fps 기준의 출처: 배포 조건(Orin Nano 1대당 카메라 1대, 카메라 30 fps). 요구사항으로 확정했다(2026-12-11).
 
 관련 페이지: [baseline-comparison-e50](../phase_1/analyses/baseline-comparison-e50.md), [libreyolo-metrics](../phase_1/concepts/libreyolo-metrics.md), [overview](../overview.md)
