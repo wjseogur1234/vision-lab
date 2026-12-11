@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.6"
+version: "0.3.0-draft.7"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-11-16
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
@@ -67,6 +67,8 @@ updated: 2026-12-09
 
 배정은 시드를 고정한 지역 탐색(이동·맞교환)으로 만든다.
 결과 목록은 파일로 고정한다. 다시 실행해도 같은 결과가 나온다.
+분할 안 문서는 `src/data/split_locations.py`의 `location_plan()`이 만든다.
+`scripts/data/propose_splits.py`는 Hydra 설정을 읽고 이 함수를 부른다.
 
 ```bash
 docker compose run --rm lab python scripts/data/propose_splits.py
@@ -352,10 +354,13 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 - 같은 시각의 A/B 카메라 영상은 같은 묶음이다. 그래서 같은 분할에 들어간다.
 - 카메라 종류와 해상도 조건은 없다. 해상도는 모두 3840×2160이다.
 - 배정은 차례로 한다. 탐색하지 않는다. 코드는 `propose_capture_groups()`다.
+  `capture_plan()`이 이 함수를 불러 분할 안의 `child_zone` 항목을 만든다.
   1. 보행자 이미지가 많은 묶음부터 배정한다. 같은 수는 시드 0으로 섞은 순서를 따른다.
   2. 목표 비율에 가장 모자란 분할에 넣는다.
   3. 보행자가 없는 묶음은 전체 이미지 수로 판단한다.
 - 보행자 이미지 수는 6.2절의 샘플링 뒤 값이다.
+- 통합 분할은 출처마다 난수열이 다르다. 101 장소는 `101:<seed>`, 110 촬영 묶음은 `110:<seed>`다.
+  101만 나눌 때는 `seed` 값을 그대로 쓴다.
 - 결과는 `configs/data/detect-person-all.splits.yaml`의 `child_zone`에 있다.
 
 | 분할 | 촬영 묶음 | 영상 | 이미지 | 보행자 이미지 | 배경 이미지 |
@@ -400,6 +405,9 @@ docker compose run --rm lab python scripts/data/build_coco.py data@split_plan=de
 
 - `propose_splits.py`는 101 장소와 110 촬영 묶음을 함께 배정한다.
 - `reuse_locations: false`라서 101 장소도 새로 배정했다. `true`면 기존 101 배정을 유지한다.
+  - 유지 조건은 `reuse_location_plan()`이 검사한다.
+  - 101 manifest, `ratios`, `seed`가 기존 분할 안과 같아야 한다. `child_zone` 설정도 있어야 한다.
+  - 조건이 하나라도 다르면 멈춘다. 이때 분할 안 파일은 바꾸지 않는다.
 - 101 장소는 train 23곳, val 6곳, test 8곳이다. 장소 목록은 분할 파일에 있다.
 
 | 출처 | 분할 | 보행자 이미지 | 배경 이미지 | 이미지 | Bbox |
@@ -445,6 +453,7 @@ data/processed/detect-person-all/
 - 원본 이미지의 `file_name`은 기존처럼 데이터셋 폴더 이름으로 시작한다.
 - 추출 프레임의 `file_name`은 `aihub110-frames/`로 시작한다.
 - `test-101.json`과 `test-110.json`은 `test.json`을 출처별로 나눈 것이다.
+- 추가 열과 `images/` 링크 대상은 `src/data/build_coco.py`의 `dataset_layout()`이 정한다.
 - `manifest.csv`에 열 5개를 더했다.
   - `source`: `101` 또는 `110`
   - `video_id`: 110 영상 이름

@@ -1,5 +1,5 @@
 ---
-version: "0.15.0-draft.23"
+version: "0.15.0-draft.24"
 ---
 
 # Log
@@ -8,6 +8,7 @@ version: "0.15.0-draft.23"
 
 ## [2026-12-11] query | 데이터 스크립트의 분할 안·출력 구성 로직을 src/data로 이동
 
+- 갱신: [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) `0.3.0-draft.7` — 4절 분할 안 생성 함수, 6.1절 `capture_plan`과 출처별 난수열, 6.4절 `reuse_locations` 유지 조건과 `dataset_layout`
 - 이동: `scripts/data/build_coco.py`의 CSV 열·이미지 링크·이미지 루트 결정 → `data.build_coco.dataset_layout`
 - 이동: `scripts/data/propose_splits.py`의 `capture_plan`, 분할 안 문서 조립, 기존 101 배정 재사용 검사 → `data.split_locations`(`capture_plan`, `location_plan`, `reuse_location_plan`)
 - 유지: Hydra 설정 해석, 로그 설정, 파일 쓰기 호출, 결과 로그는 `scripts/`에 둔다([ADR-0002](../adr/adr-0002-scripts-by-output-stage.md))
