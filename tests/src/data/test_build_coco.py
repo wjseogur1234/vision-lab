@@ -9,6 +9,7 @@ from data.build_coco import (
     clip_box,
     coco_document,
     collect,
+    dataset_layout,
     free_name,
     load_splits,
     prepare,
@@ -387,3 +388,37 @@ def test_prepare_combined_source_and_validation_errors(tmp_path: Path):
             1.0,
             0,
         )
+
+
+def test_dataset_layout_adds_source_columns_and_image_links(tmp_path: Path):
+    raw_dir = tmp_path / "raw"
+    frames_root = tmp_path / "processed"
+    destination = frames_root / "mixed"
+    manifest_fields = ["file_name"]
+    issue_fields = ["file_name", "issue"]
+
+    single = dataset_layout(
+        {"splits": {}}, {"dataset_folder": "101.sample"}, raw_dir, frames_root, destination,
+        manifest_fields, issue_fields,
+    )
+    assert single == (["file_name"], ["file_name", "issue"], [], raw_dir)
+
+    folders = ["101.sample", "110.sample"]
+    combined = dataset_layout(
+        {"child_zone": {}}, {"dataset_folder": folders}, raw_dir, frames_root, destination,
+        manifest_fields, issue_fields,
+    )
+    assert combined == (
+        ["file_name", "source", "video_id"], ["file_name", "issue", "source"], [], raw_dir,
+    )
+
+    fields, issues, sources, image_root = dataset_layout(
+        {"child_zone": {}}, {"dataset_folder": folders, "frames_folder": "aihub110-frames"},
+        raw_dir, frames_root, destination, manifest_fields, issue_fields,
+    )
+    assert fields == ["file_name", "source", "video_id", "media_type", "source_clip", "mp4_index"]
+    assert issues == ["file_name", "issue", "source"]
+    assert sources == [raw_dir / "101.sample", raw_dir / "110.sample", frames_root / "aihub110-frames"]
+    assert image_root == destination / "images"
+    assert manifest_fields == ["file_name"]
+    assert issue_fields == ["file_name", "issue"]
