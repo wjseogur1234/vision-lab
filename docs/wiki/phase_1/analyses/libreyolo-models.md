@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.2.0-draft.1"
+version: "0.2.0-draft.3"
 tags: [libreyolo, object-detection]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-19
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # LibreYOLO 모델
@@ -14,8 +14,9 @@ updated: 2026-12-08
 
 ## 프로젝트 환경
 
-- `train` 그룹은 `libreyolo[fast-eval,mlflow]==1.8.0`를 지정한다. [pyproject.toml](../../../../pyproject.toml)
+- `train` 그룹은 `libreyolo[fast-eval,mlflow,rfdetr-train]==1.8.0`과 `torch-hungarian==0.1.0rc0`을 지정한다. [pyproject.toml](../../../../pyproject.toml)
 - `fast-eval` 옵션으로 `faster-coco-eval`을 함께 설치한다. 검증 시 `pycocotools` 폴백 경고가 나오지 않는다.
+- `rfdetr-train`은 RF-DETR 학습용이다. `torch-hungarian`이 Triton으로 GPU 코드를 컴파일하므로 이미지에 `gcc`와 `libc6-dev`를 함께 설치했다. [Dockerfile](../../../../docker/Dockerfile)
 - 2026-11-24 확인 기준 PyPI 최신 버전은 1.8.0이다. [libreyolo-model-reference](../sources/libreyolo-model-reference.md)
 - 의존성은 프로젝트의 `uv.lock`에 잠겨 있다.
 - Docker의 `lab` 서비스에서 학습 환경을 실행한다.
@@ -28,16 +29,19 @@ updated: 2026-12-08
 
 ## Phase 1 설정 모델
 
-`configs/train/model/`에 등록한 모델 설정이다. `model=<ID>`로 고른다.
+`configs/train/model/`에 등록한 모델 설정 7개다. `model=<ID>`로 고른다.
 
-| 모델 ID | 가중치 경로 | 용도 |
-|---|---|---|
-| `yolox-s` | `weights/LibreYOLOXs.pt` | 첫 기준 모델(기본값) |
-| `yolox-m` | `weights/LibreYOLOXm.pt` | YOLOX 계열 상위 크기 비교 |
-| `yolo9-t` | `weights/LibreYOLO9t.pt` | 경량 후보(공식 기본 예제) |
-| `yolo9-s` | `weights/LibreYOLO9s.pt` | `yolox-s` 동급 크기 비교 |
-| `yolo9_p2-s` | `weights/LibreYOLO9s.pt` (옮겨 받기) | 작은 보행자(`mAP_small`) 개선 후보 |
-| `dfine-s` | `weights/LibreDFINEs.pt` | Transformer 계열 비교 후보 |
+| 모델 ID | 계열 | 가중치 경로 | 가중치 준비 | 용도 |
+|---|---|---|---|---|
+| `yolox-s` | YOLOX | `weights/LibreYOLOXs.pt` | 자동 내려받기 (DVC 추적) | 첫 기준 모델(기본값) |
+| `yolox-m` | YOLOX | `weights/LibreYOLOXm.pt` | 자동 내려받기 | YOLOX 계열 상위 크기 비교 |
+| `yolo9-t` | YOLOv9 | `weights/LibreYOLO9t.pt` | 자동 내려받기 | 경량 후보(공식 기본 예제) |
+| `yolo9-s` | YOLOv9 | `weights/LibreYOLO9s.pt` | 자동 내려받기 (DVC 추적) | `yolox-s` 동급 크기 비교 |
+| `yolo9_p2-s` | YOLOv9-P2 | `weights/LibreYOLO9s.pt` | `yolo9-s`에서 옮겨 받기 | 작은 보행자(`mAP_small`) 개선 후보 |
+| `dfine-s` | D-FINE | `weights/LibreDFINEs.pt` | 자동 내려받기 | Transformer 계열 비교 후보 |
+| `rfdetr-s` | RF-DETR | `weights/LibreRFDETRs.pt` | 자동 내려받기 | Transformer 계열 비교 후보 |
+
+- `yolox-m`, `yolo9-t`를 뺀 5개는 50 epoch 기준선 학습을 마쳤다. 결과: [baseline-comparison-e50](baseline-comparison-e50.md)
 
 ### yolo9_p2-s 가중치 옮겨 받기
 

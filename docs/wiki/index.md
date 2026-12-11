@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.13"
+version: "0.7.0-draft.15"
 ---
 
 # Index
@@ -12,7 +12,7 @@ version: "0.7.0-draft.13"
 - [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
-- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 스모크·기준선 조회와 시스템 지표를 반영한 초안 `0.4.0-draft.5`
+- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 스모크·기준선 조회와 시스템 지표를 반영한 초안 `0.4.0-draft.7`
 
 ## Phase 0 — 데이터셋 구조, 전처리, 불러오기
 ### 원본 데이터셋
@@ -26,7 +26,7 @@ version: "0.7.0-draft.13"
 - [libreyolo-dataset-formats](phase_0/concepts/libreyolo-dataset-formats.md) — 작업별 라벨, YAML, 파일 구조
 
 ### 데이터 관리
-- [dvc-tracking](phase_0/entities/dvc-tracking.md) — 기준·혼합 데이터셋, 110 추출 프레임, 학습용 YAML, 초기 가중치의 DVC 추적 상태. 폴더 링크 처리 (초안)
+- [dvc-tracking](phase_0/entities/dvc-tracking.md) — 기준·혼합·640 축소 데이터셋, 110 추출 프레임, 학습용 YAML, 초기 가중치의 DVC 추적 상태와 기준. 폴더 링크 처리 (초안)
 
 ### 결정
 - [adr-0001-coco-json-labels](../adr/adr-0001-coco-json-labels.md) — 라벨 형식 COCO JSON, 이미지 복사 없음 (승인)
@@ -47,11 +47,14 @@ version: "0.7.0-draft.13"
 - [adr-0006-mlflow-experiment-names](../adr/adr-0006-mlflow-experiment-names.md) — 보행자 탐지 Experiment 이름과 기존 Run 조회 (승인)
 
 ### 객체 검출
-- [libreyolo-models](phase_1/analyses/libreyolo-models.md) — 보행자 검출 후보, 설치 조건, 실행 환경, 검증 범위, P2 가중치 옮겨 받기
+- [libreyolo-models](phase_1/analyses/libreyolo-models.md) — 보행자 검출 후보, 설정 모델 7개(`rfdetr-s` 포함), 설치 조건, P2 가중치 옮겨 받기
+
+### 실험 결과
+- [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md) — 기준선 50 epoch 5개 모델 비교. val mAP, 파라미터, GFLOPs, epoch 50 하락, val 크기 분포
 
 ### 실험 관리
 - [libreyolo-mlflow](phase_1/analyses/libreyolo-mlflow.md) — MLflow 지원 여부, MLflowLogger 사용법, 기록 항목, 도입 할 일 (규격 확정)
-- [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) — 학습 지표의 뜻. 손실, COCO mAP·AR, `best_conf`, 검증 속도, `precision`·`recall` 별칭 주의
+- [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) — 학습 지표의 뜻. 손실, COCO mAP·AR, 640 축소본 크기 구간 주의, `best_conf`, 검증 속도, `precision`·`recall` 별칭 주의
 
 ### 원자료
 - [libreyolo-model-reference](phase_1/sources/libreyolo-model-reference.md) — LibreYOLO 모델 목록과 PyPI 배포 정보

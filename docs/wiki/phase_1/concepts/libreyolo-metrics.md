@@ -1,10 +1,10 @@
 ---
 type: concept
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.3"
 tags: [metrics, libreyolo, yolox, coco, mlflow, training]
-sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/phase_1/analyses/libreyolo-mlflow.md"]
+sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-11
 ---
 
 # LibreYOLO 학습 지표
@@ -38,6 +38,8 @@ updated: 2026-12-07
 ## 2. 학습 손실
 
 train 분할에서 에폭 평균을 낸다. 낮을수록 좋다.
+아래 네 성분은 YOLOX(`yolox-s`, `yolox-m`) 기준이다.
+YOLOv9, D-FINE, RF-DETR은 손실 성분 이름과 구성이 다르다.
 
 | 지표 | 뜻 |
 |---|---|
@@ -78,9 +80,18 @@ val 분할로 계산한다. 값은 0~1이고 높을수록 좋다.
 
 - 이름 끝에 `(B)`가 붙은 지표는 Box 지표라는 뜻이다. 같은 값을 한 번 더 적은 것이다.
   예: `mAP50-95(B)` = `mAP50-95`.
-- 크기는 원본 이미지의 픽셀 넓이로 나눈다. 학습 입력 640으로 줄이기 전 값이다.
-- 110은 3840×2160이다. 같은 크기로 보이는 사람도 101(1920×1080)보다 넓이가 4배 크다.
-  그래서 110의 Bbox는 더 큰 크기 구간에 들어간다.
+- 크기는 COCO JSON에 기록된 이미지와 Bbox 픽셀 넓이로 나눈다.
+- 원본 해상도 데이터셋(`person`, `detect-person-all`)에서는 학습 입력 640으로 줄이기 전 넓이다.
+  - 110은 3840×2160이다. 같은 크기로 보이는 사람도 101(1920×1080)보다 넓이가 4배 크다.
+  - 그래서 110의 Bbox는 더 큰 크기 구간에 들어간다.
+
+> [!note] 640 축소 복사본의 크기 구간 주의 ([ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md))
+> `detect-person-all-640`은 이미지와 COCO Bbox를 640×360으로 줄여 저장한다.
+> 이 데이터셋으로 검증할 때는 32²·96² 픽셀 기준이 640×360 크기에 적용된다.
+> 원본에서 `medium`·`large`였던 보행자가 축소본에서는 `small`로 이동한다.
+> 따라서 원본 데이터셋과 축소본의 `mAP_small`·`mAP_medium`·`mAP_large`는 같은 기준으로 비교하지 않는다.
+> 축소본 val의 상자 59,607개 중 small은 55,516개(93.1%), large는 5개다.
+> 그래서 축소본에서 `mAP_large`는 비교에 쓰지 않는다. [baseline-comparison-e50 5.1절](../analyses/baseline-comparison-e50.md#51-val은-작은-보행자가-대부분이다)
 
 > [!warning] `precision`과 `recall`은 이름과 뜻이 다르다
 > `metrics/precision`은 `mAP50-95`와 같은 값이다.
@@ -127,7 +138,7 @@ val 분할로 계산한다. 값은 0~1이고 높을수록 좋다.
 | `current_metric`, `current_metric_name` | 이번 검증의 기준 지표와 값. 기준은 `mAP50-95`다 |
 | `best_metric`, `best_metric_name`, `best_epoch` | 지금까지의 최고값과 그 에폭 |
 
-- 학습률 일정은 `yoloxwarmcos`다.
+- 학습률 일정은 YOLOX 기준 `yoloxwarmcos`다. 다른 모델 계열은 자체 일정을 쓴다.
   - 처음 5 에폭은 0에서 올린다(warmup).
   - 그다음은 cosine 곡선으로 내린다.
   - 마지막 15 에폭은 최소값(시작값의 5%)을 유지한다.

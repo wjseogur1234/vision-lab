@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.11"
+version: "0.3.0-draft.12"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # Phase 1 학습 구조 설계
@@ -110,6 +110,7 @@ compose.yaml              # lab과 mlflow 서비스
 - `train` 그룹은 `libreyolo[fast-eval,mlflow,rfdetr-train]==1.8.0`이다.
   - `fast-eval`은 2026-11-30에 추가했다.
   - `rfdetr-train`과 `torch-hungarian==0.1.0rc0`은 2026-12-09에 추가했다.
+  - `Dockerfile`에 `gcc`와 `libc6-dev`를 추가했다(2026-12-10). `torch-hungarian`이 Triton 컴파일에 쓴다.
 
 ## 5. 모듈별 책임
 
@@ -296,6 +297,11 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 ```
 
 - 설정 그룹은 `model`, `tracking`, `experiment` 3개다.
+- 설정 값은 아래 순서로 뒤의 값이 앞의 값을 덮어쓴다.
+  1. `train.yaml`과 `model`/`tracking` 기본값 (`yolox-s`, `mlflow`, `person`, 100 epoch)
+  2. `experiment` 그룹 (`smoke` 또는 `baseline`). 예: `smoke`가 `tracking`을 `none`으로 바꾼다.
+  3. 명령줄 오버라이드. 예: `experiment=smoke tracking=mlflow`면 `tracking`이 다시 `mlflow`가 된다.
+  4. 재개(`resume=<실행 폴더>`)는 위 조합을 쓰지 않는다. 해당 폴더의 `config.yaml`을 그대로 복원한다.
 - `tracking/none.yaml`은 MLflow 없이 학습한다. 서버가 꺼져 있을 때 쓴다. 스모크의 기본값이다.
 - `tracking.log_system_metrics=false`면 시스템 지표만 끈다. [MLflow 기록 규격 5.1절](../../requirements/mlflow-tracking-spec.md#51-params와-metrics)
 - `project`를 지정하면 그 값을 결과 루트로 쓴다.
@@ -524,8 +530,8 @@ flowchart TB
 - `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다. `configs/prep/`를 읽지 않는다.
 - `extract_child_frames`는 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/`에 추출한다.
 - `resize_dataset`은 `data/processed/<원본>/`을 읽는다. 새 데이터셋과 `configs/data/<이름>.yaml`을 만든다.
-- 학습 모델은 `configs/train/model/`에서 고른다. 지금 `yolox-s`, `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`가 있다.
-- RF-DETR 학습 의존성(`rfdetr-train`)은 설치했다. 모델 설정은 아직 없다.
+- 학습 모델은 `configs/train/model/`에서 고른다. 지금 7개(`yolox-s`, `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s`)가 있다.
+- RF-DETR은 `rfdetr-s.yaml`, `rfdetr-train` 의존성, `gcc`/`libc6-dev`까지 설정했다. [libreyolo-models](libreyolo-models.md#phase-1-설정-모델)
 
 ## 12. 결정 사항
 

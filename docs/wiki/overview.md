@@ -1,15 +1,15 @@
 ---
 type: overview
-version: "0.6.0-draft.9"
+version: "0.6.0-draft.11"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-11-16
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Overview — vision-lab
 
-> [!note] 진행 상태는 2026-12-07 기준이다.
+> [!note] 진행 상태는 2026-12-10 기준이다.
 
 이 페이지는 프로젝트 전체를 한 번에 설명한다.
 자세한 내용은 각 절의 링크를 따라 읽는다.
@@ -35,7 +35,7 @@ updated: 2026-12-09
 |---|---|---|
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
-| Phase 1 | 학습, 실험 관리 | 진행 중. 실행 기록 1차와 이름·출처 태그 2차를 구현했다 |
+| Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의가 남았다 |
 | Phase 2 | 추론, API 설계 | 시작 전 |
 | Phase 3 | test 분할 평가, checkpoint 비교 | 시작 전 |
 | Phase 4 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
@@ -47,7 +47,12 @@ updated: 2026-12-09
 - `yolox-s`로 1 epoch 학습을 확인했다(`smoke-v2`, 약 22분).
 - `scripts/train.py`로 mini 1 epoch 학습을 마쳤다(`yolox-s_aihub101-ped-mini`, 2026-11-29).
 - 101·110 혼합 `detect-person-all`(100,279장)을 만들었다. mini로 1 epoch 스모크를 마쳤다(2026-12-07).
-- 본격 학습(100 epoch)은 아직 실행하지 않았다.
+- 학습용 SSD 640 축소 복사본 `detect-person-all-640`(100,279장)을 만들고 DVC에 등록했다(2026-12-07). [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)
+- `yolo9_p2-s`가 `yolo9-s` 가중치를 옮겨 받아 1 epoch 스모크를 마쳤다(2026-12-08). [libreyolo-models](phase_1/analyses/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
+- `rfdetr-s` 학습 설정과 의존성(`rfdetr-train`, `torch-hungarian`, C 컴파일러)을 추가했다(2026-12-09~10).
+- 기준선 50 epoch 학습 5개를 마쳤다(2026-12-08~10). `yolo9_p2-s`가 val mAP50-95 0.3450으로 가장 높다. [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md)
+- 5개 모두 epoch 30~40에서 최고점이고 epoch 50에서 떨어졌다. 원인은 확인하지 않았다. [5.2절](phase_1/analyses/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
+- `experiment=baseline`의 기본값 100 epoch로는 아직 학습하지 않았다.
 
 ## 3. 전체 흐름
 
@@ -142,6 +147,15 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 
 ### 4.3 저장 방식
 
+현재 쓰는 주요 가공 데이터셋은 다음과 같다.
+
+| 데이터셋 | 출처 | 이미지 수 | 이미지 저장 위치 | 주 용도 |
+|---|---|---:|---|---|
+| `person` | AI Hub 101 | 86,181장 | HDD (`data/raw/` 링크) | 101 단일 기준 데이터셋 |
+| `detect-person-all` | AI Hub 101 + 110 | 100,279장 | HDD 원본 + SSD 110 프레임 (`images/` 링크) | 101·110 혼합 원본 해상도 |
+| `detect-person-all-640` | `detect-person-all` 축소 | 100,279장 | SSD (`images/` 640×360 복사본) | 빠른 본격 학습용 ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)) |
+| `person-mini`, `detect-person-all-mini` | 각 전체의 약 6.5% | 약 5,600~6,500장 | 원본 링크와 같음 | 빠른 동작 확인(smoke) |
+
 - 라벨은 COCO JSON이다. 이유: [ADR-0001](../adr/adr-0001-coco-json-labels.md)
 - COCO의 `file_name`은 `data/raw/` 기준 원본 경로다. 이미지는 복사하지 않는다.
 - 학습용 축소 복사본은 `data/processed/<이름>-640/`에 둔다. SSD에서 읽는다. ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md))
@@ -162,9 +176,10 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 | 기준선 | `experiment=baseline` | `person`, 기본 100에폭 | `outputs/runs/detect/` | `mlflow` |
 
 ```bash
-docker compose run --rm lab python scripts/train.py experiment=smoke     # 서버 없이 실행
-docker compose up -d mlflow                                              # MLflow 서버
-docker compose run --rm lab python scripts/train.py experiment=baseline  # person-detection에 기록
+docker compose run --rm lab python scripts/train.py experiment=smoke                             # 서버 없이 실행
+docker compose up -d mlflow                                                                      # MLflow 서버
+docker compose run --rm lab python scripts/train.py experiment=baseline                          # person 기준선
+docker compose run --rm lab python scripts/train.py experiment=baseline data=detect-person-all-640  # SSD 축소본 학습
 ```
 
 - 두 결과 루트는 실행 번호를 따로 매긴다. 둘 다 `run-001`부터 시작한다.
@@ -189,7 +204,7 @@ docker compose run --rm lab python scripts/train.py \
 
 | 설정 그룹 | 값 | 위치 |
 |---|---|---|
-| `model` | `yolox-s`(기본), `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s` | `configs/train/model/` |
+| `model` | `yolox-s`(기본), `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s` | `configs/train/model/` |
 | `tracking` | `mlflow`(기본), `none`(스모크 기본) | `configs/train/tracking/` |
 | `experiment` | `smoke`, `baseline` | `configs/train/experiment/` |
 
@@ -275,6 +290,7 @@ docker compose run --rm lab python scripts/train.py \
 | tag | run에 붙이는 출처 정보. 걸러 보기에 쓴다 |
 | `person` | 기준 데이터셋 이름. 같은 이름으로 다시 만들면 `person-v2`부터 쓴다 |
 | `detect-person-all` | 101과 110을 합친 데이터셋. 축소본은 `detect-person-all-mini` |
+| `detect-person-all-640` | `detect-person-all` 이미지를 긴 변 640으로 줄여 SSD에 저장한 학습 복사본 |
 | 촬영 묶음 | 110 영상을 촬영 시각(분 단위)으로 묶은 단위. 110 분할의 단위다 |
 | K | 110 영상마다 뽑는 프레임 수(`frames_per_video`). 지금 38 |
 | Bbox | 사람 위치를 나타내는 사각형 라벨 |

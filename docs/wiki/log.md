@@ -1,10 +1,30 @@
 ---
-version: "0.15.0-draft.16"
+version: "0.15.0-draft.18"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 기준선 50 epoch 모델 비교
+
+- 생성: [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md) `0.0.0-draft.1` — 5개 모델(run-002~005, run-007) val 지표, 파라미터, GFLOPs, epoch 50 하락, val 크기 분포
+- 갱신: [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) `0.0.0-draft.3` — 축소본 val 크기 분포(small 93.1%, large 5개)와 `mAP_large` 비교 제외
+- 갱신: [libreyolo-models](phase_1/analyses/libreyolo-models.md) `0.2.0-draft.3` — 기준선 학습을 마친 5개 모델과 비교 페이지 링크
+- 갱신: [overview](overview.md) `0.6.0-draft.11` — Phase 1 상태, 기준선 50 epoch 결과 요약
+- 갱신: [index](index.md) `0.7.0-draft.15` — Phase 1 "실험 결과" 중분류 추가
+- 근거: `outputs/runs/detect/run-00{2,3,4,5,7}/`의 `run.json`·`status.json`·`train_config.yaml`·`metrics.jsonl`, MLflow `val/mAP50-95` 기록, `detect-person-all-640/annotations/val.json`
+- 정리: 중단 run-001·run-006의 로컬 폴더와 MLflow Run을 지웠다(MLflow는 soft delete). run-001 수치는 [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)에 남아 있다.
+
+## [2026-12-10] lint | 최신 모델·DVC 반영과 문서 이해 보강
+
+- 갱신: [libreyolo-models](phase_1/analyses/libreyolo-models.md) `0.2.0-draft.2` — `rfdetr-s` 설정·의존성(`rfdetr-train`, `torch-hungarian`, `gcc`/`libc6-dev`)과 가중치 준비 열 추가
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.12` — 4절·11절의 `rfdetr-s` 설정과 C 컴파일러 반영, 9절 Hydra 설정 우선순위 추가
+- 갱신: [dvc-tracking](phase_0/entities/dvc-tracking.md) `0.0.0-draft.10` — `detect-person-all-640` 포인터 2개(`8ed478d6be04`)와 추적 여부 기준 표 추가, 미추적 가중치에 `LibreRFDETRs.pt` 추가
+- 갱신: [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) `0.0.0-draft.2` — 640 축소 복사본의 `mAP_small`·`medium`·`large` 크기 구간 주의, YOLOX 외 계열 손실·학습률 차이 안내 추가
+- 갱신: [overview](overview.md) `0.6.0-draft.10` — 기준일 `2026-12-10`, 진행 사항, 가공 데이터셋 비교 표(4.3절), `rfdetr-s` 모델과 `detect-person-all-640` 학습 예시, 용어 추가
+- 갱신: [index](index.md) `0.7.0-draft.14` — 갱신 페이지 요약 반영과 `mlflow-tracking-spec` 초안 판본 오차(`draft.5` → `draft.7`) 수정
+- 근거: `configs/train/model/rfdetr-s.yaml`, `pyproject.toml`, `docker/Dockerfile`, `data/processed/detect-person-all-640.dvc`, `configs/data/detect-person-all-640.yaml.dvc`, `data/processed/detect-person-all-640/metadata.yaml`
 
 ## [2026-12-09] query | 학습 이미지 경로 HDD·SSD 반영
 
