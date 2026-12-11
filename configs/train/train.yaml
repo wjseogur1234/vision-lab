@@ -33,3 +33,6 @@ train:
   workers: 4
   amp: true
   patience: 50
+  # 모델마다 LibreYOLO 기본값이 다르다(RF-DETR 검증 1). 비교 조건을 맞춘다.
+  eval_interval: 10
+  save_period: 10

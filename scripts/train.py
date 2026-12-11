@@ -2,6 +2,7 @@ import logging
 import os
 import shlex
 import shutil
+import signal
 import tempfile
 import uuid
 from contextlib import ExitStack
@@ -26,6 +27,20 @@ def configure_multiprocessing(method: str) -> None:
         mp.set_start_method(method)
     elif current != method:
         logger.warning("multiprocessing 시작 방식이 이미 %s로 고정돼 있습니다.", current)
+
+
+def interrupt_on_sigterm() -> None:
+    """SIGTERM을 KeyboardInterrupt로 바꾼다.
+
+    `docker stop`은 SIGTERM을 보낸다. 기본 동작은 except와 finally 없이 끝난다.
+    그러면 run.json과 MLflow Run이 running으로 남는다.
+    컨테이너의 PID 1은 handler가 없으면 SIGTERM을 무시한다.
+    """
+
+    def handle(signum, frame):
+        raise KeyboardInterrupt(signal.Signals(signum).name)
+
+    signal.signal(signal.SIGTERM, handle)
 
 
 def build_train_call(config: dict) -> tuple[Path, Path, dict]:
@@ -93,7 +108,7 @@ def _run_attempt(
 ) -> dict:
     execution = attempt["execution"]
     checkpoint = attempt.get("checkpoint")
-    stage = "trainer_init"
+    stage = "setup"
     handler = None
     loggers = []
     try:
@@ -318,6 +333,7 @@ def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
 def main(cfg):
     config = OmegaConf.to_container(cfg, resolve=True)
     setup_logging(config["log_level"], config["log_levels"])
+    interrupt_on_sigterm()
     configure_multiprocessing(config["workers_start"])
     hydra_config = HydraConfig.get()
     overrides = list(hydra_config.overrides.task)

@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.12"
+version: "0.3.0-draft.13"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # Phase 1 학습 구조 설계
@@ -261,6 +261,8 @@ train:                         # LibreYOLO train()에 그대로 넘긴다
   workers: 4
   amp: true
   patience: 50
+  eval_interval: 10            # 모델별 기본값 차이를 없앤다(RF-DETR 기본 1)
+  save_period: 10
 ```
 
 `model/yolox-s.yaml`과 `tracking/mlflow.yaml` 안:

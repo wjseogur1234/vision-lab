@@ -1,10 +1,16 @@
 ---
-version: "0.15.0-draft.18"
+version: "0.15.0-draft.19"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 학습 실행 SIGTERM 처리와 검증·저장 간격 고정
+
+- 갱신: [training-logging-plan](phase_1/analyses/training-logging-plan.md) `0.0.0-draft.15` — `failed_stage`에 `setup` 추가, SIGTERM(`docker stop`)도 `interrupted`로 기록
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.13` — `train.yaml`에 `eval_interval: 10`, `save_period: 10` 추가
+- 근거: `scripts/train.py`, `configs/train/train.yaml`, `tests/scripts/test_train.py`(107개 통과), `docker stop` 시험(`outputs/smoke/run-014`, 1초 만에 `interrupted`)
 
 ## [2026-12-11] query | 기준선 50 epoch 모델 비교
 

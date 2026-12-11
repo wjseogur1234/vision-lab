@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.0.0-draft.14"
+version: "0.0.0-draft.15"
 tags: [training, logging, implementation-plan, hydra, mlflow]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-05
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 
 # 학습 실행 기록 1차 구현 계획 (초안)
@@ -164,12 +164,16 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 | 필드 | 값 |
 |---|---|
 | `execution.status` | `running`, `completed`, `failed`, `interrupted` |
-| `execution.failed_stage` | `data_check`, `trainer_init`, `training`, `finalize`, `null` |
+| `execution.failed_stage` | `setup`, `data_check`, `trainer_init`, `training`, `finalize`, `null` |
 | `execution.error` | 예외 종류와 메시지 한 줄. 스택 추적은 `execution.log`에 쓴다. |
 | `resumes[]` | `number`, `checkpoint.path`, `checkpoint.sha256`, `start_epoch`, `execution`, `provenance` |
 
 `interrupted`는 `KeyboardInterrupt`로 끝난 경우다.
-강제 종료로 `running`이 남으면 잠금이 풀린 것으로 비정상 종료를 판단한다.
+SIGTERM도 `KeyboardInterrupt`로 바꿔 받는다. `docker stop`도 `interrupted`로 기록된다(2026-12-11).
+이때 `error`는 `KeyboardInterrupt: SIGTERM`이다.
+SIGKILL 같은 강제 종료로 `running`이 남으면 잠금이 풀린 것으로 비정상 종료를 판단한다.
+
+`setup`은 데이터 검사 전 단계다. 실행 기록, 로그 파일, `config.yaml`을 쓸 때의 오류다(2026-12-11 추가).
 
 단위 테스트:
 

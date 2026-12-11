@@ -1,3 +1,5 @@
+import os
+import signal
 from importlib import import_module
 from pathlib import Path
 
@@ -28,6 +30,16 @@ def config(tmp_path):
         "seed": 13,
         "train": {"epochs": 1, "batch": 8},
     }
+
+
+def test_sigterm_becomes_keyboard_interrupt(train_script):
+    previous = signal.getsignal(signal.SIGTERM)
+    try:
+        train_script.interrupt_on_sigterm()
+        with pytest.raises(KeyboardInterrupt, match="SIGTERM"):
+            os.kill(os.getpid(), signal.SIGTERM)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
 
 
 def test_build_train_call_uses_saved_values(train_script, config):
@@ -122,6 +134,22 @@ def test_data_check_failure_preserves_log_and_execution_record(
     assert (run_dir / "config.yaml").is_file()
     with train_script.rundir.lock(run_dir):
         assert run_dir.is_dir()
+
+
+def test_failure_before_data_check_is_recorded_as_setup(
+    train_script, config, tmp_path, monkeypatch
+):
+    def attach(path):
+        raise OSError("로그 파일을 열 수 없습니다.")
+
+    monkeypatch.setattr(train_script.runlog, "attach", attach)
+
+    with pytest.raises(OSError, match="로그 파일"):
+        train_script.run_new(config, [], tmp_path)
+
+    record = train_script.rundir.read_record(Path(config["project"]) / "baseline")
+    assert record["execution"]["status"] == "failed"
+    assert record["execution"]["failed_stage"] == "setup"
 
 
 def test_mlflow_unavailable_does_not_consume_an_output_name(
