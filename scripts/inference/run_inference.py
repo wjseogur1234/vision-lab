@@ -10,9 +10,9 @@ import hydra
 from omegaconf import OmegaConf
 from scripts._common import INFERENCE_CONFIG_PATH, interrupt_on_sigterm, setup_logging
 
-from evaluation import session
-from inference.models import load as load_detector
-from inference.pipeline import measure_latency, run_dataset_inference
+from eval import session
+from infer.models import load as load_detector
+from infer.pipeline import measure_latency, run_dataset_inference
 
 logger = logging.getLogger(__name__)
 

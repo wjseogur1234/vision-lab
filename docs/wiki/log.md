@@ -1,10 +1,20 @@
 ---
-version: "0.15.0-draft.30"
+version: "0.15.0-draft.31"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | src 패키지 폴더 이름 줄이기
+
+- 이름 변경: `src/evaluation` → `src/eval`, `src/inference` → `src/infer`, `src/training` → `src/train`. `data`, `utils`는 그대로 둠
+- 이름 변경: `tests/src/`의 같은 폴더도 같은 이름으로 바꿈
+- 이름 변경: `scripts/training/train.py` → `scripts/training/run_training.py`. 파일로 실행하면 스크립트 폴더가 `sys.path` 맨 앞에 들어가 `train` 패키지를 가림
+- 갱신: [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) `0.0.0-draft.4` — 2절 이전 이름 대응, 3절 스크립트 이름 규칙
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.21`, [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.4.0-draft.10`, [inference-api-spec](phase_2/analyses/inference-api-spec.md) `0.0.0-draft.2`, [phase2-plan](phase_2/analyses/phase2-plan.md) `0.0.0-draft.2`, [overview](overview.md) `0.6.0-draft.16`, `README.md`
+- 유지: ADR, 이전 날짜의 계획·보고 문서, 이 log의 이전 항목은 이전 이름을 씀
+- 근거: 테스트 145개 통과. `src/`의 패키지 5개가 `/app/src`에서 찾아짐. 스크립트 모듈 12개 import, `run_training.py --cfg job` 실행 확인
 
 ## [2026-12-11] query | src 중복 함수 정리와 utils 패키지 추가
 

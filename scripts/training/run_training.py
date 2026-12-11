@@ -5,14 +5,14 @@ import hydra
 from hydra.core.hydra_config import HydraConfig
 from hydra.types import RunMode
 from omegaconf import OmegaConf
-
 from scripts._common import (
     TRAIN_CONFIG_PATH,
     configure_multiprocessing,
     interrupt_on_sigterm,
     setup_logging,
 )
-from training import session
+
+from train import session
 
 logger = logging.getLogger(__name__)
 

@@ -9,8 +9,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from inference.schema import ImagePrediction
-from inference.visualize import (
+from infer.schema import ImagePrediction
+from infer.visualize import (
     FN_COLOR,
     FP_COLOR,
     GT_COLOR,

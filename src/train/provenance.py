@@ -45,7 +45,7 @@ def source_run_id(weights: Path) -> str | None:
     record_path = weights.parent.parent / "run.json"
     if not record_path.is_file():
         return None
-    # rundir.read_record와 같은 읽기다. training 모듈끼리 import하지 않으려고 직접 읽는다.
+    # rundir.read_record와 같은 읽기다. train 모듈끼리 import하지 않으려고 직접 읽는다.
     try:
         record = json.loads(record_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:

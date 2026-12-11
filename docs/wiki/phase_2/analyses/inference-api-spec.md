@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [api, inference, design, phase-2]
 sources: ["wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/requirements/evaluation-spec.md", "wiki/requirements/baseline-spec.md"]
 created: 2026-12-11
@@ -33,7 +33,7 @@ updated: 2026-12-11
 ```mermaid
 flowchart LR
     C[외부 시스템] -->|HTTP JSON| A[API 계층<br/>요청 검증, 오류 변환]
-    A --> E[추론 엔진<br/>inference.models, inference.pipeline]
+    A --> E[추론 엔진<br/>infer.models, infer.pipeline]
     E --> L[(LibreYOLO)]
     R[configs/eval/models.yaml] --> A
 ```

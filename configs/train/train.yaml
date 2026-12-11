@@ -1,4 +1,4 @@
-# python scripts/training/train.py
+# python scripts/training/run_training.py
 defaults:
   - /../common@_here_  # configs/common.yaml
   - model: yolox-s

@@ -17,7 +17,7 @@ from pathlib import Path
 import yaml
 from PIL import Image, UnidentifiedImageError
 
-from inference.visualize import GT_COLOR, draw_boxes, save_image
+from infer.visualize import GT_COLOR, draw_boxes, save_image
 from utils.files import read_csv, sha256_file, write_csv
 
 from .child_zone import capture_group

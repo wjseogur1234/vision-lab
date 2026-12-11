@@ -7,8 +7,8 @@ from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
-from evaluation.metrics import compute_coco_metrics, safe_prf1
-from inference.schema import ImagePrediction
+from eval.metrics import compute_coco_metrics, safe_prf1
+from infer.schema import ImagePrediction
 from utils.files import read_csv, write_csv
 
 SLICE_FIELDS = (

@@ -12,7 +12,7 @@ import torch
 from libreyolo import LibreYOLO
 from PIL import Image
 
-from inference.schema import Detection, ImagePrediction, ModelSpec, clip_xyxy_to_coco_bbox
+from infer.schema import Detection, ImagePrediction, ModelSpec, clip_xyxy_to_coco_bbox
 from utils.files import sha256_file
 
 

@@ -16,7 +16,7 @@ import numpy as np
 from faster_coco_eval import COCO, COCOeval_faster
 
 from data.metadata import MEDIUM_AREA_MAX, SMALL_AREA_MAX, size_bucket
-from inference.schema import Detection, ImagePrediction
+from infer.schema import Detection, ImagePrediction
 from utils.files import write_csv
 
 matplotlib.use("Agg")

@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md"]
 created: 2026-12-11
@@ -32,21 +32,25 @@ updated: 2026-12-11
 
 ## 2. 모듈
 
+패키지 폴더 이름은 짧게 쓴다(2026-12-11).
+이전 이름은 `evaluation` → `eval`, `inference` → `infer`, `training` → `train`이다.
+이전 날짜의 문서와 ADR은 이전 이름을 그대로 쓴다.
+
 | 모듈 | 책임 | 입력 | 출력 | TASK |
 |---|---|---|---|---|
 | `data.validate` | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·누출 검사. GT 그리기 | 데이터셋 폴더 | 검증 결과 폴더(5.5절) | 01 |
 | `data.metadata` | 이미지·객체 메타데이터 추출, 검사, 저장 | `manifest.csv`, COCO JSON, 101 원본 `meta` | [metadata-schema](../concepts/metadata-schema.md)의 파일 | 05 |
-| `inference.schema` | 추론 결과 형식. 쓰기와 읽기 | — | `Detection`, `ImagePrediction` | 03 |
-| `inference.models` | 레지스트리 항목으로 모델 로딩. class 대응. 가중치 해시 확인 | `ModelSpec` | `Detector` | 03 |
-| `inference.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSONL 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.jsonl`, `latency.json` | 03 |
-| `inference.visualize` | 상자 그리기 | 이미지, 상자 목록 | 이미지 | 03, 07 |
-| `evaluation.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 음성 이미지 오탐 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/` | 04 |
-| `evaluation.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
-| `evaluation.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
-| `evaluation.baseline` | 모델 레지스트리 읽기, 역할 확인, 비교 조건 검사, Δ 계산 | `configs/eval/models.yaml` 값, 평가 결과 | `ModelSpec`, 비교 결과 | 02 |
-| `evaluation.tracking` | 평가 Run의 MLflow 기록. tag, Description, 학습 Run 연결 | 평가 결과, Run 정보 | MLflow Run | 08 |
-| `evaluation.session` | 추론·평가·비교 실행 흐름. 실행 폴더, 상태, 다른 evaluation 모듈 호출 | Hydra에서 푼 설정 값 | 평가 실행 폴더, 비교 폴더 | 02~08 |
-| `training.tracking` (기존) | 학습 Run에 확장 tag 추가(09b). 확장 tag 8개를 만드는 `extended_tags`를 평가 Run과 같이 쓴다 | 학습 설정 | MLflow Run | 08 |
+| `infer.schema` | 추론 결과 형식. 쓰기와 읽기 | — | `Detection`, `ImagePrediction` | 03 |
+| `infer.models` | 레지스트리 항목으로 모델 로딩. class 대응. 가중치 해시 확인 | `ModelSpec` | `Detector` | 03 |
+| `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSONL 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.jsonl`, `latency.json` | 03 |
+| `infer.visualize` | 상자 그리기 | 이미지, 상자 목록 | 이미지 | 03, 07 |
+| `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 음성 이미지 오탐 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/` | 04 |
+| `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
+| `eval.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
+| `eval.baseline` | 모델 레지스트리 읽기, 역할 확인, 비교 조건 검사, Δ 계산 | `configs/eval/models.yaml` 값, 평가 결과 | `ModelSpec`, 비교 결과 | 02 |
+| `eval.tracking` | 평가 Run의 MLflow 기록. tag, Description, 학습 Run 연결 | 평가 결과, Run 정보 | MLflow Run | 08 |
+| `eval.session` | 추론·평가·비교 실행 흐름. 실행 폴더, 상태, 다른 eval 모듈 호출 | Hydra에서 푼 설정 값 | 평가 실행 폴더, 비교 폴더 | 02~08 |
+| `train.tracking` (기존) | 학습 Run에 확장 tag 추가(09b). 확장 tag 8개를 만드는 `extended_tags`를 평가 Run과 같이 쓴다 | 학습 설정 | MLflow Run | 08 |
 | `utils.files` | 파일 SHA-256, CSV·JSONL 읽기·쓰기. 도메인 지식이 없다 | 경로, 행 | 해시, 파일 | 공용 |
 
 ### 2.1 실행 스크립트
@@ -55,13 +59,13 @@ updated: 2026-12-11
 |---|---|---|
 | `scripts/data/validate_dataset.py` | `configs/prep/validate_dataset.yaml` | `data.validate` |
 | `scripts/data/build_metadata.py` | `configs/prep/build_metadata.yaml` | `data.metadata` |
-| `scripts/inference/run_inference.py` | `configs/inference/` | `evaluation.baseline`(레지스트리), `inference.*` |
-| `scripts/evaluation/evaluate.py` | `configs/eval/` | `evaluation.*` |
-| `scripts/evaluation/compare_models.py` | `configs/eval/` | `evaluation.baseline`, `evaluation.qualitative` |
+| `scripts/inference/run_inference.py` | `configs/inference/` | `eval.baseline`(레지스트리), `infer.*` |
+| `scripts/evaluation/evaluate.py` | `configs/eval/` | `eval.*` |
+| `scripts/evaluation/compare_models.py` | `configs/eval/` | `eval.baseline`, `eval.qualitative` |
 
 - 데이터 스크립트는 기존 전처리 스크립트처럼 `configs/prep/`을 쓴다.
 - 설정은 `configs/common.yaml`을 공유한다. `configs/inference/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
-- `pyproject.toml`의 wheel 대상에 `src/inference`, `src/evaluation`을 더한다.
+- `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`을 더한다.
 
 ## 3. 의존 관계
 
@@ -81,13 +85,13 @@ flowchart LR
       DM[metadata]
       DC[child_zone]
     end
-    subgraph I[inference/]
+    subgraph I[infer/]
       IS[schema]
       IM[models]
       IP[pipeline]
       IV[visualize]
     end
-    subgraph E[evaluation/]
+    subgraph E[eval/]
       ESS[session]
       EM[metrics]
       ES[slices]
@@ -95,7 +99,7 @@ flowchart LR
       EB[baseline]
       ET[tracking]
     end
-    subgraph T[training/ 기존]
+    subgraph T[train/ 기존]
       RD[rundir]
       PV[provenance]
       RL[runlog]
@@ -128,33 +132,36 @@ flowchart LR
 
 - `utils`는 프로젝트의 다른 패키지를 import하지 않는다. 모든 패키지가 import할 수 있다.
   도메인 지식이 없는 함수만 둔다. 지금은 파일 SHA-256과 CSV·JSONL 입출력이다.
-- `inference`가 import하는 프로젝트 패키지는 `utils`뿐이다. 외부는 `libreyolo`, `torch`, 이미지 라이브러리만 쓴다.
-- `evaluation`은 모델을 직접 부르지 않는다. `inference.models`는 `scripts/inference/run_inference.py`만 import한다.
-- `evaluation`이 import하는 다른 패키지:
-  `inference.schema`, `inference.visualize`, `data.metadata`, `data.validate`, `training.provenance`, `training.rundir`, `training.runlog`, `training.tracking`.
-- `training`은 `utils`만 import한다. `data`, `inference`, `evaluation`을 import하지 않는다.
-- `data.validate`는 상자 그리기에 `inference.visualize`를 쓴다. 다른 `inference` 모듈은 쓰지 않는다.
-- `libreyolo`는 `inference.models`만 import한다.
+- `infer`가 import하는 프로젝트 패키지는 `utils`뿐이다. 외부는 `libreyolo`, `torch`, 이미지 라이브러리만 쓴다.
+- `eval`은 모델을 직접 부르지 않는다. `infer.models`는 `scripts/inference/run_inference.py`만 import한다.
+- `eval`이 import하는 다른 패키지:
+  `infer.schema`, `infer.visualize`, `data.metadata`, `data.validate`, `train.provenance`, `train.rundir`, `train.runlog`, `train.tracking`.
+- `train`은 `utils`만 import한다. `data`, `infer`, `eval`을 import하지 않는다.
+- `data.validate`는 상자 그리기에 `infer.visualize`를 쓴다. 다른 `infer` 모듈은 쓰지 않는다.
+- `libreyolo`는 `infer.models`만 import한다.
 
 한 곳에만 정의하는 것:
 
 | 대상 | 정의 위치 | 쓰는 곳 |
 |---|---|---|
-| 파일 SHA-256 | `utils.files.sha256_file` | `data`, `inference`, `training.provenance.file_sha256`(파일이 없으면 `None`) |
-| CSV 쓰기·읽기, JSONL 읽기 | `utils.files` | `data`, `evaluation` |
-| 크기 구간 `small`·`medium`·`large`와 경계 | `data.metadata.size_bucket`, `SMALL_AREA_MAX`, `MEDIUM_AREA_MAX` | `data.validate`, `evaluation.metrics` |
+| 파일 SHA-256 | `utils.files.sha256_file` | `data`, `infer`, `train.provenance.file_sha256`(파일이 없으면 `None`) |
+| CSV 쓰기·읽기, JSONL 읽기 | `utils.files` | `data`, `eval` |
+| 크기 구간 `small`·`medium`·`large`와 경계 | `data.metadata.size_bucket`, `SMALL_AREA_MAX`, `MEDIUM_AREA_MAX` | `data.validate`, `eval.metrics` |
 | 촬영 묶음 `YYYY_MM_DD_HH_MM` | `data.child_zone.capture_group` (`strict=False`면 형식이 달라도 영상 이름을 돌려준다) | `data.build_coco`, `data.split_locations`, `data.validate`, `data.metadata` |
-| 메타데이터 `build.json` 해시 검사 | `data.metadata.verify_metadata_inputs` | `evaluation.session` |
-| 확장 tag 8개 | `training.tracking.extended_tags` | 학습 Run, `evaluation.tracking`(여기에 `train.run_id`를 더한다) |
-| CUDA 동기화 | `inference.models.sync_if_cuda` | `inference.models`, `inference.pipeline` |
+| 메타데이터 `build.json` 해시 검사 | `data.metadata.verify_metadata_inputs` | `eval.session` |
+| 확장 tag 8개 | `train.tracking.extended_tags` | 학습 Run, `eval.tracking`(여기에 `train.run_id`를 더한다) |
+| CUDA 동기화 | `infer.models.sync_if_cuda` | `infer.models`, `infer.pipeline` |
 
 > [!warning] 패키지 이름 가림
 > `lab`에서 `/app/src`는 `sys.path`의 site-packages 뒤에 있다.
 > 같은 이름(`utils`, `data` 등)의 최상위 패키지가 설치되면 프로젝트 패키지가 가려진다.
 > 의존성을 더하면 `importlib.util.find_spec("utils")`의 위치가 `/app/src/utils`인지 확인한다.
+> 스크립트를 파일 경로로 실행하면 스크립트 폴더가 `sys.path` 맨 앞에 들어간다.
+> 그래서 `scripts/` 아래 파일 이름을 `src/` 패키지 이름(`data`, `eval`, `infer`, `train`, `utils`)과 같게 짓지 않는다.
+> 예: `scripts/training/train.py`는 `train` 패키지를 가려서 `run_training.py`로 바꿨다(2026-12-11).
 
-> [!question] `data.validate` → `inference.visualize`
-> 그리기 함수 하나 때문에 `data`가 `inference`에 의존한다.
+> [!question] `data.validate` → `infer.visualize`
+> 그리기 함수 하나 때문에 `data`가 `infer`에 의존한다.
 > 그리기 함수가 커지면 공용 위치를 다시 정한다.
 
 ## 4. 데이터 흐름
@@ -383,7 +390,7 @@ outputs/eval/compare/run-001__run-005/
 
 | 지점 | 확인한 동작 | 우리 쪽 |
 |---|---|---|
-| 모델 생성 | `LibreYOLO(<가중치 경로>)`가 모델 계열 객체를 돌려준다. 예: `LibreYOLO9P2` | `inference.models` |
+| 모델 생성 | `LibreYOLO(<가중치 경로>)`가 모델 계열 객체를 돌려준다. 예: `LibreYOLO9P2` | `infer.models` |
 | class 이름 | `model.names`. 사전 학습 4종은 COCO 80개, `person`은 0. fine-tuned는 `{0: 'person'}` | `class_map` |
 | 기본 입력 크기 | `model.input_size`. `rfdetr-s` 사전 학습은 512, 나머지 640 | 항상 `imgsz=640`을 넘긴다 |
 | 추론 호출 | `model(source, conf=0.25, iou=0.45, imgsz=None, classes=None, max_det=300, batch=1, ...)` | 평가 조건 값을 모두 명시한다 |
@@ -392,7 +399,7 @@ outputs/eval/compare/run-001__run-005/
 | 주의 | `boxes.xywh`는 **중심** 좌표다(`cx, cy, w, h`). COCO `bbox`와 다르다 | `xywh`를 쓰지 않는다 |
 | 속도 | `Results.speed`는 빈 dict다 | 지연 시간은 직접 잰다 |
 | 검증 | `model.val(data, split=..., conf=0.001, iou=0.6, imgsz, batch, ...)` | 회귀 확인의 참고값. 평가는 자체 코드로 한다 |
-| `LibreDFINE` `eval()` 누락 | `nc != 80` fine-tuned 가중치 로딩 시 `_rebuild_for_new_classes`가 `model.eval()`을 호출하지 않아 `training=True`가 남는다 | `inference.models.load()`에서 내부 `torch.nn.Module`에 `eval()`을 강제한다 |
+| `LibreDFINE` `eval()` 누락 | `nc != 80` fine-tuned 가중치 로딩 시 `_rebuild_for_new_classes`가 `model.eval()`을 호출하지 않아 `training=True`가 남는다 | `infer.models.load()`에서 내부 `torch.nn.Module`에 `eval()`을 강제한다 |
 
 ## 7. 테스트
 

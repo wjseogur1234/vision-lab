@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.15"
+version: "0.6.0-draft.16"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/phase2-plan.md"]
 created: 2026-11-16
@@ -94,7 +94,7 @@ flowchart LR
 | 4 | `scripts/data/extract_child_frames.py` | 110 MP4에서 뽑은 JPG. MP4만 있는 영상에 쓴다 | [ADR-0007](../adr/adr-0007-video-frames-image-root.md) |
 | 5 | `scripts/data/build_coco.py` | COCO JSON과 데이터셋 YAML | [dataset-split-plan 5절](phase_0/analyses/dataset-split-plan.md#5-데이터셋-만들기) |
 | 6 | `scripts/data/resize_dataset.py` | 긴 변 640 축소 복사본과 데이터셋 YAML. SSD에 둔다 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
-| 7 | `scripts/training/train.py` | 실행 기록, 가중치, 지표, MLflow Run | [training-architecture](phase_1/analyses/training-architecture.md) |
+| 7 | `scripts/training/run_training.py` | 실행 기록, 가중치, 지표, MLflow Run | [training-architecture](phase_1/analyses/training-architecture.md) |
 
 Hydra 스크립트(2, 3, 5, 7번)는 `docker compose run --rm lab python <스크립트> [키=값 ...]` 형식으로 실행한다.
 4번과 6번은 `--옵션 값` 형식으로 실행한다. 예: `--source detect-person-all --name detect-person-all-640`.
@@ -177,10 +177,10 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 | 기준선 | `experiment=baseline` | `person`, 기본 100에폭 | `outputs/runs/detect/` | `mlflow` |
 
 ```bash
-docker compose run --rm lab python scripts/training/train.py experiment=smoke                             # 서버 없이 실행
-docker compose up -d mlflow                                                                      # MLflow 서버
-docker compose run --rm lab python scripts/training/train.py experiment=baseline                          # person 기준선
-docker compose run --rm lab python scripts/training/train.py experiment=baseline data=detect-person-all-640  # SSD 축소본 학습
+docker compose run --rm lab python scripts/training/run_training.py experiment=smoke                             # 서버 없이 실행
+docker compose up -d mlflow                                                                             # MLflow 서버
+docker compose run --rm lab python scripts/training/run_training.py experiment=baseline                          # person 기준선
+docker compose run --rm lab python scripts/training/run_training.py experiment=baseline data=detect-person-all-640  # SSD 축소본 학습
 ```
 
 - 두 결과 루트는 실행 번호를 따로 매긴다. 둘 다 `run-001`부터 시작한다.
@@ -195,7 +195,7 @@ docker compose run --rm lab python scripts/training/train.py experiment=baseline
 중단된 학습은 실행 폴더를 지정해 재개한다.
 
 ```bash
-docker compose run --rm lab python scripts/training/train.py \
+docker compose run --rm lab python scripts/training/run_training.py \
   resume=outputs/runs/detect/run-001
 ```
 

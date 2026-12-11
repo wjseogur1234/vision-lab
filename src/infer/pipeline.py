@@ -12,9 +12,9 @@ import torch
 from PIL import Image
 from tqdm import tqdm
 
-from inference.models import Detector, sync_if_cuda
-from inference.schema import ImagePrediction
-from inference.visualize import PRED_COLOR, draw_boxes, save_image
+from infer.models import Detector, sync_if_cuda
+from infer.schema import ImagePrediction
+from infer.visualize import PRED_COLOR, draw_boxes, save_image
 
 logger = logging.getLogger(__name__)
 

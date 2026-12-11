@@ -10,13 +10,13 @@ import yaml
 
 from data.metadata import verify_metadata_inputs
 from data.validate import resolve_image_root
-from evaluation import baseline as eval_baseline
-from evaluation import metrics as eval_metrics
-from evaluation import qualitative as eval_qual
-from evaluation import slices as eval_slices
-from evaluation import tracking as eval_tracking
-from inference.schema import ModelSpec, read_predictions_jsonl
-from training import provenance, rundir, runlog
+from eval import baseline as eval_baseline
+from eval import metrics as eval_metrics
+from eval import qualitative as eval_qual
+from eval import slices as eval_slices
+from eval import tracking as eval_tracking
+from infer.schema import ModelSpec, read_predictions_jsonl
+from train import provenance, rundir, runlog
 from utils.files import read_csv, read_jsonl
 
 logger = logging.getLogger(__name__)

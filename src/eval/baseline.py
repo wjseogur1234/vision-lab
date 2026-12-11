@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from inference.schema import ModelSpec
+from infer.schema import ModelSpec
 
 VALID_ROLES = ("initial_baseline", "finetuned", "current_best", "candidate")
 COMPARABLE_CONDITION_KEYS = (

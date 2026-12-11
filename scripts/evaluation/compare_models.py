@@ -6,7 +6,7 @@ import hydra
 from omegaconf import OmegaConf
 from scripts._common import EVAL_CONFIG_PATH, setup_logging
 
-from evaluation.session import compare_runs
+from eval.session import compare_runs
 
 
 @hydra.main(version_base=None, config_path=EVAL_CONFIG_PATH, config_name="compare")
