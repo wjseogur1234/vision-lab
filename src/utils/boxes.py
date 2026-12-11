@@ -52,4 +52,4 @@ def compute_iou_matrix(pred_boxes: np.ndarray, gt_boxes: np.ndarray) -> np.ndarr
     area_p = np.maximum(0.0, pred_boxes[:, 2:3]) * np.maximum(0.0, pred_boxes[:, 3:4])
     area_g = np.maximum(0.0, gt_boxes[:, 2:3].T) * np.maximum(0.0, gt_boxes[:, 3:4].T)
     union = area_p + area_g - inter
-    return np.where(union > 0.0, inter / union, 0.0)
+    return np.divide(inter, union, out=np.zeros_like(union), where=union > 0.0)

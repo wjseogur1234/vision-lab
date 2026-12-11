@@ -92,6 +92,14 @@ def resize_dataset(source_dir, destination, max_side, quality, workers, overwrit
     source_dir, destination = Path(source_dir), Path(destination)
     if destination.exists() and not overwrite:
         raise FileExistsError(f"이미 있습니다: {destination}")
+    temporary = destination.with_name(destination.name + ".tmp")
+    source = source_dir.resolve()
+    for output in (destination, temporary):
+        resolved = output.resolve()
+        if resolved.is_relative_to(source) or source.is_relative_to(resolved):
+            raise ValueError(f"원본과 출력 경로가 겹칩니다: {source_dir}, {output}")
+    if max_side < 1:
+        raise ValueError("max_side는 1 이상이어야 합니다.")
     metadata = read_yaml(source_dir / "metadata.yaml")
     documents = {
         path.name: read_json(path)
@@ -99,8 +107,6 @@ def resize_dataset(source_dir, destination, max_side, quality, workers, overwrit
     }
     names = sorted({image["file_name"] for doc in documents.values() for image in doc["images"]})
 
-    # 중단 후 다시 실행하면 .tmp에 이미 쓴 이미지는 건너뛴다.
-    temporary = destination.with_name(destination.name + ".tmp")
     sizes = _resize_images(names, source_dir / "images", temporary / "images", max_side, quality, workers)
 
     annotations_dir = temporary / "annotations"

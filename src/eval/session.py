@@ -1,6 +1,7 @@
 """평가 실행 및 두 평가 Run 비교 오케스트레이션 모듈 (TASK-02, 04, 06, 07, 08)."""
 
 import logging
+import math
 import uuid
 from collections.abc import Callable
 from pathlib import Path
@@ -206,11 +207,20 @@ def parse_sweep(eval_cfg: dict, prefix: str) -> tuple[list[float], str]:
     start = float(eval_cfg[f"{prefix}_sweep_start"])
     end = float(eval_cfg[f"{prefix}_sweep_end"])
     step = float(eval_cfg[f"{prefix}_sweep_step"])
+    if not 0 <= start <= end <= 1:
+        raise ValueError(f"{prefix} 스윕 범위는 0 이상 1 이하의 오름차순이어야 합니다.")
+    if not math.isfinite(step) or step <= 0:
+        raise ValueError(f"{prefix} 스윕 간격은 유한한 양수여야 합니다.")
     values: list[float] = []
     cur = start
     while cur <= end + 1e-9:
         values.append(round(cur, 4))
-        cur += step
+        if cur >= end:
+            break
+        next_value = cur + step
+        if next_value == cur:
+            raise ValueError(f"{prefix} 스윕 간격이 너무 작습니다.")
+        cur = next_value
     spec = (
         f"{eval_cfg[f'{prefix}_sweep_start']}:"
         f"{eval_cfg[f'{prefix}_sweep_end']}:"
@@ -299,6 +309,12 @@ def run_evaluation_job(
         )
         eval_tracking.validate_description(description)
 
+    eval_cfg = config["eval"]
+    conf_fixed = float(eval_cfg["conf_fixed"])
+    iou_match = float(eval_cfg["iou_match"])
+    conf_grid, conf_sweep_spec = parse_sweep(eval_cfg, "conf")
+    iou_grid, iou_sweep_spec = parse_sweep(eval_cfg, "iou")
+
     if config.get("run_dir"):
         run_dir = Path(config["run_dir"])
         if not run_dir.is_dir():
@@ -312,21 +328,14 @@ def run_evaluation_job(
         run_dir = run_inference(inf_config, repo_dir)
 
     with rundir.lock(run_dir):
-        handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
         record = rundir.read_record(run_dir)
-        record["status"] = "evaluating"
-        rundir.write_record(run_dir, record)
-
-        eval_cfg = config["eval"]
-        conf_fixed = float(eval_cfg["conf_fixed"])
-        iou_match = float(eval_cfg["iou_match"])
-        conf_grid, conf_sweep_spec = parse_sweep(eval_cfg, "conf")
-        iou_grid, iou_sweep_spec = parse_sweep(eval_cfg, "iou")
-
+        handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
         metadata_build_hash = None
         metrics_out = None
         latency_data = None
         try:
+            record["status"] = "evaluating"
+            rundir.write_record(run_dir, record)
             dataset_dir = Path(config["dataset_dir"])
             split = str(record["split"])
             annotation_path = repo_dir / record["annotation_file"]

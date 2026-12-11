@@ -89,6 +89,8 @@ def run_batch(
     batch_size: int = 16,
 ) -> list[ImagePrediction]:
     """COCO image dict 목록을 배치 추론한다."""
+    if batch_size < 1:
+        raise ValueError("batch_size는 1 이상이어야 합니다.")
     image_root = Path(image_root)
     all_preds: list[ImagePrediction] = []
     for start in range(0, len(items), batch_size):
@@ -123,6 +125,8 @@ def run_dataset_inference(
     visualize_conf: float = 0.25,
 ) -> dict:
     """COCO 분할 JSON 전체를 배치 추론해 predictions.jsonl에 스트리밍 저장한다."""
+    if batch_size < 1:
+        raise ValueError("batch_size는 1 이상이어야 합니다.")
     doc = read_json(annotation_path)
     images = list(doc.get("images", []))
     if limit is not None and limit > 0:
