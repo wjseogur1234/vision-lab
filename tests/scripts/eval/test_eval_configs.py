@@ -28,7 +28,7 @@ def test_hydra_configs_compose():
         m_cfg = compose(config_name="build_metadata")
         assert m_cfg.enrich_raw_meta is True
 
-    with initialize_config_dir(config_dir=str(ROOT / "configs/inference"), version_base=None):
+    with initialize_config_dir(config_dir=str(ROOT / "configs/infer"), version_base=None):
         i_cfg = compose(config_name="inference")
         assert i_cfg.inference.imgsz == 640
         assert i_cfg.inference.iou == 0.6
