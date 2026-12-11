@@ -5,7 +5,10 @@
 
 # 에이전트 설정과 임시 파일
 .claude/
-/.agents/
+/.agents/*
+!/.agents/tmp/
+/.agents/tmp/*
+!/.agents/tmp/.gitkeep
 /skills-lock.json
 
 # Python 빌드 결과와 캐시
