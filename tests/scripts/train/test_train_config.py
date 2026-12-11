@@ -55,8 +55,8 @@ def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking
 @pytest.mark.parametrize(
     ("model", "weights", "model_class", "size"),
     [
-        ("yolox-s", "weights/baseline/yolox-s.pt", None, None),
-        ("yolo9_p2-s", "weights/baseline/yolo9-s.pt", "LibreYOLO9P2", "s"),
+        ("yolox-s", "weights/baseline/v1/yolox-s.pt", None, None),
+        ("yolo9_p2-s", "weights/baseline/v1/yolo9-s.pt", "LibreYOLO9P2", "s"),
     ],
 )
 def test_model_weights_and_transfer_class(monkeypatch, model, weights, model_class, size):
@@ -77,7 +77,7 @@ def test_p2_baseline_saves_transferred_weights_without_training():
 
     assert config.train.epochs == 0
     assert config.model.model_class == "LibreYOLO9P2"
-    assert config.model.weights == "weights/baseline/yolo9-s.pt"
+    assert config.model.weights == "weights/baseline/v1/yolo9-s.pt"
     assert config.data == "detect-person-all-640"
     assert config.tracking.kind == "none"
     assert config.resume is None

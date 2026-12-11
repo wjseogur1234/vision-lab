@@ -329,7 +329,7 @@ def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monk
 
     assert calls[1] == (checkpoint, str(checkpoint), None, "s")
     record = session.rundir.read_record(run_dir)
-    baseline_dir = tmp_path / "weights/baseline"
+    baseline_dir = tmp_path / "weights/baseline/v1"
     if purpose == "baseline":
         baseline_dir = baseline_dir / record["run_id"]
     baseline_path = baseline_dir / "yolo9_p2-s.pt"

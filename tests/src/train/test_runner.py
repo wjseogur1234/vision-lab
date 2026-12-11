@@ -135,6 +135,23 @@ def test_build_train_call_uses_saved_values():
     assert options == {"epochs": 1, "batch": 8, "seed": 13}
 
 
+def test_saved_baseline_path_resolves_after_move(tmp_path):
+    old = tmp_path / "weights/baseline/yolo9-s.pt"
+    moved = old.parent / "v1" / old.name
+    moved.parent.mkdir(parents=True)
+    moved.write_bytes(b"weights")
+    config = {
+        "model": {"weights": str(old)},
+        "data_config_dir": "configs/data",
+        "data": "mini",
+        "train": {},
+        "seed": 0,
+    }
+    assert runner.build_train_call(config)[0] == moved
+    old.write_bytes(b"local weights")
+    assert runner.build_train_call(config)[0] == old
+
+
 def test_transferred_baseline_precedes_training_and_periodic_checkpoints_are_archived(tmp_path, monkeypatch):
     weights = tmp_path / "weights"
     weights.mkdir()
@@ -189,7 +206,7 @@ def test_transferred_baseline_precedes_training_and_periodic_checkpoints_are_arc
     ],
 )
 def test_missing_baseline_download_uses_published_filename(tmp_path, monkeypatch, name, published):
-    weights = tmp_path / "weights" / "baseline" / f"{name}.pt"
+    weights = tmp_path / "weights" / "baseline" / "v1" / f"{name}.pt"
     downloads = []
 
     def download(url, path, *, verify):
