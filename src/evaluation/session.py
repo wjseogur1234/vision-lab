@@ -1,6 +1,5 @@
 """평가 실행 및 두 평가 Run 비교 오케스트레이션 모듈 (TASK-02, 04, 06, 07, 08)."""
 
-import csv
 import json
 import logging
 import uuid
@@ -9,6 +8,7 @@ from pathlib import Path
 
 import yaml
 
+from data.metadata import verify_metadata_inputs
 from data.validate import resolve_image_root
 from evaluation import baseline as eval_baseline
 from evaluation import metrics as eval_metrics
@@ -17,6 +17,7 @@ from evaluation import slices as eval_slices
 from evaluation import tracking as eval_tracking
 from inference.schema import ModelSpec, read_predictions_jsonl
 from training import provenance, rundir, runlog
+from utils.files import read_csv, read_jsonl
 
 logger = logging.getLogger(__name__)
 
@@ -391,7 +392,7 @@ def run_evaluation_job(
                 metadata_dir = Path(meta_dir_cfg)
                 build_path = metadata_dir / "build.json"
                 if build_path.is_file():
-                    build_info = eval_slices.verify_metadata_build(metadata_dir, dataset_dir)
+                    build_info = verify_metadata_inputs(metadata_dir, dataset_dir)
                     metadata_build_hash = (provenance.file_sha256(build_path) or "")[:12]
                     metadata_by_file = eval_slices.load_split_metadata(metadata_dir, split)
                     logger.info(
@@ -489,16 +490,6 @@ def run_evaluation_job(
             runlog.detach(handler)
 
 
-def _read_jsonl(path: Path) -> list[dict]:
-    with path.open(encoding="utf-8") as stream:
-        return [json.loads(line) for line in stream if line.strip()]
-
-
-def _read_csv(path: Path) -> list[dict]:
-    with path.open(encoding="utf-8", newline="") as stream:
-        return list(csv.DictReader(stream))
-
-
 def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:
     """유효하고 완료된 평가 Run의 run.json·metrics.json·latency.json을 읽는다."""
     info = rundir.read_record(run_dir)
@@ -518,8 +509,8 @@ def load_run_artifacts(run_dir: Path) -> tuple[list, list[dict], list[dict]]:
     """나란히 비교에 필요한 predictions·per_image·matches를 읽는다."""
     return (
         read_predictions_jsonl(run_dir / "predictions.jsonl"),
-        _read_csv(run_dir / "per_image.csv"),
-        _read_jsonl(run_dir / "matches.jsonl"),
+        read_csv(run_dir / "per_image.csv"),
+        read_jsonl(run_dir / "matches.jsonl"),
     )
 
 

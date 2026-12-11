@@ -15,6 +15,8 @@ import yaml
 from PIL import Image
 from tqdm import tqdm
 
+from utils.files import write_csv
+
 from .dataset_output import finalize_dataset, write_annotations
 
 logger = logging.getLogger(__name__)
@@ -84,10 +86,7 @@ def _write_resized_manifest(source, destination, sizes):
     for row in rows:
         new_width, new_height = sizes[row["file_name"]][1]
         row["width"], row["height"] = new_width, new_height
-    with destination.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
+    write_csv(destination, fields, rows)
 
 
 def resize_dataset(source_dir, destination, max_side, quality, workers, overwrite=False,

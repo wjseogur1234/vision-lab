@@ -12,7 +12,7 @@ import torch
 from PIL import Image
 from tqdm import tqdm
 
-from inference.models import Detector
+from inference.models import Detector, sync_if_cuda
 from inference.schema import ImagePrediction
 from inference.visualize import PRED_COLOR, draw_boxes, save_image
 
@@ -231,7 +231,6 @@ def measure_latency(
     image_root = Path(image_root)
     decoded = [load_image_rgb(image_root / item["file_name"]) for item in selected]
     device_name, gpu_busy_before = _gpu_info_and_busy(detector.device)
-    is_cuda = detector.device.startswith("cuda") and torch.cuda.is_available()
 
     # Warmup
     for idx in range(int(warmup)):
@@ -249,8 +248,7 @@ def measure_latency(
 
     times_ms: list[float] = []
     for idx, img in enumerate(decoded):
-        if is_cuda:
-            torch.cuda.synchronize()
+        sync_if_cuda(detector.device)
         t0 = time.perf_counter()
         detector.predict(
             [img],
@@ -262,8 +260,7 @@ def measure_latency(
             image_ids=[int(selected[idx]["id"])],
             file_names=[str(selected[idx]["file_name"])],
         )
-        if is_cuda:
-            torch.cuda.synchronize()
+        sync_if_cuda(detector.device)
         times_ms.append((time.perf_counter() - t0) * 1000.0)
 
     arr = np.asarray(times_ms, dtype=np.float64)

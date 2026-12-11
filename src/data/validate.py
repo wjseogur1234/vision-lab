@@ -3,13 +3,10 @@
 데이터셋 폴더는 읽기만 한다. 결과는 outputs/validation/<데이터셋>/에 저장한다.
 """
 
-import csv
-import hashlib
 import json
 import logging
 import math
 import random
-import re
 import shutil
 from collections import Counter, defaultdict
 from collections.abc import Sequence
@@ -21,29 +18,14 @@ import yaml
 from PIL import Image, UnidentifiedImageError
 
 from inference.visualize import GT_COLOR, draw_boxes, save_image
+from utils.files import read_csv, sha256_file, write_csv
+
+from .child_zone import capture_group
+from .metadata import size_bucket
 
 logger = logging.getLogger(__name__)
 
-SMALL_AREA_MAX = 32 * 32
-MEDIUM_AREA_MAX = 96 * 96
-CAPTURE_GROUP_RE = re.compile(r"^(\d{4}_\d{2}_\d{2}_\d{2}_\d{2})_")
 ISSUE_FIELDS = ("check", "split", "file_name", "ann_id", "detail")
-
-
-def file_sha256_prefix(path: Path, length: int = 12) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()[:length]
-
-
-def size_bucket(area: float) -> str:
-    if area < SMALL_AREA_MAX:
-        return "small"
-    if area < MEDIUM_AREA_MAX:
-        return "medium"
-    return "large"
 
 
 def count_bucket(count: int) -> str:
@@ -56,13 +38,6 @@ def count_bucket(count: int) -> str:
     if count <= 9:
         return "6-9"
     return "10+"
-
-
-def extract_capture_group(video_id: str) -> str | None:
-    if not video_id:
-        return None
-    match = CAPTURE_GROUP_RE.match(video_id)
-    return match.group(1) if match else video_id
 
 
 def _quantile(sorted_values: list[float], q: float) -> float | None:
@@ -109,12 +84,8 @@ def _inspect_image_file(
 
     digest_hex = None
     if compute_hash:
-        digest = hashlib.sha256()
         try:
-            with path.open("rb") as stream:
-                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                    digest.update(chunk)
-            digest_hex = digest.hexdigest()
+            digest_hex = sha256_file(path)
         except OSError:
             return file_name, "corrupt_image", None, None
 
@@ -130,14 +101,6 @@ def _inspect_image_file(
             return file_name, "size_mismatch", digest_hex, actual_size
 
     return file_name, None, digest_hex, actual_size
-
-
-def _write_csv(path: Path, fieldnames: Sequence[str], rows: Sequence[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def _save_gt_samples(
@@ -235,15 +198,14 @@ def validate_dataset(
         ann_path = dataset_dir / "annotations" / f"{split}.json"
         if not ann_path.is_file():
             raise FileNotFoundError(f"{split} COCO JSON이 없습니다: {ann_path}")
-        inputs_hash[f"annotations/{split}.json"] = file_sha256_prefix(ann_path)
+        inputs_hash[f"annotations/{split}.json"] = sha256_file(ann_path, 12)
         documents[split] = json.loads(ann_path.read_text(encoding="utf-8"))
 
     manifest_path = dataset_dir / "manifest.csv"
     manifest_rows: list[dict] = []
     if manifest_path.is_file():
-        inputs_hash["manifest.csv"] = file_sha256_prefix(manifest_path)
-        with manifest_path.open(encoding="utf-8", newline="") as stream:
-            manifest_rows = list(csv.DictReader(stream))
+        inputs_hash["manifest.csv"] = sha256_file(manifest_path, 12)
+        manifest_rows = read_csv(manifest_path)
 
     issues: list[dict] = []
 
@@ -437,7 +399,7 @@ def validate_dataset(
                 cameras_by_val[cam].add(split)
             vid = (row.get("video_id") or "").strip()
             if vid:
-                cg = extract_capture_group(vid)
+                cg = capture_group(vid, strict=False)
                 if cg:
                     capture_groups_by_val[cg].add(split)
 
@@ -518,18 +480,18 @@ def validate_dataset(
     shutil.rmtree(temporary, ignore_errors=True)
     temporary.mkdir(parents=True, exist_ok=True)
 
-    _write_csv(temporary / "issues.csv", ISSUE_FIELDS, issues)
-    _write_csv(
+    write_csv(temporary / "issues.csv", ISSUE_FIELDS, issues)
+    write_csv(
         temporary / "stats" / "presence.csv",
         ("split", "images", "positive", "negative", "negative_ratio", "boxes"),
         presence_rows,
     )
-    _write_csv(
+    write_csv(
         temporary / "stats" / "objects_per_image.csv",
         ("split", "count_bucket", "images", "ratio"),
         count_rows,
     )
-    _write_csv(
+    write_csv(
         temporary / "stats" / "size_distribution.csv",
         ("split", "size_bucket", "boxes", "ratio", "area_p10", "area_p50", "area_p90"),
         size_rows,

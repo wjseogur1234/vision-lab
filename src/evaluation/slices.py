@@ -3,15 +3,13 @@
 missing·unknown 값은 다른 값과 섞지 않고 별도 행으로 계산하며 비율을 기록한다.
 """
 
-import csv
-import json
 from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
 from evaluation.metrics import compute_coco_metrics, safe_prf1
 from inference.schema import ImagePrediction
-from training.provenance import file_sha256
+from utils.files import read_csv, write_csv
 
 SLICE_FIELDS = (
     "slice_key",
@@ -55,36 +53,12 @@ DEFAULT_COMPOSITE_KEYS = (
 MISSING_TOKENS = {"missing", "unknown"}
 
 
-def verify_metadata_build(metadata_dir: Path, dataset_dir: Path) -> dict:
-    """메타데이터 build.json의 입력 해시가 현재 데이터셋과 일치하는지 확인한다(MD-5)."""
-    build_path = Path(metadata_dir) / "build.json"
-    if not build_path.is_file():
-        raise FileNotFoundError(f"메타데이터 build.json이 없습니다: {build_path}")
-    build = json.loads(build_path.read_text(encoding="utf-8"))
-    for rel_path, expected in build.get("inputs", {}).items():
-        actual_file = Path(dataset_dir) / rel_path
-        if not actual_file.is_file():
-            raise FileNotFoundError(f"메타데이터 입력 파일이 없습니다: {actual_file}")
-        actual = (file_sha256(actual_file) or "")[:12]
-        if actual != expected:
-            raise ValueError(
-                f"메타데이터 입력 해시 불일치({rel_path}): "
-                f"build={expected}, current={actual}. build_metadata.py를 다시 실행하세요."
-            )
-    return build
-
-
 def load_split_metadata(metadata_dir: Path, split: str) -> dict[str, dict]:
     """images.csv에서 특정 split의 행을 {file_name: row}로 읽는다."""
     images_csv = Path(metadata_dir) / "images.csv"
     if not images_csv.is_file():
         raise FileNotFoundError(f"메타데이터 images.csv가 없습니다: {images_csv}")
-    by_name: dict[str, dict] = {}
-    with images_csv.open(encoding="utf-8", newline="") as stream:
-        for row in csv.DictReader(stream):
-            if row.get("split") == split:
-                by_name[row["file_name"]] = row
-    return by_name
+    return {row["file_name"]: row for row in read_csv(images_csv) if row.get("split") == split}
 
 
 def _is_missing_value(value: str) -> bool:
@@ -164,15 +138,7 @@ def evaluate_slices(
         )
 
     if output_csv is not None:
-        output_csv = Path(output_csv)
-        output_csv.parent.mkdir(parents=True, exist_ok=True)
-        with output_csv.open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=SLICE_FIELDS)
-            writer.writeheader()
-            for row in slice_rows:
-                writer.writerow(
-                    {k: ("" if row.get(k) is None else row.get(k)) for k in SLICE_FIELDS}
-                )
+        write_csv(output_csv, SLICE_FIELDS, slice_rows, extrasaction="ignore")
 
     _ = per_image_by_file  # keep reference clarity
     return slice_rows
@@ -196,10 +162,8 @@ def compute_slices_delta(
     output_csv: Path,
 ) -> list[dict]:
     """두 평가 Run의 slices.csv를 비교해 Δ(B - A) 표를 저장한다."""
-    with Path(slices_a_csv).open(encoding="utf-8", newline="") as stream:
-        rows_a = {(r["slice_key"], r["slice_value"]): r for r in csv.DictReader(stream)}
-    with Path(slices_b_csv).open(encoding="utf-8", newline="") as stream:
-        rows_b = {(r["slice_key"], r["slice_value"]): r for r in csv.DictReader(stream)}
+    rows_a = {(r["slice_key"], r["slice_value"]): r for r in read_csv(slices_a_csv)}
+    rows_b = {(r["slice_key"], r["slice_value"]): r for r in read_csv(slices_b_csv)}
 
     fields = (
         "slice_key",
@@ -277,10 +241,5 @@ def compute_slices_delta(
             }
         )
 
-    output_csv = Path(output_csv)
-    output_csv.parent.mkdir(parents=True, exist_ok=True)
-    with output_csv.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(out_rows)
+    write_csv(output_csv, fields, out_rows)
     return out_rows

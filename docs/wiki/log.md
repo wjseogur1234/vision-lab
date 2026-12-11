@@ -1,10 +1,21 @@
 ---
-version: "0.15.0-draft.29"
+version: "0.15.0-draft.30"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | src 중복 함수 정리와 utils 패키지 추가
+
+- 추가: `src/utils/files.py` — 파일 SHA-256, CSV 쓰기·읽기, JSONL 읽기. 프로젝트 패키지를 import하지 않는다
+- 통합: 파일 해시 4벌(`data.validate`, `data.metadata`, `inference.models`, `training.provenance`) → `utils.files.sha256_file`. `provenance.file_sha256`은 감싸는 함수로 남김
+- 통합: CSV 쓰기 8곳(복사된 함수 4개, 직접 쓰기 4곳), CSV·JSONL 읽기 7곳 → `utils.files`
+- 통합: 크기 구간 상수·함수 3벌 → `data.metadata.size_bucket`. 촬영 묶음 정규식 3벌 → `data.child_zone.capture_group`(`strict` 인자)
+- 통합: 메타데이터 `build.json` 검사 2벌 → `data.metadata.verify_metadata_inputs`. 확장 tag 8개 2벌 → `training.tracking.extended_tags`. CUDA 동기화 → `inference.models.sync_if_cuda`
+- 갱신: [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) `0.0.0-draft.3` — 2절 모듈 표(`evaluation.session`, `utils.files`), 3절 실제 의존 그림, 의존 규칙, 한 곳에만 정의하는 것, 패키지 이름 가림 경고
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.20` — 4절 `src/` 트리, 5절 `extended_tags`, 6절 `training → utils`
+- 근거: 테스트 145개 통과. ruff 신규 문제 없음(기존 I001 4건, TRY004 1건 유지)
 
 ## [2026-12-11] query | Phase 2 평가·추론 구현 및 기준 평가·오류 분석 보고
 

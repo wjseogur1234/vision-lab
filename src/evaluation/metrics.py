@@ -5,7 +5,6 @@ PR·F1 곡선, 혼동 행렬, 크기별 재현율, 음성 이미지 오탐을 �
 """
 
 import contextlib
-import csv
 import io
 import json
 import logging
@@ -16,15 +15,14 @@ import matplotlib
 import numpy as np
 from faster_coco_eval import COCO, COCOeval_faster
 
+from data.metadata import MEDIUM_AREA_MAX, SMALL_AREA_MAX, size_bucket
 from inference.schema import Detection, ImagePrediction
+from utils.files import write_csv
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 logger = logging.getLogger(__name__)
-
-SMALL_AREA_MAX = 32 * 32
-MEDIUM_AREA_MAX = 96 * 96
 
 DEFAULT_CONF_SWEEP = [round(0.10 + 0.05 * i, 2) for i in range(17)]
 DEFAULT_IOU_SWEEP = [round(0.50 + 0.05 * i, 2) for i in range(10)]
@@ -340,11 +338,7 @@ def compute_fixed_metrics(
         matched_ann_ids = {rec["ann_id"] for rec in pred_recs if rec["result"] == "tp"}
         for ann in gts:
             area = float(ann.get("area", ann["bbox"][2] * ann["bbox"][3]))
-            bucket = (
-                "small"
-                if area < SMALL_AREA_MAX
-                else ("medium" if area < MEDIUM_AREA_MAX else "large")
-            )
+            bucket = size_bucket(area)
             size_total[bucket] += 1
             if int(ann["id"]) in matched_ann_ids:
                 size_tp[bucket] += 1
@@ -572,15 +566,6 @@ def compute_sweeps(
     return f1_conf_rows, iou_sweep_rows, best_conf_summary
 
 
-def _write_csv(path: Path, fieldnames: Sequence[str], rows: Sequence[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fieldnames)
-        writer.writeheader()
-        for row in rows:
-            writer.writerow({k: ("" if row.get(k) is None else row.get(k)) for k in fieldnames})
-
-
 def _save_curve_plots(
     curves_dir: Path,
     pr_rows: Sequence[dict],
@@ -726,10 +711,11 @@ def evaluate_predictions(
     (output_dir / "metrics.json").write_text(
         json.dumps(metrics, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    _write_csv(
+    write_csv(
         output_dir / "per_image.csv",
         ("image_id", "file_name", "gt", "pred", "tp", "fp", "fn", "is_negative"),
         per_image_rows,
+        extrasaction="ignore",
     )
     with (output_dir / "matches.jsonl").open("w", encoding="utf-8") as stream:
         for rec in match_records:
@@ -739,23 +725,28 @@ def evaluate_predictions(
         {"gt_class": "person", "pred_person": fixed["tp"], "pred_background": fixed["fn"]},
         {"gt_class": "background", "pred_person": fixed["fp"], "pred_background": ""},
     ]
-    _write_csv(
+    write_csv(
         output_dir / "confusion_matrix.csv",
         ("gt_class", "pred_person", "pred_background"),
         cm_rows,
+        extrasaction="ignore",
     )
 
     curves_dir = output_dir / "curves"
-    _write_csv(curves_dir / "pr.csv", ("recall", "precision", "score"), pr_rows)
-    _write_csv(
+    write_csv(
+        curves_dir / "pr.csv", ("recall", "precision", "score"), pr_rows, extrasaction="ignore"
+    )
+    write_csv(
         curves_dir / "f1_conf.csv",
         ("conf", "tp", "fp", "fn", "precision", "recall", "f1"),
         f1_conf_rows,
+        extrasaction="ignore",
     )
-    _write_csv(
+    write_csv(
         curves_dir / "iou_sweep.csv",
         ("iou", "tp", "fp", "fn", "precision", "recall", "f1"),
         iou_sweep_rows,
+        extrasaction="ignore",
     )
     _save_curve_plots(curves_dir, pr_rows, f1_conf_rows, iou_sweep_rows, model_id)
 

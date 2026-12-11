@@ -1,4 +1,3 @@
-import csv
 import json
 import logging
 import os
@@ -11,6 +10,8 @@ from pathlib import Path
 
 import yaml
 from tqdm import tqdm
+
+from utils.files import read_csv, write_csv
 
 from .child_frames import frame_path, mp4_index
 from .child_zone import capture_group, sample_frames, voc_person_boxes
@@ -32,11 +33,6 @@ def free_name(name, output_dir, config_dir):
         number += 1
         candidate = f"{base}-v{number}"
     return candidate
-
-
-def read_manifest(path):
-    with path.open(encoding="utf-8", newline="") as stream:
-        return list(csv.DictReader(stream))
 
 
 def load_splits(split_plan):
@@ -89,7 +85,7 @@ def _add_image(items, issues, row, file_name, split, raw_boxes):
 
 def collect(manifest, dataset_root, dataset_folder, split_names, split_of, source_category):
     issues = []
-    rows = sorted(read_manifest(manifest), key=lambda row: row.get("label_file") or "")
+    rows = sorted(read_csv(manifest), key=lambda row: row.get("label_file") or "")
     logger.info("manifest: %s (%d행)", manifest, len(rows))
     cache = {}
     items = {split: {"person": [], "background": []} for split in split_names}
@@ -118,7 +114,7 @@ def collect(manifest, dataset_root, dataset_folder, split_names, split_of, sourc
 def collect_child_zone(manifest, raw_dir, dataset_folder, split_names, split_of, frames_per_video,
                        frames_dir=None):
     items = {split: {"person": [], "background": []} for split in split_names}
-    rows = read_manifest(manifest)
+    rows = read_csv(manifest)
     issues = [
         (f"{dataset_folder}/{row['file_name'] or row['label_file']}", row["match_status"], "")
         for row in rows if row["match_status"] != "matched"
@@ -298,13 +294,6 @@ def coco_document(items, class_name):
     }
 
 
-def write_csv(path, fields, rows):
-    with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def write_test_subsets(directory, document, items, sources):
     for source in sources:
         images = [image for image, item in zip(document["images"], items)
@@ -359,9 +348,9 @@ def write_dataset(
                     "num_persons": len(item["boxes"]),
                 }
             )
-    write_csv(temporary / "manifest.csv", manifest_fields, manifest_rows)
+    write_csv(temporary / "manifest.csv", manifest_fields, manifest_rows, extrasaction="ignore")
     issue_rows = [dict(zip(issue_fields, issue)) for issue in issues]
-    write_csv(temporary / "issues.csv", issue_fields, issue_rows)
+    write_csv(temporary / "issues.csv", issue_fields, issue_rows, extrasaction="ignore")
 
     metadata = {
         "name": destination.name,

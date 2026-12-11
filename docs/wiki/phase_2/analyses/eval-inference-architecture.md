@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md"]
 created: 2026-12-11
@@ -45,7 +45,9 @@ updated: 2026-12-11
 | `evaluation.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
 | `evaluation.baseline` | 모델 레지스트리 읽기, 역할 확인, 비교 조건 검사, Δ 계산 | `configs/eval/models.yaml` 값, 평가 결과 | `ModelSpec`, 비교 결과 | 02 |
 | `evaluation.tracking` | 평가 Run의 MLflow 기록. tag, Description, 학습 Run 연결 | 평가 결과, Run 정보 | MLflow Run | 08 |
-| `training.tracking` (기존) | 학습 Run에 확장 tag 추가(09b) | 학습 설정 | MLflow Run | 08 |
+| `evaluation.session` | 추론·평가·비교 실행 흐름. 실행 폴더, 상태, 다른 evaluation 모듈 호출 | Hydra에서 푼 설정 값 | 평가 실행 폴더, 비교 폴더 | 02~08 |
+| `training.tracking` (기존) | 학습 Run에 확장 tag 추가(09b). 확장 tag 8개를 만드는 `extended_tags`를 평가 Run과 같이 쓴다 | 학습 설정 | MLflow Run | 08 |
+| `utils.files` | 파일 SHA-256, CSV·JSONL 읽기·쓰기. 도메인 지식이 없다 | 경로, 행 | 해시, 파일 | 공용 |
 
 ### 2.1 실행 스크립트
 
@@ -63,6 +65,8 @@ updated: 2026-12-11
 
 ## 3. 의존 관계
 
+2026-12-11 코드 기준이다(`src/`의 import를 셌다).
+
 ```mermaid
 flowchart LR
     subgraph S[scripts/]
@@ -75,6 +79,7 @@ flowchart LR
     subgraph D[data/]
       DV[validate]
       DM[metadata]
+      DC[child_zone]
     end
     subgraph I[inference/]
       IS[schema]
@@ -83,6 +88,7 @@ flowchart LR
       IV[visualize]
     end
     subgraph E[evaluation/]
+      ESS[session]
       EM[metrics]
       ES[slices]
       EQ[qualitative]
@@ -92,28 +98,60 @@ flowchart LR
     subgraph T[training/ 기존]
       RD[rundir]
       PV[provenance]
+      RL[runlog]
+      TT[tracking]
     end
+    U[utils.files]
     VD --> DV
     BM --> DM
-    RI --> EB & IM & IP
-    EV --> EM & ES & EQ & ET & EB
-    CM --> EB & EQ
-    IP --> IM & IS
+    RI --> ESS & IM & IP
+    EV --> ESS
+    CM --> ESS
+    ESS --> EM & ES & EQ & ET & EB
+    ESS --> DM & DV
+    ESS --> RD & PV & RL
+    IP --> IM & IS & IV
+    IM --> IS
     IM --> LY[(libreyolo)]
-    EM & ES & EQ --> IS
+    EM & ES & EQ & EB --> IS
     EQ --> IV
+    EM --> DM
+    ES --> EM
     DV --> IV
-    ET --> RD & PV
+    DV --> DM
+    DV & DM --> DC
+    ET --> TT
     ET --> MF[(mlflow)]
     EM --> CE[(faster_coco_eval)]
+    DV & DM & EM & ES & EQ & ESS & IM & PV -.-> U
 ```
 
-- `inference`는 프로젝트의 다른 패키지를 import하지 않는다. 외부는 `libreyolo`, `torch`, 이미지 라이브러리만 쓴다.
-- `evaluation`은 `inference.schema`와 `inference.visualize`만 import한다. 모델을 직접 부르지 않는다.
-- `evaluation`은 기존 `training.rundir`, `training.provenance`를 재사용할 수 있다. 실행 번호, 잠금, git·데이터 해시를 다시 만들지 않는다.
-- `training`은 `inference`와 `evaluation`을 import하지 않는다.
+- `utils`는 프로젝트의 다른 패키지를 import하지 않는다. 모든 패키지가 import할 수 있다.
+  도메인 지식이 없는 함수만 둔다. 지금은 파일 SHA-256과 CSV·JSONL 입출력이다.
+- `inference`가 import하는 프로젝트 패키지는 `utils`뿐이다. 외부는 `libreyolo`, `torch`, 이미지 라이브러리만 쓴다.
+- `evaluation`은 모델을 직접 부르지 않는다. `inference.models`는 `scripts/inference/run_inference.py`만 import한다.
+- `evaluation`이 import하는 다른 패키지:
+  `inference.schema`, `inference.visualize`, `data.metadata`, `data.validate`, `training.provenance`, `training.rundir`, `training.runlog`, `training.tracking`.
+- `training`은 `utils`만 import한다. `data`, `inference`, `evaluation`을 import하지 않는다.
 - `data.validate`는 상자 그리기에 `inference.visualize`를 쓴다. 다른 `inference` 모듈은 쓰지 않는다.
 - `libreyolo`는 `inference.models`만 import한다.
+
+한 곳에만 정의하는 것:
+
+| 대상 | 정의 위치 | 쓰는 곳 |
+|---|---|---|
+| 파일 SHA-256 | `utils.files.sha256_file` | `data`, `inference`, `training.provenance.file_sha256`(파일이 없으면 `None`) |
+| CSV 쓰기·읽기, JSONL 읽기 | `utils.files` | `data`, `evaluation` |
+| 크기 구간 `small`·`medium`·`large`와 경계 | `data.metadata.size_bucket`, `SMALL_AREA_MAX`, `MEDIUM_AREA_MAX` | `data.validate`, `evaluation.metrics` |
+| 촬영 묶음 `YYYY_MM_DD_HH_MM` | `data.child_zone.capture_group` (`strict=False`면 형식이 달라도 영상 이름을 돌려준다) | `data.build_coco`, `data.split_locations`, `data.validate`, `data.metadata` |
+| 메타데이터 `build.json` 해시 검사 | `data.metadata.verify_metadata_inputs` | `evaluation.session` |
+| 확장 tag 8개 | `training.tracking.extended_tags` | 학습 Run, `evaluation.tracking`(여기에 `train.run_id`를 더한다) |
+| CUDA 동기화 | `inference.models.sync_if_cuda` | `inference.models`, `inference.pipeline` |
+
+> [!warning] 패키지 이름 가림
+> `lab`에서 `/app/src`는 `sys.path`의 site-packages 뒤에 있다.
+> 같은 이름(`utils`, `data` 등)의 최상위 패키지가 설치되면 프로젝트 패키지가 가려진다.
+> 의존성을 더하면 `importlib.util.find_spec("utils")`의 위치가 `/app/src/utils`인지 확인한다.
 
 > [!question] `data.validate` → `inference.visualize`
 > 그리기 함수 하나 때문에 `data`가 `inference`에 의존한다.

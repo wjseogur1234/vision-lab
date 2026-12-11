@@ -4,10 +4,8 @@
 """
 
 import csv
-import hashlib
 import json
 import logging
-import re
 import shutil
 from collections import Counter
 from collections.abc import Sequence
@@ -16,13 +14,16 @@ from pathlib import Path
 
 import yaml
 
+from utils.files import sha256_file, write_csv
+
+from .child_zone import capture_group as video_capture_group
+
 logger = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
 SMALL_AREA_MAX = 32 * 32
 MEDIUM_AREA_MAX = 96 * 96
 BORDER_MARGIN_PX = 1.0
-CAPTURE_GROUP_RE = re.compile(r"^(\d{4}_\d{2}_\d{2}_\d{2}_\d{2})_")
 
 IMAGE_FIELDS = (
     "file_name",
@@ -84,14 +85,6 @@ ALLOWED_OBJECT_VALUES = {
 }
 
 
-def sha256_prefix(path: Path, length: int = 12) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()[:length]
-
-
 def density_bucket(count: int) -> str:
     if count <= 0:
         return "none"
@@ -118,11 +111,6 @@ def touches_border(bbox: Sequence[float], width: float, height: float) -> bool:
         or (x + w) >= (width - BORDER_MARGIN_PX)
         or (y + h) >= (height - BORDER_MARGIN_PX)
     )
-
-
-def extract_capture_group(video_id: str) -> str:
-    match = CAPTURE_GROUP_RE.match(video_id)
-    return match.group(1) if match else video_id
 
 
 def _camera_kind(camera: str) -> str:
@@ -248,21 +236,13 @@ def verify_metadata_inputs(metadata_dir: Path, dataset_dir: Path) -> dict:
         actual_path = Path(dataset_dir) / rel_path
         if not actual_path.is_file():
             raise FileNotFoundError(f"메타데이터 입력 파일이 없습니다: {actual_path}")
-        actual_hash = sha256_prefix(actual_path)
+        actual_hash = sha256_file(actual_path, 12)
         if actual_hash != expected_hash:
             raise ValueError(
                 f"메타데이터 입력 해시 불일치({rel_path}): "
                 f"build={expected_hash}, current={actual_hash}. build_metadata.py를 다시 실행하세요."
             )
     return build
-
-
-def _write_csv(path: Path, fieldnames: Sequence[str], rows: Sequence[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def build_metadata(
@@ -297,7 +277,7 @@ def build_metadata(
     manifest_path = dataset_dir / "manifest.csv"
     manifest_by_key: dict[tuple[str, str], dict] = {}
     if manifest_path.is_file():
-        inputs_hash["manifest.csv"] = sha256_prefix(manifest_path)
+        inputs_hash["manifest.csv"] = sha256_file(manifest_path, 12)
         with manifest_path.open(encoding="utf-8", newline="") as stream:
             for row in csv.DictReader(stream):
                 manifest_by_key[(row.get("split", ""), row.get("file_name", ""))] = row
@@ -307,7 +287,7 @@ def build_metadata(
         ann_path = dataset_dir / "annotations" / f"{split}.json"
         if not ann_path.is_file():
             raise FileNotFoundError(f"{split} COCO JSON이 없습니다: {ann_path}")
-        inputs_hash[f"annotations/{split}.json"] = sha256_prefix(ann_path)
+        inputs_hash[f"annotations/{split}.json"] = sha256_file(ann_path, 12)
         documents[split] = json.loads(ann_path.read_text(encoding="utf-8"))
 
     raw_101_root = _find_101_folder(ds_meta, Path(raw_dir)) if enrich_raw_meta else None
@@ -378,7 +358,9 @@ def build_metadata(
                 time_of_day = "missing"
                 video_id = (mrow.get("video_id") or "").strip() or "unknown"
                 capture_group = (
-                    extract_capture_group(video_id) if video_id != "unknown" else "unknown"
+                    video_capture_group(video_id, strict=False)
+                    if video_id != "unknown"
+                    else "unknown"
                 )
                 raw_vals = {field: "missing" for field in RAW_META_FIELDS}
             else:
@@ -487,8 +469,8 @@ def build_metadata(
     temporary = output_dir.with_name(output_dir.name + ".tmp")
     shutil.rmtree(temporary, ignore_errors=True)
     temporary.mkdir(parents=True, exist_ok=True)
-    _write_csv(temporary / "images.csv", IMAGE_FIELDS, image_rows)
-    _write_csv(temporary / "objects.csv", OBJECT_FIELDS, object_rows)
+    write_csv(temporary / "images.csv", IMAGE_FIELDS, image_rows)
+    write_csv(temporary / "objects.csv", OBJECT_FIELDS, object_rows)
     (temporary / "build.json").write_text(
         json.dumps(build_info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

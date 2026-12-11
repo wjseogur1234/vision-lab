@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.19"
+version: "0.3.0-draft.20"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -92,7 +92,11 @@ scripts/
 └── training/
     └── train.py           # 학습 진입점. Hydra 설정을 읽고 session을 부른다
 src/
+├── utils/                 # 도메인과 무관한 공용 함수. 프로젝트 패키지를 import하지 않는다
+│   └── files.py           # 파일 SHA-256, CSV·JSONL 입출력
 ├── data/
+├── inference/             # Phase 2 추론
+├── evaluation/            # Phase 2 평가
 └── training/
     ├── __init__.py
     ├── checks.py          # 사전 점검
@@ -111,7 +115,7 @@ outputs/
 compose.yaml              # lab과 mlflow 서비스
 ```
 
-- `pyproject.toml`의 wheel 대상에 `src/training`을 추가했다.
+- `pyproject.toml`의 wheel 대상에 `src/training`을 추가했다. 지금 대상은 `src/utils`, `src/data`, `src/training`, `src/inference`, `src/evaluation`이다.
 - `train` 그룹은 `libreyolo[fast-eval,mlflow,rfdetr-train]==1.8.0`이다.
   - `fast-eval`은 2026-11-30에 추가했다.
   - `rfdetr-train`과 `torch-hungarian==0.1.0rc0`은 2026-12-09에 추가했다.
@@ -129,7 +133,7 @@ compose.yaml              # lab과 mlflow 서비스
 | `training.rundir` | 폴더를 확보하고 `flock`을 건다. `run.json`을 원자적으로 갱신한다. |
 | `training.runlog` | `execution.log` 핸들러를 연결하고 해제한다. |
 | `training.runner` | LibreYOLO 모델을 만든다. 시작 콜백을 연결하고 학습한다. |
-| `training.tracking` | 서버와 Run을 조회한다. MLflow Run, 태그, 지표, 아티팩트를 기록한다. |
+| `training.tracking` | 서버와 Run을 조회한다. MLflow Run, 태그, 지표, 아티팩트를 기록한다. 확장 tag 8개를 만드는 `extended_tags`는 평가 Run도 쓴다. |
 
 ## 6. 모듈 간 의존성
 
@@ -151,9 +155,11 @@ flowchart LR
     R --> L
     CK --> Y[(pyyaml)]
     P --> Y
+    P --> U[utils.files]
 ```
 
 - `src/training/`은 `src/data/`를 import하지 않는다. 둘은 파일(YAML, `metadata.yaml`)로만 연결된다.
+- `src/training/`이 import하는 프로젝트 패키지는 `utils`뿐이다. `provenance.file_sha256`은 `utils.files.sha256_file`을 감싼다. 파일이 없으면 `None`을 돌려준다.
 - `src/training/` 모듈끼리는 서로 import하지 않는다. 예외는 `session` 하나다.
   `session`이 다른 모듈의 반환값을 다음 함수로 넘긴다(2026-12-11, 이전에는 `scripts/training/train.py`가 맡음).
 - `scripts/training/train.py`는 `training.session`만 import한다.

@@ -3,7 +3,6 @@
 프로젝트에서 libreyolo 추론 API를 import하는 유일한 모듈이다.
 """
 
-import hashlib
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -14,14 +13,7 @@ from libreyolo import LibreYOLO
 from PIL import Image
 
 from inference.schema import Detection, ImagePrediction, ModelSpec, clip_xyxy_to_coco_bbox
-
-
-def sha256_prefix(path: Path, length: int = 12) -> str:
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()[:length]
+from utils.files import sha256_file
 
 
 def verify_weights_hash(weights: Path, expected_prefix: str) -> str:
@@ -29,7 +21,7 @@ def verify_weights_hash(weights: Path, expected_prefix: str) -> str:
     weights = Path(weights)
     if not weights.is_file():
         raise FileNotFoundError(f"가중치 파일이 없습니다: {weights}")
-    actual = sha256_prefix(weights, length=len(expected_prefix))
+    actual = sha256_file(weights, len(expected_prefix))
     if actual.lower() != expected_prefix.lower():
         raise ValueError(
             f"가중치 SHA-256 불일치({weights}): expected={expected_prefix}, actual={actual}"
@@ -37,7 +29,8 @@ def verify_weights_hash(weights: Path, expected_prefix: str) -> str:
     return actual
 
 
-def _sync_if_cuda(device: str) -> None:
+def sync_if_cuda(device: str) -> None:
+    """CUDA 장치면 GPU 작업이 끝날 때까지 기다린다. 지연 측정 전후에 부른다."""
     if device.startswith("cuda") and torch.cuda.is_available():
         torch.cuda.synchronize()
 
@@ -122,7 +115,7 @@ class Detector:
         eff_batch = int(batch) if batch is not None else len(inputs)
         source = [str(item) if isinstance(item, Path) else item for item in inputs]
 
-        _sync_if_cuda(self.device)
+        sync_if_cuda(self.device)
         t0 = time.perf_counter()
         raw_results = self._model(
             source,
@@ -133,7 +126,7 @@ class Detector:
             max_det=int(max_det),
             batch=eff_batch,
         )
-        _sync_if_cuda(self.device)
+        sync_if_cuda(self.device)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         per_image_ms = elapsed_ms / len(inputs)
 

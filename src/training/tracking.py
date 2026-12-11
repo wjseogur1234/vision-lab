@@ -147,22 +147,55 @@ class TaggedMLflowLogger(MLflowLogger):
             logger.exception("MLflow Run 종료에 실패했습니다.")
 
 
+def none_if_empty(value: object) -> str:
+    """MLflow tag·param 값. `None`이나 빈 문자열은 `none`으로 쓴다."""
+    if value is None:
+        return "none"
+    text = str(value).strip()
+    return text if text else "none"
+
+
+def extended_tags(
+    *,
+    experiment_type: str,
+    objective: object,
+    change_target: object,
+    change_method: object,
+    model_role: object,
+    dataset: str,
+    dataset_hash: str,
+    baseline_run_id: object,
+    experiment_status: str = "valid",
+) -> dict[str, str]:
+    """학습·평가 Run이 같이 쓰는 확장 tag 8개(mlflow-tracking-spec 7.3절).
+
+    평가 Run만 쓰는 `train.run_id`는 호출하는 쪽이 더한다.
+    """
+    return {
+        "experiment.type": experiment_type,
+        "experiment.objective": str(objective),
+        "change.target": str(change_target),
+        "change.method": str(change_method),
+        "model.role": str(model_role),
+        "dataset.version": f"{dataset}@{dataset_hash}",
+        "baseline.run_id": none_if_empty(baseline_run_id),
+        "experiment.status": str(experiment_status),
+    }
+
+
 def build_training_extended_tags(base_tags: dict[str, str], options: dict) -> dict[str, str]:
     """학습 Run의 확장 tag를 생성한다(mlflow-tracking-spec 7.3절)."""
-    dataset = str(base_tags.get("dataset") or "unknown")
-    dataset_hash = str(base_tags.get("dataset_hash") or "unknown")
     purpose = str(base_tags.get("purpose") or "manual")
-    baseline_id = options.get("baseline_run_id")
-    extended = {
-        "experiment.type": "training",
-        "experiment.objective": str(options.get("experiment_objective") or purpose),
-        "change.target": str(options.get("change_target") or "training"),
-        "change.method": str(options.get("change_method") or "vanilla_finetune"),
-        "model.role": str(options.get("model_role") or "candidate"),
-        "dataset.version": f"{dataset}@{dataset_hash}",
-        "baseline.run_id": str(baseline_id) if baseline_id else "none",
-        "experiment.status": "valid",
-    }
+    extended = extended_tags(
+        experiment_type="training",
+        objective=options.get("experiment_objective") or purpose,
+        change_target=options.get("change_target") or "training",
+        change_method=options.get("change_method") or "vanilla_finetune",
+        model_role=options.get("model_role") or "candidate",
+        dataset=str(base_tags.get("dataset") or "unknown"),
+        dataset_hash=str(base_tags.get("dataset_hash") or "unknown"),
+        baseline_run_id=options.get("baseline_run_id"),
+    )
     description = options.get("description")
     if isinstance(description, str) and description.strip():
         extended["mlflow.note.content"] = description.strip()

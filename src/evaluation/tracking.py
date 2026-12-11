@@ -7,7 +7,7 @@ from pathlib import Path
 import mlflow
 import torch
 
-from training.tracking import check_server
+from training.tracking import check_server, extended_tags, none_if_empty
 
 logger = logging.getLogger(__name__)
 
@@ -43,13 +43,6 @@ def validate_description(description: str | None) -> str:
         if heading not in description:
             raise ValueError(f"MLflow Description에 필수 제목이 없습니다: {heading}")
     return description.strip()
-
-
-def _none_if_empty(value: object) -> str:
-    if value is None:
-        return "none"
-    text = str(value).strip()
-    return text if text else "none"
 
 
 def build_evaluation_tags(
@@ -90,14 +83,17 @@ def build_evaluation_tags(
         "run_dir": str(record["run_dir"]),
     }
     extended = {
-        "experiment.type": "evaluation",
-        "experiment.objective": str(experiment_objective),
-        "change.target": str(change_target),
-        "change.method": str(change_method),
-        "model.role": str(record.get("role") or "unknown"),
-        "dataset.version": f"{dataset}@{dataset_hash}",
-        "baseline.run_id": _none_if_empty(baseline_run_id),
-        "experiment.status": str(experiment_status),
+        **extended_tags(
+            experiment_type="evaluation",
+            objective=experiment_objective,
+            change_target=change_target,
+            change_method=change_method,
+            model_role=record.get("role") or "unknown",
+            dataset=dataset,
+            dataset_hash=dataset_hash,
+            baseline_run_id=baseline_run_id,
+            experiment_status=experiment_status,
+        ),
         "train.run_id": train_run_id,
     }
     return {**mandatory, **extended}
@@ -119,7 +115,7 @@ def build_evaluation_params(
         "model.weights": str(record["weights"]),
         "model.weights_sha256": str(record["weights_sha256"]),
         "model.class_map": str(record.get("class_map", {})),
-        "model.train_run_dir": _none_if_empty(record.get("train_run_dir")),
+        "model.train_run_dir": none_if_empty(record.get("train_run_dir")),
         "eval.split": str(record["split"]),
         "eval.annotation_file": str(record["annotation_file"]),
         "inference.imgsz": str(inf.get("imgsz")),
@@ -131,7 +127,7 @@ def build_evaluation_params(
         "eval.iou_match": str(iou_match),
         "eval.conf_sweep": str(conf_sweep_spec),
         "eval.iou_sweep": str(iou_sweep_spec),
-        "eval.metadata_build": _none_if_empty(metadata_build_hash),
+        "eval.metadata_build": none_if_empty(metadata_build_hash),
         "env.device": str(inf.get("device", "unknown")),
         "env.libreyolo": str(record.get("libreyolo_version", "unknown")),
         "env.torch": str(torch.__version__),

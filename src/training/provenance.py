@@ -1,4 +1,3 @@
-import hashlib
 import json
 import logging
 import re
@@ -7,6 +6,8 @@ from importlib.metadata import version
 from pathlib import Path
 
 import yaml
+
+from utils.files import sha256_file
 
 logger = logging.getLogger(__name__)
 
@@ -30,14 +31,11 @@ def libreyolo_version() -> str:
 
 
 def file_sha256(path: Path) -> str | None:
-    digest = hashlib.sha256()
+    """파일의 SHA-256. 파일이 없거나 폴더면 `None`이다."""
     try:
-        with path.open("rb") as stream:
-            for block in iter(lambda: stream.read(1024 * 1024), b""):
-                digest.update(block)
+        return sha256_file(path)
     except (FileNotFoundError, IsADirectoryError):
         return None
-    return digest.hexdigest()
 
 
 def source_run_id(weights: Path) -> str | None:

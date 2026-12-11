@@ -3,7 +3,6 @@
 review_cause는 사람이 검토해 적는다. 코드는 빈 값으로 둔다.
 """
 
-import csv
 import random
 from collections.abc import Sequence
 from pathlib import Path
@@ -20,6 +19,7 @@ from inference.visualize import (
     make_side_by_side,
     save_image,
 )
+from utils.files import write_csv
 
 CASE_FIELDS = (
     "case_type",
@@ -194,10 +194,7 @@ def select_and_render_cases(
                 }
             )
 
-    with (output_dir / "cases.csv").open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=CASE_FIELDS)
-        writer.writeheader()
-        writer.writerows(case_rows)
+    write_csv(output_dir / "cases.csv", CASE_FIELDS, case_rows)
     return case_rows
 
 
