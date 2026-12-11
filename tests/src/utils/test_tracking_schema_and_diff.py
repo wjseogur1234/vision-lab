@@ -48,23 +48,23 @@ def test_structured_run_names_and_logged_model_name():
     assert shorten_dataset_name("person-mini") == "mini"
 
     tr_name = format_train_run_name(
-        "tr-008", "yolo9_p2-s", "preprocessing", "imgsz_960", "detect-person-all-640"
+        "run-008", "yolo9_p2-s", "preprocessing", "imgsz_960", "detect-person-all-640"
     )
-    assert tr_name == "tr-008__yolo9_p2-s__preprocessing-imgsz_960__all640"
+    assert tr_name == "run-008__yolo9_p2-s__preprocessing-imgsz_960__all640"
     assert len(tr_name) <= 80
 
     ev_name = format_eval_run_name(
-        "ev-020", "val", "yolo9_p2-s.run-003.best", "current_best", "p2_head"
+        "run-020", "val", "yolo9_p2-s.run-003.best", "current_best", "p2_head"
     )
-    assert ev_name == "ev-020__val__yolo9_p2-s-run003__best__p2_head"
+    assert ev_name == "run-020__yolo9_p2-s-run003__val__best__p2_head"
 
     pre_ev_name = format_eval_run_name(
-        "ev-021", "test", "yolo9-s.pretrained", "initial_baseline", "pretrained"
+        "run-021", "test", "yolo9-s.pretrained", "initial_baseline", "pretrained"
     )
-    assert pre_ev_name == "ev-021__test__yolo9-s-pre__init__pretrained"
+    assert pre_ev_name == "run-021__yolo9-s-pre__test__init__pretrained"
 
-    assert format_smoke_run_name("sm-001", "yolox-s") == "sm-001__yolox-s__smoke"
-    assert format_infer_run_name("inf-001", "val", "yolo9_p2-s.run-003.best") == "inf-001__val__yolo9_p2-s-run003"
+    assert format_smoke_run_name("run-001", "yolox-s") == "run-001__yolox-s__smoke"
+    assert format_infer_run_name("run-001", "val", "yolo9_p2-s.run-003.best") == "run-001__yolo9_p2-s-run003__val"
 
     # MLflow 3.18.0 LoggedModel 이름 금지 문자(/ : . % " ') 제거 확인
     lm_name = format_logged_model_name("yolo9_p2-s", "run-003.best")

@@ -25,6 +25,7 @@ def test_hydra_configs_compose():
     with initialize_config_dir(config_dir=str(ROOT / "configs/prep"), version_base=None):
         v_cfg = compose(config_name="validate_dataset")
         assert v_cfg.dataset == "detect-person-all-640"
+        assert v_cfg.output_dir == "outputs/runs/detect/valid/detect-person-all-640"
         m_cfg = compose(config_name="build_metadata")
         assert m_cfg.enrich_raw_meta is True
 
@@ -32,15 +33,16 @@ def test_hydra_configs_compose():
         i_cfg = compose(config_name="inference")
         assert i_cfg.inference.imgsz == 640
         assert i_cfg.inference.iou == 0.6
-        assert i_cfg.output_root == "outputs/infer"
+        assert i_cfg.output_root == "outputs/runs/detect/infer"
 
     with initialize_config_dir(config_dir=str(ROOT / "configs/eval"), version_base=None):
         e_cfg = compose(config_name="evaluate")
         assert e_cfg.eval.conf_fixed == 0.25
         assert e_cfg.eval.iou_match == 0.50
+        assert e_cfg.output_root == "outputs/runs/detect/eval"
         assert e_cfg.tracking.experiment == "person-detection/eval"
         c_cfg = compose(config_name="compare")
-        assert c_cfg.output_root == "outputs/eval/compare"
+        assert c_cfg.output_root == "outputs/runs/detect/eval/compare"
 
 
 def test_architecture_dependency_boundaries():
