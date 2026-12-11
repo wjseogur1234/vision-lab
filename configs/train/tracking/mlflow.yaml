@@ -5,3 +5,11 @@ log_artifacts: true
 log_config: true
 log_checkpoints: true
 log_system_metrics: true
+# Phase 2 09b: 신규 학습 Run 확장 tag (기존 Run은 바꾸지 않는다)
+extended_tags: true
+experiment_objective: null
+change_target: training
+change_method: vanilla_finetune
+model_role: candidate
+baseline_run_id: none
+description: null

@@ -1,0 +1,31 @@
+# python scripts/inference/run_inference.py model_id=yolo9_p2-s.run-003.best split=val
+defaults:
+  - /../common@_here_
+  - _self_
+
+registry: configs/eval/models.yaml
+model_id: yolo9_p2-s.run-003.best
+dataset: detect-person-all-640
+dataset_dir: data/processed/${dataset}
+split: val
+output_root: outputs/eval
+name: null
+device: cuda
+
+inference:
+  imgsz: 640
+  conf: 0.001
+  iou: 0.6
+  max_det: 300
+  batch: 16
+  limit: null
+
+latency:
+  enabled: true
+  warmup: 20
+  images: 200
+  annotation_split: val
+
+visualize:
+  count: 0
+  conf: 0.25

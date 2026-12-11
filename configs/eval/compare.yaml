@@ -1,0 +1,11 @@
+# python scripts/evaluation/compare_models.py run_a=outputs/eval/run-001 run_b=outputs/eval/run-005
+defaults:
+  - /../common@_here_
+  - _self_
+
+run_a: null
+run_b: null
+dataset_dir: data/processed/detect-person-all-640
+output_root: outputs/eval/compare
+max_improved: 10
+max_degraded: 10

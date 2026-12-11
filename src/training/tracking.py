@@ -130,11 +130,43 @@ class TaggedMLflowLogger(MLflowLogger):
             mlflow.end_run(status="FINISHED")
             self._run_active = False
 
+    def mark_failed(self) -> None:
+        if not self._run_active:
+            return
+        try:
+            mlflow.set_tag("experiment.status", "failed")
+            mlflow.end_run(status="FAILED")
+            self._run_active = False
+        except Exception:
+            logger.exception("실패 MLflow Run 상태 기록에 실패했습니다.")
+
     def close(self) -> None:
         try:
             self._teardown()
         except Exception:
             logger.exception("MLflow Run 종료에 실패했습니다.")
+
+
+def build_training_extended_tags(base_tags: dict[str, str], options: dict) -> dict[str, str]:
+    """학습 Run의 확장 tag를 생성한다(mlflow-tracking-spec 7.3절)."""
+    dataset = str(base_tags.get("dataset") or "unknown")
+    dataset_hash = str(base_tags.get("dataset_hash") or "unknown")
+    purpose = str(base_tags.get("purpose") or "manual")
+    baseline_id = options.get("baseline_run_id")
+    extended = {
+        "experiment.type": "training",
+        "experiment.objective": str(options.get("experiment_objective") or purpose),
+        "change.target": str(options.get("change_target") or "training"),
+        "change.method": str(options.get("change_method") or "vanilla_finetune"),
+        "model.role": str(options.get("model_role") or "candidate"),
+        "dataset.version": f"{dataset}@{dataset_hash}",
+        "baseline.run_id": str(baseline_id) if baseline_id else "none",
+        "experiment.status": "valid",
+    }
+    description = options.get("description")
+    if isinstance(description, str) and description.strip():
+        extended["mlflow.note.content"] = description.strip()
+    return extended
 
 
 def make_loggers(
@@ -151,6 +183,9 @@ def make_loggers(
     if kind == "none":
         return []
     if kind == "mlflow":
+        merged_tags = dict(tags)
+        if options.get("extended_tags"):
+            merged_tags.update(build_training_extended_tags(merged_tags, options))
         return [
             TaggedMLflowLogger(
                 tracking_uri=options.get("uri"),
@@ -159,7 +194,7 @@ def make_loggers(
                 log_artifacts=bool(options.get("log_artifacts", True)),
                 log_checkpoints=bool(options.get("log_checkpoints", True)),
                 log_system_metrics=options.get("log_system_metrics"),
-                tags=tags,
+                tags=merged_tags,
                 config=config,
                 on_run_start=on_run_start,
                 resume_run_id=resume_run_id,

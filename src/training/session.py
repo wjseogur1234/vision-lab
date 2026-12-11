@@ -132,6 +132,9 @@ def _run_attempt(
     except (Exception, KeyboardInterrupt) as error:
         logger.exception("실행 중단 (%s): %s", stage, record["run_dir"])
         rundir.finish_execution(execution, stage, error)
+        for backend in loggers:
+            if hasattr(backend, "mark_failed"):
+                backend.mark_failed()
         try:
             rundir.write_record(run_dir, record)
         except OSError:

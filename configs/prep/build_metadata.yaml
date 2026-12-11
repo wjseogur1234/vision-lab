@@ -1,0 +1,12 @@
+# python scripts/data/build_metadata.py
+defaults:
+  - /../common@_here_
+  - _self_
+
+dataset: detect-person-all-640
+dataset_dir: data/processed/${dataset}
+output_dir: data/processed/metadata/${dataset}
+raw_dir: data/raw
+splits: [train, val, test]
+enrich_raw_meta: true
+overwrite: false

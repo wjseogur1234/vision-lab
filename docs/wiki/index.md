@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.18"
+version: "0.7.0-draft.19"
 ---
 
 # Index
@@ -12,7 +12,7 @@ version: "0.7.0-draft.18"
 - [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
-- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`. 초안 `0.4.0-draft.8`: 스모크·기준선 조회, 시스템 지표, 7절 평가 Run(이름, 확장 tag 9개, Description, 실패·무효 Run, 학습 Run 연결)
+- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`. 초안 `0.4.0-draft.9`: 스모크·기준선 조회, 시스템 지표, 7절 평가 Run(이름, 확장 tag 9개, 신규 학습 Run 확장 tag, Description, 실패·무효 Run, 학습 Run 연결)
 - [baseline-spec](requirements/baseline-spec.md) — 기준선 정의. 기준 모델 후보, 학습·평가 조건, test 지표, Orin Nano 30 fps 측정 조건, 합격 기준 (초안, 일부 미정). 결과 비교는 baseline-comparison-e50
 - [evaluation-spec](requirements/evaluation-spec.md) — 추론·평가 시스템 요구사항. 데이터 검증, 메타데이터, 추론, 정량·slice·정성 평가, 실험 기록, API의 기능·비기능 요구사항 (초안). 기준 모델과 합격 기준은 baseline-spec
 
@@ -72,6 +72,10 @@ version: "0.7.0-draft.18"
 ### 평가 기준
 - [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 평가 프로토콜. 모델 역할 4개, 평가 대상 9개, val·test 정책, 고정 평가 조건, 짝짓기와 고정 기준값, 지연 측정, 비교 규칙 (초안)
 - [metadata-schema](phase_2/concepts/metadata-schema.md) — 메타데이터 스키마. 이미지·객체 표, 출처(`source`·`derived`·`inferred`), `missing`·`unknown` 구분, `density` 경계 (초안)
+
+### 평가 결과
+- [baseline-evaluation-report](phase_2/analyses/baseline-evaluation-report.md) — Phase 2 기준 평가 보고서. 데이터 검증(110 중복 35그룹), 메타데이터 분포, 9개 모델 val·회귀·slice·최종 1회 test 결과, `current_best` 후보 (초안)
+- [error-analysis-strategy](phase_2/analyses/error-analysis-strategy.md) — Phase 2 오류 분석·개선 전략. val 육안 정성 사례, P0~P2 개선 전략 8건과 실험 설계 (초안)
 
 ## Phase 3 — vision task 확장
 (페이지 없음)

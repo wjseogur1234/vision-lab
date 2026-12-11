@@ -1,0 +1,15 @@
+# python scripts/data/validate_dataset.py
+defaults:
+  - /../common@_here_
+  - _self_
+
+dataset: detect-person-all-640
+dataset_dir: data/processed/${dataset}
+output_dir: outputs/validation/${dataset}
+splits: [train, val, test]
+sample_count: 12
+seed: 0
+overwrite: false
+check_image_decode: true
+check_content_duplicates: true
+workers: 8

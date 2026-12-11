@@ -1,10 +1,19 @@
 ---
-version: "0.15.0-draft.28"
+version: "0.15.0-draft.29"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | Phase 2 평가·추론 구현 및 기준 평가·오류 분석 보고
+
+- 생성: [baseline-evaluation-report](phase_2/analyses/baseline-evaluation-report.md), [error-analysis-strategy](phase_2/analyses/error-analysis-strategy.md) — 각 `0.0.0-draft.1`
+- 갱신: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.4.0-draft.9` — 7.3절 신규 학습 Run 확장 tag(09b) 반영
+- 갱신: [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) `0.0.0-draft.2` — 구현 완료, `LibreDFINE` `eval()` 강제, `override_best_conf`·`invalid` Run 차단 반영
+- 갱신: [index](index.md) `0.7.0-draft.19` — Phase 2 평가 결과 중분류 추가
+- 실행 결과: 데이터 검증 100,279장(110 동일 바이트 중복 35그룹 발견), 메타데이터 100,279장/330,586객체(`raw_meta=used`), 9개 모델 `val`(`run-001`~`run-010`, `run-008` invalid, 회귀 5종 PASS) 및 최종 1회 `test`(`run-011`~`run-019`) 완료 및 MLflow 기록
+- 주요 발견: `val` 1위는 `yolo9_p2-s.run-003.best`(AP50-95 `0.3448`), `test` 전체 AP50-95 1위는 `dfine-s.run-005.best`(`0.4484`, 110 강세), `test-101`·`AP50`·`AP_small`·`best_conf F1` 1위는 `yolo9_p2-s.run-003.best`(`0.4449`, F1 `0.7434`). `current_best`는 Orin Nano 측정 및 사용자 확정 전 `null` 유지
 
 ## [2026-12-11] ingest | 분할 계획 재배치
 

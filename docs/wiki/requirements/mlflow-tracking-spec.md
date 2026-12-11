@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.4.0-draft.8"
+version: "0.4.0-draft.9"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md"]
 created: 2026-11-29
@@ -260,24 +260,26 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 
 ### 7.3 확장 Tags
 
-평가 Run에 9개를 더 붙인다. 기존 11개를 대신하지 않는다.
+평가 Run과 신규 학습 Run(09b 이후)에 9개를 더 붙인다. 기존 11개를 대신하지 않는다.
 
-| tag | 값 | 평가 Run |
-|---|---|---|
-| `experiment.type` | `training`, `evaluation` | `evaluation` |
-| `experiment.objective` | 영문 소문자 snake_case. 예: `baseline_comparison`, `final_test` | 설정 값 |
-| `change.target` | `none`, `model`, `data`, `training`, `postprocess`, `evaluation` | 설정 값. 기준 평가는 `none` |
-| `change.method` | 영문 소문자 snake_case. 예: `pretrained`, `vanilla_finetune` | 설정 값 |
-| `model.role` | `initial_baseline`, `finetuned`, `current_best`, `candidate` | 레지스트리의 역할 |
-| `dataset.version` | `<dataset>@<dataset_hash>`. 예: `detect-person-all-640@1a2b3c4d5e6f` | 계산 |
-| `baseline.run_id` | 비교 기준 평가 Run의 MLflow Run ID | Initial Baseline 자신은 `none` |
-| `experiment.status` | `valid`, `invalid`, `failed` | 7.8절 |
-| `train.run_id` | 가중치를 만든 학습 Run의 MLflow Run ID | 사전 학습은 `none`. 학습 Run에 MLflow ID가 없으면 `unknown` |
+| tag | 값 | 평가 Run | 신규 학습 Run (`extended_tags=true`) |
+|---|---|---|---|
+| `experiment.type` | `training`, `evaluation` | `evaluation` | `training` |
+| `experiment.objective` | 영문 소문자 snake_case. 예: `baseline_comparison`, `final_test` | 설정 값 | 설정 값(기본 `baseline_training`) |
+| `change.target` | `none`, `model`, `data`, `training`, `postprocess`, `evaluation` | 설정 값. 기준 평가는 `none` | 설정 값(기본 `none`) |
+| `change.method` | 영문 소문자 snake_case. 예: `pretrained`, `vanilla_finetune` | 설정 값 | 설정 값(기본 `vanilla_finetune`) |
+| `model.role` | `initial_baseline`, `finetuned`, `current_best`, `candidate` | 레지스트리의 역할 | 설정 값(기본 `candidate`) |
+| `dataset.version` | `<dataset>@<dataset_hash>`. 예: `detect-person-all-640@1a2b3c4d5e6f` | 계산 | 계산 |
+| `baseline.run_id` | 비교 기준 평가 Run의 MLflow Run ID | Initial Baseline 자신은 `none` | 설정 값(기본 `none`) |
+| `experiment.status` | `valid`, `invalid`, `failed` | 7.8절 | 시작 `valid`, 예외 종료 `failed` |
+| `train.run_id` | 가중치를 만든 학습 Run의 MLflow Run ID | 사전 학습은 `none`. 학습 Run에 MLflow ID가 없으면 `unknown` | `none` |
 
 - MLflow tag 값은 문자열이다. 값이 없으면 `null` 대신 `none`을 쓴다.
 - 점이 든 tag를 검색할 때는 이름을 백틱으로 감싼다.
   예: ``tags.`experiment.type` = 'evaluation' AND tags.`experiment.status` = 'valid'``
-- 학습 Run에 확장 tag를 붙이는 일은 09b에서 정한다. 그때 이 표에 학습 Run 열을 더한다.
+- 신규 학습 Run의 확장 tag는 `configs/train/tracking/mlflow.yaml`의 `extended_tags: true`로 켠다.
+  `src/training/tracking.py`(`build_training_extended_tags`, `TaggedMLflowLogger.mark_failed`)와 `src/training/session.py`에서 처리한다.
+- 학습 중 예외가 나면 `experiment.status`를 `failed`로 갱신한다.
 - Phase 2 이전의 학습 Run에는 확장 tag를 더하지 않는다. tag가 없으면 `experiment.type=training`으로 본다.
 
 ### 7.4 Description

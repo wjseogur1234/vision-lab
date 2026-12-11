@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md"]
 created: 2026-12-11
@@ -17,9 +17,9 @@ updated: 2026-12-11
 - 요구사항: [evaluation-spec](../../requirements/evaluation-spec.md)
 - 학습 쪽 구조: [training-architecture](../../phase_1/analyses/training-architecture.md)
 
-> [!note] 구현 전 설계다
-> 함수 이름과 인자는 제안이다. 구현에서 바꾸면 이 문서를 함께 고친다.
-> 파일 형식(5절)은 바꾸기 전에 사용자에게 알린다. 여러 모듈이 같이 읽는다.
+> [!note] 구현 반영 완료 (2026-12-11)
+> Phase 2 모듈과 스크립트 구현을 마쳤다.
+> 파일 형식(5절)은 여러 모듈이 함께 읽으므로 바꾸기 전에 사용자에게 알린다.
 
 ## 1. 원칙
 
@@ -326,7 +326,8 @@ outputs/eval/compare/run-001__run-005/
 ```
 
 - `run-A`는 기준(예: Initial Baseline), `run-B`는 비교 대상이다.
-- 두 Run의 `metrics.json` `conditions`가 다르면 멈춘다.
+- 두 Run의 `metrics.json` `conditions`가 다르거나 `experiment.status`가 `valid`가 아니면 멈춘다.
+- 최종 test 평가에서는 `override_best_conf`로 val에서 정한 `best_conf`를 고정 적용한다. test `best_conf`를 다시 고르지 않는다.
 
 ### 5.7 쓰는 라이브러리
 
@@ -353,6 +354,7 @@ outputs/eval/compare/run-001__run-005/
 | 주의 | `boxes.xywh`는 **중심** 좌표다(`cx, cy, w, h`). COCO `bbox`와 다르다 | `xywh`를 쓰지 않는다 |
 | 속도 | `Results.speed`는 빈 dict다 | 지연 시간은 직접 잰다 |
 | 검증 | `model.val(data, split=..., conf=0.001, iou=0.6, imgsz, batch, ...)` | 회귀 확인의 참고값. 평가는 자체 코드로 한다 |
+| `LibreDFINE` `eval()` 누락 | `nc != 80` fine-tuned 가중치 로딩 시 `_rebuild_for_new_classes`가 `model.eval()`을 호출하지 않아 `training=True`가 남는다 | `inference.models.load()`에서 내부 `torch.nn.Module`에 `eval()`을 강제한다 |
 
 ## 7. 테스트
 
