@@ -8,7 +8,7 @@ import pytest
 import torch
 from PIL import Image
 
-from inference.models import Detector, sha256_prefix, verify_weights_hash
+from inference.models import Detector, verify_weights_hash
 from inference.schema import (
     Detection,
     ImagePrediction,
@@ -18,6 +18,7 @@ from inference.schema import (
     write_predictions_jsonl,
 )
 from inference.visualize import draw_gt_and_predictions, make_side_by_side
+from utils.files import sha256_file
 
 
 def test_clip_xyxy_to_coco_bbox():
@@ -67,7 +68,7 @@ def test_predictions_jsonl_roundtrip(tmp_path: Path):
 def test_verify_weights_hash(tmp_path: Path):
     weights = tmp_path / "w.pt"
     weights.write_bytes(b"weights-content")
-    prefix = sha256_prefix(weights, 12)
+    prefix = sha256_file(weights, 12)
     assert verify_weights_hash(weights, prefix) == prefix
     with pytest.raises(ValueError, match="SHA-256 불일치"):
         verify_weights_hash(weights, "000000000000")
@@ -145,7 +146,7 @@ def test_load_forces_inner_module_eval_mode(tmp_path: Path, monkeypatch):
 
     weights = tmp_path / "dfine.pt"
     weights.write_bytes(b"fake-dfine-weights")
-    sha = sha256_prefix(weights, 12)
+    sha = sha256_file(weights, 12)
 
     class FakeInner(torch.nn.Module):
         def __init__(self):

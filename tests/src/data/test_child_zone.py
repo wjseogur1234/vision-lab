@@ -9,6 +9,7 @@ def test_capture_group_uses_recording_minute_across_cameras():
     assert capture_group(f"{prefix}_fall_down_sun_b_8") == prefix
     with pytest.raises(ValueError):
         capture_group("missing_timestamp")
+    assert capture_group("missing_timestamp", strict=False) == "missing_timestamp"
 
 
 def test_sample_frames_sorts_numerically_and_caps_each_matched_video():

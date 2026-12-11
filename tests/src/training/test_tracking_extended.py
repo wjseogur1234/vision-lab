@@ -43,3 +43,29 @@ def test_mark_failed_tags_and_ends_failed_run(monkeypatch):
 
     assert logger._run_active is False
     assert events == [("tag", "experiment.status", "failed"), ("end", "FAILED")]
+
+
+def test_extended_tags_shared_keys_and_empty_baseline():
+    tags = tracking.extended_tags(
+        experiment_type="evaluation",
+        objective="baseline_comparison",
+        change_target="none",
+        change_method="pretrained",
+        model_role="initial_baseline",
+        dataset="detect-person-all-640",
+        dataset_hash="8ed478d6be04",
+        baseline_run_id="  ",
+    )
+    assert list(tags) == [
+        "experiment.type",
+        "experiment.objective",
+        "change.target",
+        "change.method",
+        "model.role",
+        "dataset.version",
+        "baseline.run_id",
+        "experiment.status",
+    ]
+    assert tags["dataset.version"] == "detect-person-all-640@8ed478d6be04"
+    assert tags["baseline.run_id"] == "none"
+    assert tags["experiment.status"] == "valid"
