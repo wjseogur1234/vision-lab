@@ -7,7 +7,7 @@ from omegaconf import DictConfig, OmegaConf
 
 CONFIG_PATH = "../../configs/prep"
 TRAIN_CONFIG_PATH = "../../configs/train"
-INFERENCE_CONFIG_PATH = "../../configs/inference"
+INFERENCE_CONFIG_PATH = "../../configs/infer"
 EVAL_CONFIG_PATH = "../../configs/eval"
 
 logger = logging.getLogger(__name__)

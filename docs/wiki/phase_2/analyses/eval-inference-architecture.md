@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md"]
 created: 2026-12-11
@@ -61,12 +61,12 @@ updated: 2026-12-11
 |---|---|---|
 | `scripts/data/validate_dataset.py` | `configs/prep/validate_dataset.yaml` | `data.validate` |
 | `scripts/data/build_metadata.py` | `configs/prep/build_metadata.yaml` | `data.metadata` |
-| `scripts/infer/run_inference.py` | `configs/inference/` | `eval.baseline`(레지스트리), `infer.*` |
+| `scripts/infer/run_inference.py` | `configs/infer/` | `eval.baseline`(레지스트리), `infer.*` |
 | `scripts/eval/evaluate.py` | `configs/eval/` | `eval.*` |
 | `scripts/eval/compare_models.py` | `configs/eval/` | `eval.baseline`, `eval.qualitative` |
 
 - 데이터 스크립트는 기존 전처리 스크립트처럼 `configs/prep/`을 쓴다.
-- 설정은 `configs/common.yaml`을 공유한다. `configs/inference/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
+- 설정은 `configs/common.yaml`을 공유한다. `configs/infer/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
 - `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`을 더한다.
 
 ## 3. 의존 관계
