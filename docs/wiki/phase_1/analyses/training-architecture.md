@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.16"
+version: "0.3.0-draft.17"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -80,7 +80,6 @@ configs/
 ├── prep/                  # 전처리 설정
 └── train/
     ├── train.yaml         # 기본 설정과 defaults
-    ├── common.yaml        # ../common.yaml 링크
     ├── model/
     ├── tracking/
     └── experiment/
@@ -234,18 +233,17 @@ flowchart TB
 
 ## 9. Configuration 관리 구조
 
-`configs/train/train.yaml`의 학습 설정이다(2026-12-07 확인).
+`configs/train/train.yaml`의 학습 설정이다.
 
 ```yaml
 defaults:
-  - /common@_here_             # 공통 로깅과 Hydra 출력 설정
+  - /../common@_here_          # configs/common.yaml
   - model: yolox-s
   - tracking: mlflow
   - _self_
   - optional experiment: null
 
 hydra:
-  # 공통 설정은 common.yaml 링크로 읽는다
   sweep:
     dir: outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
     subdir: ""
@@ -324,14 +322,14 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 - Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
 - 전처리와 학습은 `configs/common.yaml`을 공유한다.
-  학습은 `configs/train/common.yaml` 링크로 읽는다. `hydra.searchpath`는 쓰지 않는다.
+  학습은 defaults에서 상위 폴더의 파일을 직접 읽는다.
 - 학습 데이터셋은 `data=<이름>`으로 바꾼다. 예: `data=detect-person-all-mini`.
 
 > [!note] 갱신됨 (2026-12-07)
 > 이전에는 `hydra.searchpath`에 `file://configs`를 지정했다.
 > 그러면 `configs/data/`가 Hydra 설정 그룹 `data`로 잡힌다.
 > 명령줄의 `data=<이름>`이 `Could not override 'data'` 오류로 실패했다.
-> 그래서 searchpath를 빼고 `common.yaml` 링크를 두었다.
+> 당시 검색 경로 대신 `common.yaml` 링크를 두었다.
 
 ### Hydra 실행 기록
 
