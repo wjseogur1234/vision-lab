@@ -3,37 +3,35 @@
 .venv/
 .vscode/
 
-# 에이전트 설정과 임시 파일
-.claude/
-/.agents/*
-!/.agents/tmp/
-/.agents/tmp/*
-!/.agents/tmp/.gitkeep
-/skills-lock.json
+# 에이전트 설정
+.agents
+.claude
+.codex
+skills-lock.json
 
 # Python 빌드 결과와 캐시
 *.egg-info/
-__pycache__/
 *.py[cod]
+__pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# 원본·중간 데이터
+# 데이터와 학습 설정
 data/raw/*
 !data/raw/.gitkeep
 data/interim/*
 !data/interim/.gitkeep
-
-# 가공 데이터와 생성된 학습 설정
 data/processed/*
 !data/processed/*.dvc
 configs/data/*.yaml
 
 # 모델 가중치
 weights/*
-!weights/*.dvc
-!weights/baseline/
 weights/baseline/**
+!weights/*.dvc
+
+# 하위 DVC 파일을 추적하려면 상위 폴더도 포함해야 한다.
+!weights/baseline/
 !weights/baseline/**/
 !weights/baseline/**/*.dvc
 !weights/baseline/AGENTS.md
