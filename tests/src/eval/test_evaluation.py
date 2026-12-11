@@ -333,7 +333,10 @@ def test_project_model_registry_valid():
     assert current_best is None
     assert len(specs) == 9
     assert specs["yolo9_p2-s.run-003.best"].initial_baseline == "yolo9-s.pretrained"
+    assert specs["yolo9_p2-s.run-003.best"].logged_model_id == "m-49bf6dddfbdb468c9d8db454e4a4d722"
     assert specs["yolo9-s.pretrained"].role == "initial_baseline"
+    for spec in specs.values():
+        assert spec.weights.is_file()
 
 
 def test_probability_sweep_includes_endpoint():

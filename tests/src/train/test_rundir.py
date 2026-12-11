@@ -97,7 +97,16 @@ def test_relative_path_is_relative_to_repo(tmp_path):
 def test_claim_with_prefix_continues_after_legacy_run_numbers(tmp_path):
     (tmp_path / "run-007").mkdir()
     assert rundir.claim(tmp_path, None, prefix="tr").name == "tr-008"
-    assert rundir.claim(tmp_path, None, prefix="tr").name == "tr-009"
+    assert (
+        rundir.claim(
+            tmp_path,
+            None,
+            prefix="tr",
+            name_builder=lambda seq: f"{seq}__yolo9_p2-s__architecture-p2_head__all640",
+        ).name
+        == "tr-009__yolo9_p2-s__architecture-p2_head__all640"
+    )
+    assert rundir.claim(tmp_path, None, prefix="tr").name == "tr-010"
 
     eval_root = tmp_path / "eval"
     eval_root.mkdir()

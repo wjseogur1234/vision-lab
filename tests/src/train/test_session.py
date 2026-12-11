@@ -279,7 +279,7 @@ def test_new_training_without_name_records_distinct_run_ids(config, tmp_path, mo
     monkeypatch.setattr(session.checks, "check_dataset", lambda *args: tmp_path)
     monkeypatch.setattr(session.runner, "train", lambda *args, **kwargs: {})
     run_ids = set()
-    for name in ["sm-001", "sm-002", "sm-003"]:
+    for name in ["sm-001__yolox-s__smoke", "sm-002__yolox-s__smoke", "sm-003__yolox-s__smoke"]:
         session.run_new(config, [], tmp_path)
         record = session.rundir.read_record(Path(config["project"]) / name)
         assert record["run_name"] == name
@@ -288,8 +288,10 @@ def test_new_training_without_name_records_distinct_run_ids(config, tmp_path, mo
 
     config["purpose"] = "baseline"
     session.run_new(config, [], tmp_path)
-    tr_record = session.rundir.read_record(Path(config["project"]) / "tr-001")
-    assert tr_record["run_name"] == "tr-001"
+    expected_tr = "tr-001__yolox-s__finetuning-vanilla_finetune__mini"
+    tr_record = session.rundir.read_record(Path(config["project"]) / expected_tr)
+    assert tr_record["run_name"] == expected_tr
+    assert tr_record["mlflow_run_name"] == expected_tr
 
 
 def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monkeypatch):

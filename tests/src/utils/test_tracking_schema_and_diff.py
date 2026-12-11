@@ -13,7 +13,9 @@ from utils.config_diff import (
 from utils.tracking_schema import (
     ALLOWED_CHANGE_TARGETS,
     format_eval_run_name,
+    format_infer_run_name,
     format_logged_model_name,
+    format_smoke_run_name,
     format_train_run_name,
     registry_alias_for_role,
     shorten_dataset_name,
@@ -60,6 +62,9 @@ def test_structured_run_names_and_logged_model_name():
         "ev-021", "test", "yolo9-s.pretrained", "initial_baseline", "pretrained"
     )
     assert pre_ev_name == "ev-021__test__yolo9-s-pre__init__pretrained"
+
+    assert format_smoke_run_name("sm-001", "yolox-s") == "sm-001__yolox-s__smoke"
+    assert format_infer_run_name("inf-001", "val", "yolo9_p2-s.run-003.best") == "inf-001__val__yolo9_p2-s-run003"
 
     # MLflow 3.18.0 LoggedModel 이름 금지 문자(/ : . % " ') 제거 확인
     lm_name = format_logged_model_name("yolo9_p2-s", "run-003.best")
