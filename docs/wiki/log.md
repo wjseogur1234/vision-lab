@@ -1,10 +1,15 @@
 ---
-version: "0.15.0-draft.45"
+version: "0.15.0-draft.46"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 기준 가중치 v1 경로
+
+- 기준 가중치 5개와 DVC 포인터를 `weights/baseline/v1/`로 옮겼다.
+- 갱신: [기준 가중치 포인터](phase_0/entities/dvc-tracking.md)
 
 ## [2026-12-11] query | 기준 가중치 4종 DVC 추적
 

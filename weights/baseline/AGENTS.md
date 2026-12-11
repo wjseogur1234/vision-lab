@@ -9,6 +9,6 @@
 4. 해당 포인터에 `dvc status`를 실행해 가중치와 일치하는지 확인한다.
 
 ```bash
-docker compose run --rm lab dvc add weights/baseline/yolo9-s.pt
-docker compose run --rm lab dvc status weights/baseline/yolo9-s.pt.dvc
+docker compose run --rm lab dvc add weights/baseline/v1/yolo9-s.pt
+docker compose run --rm lab dvc status weights/baseline/v1/yolo9-s.pt.dvc
 ```

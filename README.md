@@ -76,14 +76,14 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 ```
 
 설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
-공식 사전 학습 가중치는 `weights/baseline/<모델 ID>.pt`에 둔다.
+공식 사전 학습 가중치는 `weights/baseline/v1/<모델 ID>.pt`에 둔다.
 새 P2 학습은 가중치 전이 후 첫 epoch 직전에 기준 가중치를 저장한다.
-경로는 `weights/baseline/<run_id>/yolo9_p2-s.pt`다.
+경로는 `weights/baseline/v1/<run_id>/yolo9_p2-s.pt`다.
 실행의 `run.json`에 기준 가중치 경로와 SHA-256을 기록한다.
 
 P2 기준 가중치만 만들 때는 다음 명령을 쓴다.
-결과는 `weights/baseline/yolo9_p2-s.pt`에 저장한다.
-가중치 전이 후 0에폭에서 종료한다. [P2 기준 가중치 기록](weights/baseline/yolo9_p2-s.pt.dvc)
+결과는 `weights/baseline/v1/yolo9_p2-s.pt`에 저장한다.
+가중치 전이 후 0에폭에서 종료한다. [P2 기준 가중치 기록](weights/baseline/v1/yolo9_p2-s.pt.dvc)
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py experiment=p2_baseline
@@ -129,7 +129,7 @@ DVC는 가공 데이터, 학습용 YAML, 기준 모델 가중치를 추적한다
 
 ```bash
 docker compose run --rm lab dvc status
-docker compose run --rm lab dvc add weights/baseline/yolox-s.pt
+docker compose run --rm lab dvc add weights/baseline/v1/yolox-s.pt
 ```
 
 Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
