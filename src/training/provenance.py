@@ -1,4 +1,5 @@
 import hashlib
+import json
 import logging
 import re
 import subprocess
@@ -6,8 +7,6 @@ from importlib.metadata import version
 from pathlib import Path
 
 import yaml
-
-from training import rundir
 
 logger = logging.getLogger(__name__)
 
@@ -45,14 +44,19 @@ def source_run_id(weights: Path) -> str | None:
     """가중치가 다른 실행의 weights/ 폴더에 있으면 그 실행의 run_id를 돌려준다."""
     if weights.parent.name != "weights":
         return None
-    source_dir = weights.parent.parent
-    if not (source_dir / "run.json").is_file():
+    record_path = weights.parent.parent / "run.json"
+    if not record_path.is_file():
         return None
+    # rundir.read_record와 같은 읽기다. training 모듈끼리 import하지 않으려고 직접 읽는다.
     try:
-        return rundir.read_record(source_dir).get("run_id") or None
-    except (OSError, ValueError, TypeError) as error:
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
         logger.warning("가중치 출처의 실행 기록을 읽을 수 없습니다: %s", error)
         return None
+    if not isinstance(record, dict):
+        logger.warning("가중치 출처의 실행 기록이 JSON 객체가 아닙니다: %s", record_path)
+        return None
+    return record.get("run_id") or None
 
 
 def _dataset_hash(dataset_dir: Path) -> str:

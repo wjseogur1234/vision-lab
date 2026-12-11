@@ -1,10 +1,16 @@
 ---
-version: "0.15.0-draft.20"
+version: "0.15.0-draft.21"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 학습 흐름을 training.session으로 이동 (2단계)
+
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.15` — 4절 폴더 구조, 5절 모듈 책임, 6절 의존성 규칙(`session`만 다른 training 모듈을 import), 7절 함수 호출 관계
+- 이동: `run_new`·`run_resume`·`_run_attempt` → `src/training/session.py`. `scripts/train.py`는 Hydra 진입점만 남김. 테스트는 `tests/src/training/test_session.py`로 이동
+- 수정: 1단계의 `provenance` → `rundir` import를 없앰. 모듈끼리 import하지 않는 규칙에 맞춤
 
 ## [2026-12-11] query | 학습 스크립트 재사용 함수를 src로 이동 (1단계)
 

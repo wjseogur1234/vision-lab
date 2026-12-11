@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.14"
+version: "0.3.0-draft.15"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -86,7 +86,7 @@ configs/
     └── experiment/
 scripts/
 ├── _common.py             # 콘솔 로그, SIGTERM 처리, multiprocessing 시작 방식
-└── train.py               # 학습 진입점. 신규·재개 흐름
+└── train.py               # 학습 진입점. Hydra 설정을 읽고 session을 부른다
 src/
 ├── data/
 └── training/
@@ -97,6 +97,7 @@ src/
     ├── rundir.py          # 실행 폴더, 잠금, run.json, execution 상태, 최초 설정 보존
     ├── runlog.py          # execution.log 파일 핸들러
     ├── runner.py          # 학습 인자 만들기, LibreYOLO 호출
+    ├── session.py         # 신규·재개 학습 흐름. 다른 training 모듈을 묶는다
     └── tracking.py        # MLflow 연결
 outputs/
 ├── runs/detect/           # 기본 학습과 기준선 결과
@@ -116,7 +117,8 @@ compose.yaml              # lab과 mlflow 서비스
 
 | 모듈 | 책임 |
 |---|---|
-| `scripts/train.py` | Hydra 설정과 오버라이드를 읽는다. 시도 흐름을 조립하고 설정을 보존한다. |
+| `scripts/train.py` | Hydra 설정과 오버라이드를 읽는다. 로그, SIGTERM, 워커 시작 방식을 설정한다. `session`을 부른다. |
+| `training.session` | 신규·재개 시도 흐름을 조립한다. 실행 기록을 남기고 설정을 보존한다. |
 | `training.checks` | 데이터셋 YAML, COCO JSON, 원본 링크를 확인한다. |
 | `training.provenance` | 코드, 데이터, 가중치 해시와 LibreYOLO 버전을 수집한다. |
 | `training.resume` | 재개 입력과 버전을 검사한다. 유효 학습 설정을 비교한다. |
@@ -130,13 +132,14 @@ compose.yaml              # lab과 mlflow 서비스
 ```mermaid
 flowchart LR
     S[scripts/train.py] --> C[scripts/_common]
-    S --> CK[training.checks]
-    S --> P[training.provenance]
-    S --> T[training.tracking]
-    S --> R[training.runner]
-    S --> RD[training.rundir]
-    S --> RL[training.runlog]
-    S --> RE[training.resume]
+    S --> SE[training.session]
+    SE --> CK[training.checks]
+    SE --> P[training.provenance]
+    SE --> T[training.tracking]
+    SE --> R[training.runner]
+    SE --> RD[training.rundir]
+    SE --> RL[training.runlog]
+    SE --> RE[training.resume]
     C --> H[(hydra / omegaconf)]
     S --> H
     T --> M[(mlflow)]
@@ -147,14 +150,16 @@ flowchart LR
 ```
 
 - `src/training/`은 `src/data/`를 import하지 않는다. 둘은 파일(YAML, `metadata.yaml`)로만 연결된다.
-- `src/training/` 모듈끼리는 서로 import하지 않는다. 스크립트가 반환값을 다음 함수로 넘긴다.
+- `src/training/` 모듈끼리는 서로 import하지 않는다. 예외는 `session` 하나다.
+  `session`이 다른 모듈의 반환값을 다음 함수로 넘긴다(2026-12-11, 이전에는 `scripts/train.py`가 맡음).
+- `scripts/train.py`는 `training.session`만 import한다.
 - `libreyolo`는 `tracking`과 `runner`만 import한다.
 
 ## 7. 함수 호출 관계
 
 ```mermaid
 flowchart TD
-    S["main: Hydra 설정 해석, 콘솔 로그·워커 설정"]
+    S["main (scripts/train.py): Hydra 설정 해석, 콘솔 로그·SIGTERM·워커 설정"]
     S -->|"resume이 null"| N["run_new: MLflow 확인, 새 폴더 확보 및 잠금"]
     S -->|"resume에 폴더 지정"| RE["run_resume: 잠금, 재개 입력 검사, 저장 설정 읽기"]
     N --> A["_run_attempt: run.json과 execution.log 열기"]
@@ -171,7 +176,8 @@ flowchart TD
 최초 설정 파일은 신규 학습에서 저장한다.
 재개 시도와 시작 에폭은 `run.json`에 추가한다.
 학습 도중 예외가 나면 실패 단계와 종료 시각을 기록한다.
-[학습 진입점](../../../../scripts/train.py) · [시도 상태](training-logging-design.md#시도-상태)
+`run_new`, `run_resume`, `_run_attempt`는 `training.session`에 있다.
+[학습 진입점](../../../../scripts/train.py) · [학습 흐름](../../../../src/training/session.py) · [시도 상태](training-logging-design.md#시도-상태)
 
 ## 8. 데이터 흐름
 
