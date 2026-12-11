@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.19"
+version: "0.7.0-draft.22"
 ---
 
 # Index
@@ -68,6 +68,10 @@ version: "0.7.0-draft.19"
 ### 설계
 - [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) — 추론·평가 구조. 모듈 책임과 의존 관계, 데이터 흐름, 파일 형식(모델 레지스트리, `predictions.jsonl`, 평가 실행 폴더), LibreYOLO 연동 지점 (초안)
 - [inference-api-spec](phase_2/analyses/inference-api-spec.md) — 추론 API 설계. 엔드포인트, 요청·응답, 오류, 모델 수명, 컨테이너 연동. 구현·배포 전 (초안)
+- [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) — 실험 분류·로그 계층 분리 설계. 9축 Taxonomy, Experiment·Run 수명주기, 접두사·구조화 Run Name, Tag 스키마, MLflow 네이티브 Dataset·Model(`log_input`·`LoggedModel`·Registry), 6종 로그 SoT, 계보, Config Diff (초안)
+
+### 결정
+- [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) — 연구 문제×실행 성격 Experiment 분리, 접두사 폴더·구조화 Run Name, 9축 Taxonomy·Config Diff, MLflow 네이티브 Dataset·Model 연동 (제안)
 
 ### 평가 기준
 - [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 평가 프로토콜. 모델 역할 4개, 평가 대상 9개, val·test 정책, 고정 평가 조건, 짝짓기와 고정 기준값, 지연 측정, 비교 규칙 (초안)

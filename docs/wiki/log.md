@@ -1,10 +1,29 @@
 ---
-version: "0.15.0-draft.35"
+version: "0.15.0-draft.38"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | MLflow 3.18.0 공식 패턴 실증 반영 (experimentKind · External LoggedModel · Alias)
+
+- 갱신: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.0.0-draft.3`, [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) `0.0.0-draft.3`, [index](index.md) `0.7.0-draft.22`
+- 반영: `mlflow.experimentKind=custom_model_development`, `mlflow.source.git.*`, `mlflow.create_external_model()`(이름 점 `.` 금지 규칙), 교차 Experiment `log_metrics(model_id, dataset)`, `register_model("models:/<id>", "person-detector")` + 표준 Alias(`@champion`, `@challenger`, `@baseline-*`)
+- 근거: `mlflow-onboarding`·`mlflow-docs` 스킬 및 `lab` MLflow 3.18.0 임시 SQLite 실증 실행 통과
+
+## [2026-12-11] query | 실험 분류·로그 분리 설계에 MLflow 네이티브 Dataset·Model 규격 추가
+
+- 갱신: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.0.0-draft.2` — 6절 MLflow 3.18.0 네이티브 Dataset(`MetaDataset`+`log_input`)·Model(`LoggedModel`+Model Registry `person-detector` Alias) 규격 및 결정 5A/6A 추가
+- 갱신: [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) `0.0.0-draft.2`, [index](index.md) `0.7.0-draft.21`
+- 근거: `outputs/mlflow/mlflow.db` 조회(`datasets=0`, `inputs=0`, `logged_models=0`, `registered_models=0`) 및 `lab` 컨테이너 MLflow 3.18.0 API 시그니처 확인
+
+## [2026-12-11] query | 실험 분류 기준과 학습·평가 로그 계층 분리 설계 문서
+
+- 생성: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.0.0-draft.1`, [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) `0.0.0-draft.1` (`제안`)
+- 갱신: [index](index.md) `0.7.0-draft.20` — Phase 2 설계·결정 항목 추가
+- 근거: `outputs/mlflow/mlflow.db` 26개 Run(`person-detection` 내 학습 7건·평가 19건 혼재 및 `run-001`~`run-007` 이름 충돌), 현재 코드 구조(`src/{data,train,infer,eval,utils}`, `configs/infer/`)
+- 미확정: 결정 4건(1A/1B Experiment 구성, 2A/2B 로컬 폴더 루트, 3A/3B Run Name 상세도, 4A/4B 평가 아티팩트 경량화). 승인 전 기존 ADR-0006과 코드는 변경하지 않음
 
 ## [2026-12-11] query | 추론 설정 폴더 이름 변경
 

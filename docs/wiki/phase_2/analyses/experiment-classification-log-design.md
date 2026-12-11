@@ -1,0 +1,467 @@
+---
+type: analysis
+version: "0.0.0-draft.3"
+tags: [phase-2, mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
+sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/phase_2/concepts/evaluation-protocol.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0005-processed-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md"]
+created: 2026-12-11
+updated: 2026-12-11
+---
+
+# 실험 분류 및 로그 계층 분리 설계
+
+현재 저장소(`src/{data,train,infer,eval,utils}`, `scripts/{data,train,infer,eval}`, `outputs/{runs,smoke,eval,valid,mlflow}`)의 실험 추적 구조를 분석하고 새 로그 기록 계층을 정의한다.
+기존 `run-NNN` 단일 규칙과 단일 Experiment 혼합 기록을 대체한다.
+MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model Registry`) 연동 기준도 함께 정의한다.
+설계 결정의 이유는 [ADR-0009](../../../adr/adr-0009-experiment-classification-and-log-separation.md)(제안)에 적는다.
+
+> [!note] 초안 상태 (`0.0.0-draft.3`)
+> 이 문서는 MLflow 3.18.0 공식 패턴(`mlflow.experimentKind`, `MetaDataset`+`log_input`, `create_external_model`, `log_metrics(model_id, dataset)`, `register_model("models:/...")`+`@champion`/`@challenger` Alias)을 `lab`에서 실증 반영한 제안 규격이다.
+> 10.4절의 결정 항목 6건을 사용자가 확정한 뒤 코드와 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)에 반영한다.
+
+## 1. 목표와 현재 구조 진단
+
+### 1.1 목표
+
+- 실험의 생성·분리 기준을 명확히 정한다.
+- 목적과 변경 대상별로 실험을 검색·필터링한다.
+- 학습 Run과 평가 Run, 기준 모델과 후보 모델의 참조 관계를 추적한다.
+- MLflow UI 기본 화면에서 Run 이름, **Datasets**, **Models**가 중복 복사 없이 바로 보이게 한다.
+- 비교 기준 대비 설정 차이(Configuration Diff)를 자동 기록한다.
+- 6종 로그의 저장 위치, 관리 책임, Source of Truth(SoT)를 확정해 중복을 줄인다.
+- 기존 MLflow 기록 26건과 로컬 실행 폴더의 호환성을 유지한다.
+
+### 1.2 현재 저장소 진단 (2026-12-11 기준)
+
+`outputs/mlflow/mlflow.db`와 현재 코드(`d130d53`, MLflow 3.18.0)를 점검해 6가지 문제를 확인했다.
+
+| 문제 | 현재 상태 | 영향 |
+|---|---|---|
+| Experiment 혼재 | `person-detection`(ID `1`) 하나에 학습 7건(`run-001`~`run-007`)과 평가 19건(`run-001`~`run-019`) 총 26건이 섞여 있다 | UI 기본 표에서 학습 열(`train/*`, `val/*`)과 평가 열(`eval/*`)이 서로 빈 값으로 섞인다 |
+| Run 이름 충돌 | `train.rundir`의 `run-NNN`을 MLflow 표시 이름으로 그대로 쓴다 | `run-001`~`run-007` 이름이 학습과 평가에 중복된다. 목록만 보고 모델·분할·변경 대상을 알 수 없다 |
+| Models · Datasets 탭 공백 | DB 기준 `registered_models=0`, `logged_models=0`, `datasets=0`, `inputs=0`이다. 모델·데이터셋을 일반 Tag와 `log_artifact("best.pt")`로만 남긴다 | MLflow UI의 **Models** 탭과 `Runs` 기본 표의 **Datasets**·**Models** 열이 전부 비어 있다 |
+| 거친 Taxonomy | `eval.tracking.ALLOWED_CHANGE_TARGETS`가 6종(`none`, `model`, `data`, `training`, `postprocess`, `evaluation`)뿐이다 | `Dataset`·`Preprocessing`·`Augmentation`, `Architecture`·`Fine-tuning`·`Hyperparameter`를 구분할 수 없다 |
+| Config Diff 부재 | 학습은 CLI 변경(`overrides.yaml`)만 저장한다. 평가는 diff 기록이 없다 | 비교 기준 대비 실제 무엇이 달라졌는지 Run 간 수동 대조가 필요하다 |
+| 저장 경계·중복 | 단독 추론(`scripts/infer/run_inference.py`)이 `outputs/eval/`에 쓴다. 평가의 `per_image.csv`(~4 MB)와 `qualitative/*.jpg`를 MLflow에도 올린다 | 추론과 평가 산출물이 섞이고, 로컬과 MLflow 아티팩트에 대용량 파일이 중복 저장된다 |
+
+---
+
+## 2. Experiment Classification Taxonomy
+
+모든 실험은 3개 직교 축으로 분류한다.
+
+### 2.1 축 1: 연구 문제 (`research.problem`)
+
+| 값 | 범위 | 비고 |
+|---|---|---|
+| `person-detection` | 보행자 객체 검출 (Phase 0~2) | 현재 활성 |
+| `person-tracking` | 보행자 추적 (Phase 3 후보) | 향후 추가 |
+| `person-segmentation` | 보행자 분할 (Phase 3 후보) | 향후 추가 |
+
+### 2.2 축 2: 실행 성격 (`experiment.type`)
+
+| 값 | 실행 스크립트 | MLflow 기록 | 설명 |
+|---|---|---|---|
+| `training` | `scripts/train/run_training.py` | 예 (`<problem>/train`) | 정식 모델 학습·재개 |
+| `evaluation` | `scripts/eval/evaluate.py` | 예 (`<problem>/eval`) | 고정 프로토콜 정량·slice·정성 평가 |
+| `smoke` | `scripts/train/run_training.py experiment=smoke` | 선택 (`<problem>/smoke`, 기본 꺼짐) | 1 epoch 동작·연동 점검 |
+| `inference` | `scripts/infer/run_inference.py` | 아니오 (로컬 전용) | 단독 추론·지연 측정 |
+| `data` | `scripts/data/*.py` | 아니오 (로컬·DVC 전용) | 전처리, 품질 검증(`outputs/valid/`), 메타데이터 |
+
+### 2.3 축 3: 목적(`experiment.objective`) × 변경 대상(`change.target`) × 기법(`change.method`)
+
+`experiment.objective` 허용 값 (8종):
+
+| 값 | 의미 |
+|---|---|
+| `baseline_train` | 초기 기준선 모델 학습 |
+| `baseline_eval` | 사전 학습·기준선 모델 비교 평가 |
+| `ablation` | 단일 변수 효과 검증 |
+| `tuning` | 하이퍼파라미터·임계값·후처리 탐색 |
+| `improvement` | 오류 분석 가설 기반 성능 개선 실험 |
+| `final_test` | 확정 조건의 최종 1회 `test` 평가 |
+| `repro_check` | 동일 조건 재현성·회귀 검증 |
+| `smoke` | 파이프라인·인프라 동작 점검 |
+
+`change.target` 허용 값 (9종):
+
+| 값 | 포함 범위 | `change.method` 예시 |
+|---|---|---|
+| `none` | 기준·사전 학습·무변경 재현 | `pretrained`, `baseline_repro` |
+| `dataset` | 데이터 출처 추가·제외, 중복 제거, 라벨 정제, 분할 변경 | `dedup_v3`, `noisy_label_filter`, `split_v3` |
+| `preprocessing` | 입력 해상도, 리사이즈 방식, 타일링 입력 | `imgsz_960`, `imgsz_1280`, `sahi_tile_2x2` |
+| `augmentation` | 저조도·Copy-Paste·Cutout·Mosaic·Affine 조정 | `lowlight_aug`, `small_copypaste`, `occlusion_cutout` |
+| `architecture` | 모델 계열, P2 헤드, 모델 스케일(`s→m`), 주의 모듈 | `p2_head`, `scale_m`, `backbone_swap` |
+| `finetuning` | 사전 학습 초기화, freeze/unfreeze, 2단계 학습, 손실·EMA·close-mosaic | `vanilla_finetune`, `close_mosaic_10`, `two_stage_ft` |
+| `hyperparameter` | 학습률, 스케줄, 배치, 에폭, weight decay, warmup, 시드 | `lr_cosine`, `batch_32`, `wd_5e4` |
+| `postprocess` | `conf`, NMS `iou`, Soft-NMS, Temperature Scaling, 타일 병합 | `nms_iou_065`, `soft_nms`, `temp_scaling` |
+| `evaluation` | 평가 프로토콜·지표·메타데이터 기준 변경 | `protocol_v2`, `metadata_v2` |
+
+- 단일 변수 변경이 원칙이다(`change.scope=single`).
+- 불가피하게 2개 이상 축을 동시에 바꾸면 주 축을 `change.target`에 쓰고, `change.scope=multi`와 `change.secondary_targets`(쉼표 구분, 예: `preprocessing,augmentation`)를 함께 기록한다.
+
+---
+
+## 3. Experiment and Run Lifecycle Policy
+
+### 3.1 Experiment 생성·분리 기준
+
+**"연구 문제 × 실행 성격으로만 Experiment를 나눈다. 같은 연구 목적의 개선 실험을 변경 대상이나 가설마다 별도 Experiment로 쪼개지 않는다."**
+
+| MLflow Experiment | 포함 Run | 상태 |
+|---|---|---|
+| `person-detection/train` | `person-detection`의 모든 정식 학습 Run | 신규 기본 (제안 1A), `mlflow.experimentKind=custom_model_development` |
+| `person-detection/eval` | `person-detection`의 모든 정식 평가 Run (`val`, `test`) | 신규 기본 (제안 1A), `mlflow.experimentKind=custom_model_development` |
+| `person-detection/smoke` | `experiment=smoke tracking=mlflow` 실행 시만 | 신규 보조 (제안 1A), `mlflow.experimentKind=custom_model_development` |
+| `person-detection` | Phase 1·2 기존 26개 Run | Legacy 읽기 전용 보존 |
+
+- 모든 신규 Experiment에는 MLflow 3 공식 Experiment 태그 `mlflow.experimentKind = "custom_model_development"`를 설정해 UI가 전통 ML·딥러닝 화면으로 동작하게 한다.
+
+- **새 Experiment 생성 허용 조건**:
+  1. 새로운 연구 문제 시작(예: `person-tracking/train`, `person-tracking/eval`).
+  2. 지표·아티팩트 스키마가 본질적으로 다른 실행 성격 추가(예: 향후 Orin Nano 배포 벤치마크 `person-detection/benchmark`).
+- **새 Experiment 생성 금지 조건**:
+  - 데이터셋 버전 변경(`v2`→`v3`), 모델 계열 변경, 증강·HP·후처리 변경, `val`과 `test` 분할 분리.
+  - 위 차이는 모두 같은 Experiment 안에서 개별 Run + Tag·Param으로 구분한다.
+
+### 3.2 Run 생성 및 상태 수명주기
+
+- **독립 실행 = 개별 Run**:
+  - 신규 학습 1회 = `train` Run 1개. 학습 재개(`resume`)만 기존 `mlflow_run_id`에 이어서 기록한다.
+  - 모델 1개 × 분할 1개 × 추론·평가·후처리 조건 1세트 = `eval` Run 1개.
+- **상태 전이 (`experiment.status`)**:
+
+| 단계 | 로컬 `run.json` 상태 | MLflow Run 상태 | `experiment.status` | 비교 포함 |
+|---|---|---|---|---|
+| 실행 중 | `running` / `predicting` / `evaluating` | `RUNNING` | `running` | 아니오 |
+| 정상 완료 | `completed` | `FINISHED` | `valid` | **예** |
+| 예외 실패 | `failed` | `FAILED` | `failed` | 아니오 |
+| 중단(SIGTERM 등) | `interrupted` | `KILLED` | `interrupted` | 아니오 |
+| 사후 무효 확정 | `completed` + `experiment_status=invalid` | 그대로 유지 | `invalid` | 아니오 |
+
+- 실패·중단·무효 Run은 삭제하지 않는다.
+- `invalid` 전환은 사후 결함이 확인됐을 때만 허용한다(예: `run-008`의 `LibreDFINE eval()` 누락).
+  전환 시 기존 지표·param은 바꾸지 않고 Description 끝에 날짜와 사유를 덧붙인다.
+- 비교 스크립트(`scripts/eval/compare_models.py`)와 보고서는 `experiment.status = 'valid'`인 Run만 쓴다.
+
+---
+
+## 4. Run Naming Convention
+
+로컬 실행 폴더의 짧은 시퀀스 ID와 MLflow UI 표시 이름을 분리한다.
+
+### 4.1 로컬 실행 폴더 (`outputs/`)
+
+접두사로 실행 성격을 즉시 구분한다. 번호는 각 결과 루트에서 기존 `run-NNN`과 새 접두사 번호의 최댓값 다음부터 이어 붙인다.
+
+| 실행 종류 | 폴더 경로 (제안 2A) | 접두사 | 예시 | 기존 폴더 |
+|---|---|---|---|---|
+| 학습 | `outputs/runs/detect/tr-<NNN>/` | `tr-` | `outputs/runs/detect/tr-008/` | `run-001`~`run-007` 보존 |
+| 평가 | `outputs/eval/ev-<NNN>/` | `ev-` | `outputs/eval/ev-020/` | `run-001`~`run-019` 보존 |
+| 단독 추론 | `outputs/infer/inf-<NNN>/` | `inf-` | `outputs/infer/inf-001/` | 신규 분리 |
+| 스모크 | `outputs/smoke/sm-<NNN>/` | `sm-` | `outputs/smoke/sm-017/` | `run-001`~`run-016` 보존 |
+| 데이터 검증 | `outputs/valid/<dataset>/` | 없음 | `outputs/valid/detect-person-all-640/` | 현행 유지 |
+| 모델 비교 | `outputs/eval/compare/<A>__<B>/` | 없음 | `outputs/eval/compare/ev-020__ev-021/` | 현행 유지 |
+
+### 4.2 MLflow Run Name (UI 표시 이름)
+
+허용 문자는 영문 소문자, 숫자, `-`, `_`다. 구간 구분자는 `__`이고 최대 길이는 80자다.
+
+| 실행 종류 | 형식 (제안 3A) | 예시 |
+|---|---|---|
+| **Train** | `<seq>__<model>__<change.target>-<change.method>__<ds_short>` | `tr-008__yolo9_p2-s__preprocessing-imgsz_960__all640` |
+| **Eval** | `<seq>__<split>__<model_short>__<role_short>__<change.method>` | `ev-020__val__yolo9_p2-s-tr003__best__p2_head` |
+| **Eval (후처리)** | 위와 같음 | `ev-022__val__yolo9_p2-s-tr003__cand__nms_iou_065` |
+| **Eval (최종 test)** | 위와 같음 | `ev-023__test__yolo9_p2-s-tr008__cand__final_test` |
+| **Smoke** | `<seq>__<model>__smoke` | `sm-017__yolox-s__smoke` |
+
+- `role_short` 약어: `initial_baseline` → `init`, `finetuned` → `ft`, `current_best` → `best`, `candidate` → `cand`.
+- `ds_short` 예시: `detect-person-all-640` → `all640`, `detect-person-all-960` → `all960`, `person-mini` → `mini`.
+- MLflow Run Name은 사람용 가독 인덱스다. 기계적 식별은 `mlflow_run_id`와 `local.run_id`(UUID)를 쓴다.
+
+---
+
+## 5. Tagging Schema와 MLflow 기록 책임
+
+### 5.1 Tagging Schema
+
+모든 신규 Tag는 `namespace.key` 점 표기법으로 통일한다. 값이 없으면 `null` 대신 문자열 `none`을 쓴다.
+
+| 그룹 | Tag | 값 / 설명 | Train | Eval |
+|---|---|---|:---:|:---:|
+| 분류 | `experiment.type` | `training`, `evaluation`, `smoke` | O | O |
+| 분류 | `experiment.objective` | 2.3절 8종 | O | O |
+| 분류 | `experiment.status` | `running`, `valid`, `invalid`, `failed`, `interrupted` | O | O |
+| 변경 | `change.target` | 2.3절 9종 | O | O |
+| 변경 | `change.method` | `snake_case` 기법명 | O | O |
+| 변경 | `change.scope` | `single`, `multi` | O | O |
+| 변경 | `change.secondary_targets` | 보조 변경 축 쉼표 목록 또는 `none` | O | O |
+| 모델 | `model.family` | `configs/train/model/` 이름 (예: `yolo9_p2-s`) | O | O |
+| 모델 | `model.id` | 레지스트리 ID (학습 시 `<model>.<seq>`) | O | O |
+| 모델 | `model.role` | `initial_baseline`, `finetuned`, `current_best`, `candidate` | O | O |
+| 모델 | `model.logged_id` | 연결된 MLflow `LoggedModel` ID (`m-...`) | O | O |
+| 데이터 | `dataset.name` | 데이터셋 이름 (예: `detect-person-all-640`) | O | O |
+| 데이터 | `dataset.version` | `<dataset.name>@<dataset_hash>` | O | O |
+| 데이터 | `dataset.source` | 원본 출처 (예: `101,110`) | O | O |
+| 데이터 | `dataset.split_hash` | 분할 구성 SHA-256 앞 12자리 | O | O |
+| 평가 | `eval.split` | `val`, `test` | - | O |
+| 계보 | `train.run_id` | 가중치를 만든 학습 MLflow Run ID (`pretrained`는 `none`) | `none` | O |
+| 계보 | `baseline.run_id` | 비교 기준 Run의 MLflow Run ID (`none` 허용) | O | O |
+| 계보 | `current_best.run_id` | 실행 시점 `current_best` 평가 MLflow Run ID | O | O |
+| 계보 | `source.run_id` | 2단계 학습 시 출발 가중치의 원본 학습 MLflow Run ID | O | - |
+| Diff | `diff.has_changes` | `true`, `false` | O | O |
+| Diff | `diff.count` | 변경 키 개수 문자열 (예: `"2"`) | O | O |
+| Diff | `diff.summary` | 핵심 변경 최대 3건 요약 (200자 이내) | O | O |
+| 코드 | `mlflow.source.git.commit` | MLflow 기본 Git 커밋 해시 태그 | O | O |
+| 코드 | `mlflow.source.git.branch` | MLflow 기본 Git 브랜치 태그 | O | O |
+| 코드 | `code.git_dirty` | `true`, `false` | O | O |
+| 로컬 | `local.run_id` | 로컬 `run.json` UUID | O | O |
+| 로컬 | `local.run_dir` | 저장소 기준 상대 경로 | O | O |
+| 호환 별칭 | `model`, `dataset`, `purpose`, `run_dir` | 기존 검색 쿼리 하위 호환용(Phase 2 기간 병행) | O | O |
+
+- **Description (`mlflow.note.content`)**: 학습·평가 모두 아래 4개 제목을 필수로 적는다.
+  `## 목적`, `## 가설`, `## 변경 사항`, `## 비교 기준`.
+
+### 5.2 Parameters · Metrics · Tags · Artifacts · Native Entities 책임 구분
+
+| MLflow 영역 | 기록 책임 | 기록하지 않는 것 |
+|---|---|---|
+| **Datasets (`log_input`)** | 학습·평가 입력 데이터셋 메타데이터(이름, 해시 digest, 경로 URI, `context`) — 6.1절 | 이미지·COCO JSON 원문 복사 |
+| **Models (`LoggedModel` · Registry)** | External 모델 개체(`m-...`), 버전, 승격 Alias(`@champion`, `@challenger`, `@baseline-*`), 데이터셋별 평가 지표 연결 — 6.2절 | 불필요한 임시 체크포인트(`last.pt`) |
+| **Tags** | Taxonomy 분류, 필터·검색 키, 계보 ID, 상태, Diff 요약, 코드·로컬 역참조, Description | 수치 지표, 긴 JSON, 대용량 리스트 |
+| **Parameters** | 재현에 필요한 불변 입력값 — 학습 하이퍼파라미터(`train.*`), 모델·가중치 해시(`model.*`), 추론·평가 프로토콜(`inference.*`, `eval.*`), 실행 환경(`env.*`) | 런타임 결과 지표, 상태값 |
+| **Metrics** | 정량 비교 수치 — Train: `train/*`, `val/*`, `lr/*`, `system/*` (step=epoch); Eval: `eval/<split>/*`, `eval/latency/*` (step=0) | 문자열, 해시, 불리언 |
+| **Artifacts** | 비교·재현에 필요한 경량 요약·차트·diff — `config.yaml`, `config_diff.json`, `run.json`, `metrics.json`, `latency.json`, `slices.csv`, `curves/`, `qualitative/cases.csv` (Train: `train_config.yaml`, `metrics.jsonl`, 선택적 `best.pt`) | `predictions.jsonl`, `matches.jsonl`, `per_image.csv`, `qualitative/*.jpg`, `last.pt`, `execution.log`, `train.log` (제안 4A) |
+
+---
+
+## 6. MLflow 3.18.0 네이티브 Dataset · Model 연동 규격 (`lab` 실증 완료)
+
+2026-12-11 `lab` 컨테이너(MLflow 3.18.0)의 임시 SQLite DB에서 아래 API와 교차 Experiment 연동을 직접 실행해 통과를 확인했다.
+이미지 파일이나 `.pt` 가중치를 중복 복사하지 않고 MLflow UI의 **Datasets**와 **Models** 화면을 네이티브로 채운다.
+
+### 6.1 Dataset 네이티브 기록 (`MetaDataset` + `mlflow.log_input`)
+
+- **호출 시점**: 학습 Run 시작 시, 평가 Run 기록 시 필수 호출(제안 5A).
+- **구현 방식** (메타데이터 전용, 데이터 복사 없음):
+  ```python
+  source = mlflow.data.dataset_source_registry.resolve_dataset_source(
+      f"file://{dataset_dir.resolve()}"
+  )
+  ds = mlflow.data.meta_dataset.MetaDataset(
+      source=source,
+      name=f"{dataset_name}:{split}",
+      digest=dataset_hash[:8],
+  )
+  mlflow.log_input(
+      dataset=ds,
+      context=context,  # "training" | "validation" | "testing"
+      tags={
+          "dataset.source": dataset_source,
+          "dataset.split_hash": split_hash,
+          "dataset.version": f"{dataset_name}@{dataset_hash}",
+      },
+  )
+  ```
+- **`context` 매핑**:
+
+| 실행 | 입력 데이터셋 `name` | `context` | 비고 |
+|---|---|---|---|
+| 학습 Run (`train`) | `<dataset>:train`, `<dataset>:val` | `training`, `validation` | 학습·검증 입력을 둘 다 등록 |
+| 평가 Run (`val`) | `<dataset>:val` | `validation` | 평가 대상 분할만 등록 |
+| 평가 Run (`test`) | `<dataset>:test` | `testing` | `test-101`·`test-110`은 `tags`에 출처 기록 |
+
+- **저장 비용**: SQLite `datasets`·`inputs`·`input_tags` 테이블에 메타데이터 행만 추가된다. 이미지와 COCO JSON은 복사하지 않는다.
+- **UI 효과**: `Runs` 기본 표의 **Datasets** 열에 데이터셋 칩이 바로 표시되며, 클릭 시 동일 데이터셋을 쓴 모든 Run을 필터링한다.
+
+### 6.2 Model 네이티브 기록 (`create_external_model` + `log_metrics` + `Model Registry`)
+
+가중치 `.pt`는 로컬 디스크(`weights/`, `outputs/runs/detect/<seq>/weights/best.pt`)가 원본(SoT)이므로, MLflow 3의 **External LoggedModel**(`mlflow.create_external_model`)을 사용해 이진 파일 복사 없이 모델 개체·지표·레지스트리를 연결한다(제안 6A).
+
+| 계층 | MLflow 3.18.0 API (실증 완료) | 기록 시점과 동작 | UI 표시 위치 |
+|---|---|---|---|
+| **External LoggedModel** | `mlflow.create_external_model(name, source_run_id, model_type="object-detection", params, tags, experiment_id)` | 학습 완료 시(fine-tuned, `person-detection/train`) 또는 사전 학습 모델 첫 등록 시(`person-detection/eval`) 1개 생성. `.pt` 복사 없음 | Experiment **Models** 탭, `Runs` 표의 **Models** 열 |
+| **교차 Experiment 평가 연결** | `mlflow.log_input(model=LoggedModelInput(model_id=lm_id))` + `mlflow.log_metrics(metrics, step=0, model_id=lm_id, dataset=ds)` | `person-detection/eval`의 평가 Run이 `person-detection/train`에 생성된 `LoggedModel` ID에 `val`·`test` 지표를 직접 부착 (`lab` 교차 Experiment 통과 확인) | **Models** 탭에서 모델별 × 데이터셋별(`val`/`test`) 지표 자동 비교 |
+| **Model Registry** | `mlflow.register_model(f"models:/{lm.model_id}", "person-detector")` + `MlflowClient.set_registered_model_alias("person-detector", alias, version)` | 공식 모델(초기 기준선·후보·확정 최고 모델)만 버전 등록. 가중치 복사 없이 `models:/<model_id>` URI로 등록 | 상단 전역 **Models** 탭 (`person-detector`) |
+
+- **`LoggedModel` 이름 제약 (MLflow 3.18.0 검증)**:
+  - `/`, `:`, `.`, `%`, `"`, `'` 문자는 금지된다(`yolo9_p2-s.tr-008` 불가).
+  - 표준 형식: `<model_family>__<seq>` (예: `yolo9_p2-s__tr-008`, `yolo9-s__pretrained`).
+- **Registered Model과 MLflow 3 표준 Alias 규칙** (구 Stage `Staging`/`Production` 대신 Alias 사용):
+  - Registered Model 이름: 연구 문제당 1개 — `person-detector` (향후 `person-tracker`).
+  - Alias 매핑:
+    - `@champion` ↔ `model.role = current_best` (확정된 현재 최고 모델 1개, `configs/eval/models.yaml`의 `current_best`와 일치)
+    - `@challenger` ↔ `model.role = candidate` (평가·승격 검토 중인 후보)
+    - `@baseline-<family>` ↔ `model.role = initial_baseline` (예: `@baseline-yolo9s`, `@baseline-dfines`)
+- **로컬 레지스트리(`configs/eval/models.yaml`)와의 관계**:
+  - 오프라인·재현 검증용 Source of Truth는 `configs/eval/models.yaml`이다(`weights`, `weights_sha256`, `class_map`, `train_run_dir`).
+  - `models.yaml` 각 항목에 선택 필드 `logged_model_id`(`m-...`), `registry_version`을 더해 MLflow와 양방향 연결한다.
+  - 학습 중 상태 추적이 필요하면 `mlflow.initialize_logged_model(...)` → 완료/실패 시 `mlflow.finalize_logged_model(model_id, LoggedModelStatus.READY | FAILED)` 패턴을 쓴다.
+
+---
+
+## 7. Logging Architecture & Log Storage Policy
+
+기존 인프라(로컬 디스크 + SQLite MLflow + DVC)를 유지한다. 새 로그 서버나 데이터베이스는 도입하지 않는다.
+
+### 7.1 로그 계층 구조
+
+```mermaid
+flowchart TD
+    DATA["Dataset Layer\ndata/processed/ + DVC\noutputs/valid/ + metadata/"]
+    INF["Inference Layer\noutputs/infer/inf-NNN/\n(Local Only)"]
+    TR["Training Layer\noutputs/runs/detect/tr-NNN/\nexecution.log, train.log, weights/"]
+    EV["Evaluation Layer\noutputs/eval/ev-NNN/\npredictions.jsonl, matches.jsonl, qualitative/"]
+    ML_TR["MLflow: person-detection/train\nMetrics, Params, Tags, Datasets, LoggedModel, config_diff"]
+    ML_EV["MLflow: person-detection/eval\nMetrics, Params, Tags, Datasets, LoggedModel, slices, curves"]
+    REG["MLflow Model Registry\nperson-detector (@champion, @challenger)"]
+
+    DATA -. "MetaDataset + log_input" .-> ML_TR & ML_EV
+    DATA -. "dataset.version, split_hash" .-> TR & EV & INF
+    TR -- "weights/best.pt + train.run_id" --> EV
+    TR -- "요약 지표·설정·LoggedModel" --> ML_TR
+    EV -- "요약 지표·설정·차트" --> ML_EV
+    ML_TR -. "train.run_id / LoggedModel" .-> ML_EV
+    ML_TR & ML_EV -- "공식 모델 승격·등록" --> REG
+```
+
+### 7.2 6종 로그별 Source of Truth 및 중복 방지 정책
+
+| 로그 유형 | 생성 모듈 | Source of Truth (1차 원본) | MLflow 저장 여부 | 중복 방지·보존 규칙 |
+|---|---|---|---|---|
+| **1. Execution Log** | `utils.logger`, `train.rundir` | `<run_dir>/execution.log`, `<run_dir>/run.json` | 아니오 (상태·오류 요약 tag만) | 원문 로그는 로컬에만 둔다. 실패 원인 확인은 로컬 `execution.log`에서 한다 |
+| **2. Training Log** | `train.session`, `train.tracking` | 가중치·세부 로그: `<run_dir>/{weights/,train.log,metrics.jsonl}` / 실험 비교: `person-detection/train` | Metrics + `Datasets` + `LoggedModel` + `config.yaml`, `config_diff.json`, `train_config.yaml`, `metrics.jsonl`, `best.pt`(설정 제어) | `last.pt`·`train.log`·중간 `val/` 이미지는 업로드 금지. `log_checkpoints=false`로 `best.pt` 중복 복사 차단 가능 |
+| **3. Evaluation Log** | `eval.session`, `eval.tracking` | 원시 예측·이미지별 결과: `<run_dir>/{predictions.jsonl,matches.jsonl,per_image.csv,qualitative/*.jpg}` / 실험 비교: `person-detection/eval` | Metrics + `Datasets` + `LoggedModel` 입력 + `config.yaml`, `config_diff.json`, `run.json`, `metrics.json`, `latency.json`, `slices.csv`, `curves/`, `qualitative/cases.csv` | 대용량 파일(`predictions.jsonl` ~90 MB, `matches.jsonl` ~9 MB, `per_image.csv` ~4 MB, 그린 이미지)은 로컬 SoT 경로와 SHA-256만 `run.json`에 남긴다(제안 4A) |
+| **4. Inference Log** | `infer.pipeline`, `scripts/infer/run_inference.py` | `outputs/infer/inf-NNN/{predictions.jsonl,latency.json,run.json,execution.log}` | **기록 안 함** | 단독 추론은 실험 비교 단위가 아니다. 평가 시 `run_dir`로 참조하거나 평가 폴더 안에서 생성한다 |
+| **5. Dataset Log** | `data.{build_coco,validate,metadata}` | `data/processed/<ds>/` + `.dvc`, `outputs/valid/<ds>/report.json`, `data/processed/metadata/<ds>/build.json` | **Run 생성 안 함** (`MetaDataset` 메타 참조만 `log_input`) | 데이터셋 파일 중복 저장 금지 |
+| **6. System Log** | MLflow System Metrics, `infer.pipeline` | 학습: MLflow `system/*` / 지연: `<run_dir>/latency.json` | 학습 `system/*`, 평가 `eval/latency/*` + `env.device` | 별도 시스템 모니터링 스택은 두지 않는다 |
+
+---
+
+## 8. Experiment Lineage Structure
+
+```mermaid
+flowchart LR
+    DS["Dataset Version\ndetect-person-all-640@hash\n(MetaDataset log_input)"]
+    PRE["Eval: Initial Baseline\nev-001 (pretrained, val)\ntrain.run_id=none"]
+    TR1["Train: Baseline\ntr-003 (yolo9_p2-s)\nperson-detection/train"]
+    LM1["External LoggedModel + Registry\nperson-detector v1\n@champion"]
+    EV1["Eval: Current Best\nev-002 (val, current_best)\ntrain.run_id=tr-003\nbaseline.run_id=ev-001"]
+    TR2["Train: Candidate\ntr-008 (imgsz=960)\nbaseline.run_id=tr-003"]
+    LM2["External LoggedModel + Registry\nperson-detector v2\n@challenger"]
+    EV2["Eval: Candidate\nev-021 (val, candidate)\ntrain.run_id=tr-008\nbaseline.run_id=ev-002\ncurrent_best.run_id=ev-002"]
+    TST["Eval: Final Test (1회)\nev-023 (test)\ntrain.run_id=tr-008\nbaseline.run_id=ev-016"]
+
+    DS --> PRE & TR1 & TR2
+    TR1 --> LM1
+    LM1 --> EV1
+    PRE -- "baseline.run_id" --> EV1
+    TR1 -. "baseline.run_id / source.run_id" .-> TR2
+    TR2 --> LM2
+    LM2 --> EV2 & TST
+    EV1 -- "baseline & current_best" --> EV2
+```
+
+### 8.1 모델 역할별 참조 규칙
+
+| 모델 역할 (`model.role`) | `train.run_id` | `baseline.run_id` | `current_best.run_id` | Registry Alias |
+|---|---|---|---|---|
+| `initial_baseline` | `none` | `none` | 현재 `current_best` 또는 `none` | `@baseline-<family>` |
+| `finetuned` | 해당 학습 Run ID | Initial Baseline 평가 Run ID | 현재 `current_best` 또는 `none` | (선택) |
+| `current_best` | 해당 학습 Run ID | 이전 기준 평가 Run ID | 자신 이전의 `current_best` 또는 `none` | `@champion` |
+| `candidate` | 해당 학습 Run ID | 실험 대조군 평가 Run ID | 현재 `current_best` 평가 Run ID | `@challenger` |
+
+- **대표 조회 쿼리 (MLflow UI)**:
+  - 특정 변경 대상 실험만 보기: ``tags.`change.target` = 'augmentation' AND tags.`experiment.status` = 'valid'``
+  - 특정 학습 Run의 모든 평가 Run 찾기 (`person-detection/eval`): ``tags.`train.run_id` = '<학습 Run ID>'``
+  - 현재 최고 모델 대비 후보 비교 (`person-detection/eval`): ``tags.`current_best.run_id` = '<best Run ID>' AND tags.`eval.split` = 'val'``
+
+---
+
+## 9. Configuration Diff Specification
+
+신규 공용 모듈 `src/utils/config_diff.py`가 학습과 평가 모두에서 기준 Run 대비 설정 차이를 자동 계산한다.
+
+### 9.1 기준 설정 로드 순서
+
+1. `baseline.run_id`가 `none`이면 diff를 비운다(`change_count=0`, `diff.has_changes=false`).
+2. `baseline.run_id`로 MLflow에서 기준 Run 메타데이터(`local.run_dir` 또는 `run_dir` tag)를 읽는다.
+3. 로컬 `<baseline_run_dir>/config.yaml`이 있으면 먼저 읽는다. 없으면 MLflow 아티팩트 `config.yaml`을 내려받아 읽는다.
+4. 둘 다 읽을 수 없으면 경고 로그를 남기고 `status="baseline_config_unavailable"`로 기록하며 실행은 중단하지 않는다.
+
+### 9.2 비교 규칙과 무시 키
+
+중첩 딕셔너리를 점 표기법(`train.imgsz`, `inference.iou`)으로 평탄화해 키 단위로 비교한다.
+
+- **비교 무시 키 (`IGNORED_KEYS`)**:
+  `name`, `resume`, `run_dir`, `output_root`, `project`, `log_level`, `log_levels`, `tracking.uri`, `tracking.description`, `tracking.baseline_run_id`, `tracking.current_best_run_id`.
+- 학습 Run은 `config.yaml` 전체(무시 키 제외)를 비교한다.
+- 평가 Run은 평가 `config.yaml`을 비교하며, `train.run_id`가 기준과 다르면 `train_config_diff` 섹션에 연결된 학습 Run 간 설정 차이도 요약해 넣는다.
+
+### 9.3 파일 형식 (`<run_dir>/config_diff.json`)
+
+```json
+{
+  "schema_version": 1,
+  "status": "ok",
+  "baseline_run_id": "a261d5b81f5e4f389b8562438c7475d3",
+  "baseline_run_name": "run-003",
+  "ignored_keys": [
+    "name",
+    "resume",
+    "tracking.description",
+    "tracking.baseline_run_id"
+  ],
+  "changed": [
+    {"key": "data", "baseline": "detect-person-all-640", "current": "detect-person-all-960"},
+    {"key": "train.imgsz", "baseline": 640, "current": 960}
+  ],
+  "added": [],
+  "removed": [],
+  "change_count": 2,
+  "summary": "data:detect-person-all-640->detect-person-all-960, train.imgsz:640->960"
+}
+```
+
+- MLflow 반영: `<run_dir>/config_diff.json`을 아티팩트로 업로드하고, `diff.has_changes`, `diff.count`, `diff.summary`(최대 200자) tag를 함께 기록한다.
+
+---
+
+## 10. 호환성 기준, 구현 계획, 확정 대기 항목
+
+### 10.1 기존 기록 호환성
+
+- **MLflow `person-detection`(ID `1`)의 기존 26개 Run**: 수정·이동·삭제하지 않는다. 읽기 전용 Legacy Experiment로 남긴다.
+- **로컬 기존 폴더**: `outputs/runs/detect/run-001`~`run-007`, `outputs/eval/run-001`~`run-019`, `outputs/smoke/run-001`~`run-016`은 그대로 둔다.
+- **도구 호환**: `train.rundir`, `train.resume`, `eval.session.compare_runs`, `utils.config_diff`는 기존 `run-NNN`과 신규 `tr-NNN`/`ev-NNN`의 `run.json`을 모두 읽을 수 있게 유지한다.
+
+### 10.2 구현 단계 (승인 후 진행)
+
+| 단계 | 작업 내용 | 주요 대상 파일 |
+|---|---|---|
+| 1 | ADR-0009 승인, ADR-0006 `대체됨` 전환, 규격 문서 갱신 | `docs/adr/adr-0009-*.md`, `docs/adr/adr-0006-*.md`, `docs/wiki/requirements/mlflow-tracking-spec.md`, `training-logging-design.md`, `eval-inference-architecture.md` |
+| 2 | 공용 Diff·명명·접두사 시퀀스 구현 | `src/utils/config_diff.py`, `src/train/rundir.py` |
+| 3 | Train·Eval·Infer 설정 및 MLflow 네이티브 Dataset·Model·추적 코드 반영 | `configs/train/tracking/mlflow.yaml`, `configs/train/experiment/smoke.yaml`, `configs/eval/{evaluate,models}.yaml`, `configs/infer/inference.yaml`, `src/train/{tracking,session}.py`, `src/eval/{tracking,session,baseline}.py` |
+| 4 | 단위·호환성·MLflow SQLite 분리·Dataset/Model 기록 테스트 추가 및 `pytest`·`ruff` 검증 | `tests/src/utils/test_config_diff.py`, `tests/src/train/`, `tests/src/eval/` |
+
+### 10.3 검증 기준 (Definition of Done)
+
+- `person-detection/train`, `person-detection/eval`, `person-detection/smoke`에 각각 Run이 분리 기록된다.
+- MLflow UI `Runs` 기본 표의 **Datasets** 열과 **Models** 열, 상단 **Models** 탭(`person-detector`)이 비어 있지 않고 정상 표시된다.
+- 9종 `change.target`과 `experiment.objective`, `experiment.status=valid` 조합으로 MLflow 필터링이 동작한다.
+- 평가 Run에서 `train.run_id`, `baseline.run_id`, `current_best.run_id`, `model.logged_id`가 정확히 연결된다.
+- 기준 Run 대비 변경된 설정이 `config_diff.json`과 `diff.summary` tag에 자동 기록된다.
+- 실패·무효 Run이 보존되면서 `compare_runs`와 기본 비교 필터에서 제외된다.
+- 기존 `outputs/eval/run-002`와 신규 `outputs/eval/ev-020` 간 비교 및 기존 `run-003` 재개 호환 테스트가 통과한다.
+
+### 10.4 확정 대기 결정 항목 (6건)
+
+| # | 항목 | 제안 기본값 (본 문서 반영) | 대안 |
+|---|---|---|---|
+| 1 | MLflow Experiment 분리 | **1A**: `person-detection/train`, `person-detection/eval`, `person-detection/smoke` (3개) | **1B**: `train`, `eval` 2개만 사용(`smoke`는 MLflow 기록 금지) |
+| 2 | 로컬 실행 폴더 접두사·루트 | **2A**: 기존 루트 유지 + 접두사 분리(`outputs/runs/detect/tr-NNN`, `outputs/eval/ev-NNN`, `outputs/infer/inf-NNN`, `outputs/smoke/sm-NNN`) | **2B**: 학습 루트도 `outputs/train/detect/tr-NNN`으로 변경 |
+| 3 | MLflow Run Name 상세도 | **3A**: `<seq>__<model>__<change.target>-<change.method>__<ds_short>` / `<seq>__<split>__<model_short>__<role_short>__<change.method>` | **3B**: 축약형(`<seq>__<model>__<change.method>` / `<seq>__<split>__<model_short>__<change.method>`) |
+| 4 | 평가 아티팩트 경량화 | **4A**: `per_image.csv`·`qualitative/*.jpg`는 로컬 SoT + SHA-256만 기록(MLflow 요약만 업로드) | **4B**: `per_image.csv`·`qualitative/*.jpg`도 MLflow 업로드 유지 |
+| 5 | Dataset 네이티브 기록 | **5A**: 학습·평가 시작 시 `MetaDataset` + `mlflow.log_input()` 필수 호출(파일 복사 없음) | **5B**: 기존 Tag 기록만 유지 |
+| 6 | Model 네이티브 기록 | **6A**: `create_external_model` 자동 생성 + 평가 `log_metrics(model_id, dataset)` 교차 연결 + 공식 모델 `Model Registry`(`person-detector`, `@champion`/`@challenger`/`@baseline-*`) 등록 | **6B**: `configs/eval/models.yaml` 로컬 레지스트리만 유지 |
+
+관련 페이지: [ADR-0009](../../../adr/adr-0009-experiment-classification-and-log-separation.md), [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md), [training-logging-design](../../phase_1/analyses/training-logging-design.md), [eval-inference-architecture](eval-inference-architecture.md)
