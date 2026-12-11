@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.2.0-draft.5"
+version: "0.2.0-draft.6"
 tags: [libreyolo, object-detection]
 sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
 created: 2026-11-19
@@ -38,8 +38,8 @@ updated: 2026-12-11
 | `yolo9-t` | YOLOv9 | `weights/baseline/yolo9-t.pt` | 자동 내려받기 | 경량 후보(공식 기본 예제) |
 | `yolo9-s` | YOLOv9 | `weights/baseline/yolo9-s.pt` | 자동 내려받기 (DVC 추적) | `yolox-s` 동급 크기 비교 |
 | `yolo9_p2-s` | YOLOv9-P2 | `weights/baseline/yolo9-s.pt` | `yolo9-s`에서 옮겨 받기 | 작은 보행자(`mAP_small`) 개선 후보 |
-| `dfine-s` | D-FINE | `weights/baseline/dfine-s.pt` | 자동 내려받기 | Transformer 계열 비교 후보 |
-| `rfdetr-s` | RF-DETR | `weights/baseline/rfdetr-s.pt` | 자동 내려받기 | Transformer 계열 비교 후보 |
+| `dfine-s` | D-FINE | `weights/baseline/dfine-s.pt` | 자동 내려받기 (DVC 추적) | Transformer 계열 비교 후보 |
+| `rfdetr-s` | RF-DETR | `weights/baseline/rfdetr-s.pt` | 자동 내려받기 (DVC 추적) | Transformer 계열 비교 후보 |
 
 - `yolox-m`, `yolo9-t`를 뺀 5개는 50 epoch 기준선 학습을 마쳤다. 결과: [baseline-comparison-e50](baseline-comparison-e50.md)
 

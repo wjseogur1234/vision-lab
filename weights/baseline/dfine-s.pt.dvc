@@ -1,0 +1,17 @@
+outs:
+- md5: a472e9128052f8c6b1cd13dea570896a
+  size: 41852591
+  hash: md5
+  path: dfine-s.pt
+
+desc: 보행자 탐지 파인튜닝 전 비교에 쓰는 기준 가중치
+meta:
+  model_id: dfine-s.pretrained
+  architecture: dfine-s
+  role: initial_baseline
+  source:
+    provider: LibreYOLO
+    filename: LibreDFINEs.pt
+    dataset: COCO
+  pretraining_epochs: null
+  finetuning_epochs: 0

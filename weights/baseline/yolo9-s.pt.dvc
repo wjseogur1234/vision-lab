@@ -3,3 +3,15 @@ outs:
   size: 29471532
   hash: md5
   path: yolo9-s.pt
+
+desc: 보행자 탐지 파인튜닝 전 비교에 쓰는 기준 가중치
+meta:
+  model_id: yolo9-s.pretrained
+  architecture: yolo9-s
+  role: initial_baseline
+  source:
+    provider: LibreYOLO
+    filename: LibreYOLO9s.pt
+    dataset: COCO
+  pretraining_epochs: null
+  finetuning_epochs: 0

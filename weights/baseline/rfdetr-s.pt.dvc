@@ -1,0 +1,17 @@
+outs:
+- md5: 2854e8165a00514b4d911b71d10cf96d
+  size: 128647342
+  hash: md5
+  path: rfdetr-s.pt
+
+desc: 보행자 탐지 파인튜닝 전 비교에 쓰는 기준 가중치
+meta:
+  model_id: rfdetr-s.pretrained
+  architecture: rfdetr-s
+  role: initial_baseline
+  source:
+    provider: LibreYOLO
+    filename: LibreRFDETRs.pt
+    dataset: COCO
+  pretraining_epochs: null
+  finetuning_epochs: 0

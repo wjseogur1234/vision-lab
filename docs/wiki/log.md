@@ -1,10 +1,15 @@
 ---
-version: "0.15.0-draft.44"
+version: "0.15.0-draft.45"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 기준 가중치 4종 DVC 추적
+
+- `dfine-s.pt`와 `rfdetr-s.pt`를 DVC에 등록했다. 기준 가중치 포인터 4개에 출처와 epoch 정보를 기록했다.
+- 갱신: [DVC 추적 대상](phase_0/entities/dvc-tracking.md), [모델별 가중치](phase_1/analyses/libreyolo-models.md)
 
 ## [2026-12-11] query | 데이터 검증 결과 저장 경로
 

@@ -33,8 +33,10 @@ configs/data/*.yaml
 weights/*
 !weights/*.dvc
 !weights/baseline/
-weights/baseline/*
-!weights/baseline/*.dvc
+weights/baseline/**
+!weights/baseline/**/
+!weights/baseline/**/*.dvc
+!weights/baseline/AGENTS.md
 
 # 실험 결과와 MLflow 로컬 저장소
 outputs/*
