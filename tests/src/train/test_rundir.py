@@ -92,3 +92,20 @@ def test_preserve_initial_config_keeps_the_first_copy(tmp_path):
 
 def test_relative_path_is_relative_to_repo(tmp_path):
     assert rundir.relative_path(tmp_path / "outputs" / "run-001", tmp_path) == "outputs/run-001"
+
+
+def test_claim_with_prefix_continues_after_legacy_run_numbers(tmp_path):
+    (tmp_path / "run-007").mkdir()
+    assert rundir.claim(tmp_path, None, prefix="tr").name == "tr-008"
+    assert rundir.claim(tmp_path, None, prefix="tr").name == "tr-009"
+
+    eval_root = tmp_path / "eval"
+    eval_root.mkdir()
+    (eval_root / "run-019").mkdir()
+    assert rundir.claim(eval_root, None, prefix="ev").name == "ev-020"
+
+    infer_root = tmp_path / "infer"
+    assert rundir.claim(infer_root, None, prefix="inf").name == "inf-001"
+
+    with pytest.raises(ValueError, match="접두사"):
+        rundir.claim(tmp_path, None, prefix="TR_BAD")

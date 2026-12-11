@@ -26,6 +26,7 @@ def config(tmp_path):
 
 
 def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path, monkeypatch):
+    config["purpose"] = "baseline"
     config["tracking"] = {"kind": "mlflow", "uri": "http://mlflow:5000"}
     root = Path(config["project"])
     run_dir = root / "baseline_2"
@@ -120,6 +121,7 @@ def test_failure_before_data_check_is_recorded_as_setup(config, tmp_path, monkey
 
 
 def test_mlflow_unavailable_does_not_consume_an_output_name(config, tmp_path, monkeypatch, caplog):
+    config["purpose"] = "baseline"
     config["tracking"] = {"kind": "mlflow", "uri": "http://mlflow:5000"}
 
     def check_server(uri):
@@ -264,17 +266,30 @@ def test_resume_records_trainer_failure_and_uses_local_tracking_without_run_id(
     assert attempt["start_epoch"] is None
 
 
+def test_smoke_forbids_mlflow_tracking(config, tmp_path):
+    config["purpose"] = "smoke"
+    config["tracking"] = {"kind": "mlflow", "uri": "http://mlflow:5000"}
+    with pytest.raises(ValueError, match="ADR-0009 1B"):
+        session.run_new(config, [], tmp_path)
+    assert not Path(config["project"]).exists()
+
+
 def test_new_training_without_name_records_distinct_run_ids(config, tmp_path, monkeypatch):
     config["name"] = None
     monkeypatch.setattr(session.checks, "check_dataset", lambda *args: tmp_path)
     monkeypatch.setattr(session.runner, "train", lambda *args, **kwargs: {})
     run_ids = set()
-    for name in ["run-001", "run-002", "run-003"]:
+    for name in ["sm-001", "sm-002", "sm-003"]:
         session.run_new(config, [], tmp_path)
         record = session.rundir.read_record(Path(config["project"]) / name)
         assert record["run_name"] == name
         run_ids.add(record["run_id"])
     assert len(run_ids) == 3
+
+    config["purpose"] = "baseline"
+    session.run_new(config, [], tmp_path)
+    tr_record = session.rundir.read_record(Path(config["project"]) / "tr-001")
+    assert tr_record["run_name"] == "tr-001"
 
 
 def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monkeypatch):

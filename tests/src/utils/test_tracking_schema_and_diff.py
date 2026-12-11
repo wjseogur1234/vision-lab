@@ -1,0 +1,111 @@
+"""ADR-0009 Taxonomy, Run·LoggedModel 명명, Registry Alias, Config Diff 단위 테스트."""
+
+from pathlib import Path
+
+import pytest
+
+from utils.config_diff import (
+    compute_config_diff,
+    diff_tags,
+    flatten_config,
+    write_config_diff,
+)
+from utils.tracking_schema import (
+    ALLOWED_CHANGE_TARGETS,
+    format_eval_run_name,
+    format_logged_model_name,
+    format_train_run_name,
+    registry_alias_for_role,
+    shorten_dataset_name,
+    validate_change_target,
+    validate_secondary_targets,
+)
+
+
+def test_change_target_validation_accepts_nine_axes_and_rejects_legacy():
+    assert len(ALLOWED_CHANGE_TARGETS) == 9
+    for target in ALLOWED_CHANGE_TARGETS:
+        assert validate_change_target(target) == target
+
+    for invalid in ("model", "data", "training", "unknown"):
+        with pytest.raises(ValueError, match="change.target"):
+            validate_change_target(invalid)
+
+
+def test_secondary_targets_normalization():
+    assert validate_secondary_targets(None) == "none"
+    assert validate_secondary_targets("none") == "none"
+    assert validate_secondary_targets("preprocessing, augmentation") == "preprocessing,augmentation"
+    assert validate_secondary_targets(["dataset", "hyperparameter"]) == "dataset,hyperparameter"
+    with pytest.raises(ValueError, match="change.target"):
+        validate_secondary_targets("dataset,invalid_axis")
+
+
+def test_structured_run_names_and_logged_model_name():
+    assert shorten_dataset_name("detect-person-all-640") == "all640"
+    assert shorten_dataset_name("person-mini") == "mini"
+
+    tr_name = format_train_run_name(
+        "tr-008", "yolo9_p2-s", "preprocessing", "imgsz_960", "detect-person-all-640"
+    )
+    assert tr_name == "tr-008__yolo9_p2-s__preprocessing-imgsz_960__all640"
+    assert len(tr_name) <= 80
+
+    ev_name = format_eval_run_name(
+        "ev-020", "val", "yolo9_p2-s.run-003.best", "current_best", "p2_head"
+    )
+    assert ev_name == "ev-020__val__yolo9_p2-s-run003__best__p2_head"
+
+    pre_ev_name = format_eval_run_name(
+        "ev-021", "test", "yolo9-s.pretrained", "initial_baseline", "pretrained"
+    )
+    assert pre_ev_name == "ev-021__test__yolo9-s-pre__init__pretrained"
+
+    # MLflow 3.18.0 LoggedModel 이름 금지 문자(/ : . % " ') 제거 확인
+    lm_name = format_logged_model_name("yolo9_p2-s", "run-003.best")
+    assert lm_name == "yolo9_p2-s__run-003-best"
+    assert not any(ch in lm_name for ch in ("/", ":", ".", "%", '"', "'"))
+
+
+def test_registry_alias_mapping():
+    assert registry_alias_for_role("current_best", "yolo9_p2-s") == "champion"
+    assert registry_alias_for_role("candidate", "dfine-s") == "challenger"
+    assert registry_alias_for_role("initial_baseline", "yolo9-s") == "baseline-yolo9s"
+    assert registry_alias_for_role("finetuned", "yolox-s") is None
+
+
+def test_config_diff_changed_added_removed_and_ignored(tmp_path: Path):
+    base = {
+        "name": "tr-003",
+        "data": "detect-person-all-640",
+        "train": {"imgsz": 640, "epochs": 50, "old_flag": True},
+        "tracking": {"uri": "http://mlflow:5000", "baseline_run_id": "none"},
+    }
+    curr = {
+        "name": "tr-008",
+        "data": "detect-person-all-960",
+        "train": {"imgsz": 960, "epochs": 50, "copy_paste": 0.2},
+        "tracking": {"uri": "http://other:5000", "baseline_run_id": "base-id"},
+    }
+    assert flatten_config({"a": {"b": 1}}) == {"a.b": 1}
+
+    diff_doc = compute_config_diff(base, curr, baseline_run_id="base-id", baseline_run_name="tr-003")
+    assert diff_doc["status"] == "ok"
+    assert diff_doc["change_count"] == 4
+    changed_keys = [item["key"] for item in diff_doc["changed"]]
+    assert changed_keys == ["data", "train.imgsz"]
+    assert diff_doc["added"] == [{"key": "train.copy_paste", "current": 0.2}]
+    assert diff_doc["removed"] == [{"key": "train.old_flag", "baseline": True}]
+
+    tags = diff_tags(diff_doc)
+    assert tags["diff.has_changes"] == "true"
+    assert tags["diff.count"] == "4"
+    assert "train.imgsz:640->960" in tags["diff.summary"]
+    assert "(+1)" in tags["diff.summary"]
+
+    out_path = write_config_diff(tmp_path / "config_diff.json", diff_doc)
+    assert out_path.is_file()
+
+    no_base = compute_config_diff(None, curr)
+    assert no_base["status"] == "no_baseline"
+    assert diff_tags(no_base) == {"diff.has_changes": "false", "diff.count": "0", "diff.summary": "none"}

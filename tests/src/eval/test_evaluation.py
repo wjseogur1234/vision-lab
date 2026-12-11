@@ -201,16 +201,26 @@ def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
 
 
 def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
-    run_dir = tmp_path / "run-001"
+    run_dir = tmp_path / "ev-001"
     run_dir.mkdir()
     (run_dir / "metrics.json").write_text("{}", encoding="utf-8")
+    (run_dir / "config_diff.json").write_text('{"change_count": 0}\n', encoding="utf-8")
+    (run_dir / "per_image.csv").write_text("image_id,tp\n1,1\n", encoding="utf-8")
     (run_dir / "predictions.jsonl").write_text("{}\n", encoding="utf-8")
     (run_dir / "matches.jsonl").write_text("{}\n", encoding="utf-8")
+    qual_dir = run_dir / "qualitative"
+    qual_dir.mkdir()
+    (qual_dir / "cases.csv").write_text("case_type,image_id\nfn_heavy,1\n", encoding="utf-8")
+    (qual_dir / "sample.jpg").write_bytes(b"fake-jpg")
+
+    ds_dir = tmp_path / "data" / "processed" / "detect-person-all-640"
+    ds_dir.mkdir(parents=True)
 
     record = {
         "id": "eval-uuid-1",
-        "name": "run-001",
-        "run_dir": "outputs/eval/run-001",
+        "name": "ev-001",
+        "mlflow_run_name": "ev-001__val__yolo9-s-pre__init__pretrained",
+        "run_dir": "outputs/eval/ev-001",
         "model_id": "yolo9-s.pretrained",
         "model": "yolo9-s",
         "role": "initial_baseline",
@@ -219,6 +229,7 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
         "class_map": {"0": 1},
         "train_run_dir": None,
         "train_mlflow_run_id": None,
+        "logged_model_id": None,
         "dataset": "detect-person-all-640",
         "dataset_source": "101,110",
         "dataset_hash": "8ed478d6be04",
@@ -239,7 +250,7 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
     )
     tags = build_evaluation_tags(
         record,
-        experiment_objective="baseline_comparison",
+        experiment_objective="baseline_eval",
         change_target="none",
         change_method="pretrained",
         baseline_run_id=None,
@@ -248,6 +259,7 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
     assert tags["baseline.run_id"] == "none"
     assert tags["train.run_id"] == "none"
     assert tags["dataset.version"] == "detect-person-all-640@8ed478d6be04"
+    assert tags["mlflow.source.git.commit"] == "abc123"
 
     params = build_evaluation_params(
         record, conf_fixed=0.25, iou_match=0.50, conf_sweep_spec="0.10:0.90:0.05", iou_sweep_spec="0.50:0.95:0.05"
@@ -265,7 +277,7 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
     tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     run_id = log_evaluation_run(
         tracking_uri=tracking_uri,
-        experiment_name="person-detection-test",
+        experiment_name="person-detection/eval",
         run_dir=run_dir,
         record=record,
         metrics=metrics,
@@ -274,15 +286,41 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
         tags=tags,
         params=params,
         log_artifacts=True,
+        dataset_dir=ds_dir,
+        register_model=True,
     )
     client = mlflow.MlflowClient(tracking_uri=tracking_uri)
+    exp = client.get_experiment_by_name("person-detection/eval")
+    assert exp.tags["mlflow.experimentKind"] == "custom_model_development"
+
     logged = client.get_run(run_id)
+    assert logged.info.run_name == "ev-001__val__yolo9-s-pre__init__pretrained"
     assert logged.data.tags["experiment.status"] == "valid"
     assert logged.data.metrics["eval/val/AP50-95"] == 0.30
+
+    # 5A Dataset 네이티브 입력 확인
+    assert len(logged.inputs.dataset_inputs) == 1
+    assert logged.inputs.dataset_inputs[0].dataset.name == "detect-person-all-640:val"
+
+    # 6A External LoggedModel + Model Registry Alias 확인
+    lm_id = record["logged_model_id"]
+    assert lm_id and lm_id.startswith("m-")
+    assert len(logged.inputs.model_inputs) == 1
+    assert logged.inputs.model_inputs[0].model_id == lm_id
+    lm = mlflow.get_logged_model(lm_id)
+    assert any(m.key == "eval/val/AP50-95" and m.dataset_name == "detect-person-all-640:val" for m in lm.metrics)
+    mv = client.get_model_version_by_alias("person-detector", "baseline-yolo9s")
+    assert str(mv.version) == record["registry_version"]
+
+    # 4A 경량 아티팩트 확인 (per_image.csv, sample.jpg, predictions/matches 제외)
     artifacts = {a.path for a in client.list_artifacts(run_id)}
     assert "metrics.json" in artifacts
+    assert "config_diff.json" in artifacts
+    assert "per_image.csv" not in artifacts
     assert "predictions.jsonl" not in artifacts
     assert "matches.jsonl" not in artifacts
+    qual_artifacts = {a.path for a in client.list_artifacts(run_id, path="qualitative")}
+    assert qual_artifacts == {"qualitative/cases.csv"}
 
     mark_run_invalid(tracking_uri, run_id, "테스트 무효화")
     updated = client.get_run(run_id)
