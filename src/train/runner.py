@@ -5,8 +5,10 @@ from tempfile import NamedTemporaryFile
 
 import libreyolo
 from libreyolo import LibreYOLO
+from libreyolo.models.base import BaseModel
 from libreyolo.training import TrainEpochEvent, TrainStartEvent
 from libreyolo.utils.download import download_url_to_path
+from libreyolo.utils.hf_hub import hf_url
 
 
 class _TrainingCallback:
@@ -61,6 +63,12 @@ def _download_missing_baseline(weights: Path) -> None:
     }
     family, _, size = weights.stem.rpartition("-")
     if weights.suffix != ".pt" or family not in families:
+        return
+    if family == "rfdetr" and size in {"n", "s", "m", "l"}:
+        # 공식 COCO 가중치의 주소를 구할 때 RF-DETR 학습 모듈을 불러오지 않는다.
+        published = f"{families[family]}{size}"
+        url = hf_url(f"LibreYOLO/{published}/resolve/main/{published}.pt")
+        download_url_to_path(url, weights, verify=BaseModel.verify_downloaded_file)
         return
     model_class = getattr(libreyolo, families[family])
     filename = f"{model_class.FILENAME_PREFIX}{size}{model_class.WEIGHT_EXT}"

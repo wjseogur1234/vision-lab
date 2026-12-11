@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import tempfile
@@ -88,7 +89,9 @@ def build_meta_dataset(
     dataset_hash: str,
 ) -> MetaDataset:
     """파일 복사 없이 MLflow 3 Dataset 메타데이터 객체를 만든다(ADR-0009 5A)."""
-    source = dataset_source_registry.resolve_dataset_source(f"file://{Path(dataset_dir).resolve()}")
+    source = dataset_source_registry.get_dataset_source_from_json(
+        json.dumps({"uri": Path(dataset_dir).resolve().as_uri()}), source_type="local"
+    )
     digest = (str(dataset_hash or "unknown").strip() or "unknown")[:8]
     return MetaDataset(
         source=source,

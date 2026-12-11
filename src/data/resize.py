@@ -8,6 +8,7 @@ import logging
 import shutil
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
+from multiprocessing import get_context
 from pathlib import Path
 
 from PIL import Image
@@ -68,7 +69,7 @@ def _resize_images(names, source_dir, destination, max_side, quality, workers):
         for name in names
     ]
     sizes = {}
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn")) as pool:
         results = pool.map(resize_image, tasks, chunksize=32)
         for name, (_, original, size) in tqdm(
             zip(names, results), total=len(names), desc="이미지 줄이기", unit="장",
