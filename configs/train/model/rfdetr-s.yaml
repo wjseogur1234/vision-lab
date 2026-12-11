@@ -1,4 +1,4 @@
 id: rfdetr-s
 # Python API는 모델 ID 대신 가중치 경로를 받는다.
 # 파일이 없으면 LibreYOLO가 받는다.
-weights: weights/baseline/rfdetr-s.pt
+weights: weights/baseline/v1/rfdetr-s.pt

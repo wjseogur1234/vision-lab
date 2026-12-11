@@ -89,7 +89,7 @@ def _run_attempt(
         model_options = config["model"]
         baseline_path = None
         if checkpoint is None and model_options.get("model_class"):
-            baseline_dir = repo_dir / "weights" / "baseline"
+            baseline_dir = repo_dir / runner.BASELINE_DIR
             if config["purpose"] != "initial_baseline":
                 baseline_dir = baseline_dir / record["run_id"]
             baseline_path = baseline_dir / f"{model_options['id']}.pt"

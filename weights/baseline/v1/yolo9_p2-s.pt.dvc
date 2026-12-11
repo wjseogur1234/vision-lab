@@ -11,7 +11,7 @@ meta:
   role: initial_baseline
   source:
     model_id: yolo9-s.pretrained
-    path: weights/baseline/yolo9-s.pt
+    path: weights/baseline/v1/yolo9-s.pt
     sha256: 4ea4a3591c27c66769702bdba5703920d2eb03bbb427e37ed461fcd65e083fb2
   initialization:
     run_id: 92fdb2ee-0d1b-4405-9437-152134d5e26c

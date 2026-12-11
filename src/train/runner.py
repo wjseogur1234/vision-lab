@@ -10,6 +10,8 @@ from libreyolo.training import TrainEpochEvent, TrainStartEvent
 from libreyolo.utils.download import download_url_to_path
 from libreyolo.utils.hf_hub import hf_url
 
+BASELINE_DIR = Path("weights/baseline/v1")
+
 
 class _TrainingCallback:
     def __init__(self, model, baseline_path: Path | None, on_start: Callable[[int], None] | None):
@@ -41,6 +43,9 @@ class _TrainingCallback:
 def build_train_call(config: dict) -> tuple[Path, Path, dict]:
     """Hydra 학습 설정을 train()의 가중치, 데이터 YAML, 옵션으로 바꾼다."""
     weights = Path(config["model"]["weights"])
+    # 이전 설정의 기준 가중치는 이동한 v1 폴더에서 읽는다.
+    if weights.match("weights/baseline/*.pt") and not weights.exists():
+        weights = weights.parent / "v1" / weights.name
     # 이전 실행 설정에 남은 중간 체크포인트 경로도 읽는다.
     if weights.parent.name == "weights" and re.fullmatch(r"epoch_[0-9]+\.pt", weights.name):
         archived = weights.parent / "checkpoint" / weights.name
@@ -53,7 +58,7 @@ def build_train_call(config: dict) -> tuple[Path, Path, dict]:
 
 def _download_missing_baseline(weights: Path) -> None:
     """공식 배포 파일을 모델 ID 경로에 내려받는다."""
-    if weights.is_file() or weights.parent.parts[-2:] != ("weights", "baseline"):
+    if weights.is_file() or not weights.parent.match(str(BASELINE_DIR)):
         return
     families = {
         "dfine": "LibreDFINE",
