@@ -37,14 +37,15 @@ def sample_frames(rows, frames_per_video):
             yield frames[numbers[i * len(numbers) // count]]
 
 
-def voc_person_boxes(label_path):
-    boxes = []
+def voc_person_objects(label_path):
     for obj in ElementTree.parse(label_path).getroot().findall("object"):
         if obj.findtext("name", "").strip().casefold() == "person":
-            boxes.append(
-                [
-                    float(obj.findtext(f"bndbox/{key}", ""))
-                    for key in ("xmin", "ymin", "xmax", "ymax")
-                ]
-            )
-    return boxes
+            yield obj
+
+
+def voc_person_boxes(label_path):
+    keys = ("xmin", "ymin", "xmax", "ymax")
+    return [
+        [float(obj.findtext(f"bndbox/{key}", "")) for key in keys]
+        for obj in voc_person_objects(label_path)
+    ]

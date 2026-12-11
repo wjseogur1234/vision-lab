@@ -14,6 +14,7 @@ from tqdm import tqdm
 
 from .child_frames import frame_path, mp4_index
 from .child_zone import capture_group, sample_frames, voc_person_boxes
+from .dataset_output import finalize_dataset, write_annotations
 
 logger = logging.getLogger(__name__)
 
@@ -311,8 +312,19 @@ def write_test_subsets(directory, document, items, sources):
         image_ids = {image["id"] for image in images}
         annotations = [a for a in document["annotations"] if a["image_id"] in image_ids]
         subset = dict(document, images=images, annotations=annotations)
-        with (directory / f"test-{source}.json").open("w", encoding="utf-8") as stream:
-            json.dump(subset, stream, ensure_ascii=False)
+        write_annotations(directory / f"test-{source}.json", subset)
+
+
+def _write_split_annotations(directory, split, items, class_name, provenance):
+    document = coco_document(items, class_name)
+    write_annotations(directory / f"{split}.json", document)
+    if split == "test" and "source_summary" in provenance:
+        write_test_subsets(directory, document, items, provenance["source_summary"])
+    return {
+        "images": len(document["images"]),
+        "background_images": sum(not item["boxes"] for item in items),
+        "boxes": len(document["annotations"]),
+    }
 
 
 def write_dataset(
@@ -323,7 +335,8 @@ def write_dataset(
         raise FileExistsError(f"이미 있습니다: {destination}. 버전을 올리거나 overwrite=true를 쓴다.")
     temporary = destination.with_name(destination.name + ".tmp")
     shutil.rmtree(temporary, ignore_errors=True)
-    (temporary / "annotations").mkdir(parents=True)
+    annotations_dir = temporary / "annotations"
+    annotations_dir.mkdir(parents=True)
     if image_sources:
         # 루트 아래에는 링크만 둔다. COCO의 원본 상대 경로를 그대로 읽는다.
         images = temporary / "images"
@@ -336,18 +349,9 @@ def write_dataset(
     summary = {}
     manifest_rows = []
     for split in tqdm(split_names, desc="COCO 쓰기", unit="분할"):
-        document = coco_document(selected[split], class_name)
-        with (temporary / "annotations" / f"{split}.json").open("w", encoding="utf-8") as stream:
-            json.dump(document, stream, ensure_ascii=False)
-        if split == "test" and "source_summary" in provenance:
-            write_test_subsets(temporary / "annotations", document, selected[split],
-                               provenance["source_summary"])
-        summary[split] = {
-            "images": len(document["images"]),
-            "background_images": sum(not item["boxes"] for item in selected[split]),
-            "boxes": len(document["annotations"]),
-        }
-        for item in selected[split]:
+        items = selected[split]
+        summary[split] = _write_split_annotations(annotations_dir, split, items, class_name, provenance)
+        for item in items:
             manifest_rows.append(
                 item["row"] | {
                     "file_name": item["file_name"],
@@ -366,12 +370,7 @@ def write_dataset(
         "summary": summary,
         "issues": dict(Counter(issue[1] for issue in issues)),
     }
-    with (temporary / "metadata.yaml").open("w", encoding="utf-8") as stream:
-        yaml.safe_dump(metadata, stream, allow_unicode=True, sort_keys=False)
-
-    if destination.exists():
-        shutil.rmtree(destination)
-    temporary.rename(destination)
+    finalize_dataset(temporary, destination, metadata)
     logger.info("데이터셋 저장: %s", destination)
     return metadata
 
