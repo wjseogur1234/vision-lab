@@ -72,19 +72,19 @@ def test_runner_builds_empty_model_and_transfers_weights(tmp_path: Path, monkeyp
 
 
 @pytest.mark.parametrize(
-    ("options", "model_class", "size", "message"),
+    ("options", "model_class", "size", "error", "message"),
     [
-        ({"pretrained": "x.pt"}, None, None, "pretrained"),
-        ({"resume": "last.pt"}, "LibreYOLO9P2", "s", "재개"),
-        ({}, "LibreYOLO9P2", None, "size"),
-        ({}, "NotAModel", "s", "찾을 수 없습니다"),
+        ({"pretrained": "x.pt"}, None, None, ValueError, "pretrained"),
+        ({"resume": "last.pt"}, "LibreYOLO9P2", "s", ValueError, "재개"),
+        ({}, "LibreYOLO9P2", None, ValueError, "size"),
+        ({}, "NotAModel", "s", TypeError, "찾을 수 없습니다"),
     ],
 )
 def test_runner_rejects_invalid_transfer_options(
-    tmp_path: Path, monkeypatch, options, model_class, size, message
+    tmp_path: Path, monkeypatch, options, model_class, size, error, message
 ):
     monkeypatch.setattr(runner, "libreyolo", SimpleNamespace(LibreYOLO9P2=object))
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(error, match=message):
         runner.train(
             tmp_path / "w.pt", tmp_path / "d.yaml", options, [],
             model_class=model_class, size=size,
