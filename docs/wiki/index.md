@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.22"
+version: "0.7.0-draft.23"
 ---
 
 # Index
@@ -12,7 +12,7 @@ version: "0.7.0-draft.22"
 - [overview](overview.md) — 프로젝트 전체 요약. 목표, 진행 상태, 데이터·학습 흐름, 주요 결정, 용어, 읽는 순서
 
 ### 요구사항
-- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`. 초안 `0.4.0-draft.9`: 스모크·기준선 조회, 시스템 지표, 7절 평가 Run(이름, 확장 tag 9개, 신규 학습 Run 확장 tag, Description, 실패·무효 Run, 학습 Run 연결)
+- [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`. 초안 `0.5.0-draft.1`: ADR-0009 반영(`train`/`eval` Experiment 분리, `smoke` 로컬 전용, 구조화 Run Name, 9축 Taxonomy, Config Diff, 네이티브 Dataset·Model)
 - [baseline-spec](requirements/baseline-spec.md) — 기준선 정의. 기준 모델 후보, 학습·평가 조건, test 지표, Orin Nano 30 fps 측정 조건, 합격 기준 (초안, 일부 미정). 결과 비교는 baseline-comparison-e50
 - [evaluation-spec](requirements/evaluation-spec.md) — 추론·평가 시스템 요구사항. 데이터 검증, 메타데이터, 추론, 정량·slice·정성 평가, 실험 기록, API의 기능·비기능 요구사항 (초안). 기준 모델과 합격 기준은 baseline-spec
 
@@ -46,7 +46,7 @@ version: "0.7.0-draft.22"
 
 ### 결정
 - [adr-0004-short-run-dataset-names](../adr/adr-0004-short-run-dataset-names.md) — 실행명, MLflow experiment, 출처 태그. ADR-0005가 승계
-- [adr-0006-mlflow-experiment-names](../adr/adr-0006-mlflow-experiment-names.md) — 보행자 탐지 Experiment 이름과 기존 Run 조회 (승인)
+- [adr-0006-mlflow-experiment-names](../adr/adr-0006-mlflow-experiment-names.md) — 보행자 탐지 Experiment 이름과 기존 Run 조회. ADR-0009가 대체
 
 ### 객체 검출
 - [libreyolo-models](phase_1/analyses/libreyolo-models.md) — 보행자 검출 후보, 설정 모델 7개(`rfdetr-s` 포함), 설치 조건, P2 가중치 옮겨 받기
@@ -68,10 +68,10 @@ version: "0.7.0-draft.22"
 ### 설계
 - [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) — 추론·평가 구조. 모듈 책임과 의존 관계, 데이터 흐름, 파일 형식(모델 레지스트리, `predictions.jsonl`, 평가 실행 폴더), LibreYOLO 연동 지점 (초안)
 - [inference-api-spec](phase_2/analyses/inference-api-spec.md) — 추론 API 설계. 엔드포인트, 요청·응답, 오류, 모델 수명, 컨테이너 연동. 구현·배포 전 (초안)
-- [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) — 실험 분류·로그 계층 분리 설계. 9축 Taxonomy, Experiment·Run 수명주기, 접두사·구조화 Run Name, Tag 스키마, MLflow 네이티브 Dataset·Model(`log_input`·`LoggedModel`·Registry), 6종 로그 SoT, 계보, Config Diff (초안)
+- [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) — 실험 분류·로그 계층 분리 설계 (`0.1.0` 승인). 9축 Taxonomy, `train`/`eval` 분리(`smoke` 로컬 전용), 접두사·구조화 Run Name, Tag 스키마, MLflow 네이티브 Dataset·Model, 6종 로그 SoT, 계보, Config Diff
 
 ### 결정
-- [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) — 연구 문제×실행 성격 Experiment 분리, 접두사 폴더·구조화 Run Name, 9축 Taxonomy·Config Diff, MLflow 네이티브 Dataset·Model 연동 (제안)
+- [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) — `train`/`eval` Experiment 분리(`smoke` 로컬 전용), 접두사 폴더·구조화 Run Name, 9축 Taxonomy·Config Diff, MLflow 네이티브 Dataset·Model 연동 (승인)
 
 ### 평가 기준
 - [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 평가 프로토콜. 모델 역할 4개, 평가 대상 9개, val·test 정책, 고정 평가 조건, 짝짓기와 고정 기준값, 지연 측정, 비교 규칙 (초안)

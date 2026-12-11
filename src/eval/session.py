@@ -15,8 +15,11 @@ from eval import slices as eval_slices
 from eval import tracking as eval_tracking
 from infer.schema import ModelSpec, read_predictions_jsonl
 from train import provenance, rundir
+from train import tracking as train_tracking
+from utils.config_diff import compute_config_diff, diff_tags, write_config_diff
 from utils.file_io import read_csv, read_json, read_jsonl, write_json, write_yaml
 from utils.logger import attach_file_handler, detach_handler
+from utils.tracking_schema import format_eval_run_name
 
 logger = logging.getLogger(__name__)
 
@@ -56,10 +59,14 @@ def _build_prediction_record(
     inf_cfg: dict,
     device: str,
 ) -> dict:
+    logged_model_id = spec.logged_model_id or eval_baseline.read_train_logged_model_id(
+        spec.train_run_dir
+    )
     return {
         "schema_version": 1,
         "id": str(uuid.uuid4()),
         "name": run_dir.name,
+        "mlflow_run_name": None,
         "type": "evaluation",
         "status": "predicting",
         "run_dir": rundir.relative_path(run_dir, repo_dir),
@@ -71,6 +78,8 @@ def _build_prediction_record(
         "class_map": {str(k): v for k, v in spec.class_map.items()},
         "train_run_dir": str(spec.train_run_dir) if spec.train_run_dir else None,
         "train_mlflow_run_id": eval_baseline.read_train_mlflow_run_id(spec.train_run_dir),
+        "logged_model_id": logged_model_id,
+        "registry_version": spec.registry_version,
         "initial_baseline": spec.initial_baseline,
         "dataset": prov["dataset"],
         "dataset_source": prov["dataset_source"],
@@ -93,6 +102,7 @@ def _build_prediction_record(
         "mlflow_run_id": None,
         "predictions_sha256": None,
         "matches_sha256": None,
+        "per_image_sha256": None,
         "created": rundir.utc_now(),
         "finished": None,
         "error": None,
@@ -106,6 +116,7 @@ def run_inference_job(
     load_detector: Callable[..., object],
     run_dataset: Callable[..., dict],
     measure_latency_fn: Callable[..., dict],
+    prefix: str | None = None,
 ) -> Path:
     """모델 레지스트리에서 모델을 불러 분할 전체 추론과 지연 측정을 실행한다."""
     spec = eval_baseline.get_model_spec(Path(config["registry"]), str(config["model_id"]))
@@ -116,7 +127,8 @@ def run_inference_job(
         raise FileNotFoundError(f"분할 COCO JSON이 없습니다: {annotation_file}")
     image_root = resolve_image_root(dataset_dir)
 
-    run_dir = rundir.claim(Path(config["output_root"]), config.get("name"))
+    run_prefix = prefix or str(config.get("run_prefix") or "inf")
+    run_dir = rundir.claim(Path(config["output_root"]), config.get("name"), prefix=run_prefix)
     with rundir.lock(run_dir):
         handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
         record: dict | None = None
@@ -252,6 +264,8 @@ def record_mlflow(
     iou_sweep_spec: str,
     metadata_build_hash: str | None,
     failed: bool,
+    dataset_dir: Path | None = None,
+    diff_tags_map: dict[str, str] | None = None,
 ) -> str:
     """평가 Run의 MLflow tag·param·지표·아티팩트를 기록하고 run.json을 갱신한다."""
     tags = eval_tracking.build_evaluation_tags(
@@ -261,6 +275,10 @@ def record_mlflow(
         change_method=str(tracking_cfg["change_method"]),
         baseline_run_id=tracking_cfg.get("baseline_run_id"),
         experiment_status="failed" if failed else "valid",
+        change_scope=str(tracking_cfg.get("change_scope") or "single"),
+        secondary_targets=tracking_cfg.get("change_secondary_targets"),
+        current_best_run_id=tracking_cfg.get("current_best_run_id"),
+        diff_tags_map=diff_tags_map,
     )
     params = eval_tracking.build_evaluation_params(
         record,
@@ -282,6 +300,8 @@ def record_mlflow(
         params=params,
         log_artifacts=False if failed else bool(tracking_cfg.get("log_artifacts", True)),
         failed=failed,
+        dataset_dir=dataset_dir,
+        register_model=bool(tracking_cfg.get("register_model", False)),
     )
     record["mlflow_run_id"] = mlflow_run_id
     rundir.write_record(run_dir, record)
@@ -324,6 +344,7 @@ def run_evaluation_job(
             raise ValueError("run_dir이 없으면 run_inference 함수를 넘겨야 합니다.")
         inf_config = {k: config[k] for k in SHARED_INFERENCE_KEYS}
         inf_config["name"] = config.get("name")
+        inf_config["run_prefix"] = "ev"
         inf_config["visualize"] = {"count": 0, "conf": 0.25}
         run_dir = run_inference(inf_config, repo_dir)
 
@@ -333,10 +354,19 @@ def run_evaluation_job(
         metadata_build_hash = None
         metrics_out = None
         latency_data = None
+        dataset_dir = Path(config["dataset_dir"])
+        diff_tags_map = None
         try:
             record["status"] = "evaluating"
+            if config.get("name") is None:
+                record["mlflow_run_name"] = format_eval_run_name(
+                    run_dir.name,
+                    str(record["split"]),
+                    str(record["model_id"]),
+                    str(record.get("role") or "candidate"),
+                    str(tracking_cfg.get("change_method") or "eval"),
+                )
             rundir.write_record(run_dir, record)
-            dataset_dir = Path(config["dataset_dir"])
             split = str(record["split"])
             annotation_path = repo_dir / record["annotation_file"]
             if not annotation_path.is_file():
@@ -353,6 +383,21 @@ def run_evaluation_job(
                 latency_data = read_json(latency_path)
 
             write_yaml(run_dir / "config.yaml", config)
+            if tracking_kind == "mlflow":
+                baseline_run_id = tracking_cfg.get("baseline_run_id")
+                base_cfg, base_name = train_tracking.load_baseline_config(
+                    str(tracking_cfg["uri"]), baseline_run_id, repo_dir
+                )
+                diff_doc = compute_config_diff(
+                    base_cfg,
+                    config,
+                    baseline_run_id=None
+                    if str(baseline_run_id or "") in {"", "none"}
+                    else str(baseline_run_id),
+                    baseline_run_name=base_name,
+                )
+                write_config_diff(run_dir / "config_diff.json", diff_doc)
+                diff_tags_map = diff_tags(diff_doc)
 
             inf_rec = record["inference"]
             conditions = {
@@ -385,6 +430,9 @@ def run_evaluation_job(
                 subset_docs=load_test_subsets(dataset_dir, split),
             )
             record["matches_sha256"] = (provenance.file_sha256(run_dir / "matches.jsonl") or "")[:12]
+            record["per_image_sha256"] = (
+                provenance.file_sha256(run_dir / "per_image.csv") or ""
+            )[:12]
 
             metadata_by_file = None
             meta_dir_cfg = config.get("metadata_dir")
@@ -448,6 +496,8 @@ def run_evaluation_job(
                     iou_sweep_spec=iou_sweep_spec,
                     metadata_build_hash=metadata_build_hash,
                     failed=False,
+                    dataset_dir=dataset_dir,
+                    diff_tags_map=diff_tags_map,
                 )
 
             coco_s = metrics_out["coco"]
@@ -482,6 +532,8 @@ def run_evaluation_job(
                         iou_sweep_spec=iou_sweep_spec,
                         metadata_build_hash=metadata_build_hash,
                         failed=True,
+                        dataset_dir=dataset_dir,
+                        diff_tags_map=diff_tags_map,
                     )
                 except Exception:
                     logger.exception("실패 평가 Run의 MLflow 기록에 실패했습니다.")

@@ -12,13 +12,24 @@ from pathlib import Path
 from utils.file_io import read_json
 
 RUN_NUMBER = re.compile(r"run-([0-9]+)")
+VALID_PREFIX = re.compile(r"^[a-z0-9]+$")
 
 
 class RunDirBusy(RuntimeError):
     pass
 
 
-def claim(root: Path, name: str | None) -> Path:
+def _sequence_number(entry_name: str, prefix: str) -> int | None:
+    for pattern in (RUN_NUMBER, re.compile(rf"{re.escape(prefix)}-([0-9]+)")):
+        match = pattern.fullmatch(entry_name)
+        if match:
+            return int(match[1])
+    return None
+
+
+def claim(root: Path, name: str | None, *, prefix: str = "run") -> Path:
+    if not isinstance(prefix, str) or not VALID_PREFIX.fullmatch(prefix):
+        raise ValueError(f"접두사는 영문 소문자·숫자여야 합니다: {prefix!r}")
     if name is not None and (
         not isinstance(name, str)
         or not name
@@ -32,14 +43,14 @@ def claim(root: Path, name: str | None) -> Path:
     number = 1
     if name is None:
         numbers = (
-            int(match[1])
+            num
             for entry in root.iterdir()
-            if (match := RUN_NUMBER.fullmatch(entry.name)) and entry.is_dir()
+            if entry.is_dir() and (num := _sequence_number(entry.name, prefix)) is not None
         )
         number = max(numbers, default=0) + 1
     while True:
         if name is None:
-            candidate = root / f"run-{number:03d}"
+            candidate = root / f"{prefix}-{number:03d}"
         else:
             candidate = root / (name if number == 1 else f"{name}_{number}")
         try:

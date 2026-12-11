@@ -11,8 +11,10 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from train import checks, provenance, resume, rundir, runner, tracking
+from utils.config_diff import compute_config_diff, diff_tags, write_config_diff
 from utils.file_io import write_yaml
 from utils.logger import attach_file_handler, detach_handler
+from utils.tracking_schema import format_logged_model_name, format_train_run_name
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +76,12 @@ def _run_attempt(
             record["mlflow_run_id"] = run_id
             rundir.write_record(run_dir, record)
 
+        def save_logged_model(logged_model_id: str, registry_version: str | None) -> None:
+            record["logged_model_id"] = logged_model_id
+            if registry_version is not None:
+                record["registry_version"] = registry_version
+            rundir.write_record(run_dir, record)
+
         def mark_training(start_epoch: int) -> None:
             nonlocal stage
             stage = "training"
@@ -91,16 +99,85 @@ def _run_attempt(
             mlflow_run_id = record["mlflow_run_id"]
             tracking_kind = "mlflow" if mlflow_run_id else "none"
 
-        loggers = tracking.make_loggers(
-            kind=tracking_kind,
-            experiment=tracking_options.get("experiment"),
-            run_name=record["run_name"],
-            tags={**tags, "run_id": record["run_id"], "run_dir": record["run_dir"]},
-            options=tracking_options,
-            config=config if tracking_options.get("log_config", True) else None,
-            on_run_start=save_mlflow_id,
-            resume_run_id=mlflow_run_id,
-        )
+        use_extended = bool(tracking_options.get("extended_tags")) and checkpoint is None
+        diff_tags_map = None
+        dataset_info = None
+        model_info = None
+        mlflow_run_name = record["run_name"]
+
+        if tracking_kind == "mlflow" and use_extended:
+            baseline_run_id = tracking_options.get("baseline_run_id")
+            base_cfg, base_name = tracking.load_baseline_config(
+                tracking_options.get("uri"), baseline_run_id, repo_dir
+            )
+            diff_doc = compute_config_diff(
+                base_cfg,
+                config,
+                baseline_run_id=None if str(baseline_run_id or "") in {"", "none"} else str(baseline_run_id),
+                baseline_run_name=base_name,
+            )
+            write_config_diff(run_dir / "config_diff.json", diff_doc)
+            diff_tags_map = diff_tags(diff_doc)
+
+            change_target = str(tracking_options.get("change_target") or "finetuning")
+            change_method = str(tracking_options.get("change_method") or "vanilla_finetune")
+            if config.get("name") is None:
+                mlflow_run_name = format_train_run_name(
+                    run_dir.name,
+                    tags["model"],
+                    change_target,
+                    change_method,
+                    tags["dataset"],
+                )
+                record["mlflow_run_name"] = mlflow_run_name
+                rundir.write_record(run_dir, record)
+
+            dataset_info = {
+                "dataset_dir": str(dataset_dir),
+                "dataset_name": tags["dataset"],
+                "dataset_hash": tags["dataset_hash"],
+                "dataset_source": tags["dataset_source"],
+                "split_hash": tags["split_hash"],
+            }
+            model_info = {
+                "name": format_logged_model_name(tags["model"], run_dir.name),
+                "family": tags["model"],
+                "role": str(tracking_options.get("model_role") or "candidate"),
+                "register_model": bool(tracking_options.get("register_model", False)),
+                "params": {
+                    "imgsz": str(config.get("train", {}).get("imgsz", "")),
+                    "epochs": str(config.get("train", {}).get("epochs", "")),
+                    "batch": str(config.get("train", {}).get("batch", "")),
+                },
+                "tags": {
+                    "model.id": f"{tags['model']}.{run_dir.name}.best",
+                    "model.family": tags["model"],
+                    "model.role": str(tracking_options.get("model_role") or "candidate"),
+                    "model.weights": rundir.relative_path(run_dir / "weights" / "best.pt", repo_dir),
+                    "local.run_dir": record["run_dir"],
+                },
+            }
+
+        logger_kwargs: dict = {
+            "kind": tracking_kind,
+            "experiment": tracking_options.get("experiment"),
+            "run_name": mlflow_run_name,
+            "tags": {**tags, "run_id": record["run_id"], "run_dir": record["run_dir"]},
+            "options": tracking_options,
+            "config": config if tracking_options.get("log_config", True) else None,
+            "on_run_start": save_mlflow_id,
+            "resume_run_id": mlflow_run_id,
+        }
+        if use_extended:
+            logger_kwargs.update(
+                dataset_info=dataset_info,
+                model_info=model_info,
+                on_model_logged=save_logged_model,
+                diff_tags_map=diff_tags_map,
+                source_run_id=record.get("source_run_id"),
+                model_id=f"{tags['model']}.{run_dir.name}.best",
+            )
+        loggers = tracking.make_loggers(**logger_kwargs)
         options.update(
             project=str(run_dir.parent),
             name=run_dir.name,
@@ -133,7 +210,8 @@ def _run_attempt(
         rundir.finish_execution(execution, stage, error)
         for backend in loggers:
             if hasattr(backend, "mark_failed"):
-                backend.mark_failed()
+                fail_status = "interrupted" if isinstance(error, KeyboardInterrupt) else "failed"
+                backend.mark_failed(fail_status)
         try:
             rundir.write_record(run_dir, record)
         except OSError:
@@ -160,6 +238,11 @@ def run_new(
     hydra_job_num: int | None = None,
 ) -> dict:
     tracking_options = config["tracking"]
+    purpose = str(config.get("purpose") or "manual")
+    if purpose == "smoke" and tracking_options["kind"] == "mlflow":
+        raise ValueError(
+            "smoke 실행은 로컬 전용입니다(ADR-0009 1B). tracking=none으로 실행하세요."
+        )
     if tracking_options["kind"] == "mlflow":
         try:
             tracking.check_server(tracking_options["uri"])
@@ -170,15 +253,19 @@ def run_new(
             )
             raise
 
-    run_dir = rundir.claim(Path(config["project"]), config["name"])
+    prefix = "sm" if purpose == "smoke" else "tr"
+    run_dir = rundir.claim(Path(config["project"]), config["name"], prefix=prefix)
     with rundir.lock(run_dir):
         record = {
             "schema_version": 1,
             "run_id": str(uuid.uuid4()),
             "run_name": run_dir.name,
+            "mlflow_run_name": None,
             "task": config["task"],
             "run_dir": rundir.relative_path(run_dir, repo_dir),
             "mlflow_run_id": None,
+            "logged_model_id": None,
+            "registry_version": None,
             "sweep_id": sweep_id,
             "hydra_job_num": hydra_job_num,
             "execution": rundir.new_execution(),

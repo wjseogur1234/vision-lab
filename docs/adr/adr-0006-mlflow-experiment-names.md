@@ -1,12 +1,12 @@
 ---
 type: adr
 version: "0.1.0"
-status: 승인
-superseded_by:
+status: 대체됨
+superseded_by: adr-0009-experiment-classification-and-log-separation.md
 tags: [training, logging, mlflow]
 sources: ["adr/adr-0005-processed-dataset-names.md", "wiki/requirements/mlflow-tracking-spec.md"]
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-11
 ---
 
 # ADR-0006 MLflow Experiment를 문제 단위로 명명

@@ -21,6 +21,8 @@ class ModelSpec:
     class_map: dict[int, int]
     train_run_dir: Path | None = None
     initial_baseline: str | None = None
+    logged_model_id: str | None = None
+    registry_version: str | None = None
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.3"
+version: "0.1.0"
 tags: [phase-2, mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/phase_2/concepts/evaluation-protocol.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0005-processed-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md"]
 created: 2026-12-11
@@ -14,9 +14,9 @@ updated: 2026-12-11
 MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model Registry`) 연동 기준도 함께 정의한다.
 설계 결정의 이유는 [ADR-0009](../../../adr/adr-0009-experiment-classification-and-log-separation.md)(제안)에 적는다.
 
-> [!note] 초안 상태 (`0.0.0-draft.3`)
-> 이 문서는 MLflow 3.18.0 공식 패턴(`mlflow.experimentKind`, `MetaDataset`+`log_input`, `create_external_model`, `log_metrics(model_id, dataset)`, `register_model("models:/...")`+`@champion`/`@challenger` Alias)을 `lab`에서 실증 반영한 제안 규격이다.
-> 10.4절의 결정 항목 6건을 사용자가 확정한 뒤 코드와 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)에 반영한다.
+> [!note] 승인본 (`0.1.0`, 2026-12-11)
+> 사용자가 결정 항목 6건(`1B, 2A, 3A, 4A, 5A, 6A`)을 확정하고 [ADR-0009](../../../adr/adr-0009-experiment-classification-and-log-separation.md)를 승인했다.
+> `smoke`는 로컬 전용이며 MLflow 기록을 금지한다(`1B`).
 
 ## 1. 목표와 현재 구조 진단
 
@@ -63,7 +63,7 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 |---|---|---|---|
 | `training` | `scripts/train/run_training.py` | 예 (`<problem>/train`) | 정식 모델 학습·재개 |
 | `evaluation` | `scripts/eval/evaluate.py` | 예 (`<problem>/eval`) | 고정 프로토콜 정량·slice·정성 평가 |
-| `smoke` | `scripts/train/run_training.py experiment=smoke` | 선택 (`<problem>/smoke`, 기본 꺼짐) | 1 epoch 동작·연동 점검 |
+| `smoke` | `scripts/train/run_training.py experiment=smoke` | 아니오 (로컬 전용, MLflow 금지) | 1 epoch 동작 점검 |
 | `inference` | `scripts/infer/run_inference.py` | 아니오 (로컬 전용) | 단독 추론·지연 측정 |
 | `data` | `scripts/data/*.py` | 아니오 (로컬·DVC 전용) | 전처리, 품질 검증(`outputs/valid/`), 메타데이터 |
 
@@ -109,11 +109,11 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 | MLflow Experiment | 포함 Run | 상태 |
 |---|---|---|
-| `person-detection/train` | `person-detection`의 모든 정식 학습 Run | 신규 기본 (제안 1A), `mlflow.experimentKind=custom_model_development` |
-| `person-detection/eval` | `person-detection`의 모든 정식 평가 Run (`val`, `test`) | 신규 기본 (제안 1A), `mlflow.experimentKind=custom_model_development` |
-| `person-detection/smoke` | `experiment=smoke tracking=mlflow` 실행 시만 | 신규 보조 (제안 1A), `mlflow.experimentKind=custom_model_development` |
+| `person-detection/train` | `person-detection`의 모든 정식 학습 Run | 확정 (`1B`), `mlflow.experimentKind=custom_model_development` |
+| `person-detection/eval` | `person-detection`의 모든 정식 평가 Run (`val`, `test`) | 확정 (`1B`), `mlflow.experimentKind=custom_model_development` |
 | `person-detection` | Phase 1·2 기존 26개 Run | Legacy 읽기 전용 보존 |
 
+- `smoke` 실행은 로컬(`outputs/smoke/sm-NNN/`)에만 남기며 MLflow에 기록하지 않는다(`1B`).
 - 모든 신규 Experiment에는 MLflow 3 공식 Experiment 태그 `mlflow.experimentKind = "custom_model_development"`를 설정해 UI가 전통 ML·딥러닝 화면으로 동작하게 한다.
 
 - **새 Experiment 생성 허용 조건**:
@@ -453,15 +453,15 @@ flowchart LR
 - 실패·무효 Run이 보존되면서 `compare_runs`와 기본 비교 필터에서 제외된다.
 - 기존 `outputs/eval/run-002`와 신규 `outputs/eval/ev-020` 간 비교 및 기존 `run-003` 재개 호환 테스트가 통과한다.
 
-### 10.4 확정 대기 결정 항목 (6건)
+### 10.4 확정된 결정 항목 (2026-12-11 사용자 승인)
 
-| # | 항목 | 제안 기본값 (본 문서 반영) | 대안 |
+| # | 항목 | 확정 선택 | 요약 |
 |---|---|---|---|
-| 1 | MLflow Experiment 분리 | **1A**: `person-detection/train`, `person-detection/eval`, `person-detection/smoke` (3개) | **1B**: `train`, `eval` 2개만 사용(`smoke`는 MLflow 기록 금지) |
-| 2 | 로컬 실행 폴더 접두사·루트 | **2A**: 기존 루트 유지 + 접두사 분리(`outputs/runs/detect/tr-NNN`, `outputs/eval/ev-NNN`, `outputs/infer/inf-NNN`, `outputs/smoke/sm-NNN`) | **2B**: 학습 루트도 `outputs/train/detect/tr-NNN`으로 변경 |
-| 3 | MLflow Run Name 상세도 | **3A**: `<seq>__<model>__<change.target>-<change.method>__<ds_short>` / `<seq>__<split>__<model_short>__<role_short>__<change.method>` | **3B**: 축약형(`<seq>__<model>__<change.method>` / `<seq>__<split>__<model_short>__<change.method>`) |
-| 4 | 평가 아티팩트 경량화 | **4A**: `per_image.csv`·`qualitative/*.jpg`는 로컬 SoT + SHA-256만 기록(MLflow 요약만 업로드) | **4B**: `per_image.csv`·`qualitative/*.jpg`도 MLflow 업로드 유지 |
-| 5 | Dataset 네이티브 기록 | **5A**: 학습·평가 시작 시 `MetaDataset` + `mlflow.log_input()` 필수 호출(파일 복사 없음) | **5B**: 기존 Tag 기록만 유지 |
-| 6 | Model 네이티브 기록 | **6A**: `create_external_model` 자동 생성 + 평가 `log_metrics(model_id, dataset)` 교차 연결 + 공식 모델 `Model Registry`(`person-detector`, `@champion`/`@challenger`/`@baseline-*`) 등록 | **6B**: `configs/eval/models.yaml` 로컬 레지스트리만 유지 |
+| 1 | MLflow Experiment 분리 | **1B** | `person-detection/train`, `person-detection/eval` 2개만 운영(`smoke`는 MLflow 기록 금지) |
+| 2 | 로컬 실행 폴더 접두사·루트 | **2A** | 기존 루트 유지 + 접두사 분리(`outputs/runs/detect/tr-NNN`, `outputs/eval/ev-NNN`, `outputs/infer/inf-NNN`, `outputs/smoke/sm-NNN`) |
+| 3 | MLflow Run Name 상세도 | **3A** | `<seq>__<model>__<change.target>-<change.method>__<ds_short>` / `<seq>__<split>__<model_short>__<role_short>__<change.method>` |
+| 4 | 평가 아티팩트 경량화 | **4A** | `per_image.csv`·`qualitative/*.jpg`·`predictions.jsonl`·`matches.jsonl`은 로컬 SoT + SHA-256만 기록(MLflow 요약만 업로드) |
+| 5 | Dataset 네이티브 기록 | **5A** | 학습·평가 시 `MetaDataset` + `mlflow.log_input()` 필수 호출(파일 복사 없음) |
+| 6 | Model 네이티브 기록 | **6A** | `create_external_model` + 평가 `log_metrics(model_id, dataset)` 교차 연결 + 공식 모델 `Model Registry`(`person-detector`, `@champion`/`@challenger`/`@baseline-*`) 등록 |
 
 관련 페이지: [ADR-0009](../../../adr/adr-0009-experiment-classification-and-log-separation.md), [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md), [training-logging-design](../../phase_1/analyses/training-logging-design.md), [eval-inference-architecture](eval-inference-architecture.md)

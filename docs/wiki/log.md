@@ -1,10 +1,17 @@
 ---
-version: "0.15.0-draft.38"
+version: "0.15.0-draft.39"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | ADR-0009 승인(1B·2A·3A·4A·5A·6A) 및 MLflow 기록 규격 갱신
+
+- 승인: [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) `0.1.0`, [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.1.0`
+- 대체됨: [adr-0006-mlflow-experiment-names](../adr/adr-0006-mlflow-experiment-names.md) → `superseded_by: adr-0009`
+- 갱신: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.5.0-draft.1`, [index](index.md) `0.7.0-draft.23`
+- 확정 결정: `1B`(`person-detection/train`, `person-detection/eval` 2개, `smoke` MLflow 금지), `2A`(기존 루트 + `tr-`/`ev-`/`inf-`/`sm-`), `3A`(구조화 Run Name), `4A`(평가 아티팩트 경량화), `5A`(Dataset `MetaDataset`+`log_input`), `6A`(External `LoggedModel`+Model Registry `@champion`/`@challenger`/`@baseline-*`)
 
 ## [2026-12-11] query | MLflow 3.18.0 공식 패턴 실증 반영 (experimentKind · External LoggedModel · Alias)
 

@@ -1,7 +1,7 @@
 ---
 type: adr
-version: "0.0.0-draft.3"
-status: 제안
+version: "0.1.0"
+status: 승인
 superseded_by:
 tags: [mlflow, logging, run-naming, experiment-tracking, phase-2]
 sources: ["wiki/phase_2/analyses/experiment-classification-log-design.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0005-processed-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
@@ -13,7 +13,7 @@ updated: 2026-12-11
 
 ## 상태
 
-제안 (2026-12-11). 승인 시 [ADR-0006](adr-0006-mlflow-experiment-names.md)과 [ADR-0004](adr-0004-short-run-dataset-names.md)·[ADR-0005](adr-0005-processed-dataset-names.md)의 실행명·MLflow Experiment 규칙을 대체한다.
+승인 (2026-12-11, 사용자 확정: `1B, 2A, 3A, 4A, 5A, 6A`). [ADR-0006](adr-0006-mlflow-experiment-names.md)과 [ADR-0004](adr-0004-short-run-dataset-names.md)·[ADR-0005](adr-0005-processed-dataset-names.md)의 실행명·MLflow Experiment 규칙을 대체한다.
 
 ## 맥락
 
@@ -38,15 +38,16 @@ updated: 2026-12-11
 
 ## 결정
 
-선택지 C를 제안한다(사용자 승인 대기, 2026-12-11).
+프로젝트 사용자가 2026-12-11에 선택지 C(`1B, 2A, 3A, 4A, 5A, 6A`)를 승인했다.
 
-1. **MLflow Experiment 분리**: 연구 문제 × 실행 성격으로 나눈다.
-   - `person-detection/train`, `person-detection/eval`, `person-detection/smoke` (제안 1A).
+1. **MLflow Experiment 분리 (`1B`)**: 연구 문제 × 실행 성격으로 2개만 운영한다.
+   - `person-detection/train`, `person-detection/eval`.
+   - `smoke` 실행은 로컬(`outputs/smoke/sm-NNN/`) 전용으로 제한하며 MLflow 기록을 금지한다.
    - 모든 신규 Experiment에 MLflow 3 공식 태그 `mlflow.experimentKind=custom_model_development`를 설정한다.
    - 같은 연구 문제 안에서 데이터셋·모델·증강·하이퍼파라미터·후처리 변경마다 새 Experiment를 만들지 않는다.
    - 기존 `person-detection` Experiment(26개 Run)는 수정·삭제하지 않고 Legacy 읽기 전용으로 보존한다.
-2. **로컬 폴더명과 MLflow Run Name 분리**:
-   - 로컬 실행 폴더는 짧은 접두사 시퀀스를 쓴다: `tr-NNN`(학습), `ev-NNN`(평가), `inf-NNN`(단독 추론, `outputs/infer/`), `sm-NNN`(스모크).
+2. **로컬 폴더명과 MLflow Run Name 분리 (`2A`, `3A`)**:
+   - 로컬 실행 폴더는 기존 루트를 유지하고 짧은 접두사 시퀀스를 쓴다: `outputs/runs/detect/tr-NNN/`, `outputs/eval/ev-NNN/`, `outputs/infer/inf-NNN/`, `outputs/smoke/sm-NNN/`.
    - MLflow Run Name은 UI 식별용 구조화 이름을 쓴다.
      - Train: `<seq>__<model>__<change.target>-<change.method>__<ds_short>`
      - Eval: `<seq>__<split>__<model_short>__<role_short>__<change.method>`
@@ -54,12 +55,12 @@ updated: 2026-12-11
    - `change.target`을 9종(`none`, `dataset`, `preprocessing`, `augmentation`, `architecture`, `finetuning`, `hyperparameter`, `postprocess`, `evaluation`)으로 확장한다.
    - `train.run_id`, `baseline.run_id`, `current_best.run_id`, `source.run_id`로 계보를 연결한다.
    - 비교 기준 대비 설정 차이를 `<run_dir>/config_diff.json`과 `diff.*` tag에 자동 기록한다.
-4. **Source of Truth 분리 및 중복 최소화**:
-   - 대용량 원시 파일(`predictions.jsonl`, `matches.jsonl`, `per_image.csv`, `qualitative/*.jpg`, `last.pt`, `execution.log`, `train.log`)은 로컬을 SoT로 두고 MLflow에 중복 업로드하지 않는다(제안 4A).
-5. **MLflow 3.18.0 네이티브 Dataset · Model 연동 (`lab` 실증 완료)**:
-   - Dataset은 `MetaDataset` + `mlflow.log_input()`으로 메타데이터만 등록해 파일 복사 없이 **Datasets** 열에 노출한다(제안 5A).
+4. **Source of Truth 분리 및 중복 최소화 (`4A`)**:
+   - 대용량 원시 파일(`predictions.jsonl`, `matches.jsonl`, `per_image.csv`, `qualitative/*.jpg`, `last.pt`, `execution.log`, `train.log`)은 로컬을 SoT로 두고 MLflow에 중복 업로드하지 않는다.
+5. **MLflow 3.18.0 네이티브 Dataset · Model 연동 (`5A`, `6A`, `lab` 실증 완료)**:
+   - Dataset은 `MetaDataset` + `mlflow.log_input()`으로 메타데이터만 등록해 파일 복사 없이 **Datasets** 열에 노출한다.
    - Model은 `mlflow.create_external_model()`로 이진 복사 없는 External `LoggedModel`(이름 `<model_family>__<seq>`, 점 `.` 금지)을 만들고, 평가 Run에서 `mlflow.log_metrics(..., model_id=..., dataset=...)`로 교차 Experiment 지표를 연결한다.
-   - 공식 모델은 `mlflow.register_model("models:/<model_id>", "person-detector")`와 MLflow 3 표준 Alias(`@champion`, `@challenger`, `@baseline-<family>`)로 관리한다(제안 6A).
+   - 공식 모델은 `mlflow.register_model("models:/<model_id>", "person-detector")`와 MLflow 3 표준 Alias(`@champion`, `@challenger`, `@baseline-<family>`)로 관리한다.
 
 ## 결과
 

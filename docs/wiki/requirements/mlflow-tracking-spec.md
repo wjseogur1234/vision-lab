@@ -1,8 +1,8 @@
 ---
 type: requirements
-version: "0.4.0-draft.11"
+version: "0.5.0-draft.1"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
-sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md"]
+sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/phase_2/analyses/experiment-classification-log-design.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md"]
 created: 2026-11-29
 updated: 2026-12-11
 ---
@@ -68,6 +68,15 @@ MLflow에서 experiment는 관련 run을 묶는다.
 > 3절, 4절, 5.2절의 이름과 태그 규칙을 바꿨다. [ADR-0004](../../adr/adr-0004-short-run-dataset-names.md)
 > 최초 실행의 experiment와 표시 이름은 재개 시에도 유지한다.
 > 이전 규칙: experiment `ped/aihub101/phase1`, 실행 폴더 `<모델>_<데이터셋>`, 반복 시 `-vN`.
+
+> [!note] 0.5.0-draft.1 갱신 (2026-12-11, [ADR-0009](../../adr/adr-0009-experiment-classification-and-log-separation.md) 승인)
+> 아래 규칙으로 MLflow 실험 분리·Run 이름·Taxonomy·Config Diff·네이티브 Dataset/Model 기록을 승격했다(`1B, 2A, 3A, 4A, 5A, 6A`).
+> 전체 상세 규격은 [experiment-classification-log-design](../phase_2/analyses/experiment-classification-log-design.md) (`0.1.0`)을 따른다.
+> - Experiment 2개 운영: `person-detection/train`, `person-detection/eval` (`mlflow.experimentKind=custom_model_development`). `smoke`는 로컬 전용이며 MLflow 기록 금지(`1B`). 기존 `person-detection`(26건)은 읽기 전용 보존.
+> - 로컬 폴더 접두사: `outputs/runs/detect/tr-NNN/`, `outputs/eval/ev-NNN/`, `outputs/infer/inf-NNN/`, `outputs/smoke/sm-NNN/` (`2A`).
+> - MLflow Run Name: 구조화 이름(`tr-NNN__<model>__<target>-<method>__<ds>`, `ev-NNN__<split>__<model_short>__<role_short>__<method>`, `3A`).
+> - 평가 아티팩트 경량화: `per_image.csv`·`qualitative/*.jpg`·`predictions.jsonl`·`matches.jsonl` 제외, `config_diff.json` 추가(`4A`).
+> - 네이티브 Dataset·Model: `MetaDataset`+`mlflow.log_input`(`5A`), `create_external_model`+`log_metrics(model_id, dataset)`+Model Registry `person-detector`(`@champion`/`@challenger`/`@baseline-*`, `6A`).
 
 ## 3. Experiment 이름 규칙
 

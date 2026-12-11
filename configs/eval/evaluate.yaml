@@ -49,12 +49,16 @@ eval:
 tracking:
   kind: mlflow
   uri: http://mlflow:5000
-  experiment: person-detection
+  experiment: person-detection/eval
   log_artifacts: true
-  experiment_objective: baseline_comparison
+  experiment_objective: baseline_eval
   change_target: none
   change_method: pretrained
+  change_scope: single
+  change_secondary_targets: none
   baseline_run_id: none
+  current_best_run_id: none
+  register_model: false
   description:
     objective: ""
     hypothesis: "없음"

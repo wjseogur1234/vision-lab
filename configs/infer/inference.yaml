@@ -8,7 +8,7 @@ model_id: yolo9_p2-s.run-003.best
 dataset: detect-person-all-640
 dataset_dir: data/processed/${dataset}
 split: val
-output_root: outputs/eval
+output_root: outputs/infer
 name: null
 device: cuda
 

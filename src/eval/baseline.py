@@ -48,6 +48,8 @@ def load_registry(path: Path) -> tuple[str | None, dict[str, ModelSpec]]:
             class_map=class_map,
             train_run_dir=train_run_dir,
             initial_baseline=entry.get("initial_baseline"),
+            logged_model_id=entry.get("logged_model_id"),
+            registry_version=str(entry["registry_version"]) if entry.get("registry_version") is not None else None,
         )
 
     if current_best is not None and current_best not in specs:
@@ -67,8 +69,7 @@ def get_model_spec(registry_path: Path, model_id: str) -> ModelSpec:
     return specs[model_id]
 
 
-def read_train_mlflow_run_id(train_run_dir: Path | None) -> str | None:
-    """학습 실행 폴더의 run.json에서 mlflow_run_id를 읽는다."""
+def _read_train_record_field(train_run_dir: Path | None, field: str) -> str | None:
     if train_run_dir is None:
         return None
     record_path = Path(train_run_dir) / "run.json"
@@ -78,8 +79,18 @@ def read_train_mlflow_run_id(train_run_dir: Path | None) -> str | None:
         record = read_json(record_path)
     except (OSError, ValueError):
         return None
-    val = record.get("mlflow_run_id") if isinstance(record, dict) else None
+    val = record.get(field) if isinstance(record, dict) else None
     return str(val) if val else None
+
+
+def read_train_mlflow_run_id(train_run_dir: Path | None) -> str | None:
+    """학습 실행 폴더의 run.json에서 mlflow_run_id를 읽는다."""
+    return _read_train_record_field(train_run_dir, "mlflow_run_id")
+
+
+def read_train_logged_model_id(train_run_dir: Path | None) -> str | None:
+    """학습 실행 폴더의 run.json에서 logged_model_id를 읽는다."""
+    return _read_train_record_field(train_run_dir, "logged_model_id")
 
 
 def check_comparable(metrics_a: dict, metrics_b: dict) -> None:
