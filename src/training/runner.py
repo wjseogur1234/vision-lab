@@ -14,6 +14,14 @@ class _TrainStartCallback:
         self.on_start(event.start_epoch)
 
 
+def build_train_call(config: dict) -> tuple[Path, Path, dict]:
+    """Hydra 학습 설정을 train()의 가중치, 데이터 YAML, 옵션으로 바꾼다."""
+    weights = Path(config["model"]["weights"])
+    data_yaml = Path(config["data_config_dir"]) / f"{config['data']}.yaml"
+    options = {**config["train"], "seed": config["seed"]}
+    return weights, data_yaml, options
+
+
 def _empty_model(model_class: str, size: str | None):
     if not size:
         raise ValueError("model_class를 쓸 때는 size도 지정하세요.")

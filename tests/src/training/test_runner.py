@@ -117,3 +117,19 @@ def test_runner_reports_start_epoch_and_keeps_other_callbacks(tmp_path: Path, mo
     )
 
     assert events == [("existing", 2), ("project", 2)]
+
+
+def test_build_train_call_uses_saved_values():
+    config = {
+        "model": {"weights": "weights/model.pt"},
+        "data_config_dir": "configs/data",
+        "data": "mini",
+        "train": {"epochs": 1, "batch": 8},
+        "seed": 13,
+    }
+
+    weights, data_yaml, options = runner.build_train_call(config)
+
+    assert weights == Path("weights/model.pt")
+    assert data_yaml == Path("configs/data/mini.yaml")
+    assert options == {"epochs": 1, "batch": 8, "seed": 13}

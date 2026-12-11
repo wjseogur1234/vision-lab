@@ -50,3 +50,45 @@ def test_run_record_round_trip_and_failed_write_preserves_previous(tmp_path: Pat
 
     assert rundir.read_record(tmp_path) == original
     assert list(tmp_path.iterdir()) == [tmp_path / "run.json"]
+
+
+@pytest.mark.parametrize(
+    ("error", "status", "stage", "message"),
+    [
+        (None, "completed", None, None),
+        (KeyboardInterrupt("SIGTERM"), "interrupted", "training", "KeyboardInterrupt: SIGTERM"),
+        (ValueError("첫 줄\n둘째 줄"), "failed", "training", "ValueError: 첫 줄 둘째 줄"),
+        (KeyboardInterrupt(), "interrupted", "training", "KeyboardInterrupt"),
+    ],
+)
+def test_finish_execution_records_status(error, status, stage, message):
+    execution = rundir.new_execution()
+    assert execution["status"] == "running"
+    assert execution["ended_at"] is None
+
+    rundir.finish_execution(execution, "training", error)
+
+    assert execution["status"] == status
+    assert execution["failed_stage"] == stage
+    assert execution["error"] == message
+    assert execution["ended_at"]
+
+
+def test_preserve_initial_config_keeps_the_first_copy(tmp_path):
+    rundir.preserve_initial_config(tmp_path)
+    assert not (tmp_path / "train_config.initial.yaml").exists()
+
+    (tmp_path / "train_config.yaml").write_text("batch: 8\n", encoding="utf-8")
+    rundir.preserve_initial_config(tmp_path)
+    (tmp_path / "train_config.yaml").write_text("batch: 16\n", encoding="utf-8")
+    rundir.preserve_initial_config(tmp_path)
+
+    assert (tmp_path / "train_config.initial.yaml").read_text(encoding="utf-8") == "batch: 8\n"
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "train_config.initial.yaml",
+        "train_config.yaml",
+    ]
+
+
+def test_relative_path_is_relative_to_repo(tmp_path):
+    assert rundir.relative_path(tmp_path / "outputs" / "run-001", tmp_path) == "outputs/run-001"

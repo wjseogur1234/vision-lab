@@ -1,10 +1,16 @@
 ---
-version: "0.15.0-draft.19"
+version: "0.15.0-draft.20"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 학습 스크립트 재사용 함수를 src로 이동 (1단계)
+
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.14` — 4절 폴더 구조의 모듈 역할. `scripts/`는 실행 진입점, `src/`는 재사용 코드
+- 이동: 실행 기록 함수 → `rundir`, 설정 읽기·비교 → `resume`, 학습 인자 → `runner`, 가중치 출처 run → `provenance`, SIGTERM·multiprocessing → `scripts/_common.py`
+- 근거: 테스트 117개 통과, 스모크 `outputs/smoke/run-015` 1 epoch 완료
 
 ## [2026-12-11] query | 학습 실행 SIGTERM 처리와 검증·저장 간격 고정
 

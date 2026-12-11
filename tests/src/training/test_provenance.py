@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from training.provenance import collect, file_sha256, libreyolo_version
+from training.provenance import collect, file_sha256, libreyolo_version, source_run_id
 
 
 def _init_git_repo(repo_dir: Path) -> None:
@@ -105,3 +105,19 @@ def test_file_sha256_reads_complete_file_and_handles_missing_file(tmp_path: Path
 
 def test_reads_installed_libreyolo_version():
     assert libreyolo_version() == version("libreyolo")
+
+
+def test_source_run_id_reads_the_run_that_owns_the_weights(tmp_path, caplog):
+    run_dir = tmp_path / "run-004"
+    (run_dir / "weights").mkdir(parents=True)
+    weights = run_dir / "weights" / "last.pt"
+    assert source_run_id(weights) is None
+
+    (run_dir / "run.json").write_text('{"run_id": "source-id"}', encoding="utf-8")
+    assert source_run_id(weights) == "source-id"
+    assert source_run_id(tmp_path / "LibreYOLO9s.pt") is None
+
+    (run_dir / "run.json").write_text("{broken", encoding="utf-8")
+    with caplog.at_level("WARNING"):
+        assert source_run_id(weights) is None
+    assert "가중치 출처의 실행 기록" in caplog.text

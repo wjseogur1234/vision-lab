@@ -40,3 +40,35 @@ def test_diff_config_reports_changed_or_missing_training_values():
         "batch": (8, 16),
         "seed": (None, None),
     }
+
+
+def test_load_config_requires_a_mapping(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text("batch: 8\n", encoding="utf-8")
+    assert resume.load_config(path) == {"batch": 8}
+
+    path.write_text("- batch\n", encoding="utf-8")
+    with pytest.raises(TypeError, match="매핑"):
+        resume.load_config(path)
+
+
+def test_warn_on_changed_config_ignores_location_keys(tmp_path, caplog):
+    (tmp_path / "train_config.initial.yaml").write_text(
+        "batch: 8\nname: run-001\nresume: false\n", encoding="utf-8"
+    )
+    (tmp_path / "train_config.yaml").write_text(
+        "batch: 16\nname: run-001\nresume: weights/last.pt\n", encoding="utf-8"
+    )
+
+    with caplog.at_level("WARNING"):
+        resume.warn_on_changed_config(tmp_path)
+
+    assert "재개 후 달라진 학습 설정: batch" in caplog.text
+    assert "resume" not in caplog.text.split("설정:")[1]
+
+
+def test_warn_on_changed_config_reports_missing_files(tmp_path, caplog):
+    with caplog.at_level("WARNING"):
+        resume.warn_on_changed_config(tmp_path)
+
+    assert "재개 설정을 비교할 수 없습니다" in caplog.text

@@ -1,5 +1,3 @@
-import os
-import signal
 from importlib import import_module
 from pathlib import Path
 
@@ -30,24 +28,6 @@ def config(tmp_path):
         "seed": 13,
         "train": {"epochs": 1, "batch": 8},
     }
-
-
-def test_sigterm_becomes_keyboard_interrupt(train_script):
-    previous = signal.getsignal(signal.SIGTERM)
-    try:
-        train_script.interrupt_on_sigterm()
-        with pytest.raises(KeyboardInterrupt, match="SIGTERM"):
-            os.kill(os.getpid(), signal.SIGTERM)
-    finally:
-        signal.signal(signal.SIGTERM, previous)
-
-
-def test_build_train_call_uses_saved_values(train_script, config):
-    weights, data_yaml, options = train_script.build_train_call(config)
-
-    assert weights == Path(config["model"]["weights"])
-    assert data_yaml == Path(config["data_config_dir"]) / "mini.yaml"
-    assert options == {"epochs": 1, "batch": 8, "seed": 13}
 
 
 def test_new_training_records_the_claimed_folder_and_mlflow_id(

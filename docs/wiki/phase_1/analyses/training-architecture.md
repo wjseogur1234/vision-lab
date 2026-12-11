@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.13"
+version: "0.3.0-draft.14"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -85,18 +85,18 @@ configs/
     ├── tracking/
     └── experiment/
 scripts/
-├── _common.py             # 콘솔 로그 설정
-└── train.py               # 학습 진입점
+├── _common.py             # 콘솔 로그, SIGTERM 처리, multiprocessing 시작 방식
+└── train.py               # 학습 진입점. 신규·재개 흐름
 src/
 ├── data/
 └── training/
     ├── __init__.py
     ├── checks.py          # 사전 점검
-    ├── provenance.py      # 데이터·코드·가중치 출처
-    ├── resume.py          # 재개 입력과 설정 비교
-    ├── rundir.py          # 실행 폴더, 잠금, run.json
+    ├── provenance.py      # 데이터·코드·가중치 출처, 가중치 출처 run
+    ├── resume.py          # 재개 입력, 설정 읽기와 비교
+    ├── rundir.py          # 실행 폴더, 잠금, run.json, execution 상태, 최초 설정 보존
     ├── runlog.py          # execution.log 파일 핸들러
-    ├── runner.py          # LibreYOLO 호출
+    ├── runner.py          # 학습 인자 만들기, LibreYOLO 호출
     └── tracking.py        # MLflow 연결
 outputs/
 ├── runs/detect/           # 기본 학습과 기준선 결과

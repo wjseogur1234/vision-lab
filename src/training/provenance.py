@@ -1,10 +1,15 @@
 import hashlib
+import logging
 import re
 import subprocess
 from importlib.metadata import version
 from pathlib import Path
 
 import yaml
+
+from training import rundir
+
+logger = logging.getLogger(__name__)
 
 
 def _run_git(repo_dir: Path, *args: str) -> str | None:
@@ -34,6 +39,20 @@ def file_sha256(path: Path) -> str | None:
     except (FileNotFoundError, IsADirectoryError):
         return None
     return digest.hexdigest()
+
+
+def source_run_id(weights: Path) -> str | None:
+    """가중치가 다른 실행의 weights/ 폴더에 있으면 그 실행의 run_id를 돌려준다."""
+    if weights.parent.name != "weights":
+        return None
+    source_dir = weights.parent.parent
+    if not (source_dir / "run.json").is_file():
+        return None
+    try:
+        return rundir.read_record(source_dir).get("run_id") or None
+    except (OSError, ValueError, TypeError) as error:
+        logger.warning("가중치 출처의 실행 기록을 읽을 수 없습니다: %s", error)
+        return None
 
 
 def _dataset_hash(dataset_dir: Path) -> str:

@@ -1,100 +1,24 @@
 import logging
-import os
 import shlex
-import shutil
-import signal
-import tempfile
 import uuid
 from contextlib import ExitStack
 from pathlib import Path
 
 import hydra
-import torch.multiprocessing as mp
 import yaml
 from hydra.core.hydra_config import HydraConfig
 from hydra.types import RunMode
 from omegaconf import OmegaConf
 
-from _common import TRAIN_CONFIG_PATH, setup_logging
+from _common import (
+    TRAIN_CONFIG_PATH,
+    configure_multiprocessing,
+    interrupt_on_sigterm,
+    setup_logging,
+)
 from training import checks, provenance, resume, rundir, runlog, runner, tracking
 
 logger = logging.getLogger(__name__)
-
-
-def configure_multiprocessing(method: str) -> None:
-    current = mp.get_start_method(allow_none=True)
-    if current is None:
-        mp.set_start_method(method)
-    elif current != method:
-        logger.warning("multiprocessing 시작 방식이 이미 %s로 고정돼 있습니다.", current)
-
-
-def interrupt_on_sigterm() -> None:
-    """SIGTERM을 KeyboardInterrupt로 바꾼다.
-
-    `docker stop`은 SIGTERM을 보낸다. 기본 동작은 except와 finally 없이 끝난다.
-    그러면 run.json과 MLflow Run이 running으로 남는다.
-    컨테이너의 PID 1은 handler가 없으면 SIGTERM을 무시한다.
-    """
-
-    def handle(signum, frame):
-        raise KeyboardInterrupt(signal.Signals(signum).name)
-
-    signal.signal(signal.SIGTERM, handle)
-
-
-def build_train_call(config: dict) -> tuple[Path, Path, dict]:
-    weights = Path(config["model"]["weights"])
-    data_yaml = Path(config["data_config_dir"]) / f"{config['data']}.yaml"
-    options = {**config["train"], "seed": config["seed"]}
-    return weights, data_yaml, options
-
-
-def relative_path(path: Path, repo_dir: Path) -> str:
-    return os.path.relpath(path.resolve(), repo_dir.resolve())
-
-
-def new_execution() -> dict:
-    return {
-        "started_at": rundir.utc_now(),
-        "ended_at": None,
-        "status": "running",
-        "failed_stage": None,
-        "error": None,
-    }
-
-
-def preserve_initial_config(run_dir: Path) -> None:
-    applied = run_dir / "train_config.yaml"
-    initial = run_dir / "train_config.initial.yaml"
-    if not applied.is_file() or initial.exists():
-        return
-    fd, temporary = tempfile.mkstemp(dir=run_dir, prefix=".train-config-", suffix=".yaml")
-    try:
-        with os.fdopen(fd, "wb") as destination, applied.open("rb") as source:
-            shutil.copyfileobj(source, destination)
-        os.replace(temporary, initial)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-
-
-def finish_execution(execution: dict, stage: str, error: BaseException | None = None) -> None:
-    if error is None:
-        execution["status"] = "completed"
-    else:
-        execution["status"] = "interrupted" if isinstance(error, KeyboardInterrupt) else "failed"
-        execution["failed_stage"] = stage
-        message = " ".join(str(error).splitlines())
-        execution["error"] = f"{type(error).__name__}: {message}".rstrip(": ")
-    execution["ended_at"] = rundir.utc_now()
-
-
-def load_config(path: Path) -> dict:
-    with path.open(encoding="utf-8") as stream:
-        values = yaml.safe_load(stream)
-    if not isinstance(values, dict):
-        raise TypeError(f"학습 설정은 YAML 매핑이어야 합니다: {path}")
-    return values
 
 
 def _run_attempt(
@@ -124,7 +48,7 @@ def _run_attempt(
             )
         else:
             logger.info("재개 %d 시작: %s", attempt["number"], record["run_dir"])
-        weights, data_yaml, options = build_train_call(config)
+        weights, data_yaml, options = runner.build_train_call(config)
         if checkpoint is not None:
             weights = run_dir / "weights" / "last.pt"
         stage = "data_check"
@@ -138,7 +62,7 @@ def _run_attempt(
             checkpoint
             if checkpoint is not None
             else {
-                "path": relative_path(weights, repo_dir),
+                "path": rundir.relative_path(weights, repo_dir),
                 "sha256": provenance.file_sha256(weights),
             }
         )
@@ -147,16 +71,8 @@ def _run_attempt(
             "libreyolo_version": provenance.libreyolo_version(),
             "weights": weights_info,
         }
-        if checkpoint is None and weights.parent.name == "weights":
-            source_dir = weights.parent.parent
-            if (source_dir / "run.json").is_file():
-                try:
-                    source_id = rundir.read_record(source_dir).get("run_id")
-                except (OSError, ValueError, TypeError) as error:
-                    logger.warning("가중치 출처의 실행 기록을 읽을 수 없습니다: %s", error)
-                else:
-                    if source_id:
-                        record["source_run_id"] = source_id
+        if checkpoint is None and (source_id := provenance.source_run_id(weights)):
+            record["source_run_id"] = source_id
         rundir.write_record(run_dir, record)
 
         def save_mlflow_id(run_id: str) -> None:
@@ -210,23 +126,23 @@ def _run_attempt(
         )
         stage = "finalize"
         if checkpoint is None:
-            preserve_initial_config(run_dir)
+            rundir.preserve_initial_config(run_dir)
         else:
-            warn_on_changed_config(run_dir)
-        finish_execution(execution, stage)
+            resume.warn_on_changed_config(run_dir)
+        rundir.finish_execution(execution, stage)
         rundir.write_record(run_dir, record)
         logger.info("학습 종료: %s", record["run_dir"])
         return result
     except (Exception, KeyboardInterrupt) as error:
         logger.exception("실행 중단 (%s): %s", stage, record["run_dir"])
-        finish_execution(execution, stage, error)
+        rundir.finish_execution(execution, stage, error)
         try:
             rundir.write_record(run_dir, record)
         except OSError:
             logger.exception("실행 종료 상태를 저장할 수 없습니다.")
         if checkpoint is None:
             try:
-                preserve_initial_config(run_dir)
+                rundir.preserve_initial_config(run_dir)
             except OSError:
                 logger.exception("최초 학습 설정을 보존할 수 없습니다.")
         raise
@@ -263,27 +179,15 @@ def run_new(
             "run_id": str(uuid.uuid4()),
             "run_name": run_dir.name,
             "task": config["task"],
-            "run_dir": relative_path(run_dir, repo_dir),
+            "run_dir": rundir.relative_path(run_dir, repo_dir),
             "mlflow_run_id": None,
             "sweep_id": sweep_id,
             "hydra_job_num": hydra_job_num,
-            "execution": new_execution(),
+            "execution": rundir.new_execution(),
             "provenance": None,
             "resumes": [],
         }
         return _run_attempt(config, repo_dir, run_dir, record, record, overrides=overrides)
-
-
-def warn_on_changed_config(run_dir: Path) -> None:
-    try:
-        initial = load_config(run_dir / "train_config.initial.yaml")
-        current = load_config(run_dir / "train_config.yaml")
-    except (OSError, TypeError, yaml.YAMLError) as error:
-        logger.warning("재개 설정을 비교할 수 없습니다: %s", error)
-        return
-    changed = resume.diff_config(initial, current, {"project", "name", "exist_ok", "resume"})
-    if changed:
-        logger.warning("재개 후 달라진 학습 설정: %s", ", ".join(changed))
 
 
 def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
@@ -298,9 +202,9 @@ def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
             record = rundir.read_record(run_dir)
             if record.get("schema_version") != 1 or not isinstance(record.get("resumes"), list):
                 raise ValueError("지원하는 실행 기록 형식이 아닙니다.")
-            resume.check_location(record, relative_path(run_dir, repo_dir))
+            resume.check_location(record, rundir.relative_path(run_dir, repo_dir))
             resume.check_version(record, provenance.libreyolo_version())
-            config = load_config(run_dir / "config.yaml")
+            config = resume.load_config(run_dir / "config.yaml")
             if record["mlflow_run_id"] is not None:
                 tracking.check_run(config["tracking"]["uri"], record["mlflow_run_id"])
             checkpoint = run_dir / "weights" / "last.pt"
@@ -317,12 +221,15 @@ def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
             )
             raise
 
-        preserve_initial_config(run_dir)
+        rundir.preserve_initial_config(run_dir)
         attempt = {
             "number": len(record["resumes"]) + 1,
-            "checkpoint": {"path": relative_path(checkpoint, repo_dir), "sha256": checkpoint_hash},
+            "checkpoint": {
+                "path": rundir.relative_path(checkpoint, repo_dir),
+                "sha256": checkpoint_hash,
+            },
             "start_epoch": None,
-            "execution": new_execution(),
+            "execution": rundir.new_execution(),
             "provenance": None,
         }
         record["resumes"].append(attempt)

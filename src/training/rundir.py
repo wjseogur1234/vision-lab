@@ -2,6 +2,7 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -62,6 +63,46 @@ def lock(run_dir: Path) -> Iterator[None]:
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def relative_path(path: Path, repo_dir: Path) -> str:
+    return os.path.relpath(path.resolve(), repo_dir.resolve())
+
+
+def new_execution() -> dict:
+    return {
+        "started_at": utc_now(),
+        "ended_at": None,
+        "status": "running",
+        "failed_stage": None,
+        "error": None,
+    }
+
+
+def finish_execution(execution: dict, stage: str, error: BaseException | None = None) -> None:
+    if error is None:
+        execution["status"] = "completed"
+    else:
+        execution["status"] = "interrupted" if isinstance(error, KeyboardInterrupt) else "failed"
+        execution["failed_stage"] = stage
+        message = " ".join(str(error).splitlines())
+        execution["error"] = f"{type(error).__name__}: {message}".rstrip(": ")
+    execution["ended_at"] = utc_now()
+
+
+def preserve_initial_config(run_dir: Path) -> None:
+    """처음 적용한 학습 설정을 train_config.initial.yaml로 한 번만 보존한다."""
+    applied = run_dir / "train_config.yaml"
+    initial = run_dir / "train_config.initial.yaml"
+    if not applied.is_file() or initial.exists():
+        return
+    fd, temporary = tempfile.mkstemp(dir=run_dir, prefix=".train-config-", suffix=".yaml")
+    try:
+        with os.fdopen(fd, "wb") as destination, applied.open("rb") as source:
+            shutil.copyfileobj(source, destination)
+        os.replace(temporary, initial)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
 
 
 def write_record(run_dir: Path, record: dict) -> None:
