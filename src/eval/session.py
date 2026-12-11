@@ -19,7 +19,7 @@ from train import tracking as train_tracking
 from utils.config_diff import compute_config_diff, diff_tags, write_config_diff
 from utils.file_io import read_csv, read_json, read_jsonl, write_json, write_yaml
 from utils.logger import attach_file_handler, detach_handler
-from utils.tracking_schema import format_eval_run_name
+from utils.tracking_schema import format_eval_run_name, format_infer_run_name
 
 logger = logging.getLogger(__name__)
 
@@ -128,7 +128,19 @@ def run_inference_job(
     image_root = resolve_image_root(dataset_dir)
 
     run_prefix = prefix or str(config.get("run_prefix") or "inf")
-    run_dir = rundir.claim(Path(config["output_root"]), config.get("name"), prefix=run_prefix)
+    change_method = str(config.get("change_method") or "eval")
+
+    def build_name(seq: str) -> str:
+        if run_prefix == "ev":
+            return format_eval_run_name(seq, split, spec.model_id, spec.role, change_method)
+        return format_infer_run_name(seq, split, spec.model_id)
+
+    run_dir = rundir.claim(
+        Path(config["output_root"]),
+        config.get("name"),
+        prefix=run_prefix,
+        name_builder=build_name,
+    )
     with rundir.lock(run_dir):
         handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
         record: dict | None = None
@@ -345,6 +357,7 @@ def run_evaluation_job(
         inf_config = {k: config[k] for k in SHARED_INFERENCE_KEYS}
         inf_config["name"] = config.get("name")
         inf_config["run_prefix"] = "ev"
+        inf_config["change_method"] = str(tracking_cfg.get("change_method") or "eval")
         inf_config["visualize"] = {"count": 0, "conf": 0.25}
         run_dir = run_inference(inf_config, repo_dir)
 
@@ -359,13 +372,16 @@ def run_evaluation_job(
         try:
             record["status"] = "evaluating"
             if config.get("name") is None:
-                record["mlflow_run_name"] = format_eval_run_name(
-                    run_dir.name,
-                    str(record["split"]),
-                    str(record["model_id"]),
-                    str(record.get("role") or "candidate"),
-                    str(tracking_cfg.get("change_method") or "eval"),
-                )
+                if "__" in run_dir.name:
+                    record["mlflow_run_name"] = run_dir.name
+                else:
+                    record["mlflow_run_name"] = format_eval_run_name(
+                        run_dir.name,
+                        str(record["split"]),
+                        str(record["model_id"]),
+                        str(record.get("role") or "candidate"),
+                        str(tracking_cfg.get("change_method") or "eval"),
+                    )
             rundir.write_record(run_dir, record)
             split = str(record["split"])
             annotation_path = repo_dir / record["annotation_file"]

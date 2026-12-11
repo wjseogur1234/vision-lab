@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.1.0"
+version: "0.2.0"
 tags: [phase-2, mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/phase_2/concepts/evaluation-protocol.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0005-processed-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md"]
 created: 2026-12-11
@@ -147,36 +147,26 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 ## 4. Run Naming Convention
 
-로컬 실행 폴더의 짧은 시퀀스 ID와 MLflow UI 표시 이름을 분리한다.
+> [!note] 갱신됨 (2026-12-11, [ADR-0010](../../../adr/adr-0010-local-folder-matches-mlflow-run-name.md))
+> 로컬 실행 폴더명과 MLflow Run Name을 1:1 동일하게 맞춘다.
 
-### 4.1 로컬 실행 폴더 (`outputs/`)
-
-접두사로 실행 성격을 즉시 구분한다. 번호는 각 결과 루트에서 기존 `run-NNN`과 새 접두사 번호의 최댓값 다음부터 이어 붙인다.
-
-| 실행 종류 | 폴더 경로 (제안 2A) | 접두사 | 예시 | 기존 폴더 |
-|---|---|---|---|---|
-| 학습 | `outputs/runs/detect/tr-<NNN>/` | `tr-` | `outputs/runs/detect/tr-008/` | `run-001`~`run-007` 보존 |
-| 평가 | `outputs/eval/ev-<NNN>/` | `ev-` | `outputs/eval/ev-020/` | `run-001`~`run-019` 보존 |
-| 단독 추론 | `outputs/infer/inf-<NNN>/` | `inf-` | `outputs/infer/inf-001/` | 신규 분리 |
-| 스모크 | `outputs/smoke/sm-<NNN>/` | `sm-` | `outputs/smoke/sm-017/` | `run-001`~`run-016` 보존 |
-| 데이터 검증 | `outputs/valid/<dataset>/` | 없음 | `outputs/valid/detect-person-all-640/` | 현행 유지 |
-| 모델 비교 | `outputs/eval/compare/<A>__<B>/` | 없음 | `outputs/eval/compare/ev-020__ev-021/` | 현행 유지 |
-
-### 4.2 MLflow Run Name (UI 표시 이름)
+### 4.1 로컬 실행 폴더 및 MLflow Run Name (1:1 일치)
 
 허용 문자는 영문 소문자, 숫자, `-`, `_`다. 구간 구분자는 `__`이고 최대 길이는 80자다.
+번호는 각 결과 루트에서 `run-<N>`, `<prefix>-<N>`, `<prefix>-<N>__*` 최댓값 다음부터 이어 붙인다.
 
-| 실행 종류 | 형식 (제안 3A) | 예시 |
+| 실행 종류 | 로컬 폴더 경로 (= MLflow Run Name) | 예시 |
 |---|---|---|
-| **Train** | `<seq>__<model>__<change.target>-<change.method>__<ds_short>` | `tr-008__yolo9_p2-s__preprocessing-imgsz_960__all640` |
-| **Eval** | `<seq>__<split>__<model_short>__<role_short>__<change.method>` | `ev-020__val__yolo9_p2-s-tr003__best__p2_head` |
-| **Eval (후처리)** | 위와 같음 | `ev-022__val__yolo9_p2-s-tr003__cand__nms_iou_065` |
-| **Eval (최종 test)** | 위와 같음 | `ev-023__test__yolo9_p2-s-tr008__cand__final_test` |
-| **Smoke** | `<seq>__<model>__smoke` | `sm-017__yolox-s__smoke` |
+| **Train** | `outputs/runs/detect/<seq>__<model>__<change.target>-<change.method>__<ds_short>/` | `tr-008__yolo9_p2-s__preprocessing-imgsz_960__all640` |
+| **Eval** | `outputs/eval/<seq>__<split>__<model_short>__<role_short>__<change.method>/` | `ev-020__val__yolo9_p2-s-run003__best__p2_head` |
+| **Infer** | `outputs/infer/<seq>__<split>__<model_short>/` (로컬 전용) | `inf-001__val__yolo9_p2-s-run003` |
+| **Smoke** | `outputs/smoke/<seq>__<model>__smoke/` (로컬 전용) | `sm-017__yolox-s__smoke` |
+| 데이터 검증 | `outputs/valid/<dataset>/` | `outputs/valid/detect-person-all-640/` |
+| 모델 비교 | `outputs/eval/compare/<A>__<B>/` | `outputs/eval/compare/ev-020__ev-021/` |
 
 - `role_short` 약어: `initial_baseline` → `init`, `finetuned` → `ft`, `current_best` → `best`, `candidate` → `cand`.
 - `ds_short` 예시: `detect-person-all-640` → `all640`, `detect-person-all-960` → `all960`, `person-mini` → `mini`.
-- MLflow Run Name은 사람용 가독 인덱스다. 기계적 식별은 `mlflow_run_id`와 `local.run_id`(UUID)를 쓴다.
+- 기계적 식별은 `mlflow_run_id`와 `local.run_id`(UUID)를 쓴다.
 
 ---
 

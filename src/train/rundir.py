@@ -4,14 +4,14 @@ import os
 import re
 import shutil
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 from utils.file_io import read_json
 
-RUN_NUMBER = re.compile(r"run-([0-9]+)")
+RUN_NUMBER = re.compile(r"run-([0-9]+)(?:__.*)?")
 VALID_PREFIX = re.compile(r"^[a-z0-9]+$")
 
 
@@ -20,14 +20,21 @@ class RunDirBusy(RuntimeError):
 
 
 def _sequence_number(entry_name: str, prefix: str) -> int | None:
-    for pattern in (RUN_NUMBER, re.compile(rf"{re.escape(prefix)}-([0-9]+)")):
+    prefix_re = re.compile(rf"{re.escape(prefix)}-([0-9]+)(?:__.*)?")
+    for pattern in (RUN_NUMBER, prefix_re):
         match = pattern.fullmatch(entry_name)
         if match:
             return int(match[1])
     return None
 
 
-def claim(root: Path, name: str | None, *, prefix: str = "run") -> Path:
+def claim(
+    root: Path,
+    name: str | None,
+    *,
+    prefix: str = "run",
+    name_builder: Callable[[str], str] | None = None,
+) -> Path:
     if not isinstance(prefix, str) or not VALID_PREFIX.fullmatch(prefix):
         raise ValueError(f"접두사는 영문 소문자·숫자여야 합니다: {prefix!r}")
     if name is not None and (
@@ -50,7 +57,9 @@ def claim(root: Path, name: str | None, *, prefix: str = "run") -> Path:
         number = max(numbers, default=0) + 1
     while True:
         if name is None:
-            candidate = root / f"{prefix}-{number:03d}"
+            seq = f"{prefix}-{number:03d}"
+            folder_name = name_builder(seq) if name_builder is not None else seq
+            candidate = root / folder_name
         else:
             candidate = root / (name if number == 1 else f"{name}_{number}")
         try:

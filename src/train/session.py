@@ -14,7 +14,11 @@ from train import checks, provenance, resume, rundir, runner, tracking
 from utils.config_diff import compute_config_diff, diff_tags, write_config_diff
 from utils.file_io import write_yaml
 from utils.logger import attach_file_handler, detach_handler
-from utils.tracking_schema import format_logged_model_name, format_train_run_name
+from utils.tracking_schema import (
+    format_logged_model_name,
+    format_smoke_run_name,
+    format_train_run_name,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -119,18 +123,10 @@ def _run_attempt(
             write_config_diff(run_dir / "config_diff.json", diff_doc)
             diff_tags_map = diff_tags(diff_doc)
 
-            change_target = str(tracking_options.get("change_target") or "finetuning")
-            change_method = str(tracking_options.get("change_method") or "vanilla_finetune")
-            if config.get("name") is None:
-                mlflow_run_name = format_train_run_name(
-                    run_dir.name,
-                    tags["model"],
-                    change_target,
-                    change_method,
-                    tags["dataset"],
-                )
-                record["mlflow_run_name"] = mlflow_run_name
-                rundir.write_record(run_dir, record)
+            seq_prefix = run_dir.name.split("__", 1)[0]
+            mlflow_run_name = run_dir.name
+            record["mlflow_run_name"] = mlflow_run_name
+            rundir.write_record(run_dir, record)
 
             dataset_info = {
                 "dataset_dir": str(dataset_dir),
@@ -140,7 +136,7 @@ def _run_attempt(
                 "split_hash": tags["split_hash"],
             }
             model_info = {
-                "name": format_logged_model_name(tags["model"], run_dir.name),
+                "name": format_logged_model_name(tags["model"], seq_prefix),
                 "family": tags["model"],
                 "role": str(tracking_options.get("model_role") or "candidate"),
                 "register_model": bool(tracking_options.get("register_model", False)),
@@ -150,7 +146,7 @@ def _run_attempt(
                     "batch": str(config.get("train", {}).get("batch", "")),
                 },
                 "tags": {
-                    "model.id": f"{tags['model']}.{run_dir.name}.best",
+                    "model.id": f"{tags['model']}.{seq_prefix}.best",
                     "model.family": tags["model"],
                     "model.role": str(tracking_options.get("model_role") or "candidate"),
                     "model.weights": rundir.relative_path(run_dir / "weights" / "best.pt", repo_dir),
@@ -254,13 +250,28 @@ def run_new(
             raise
 
     prefix = "sm" if purpose == "smoke" else "tr"
-    run_dir = rundir.claim(Path(config["project"]), config["name"], prefix=prefix)
+    model_id_cfg = str(config["model"]["id"])
+    change_target = str(tracking_options.get("change_target") or "finetuning")
+    change_method = str(tracking_options.get("change_method") or "vanilla_finetune")
+    dataset_cfg = str(config.get("data") or "unknown")
+
+    def build_name(seq: str) -> str:
+        if purpose == "smoke":
+            return format_smoke_run_name(seq, model_id_cfg)
+        return format_train_run_name(seq, model_id_cfg, change_target, change_method, dataset_cfg)
+
+    run_dir = rundir.claim(
+        Path(config["project"]),
+        config["name"],
+        prefix=prefix,
+        name_builder=build_name,
+    )
     with rundir.lock(run_dir):
         record = {
             "schema_version": 1,
             "run_id": str(uuid.uuid4()),
             "run_name": run_dir.name,
-            "mlflow_run_name": None,
+            "mlflow_run_name": run_dir.name,
             "task": config["task"],
             "run_dir": rundir.relative_path(run_dir, repo_dir),
             "mlflow_run_id": None,

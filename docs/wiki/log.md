@@ -1,10 +1,16 @@
 ---
-version: "0.15.0-draft.39"
+version: "0.15.0-draft.40"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 로컬 실행 폴더명과 MLflow Run Name 1:1 일치 (ADR-0010)
+
+- 생성: [adr-0010-local-folder-matches-mlflow-run-name](../adr/adr-0010-local-folder-matches-mlflow-run-name.md) `0.1.0` (`승인`)
+- 갱신: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.2.0`, [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.5.0-draft.2`, [index](index.md) `0.7.0-draft.24`
+- 코드·데이터 동기화: 신규 실행 폴더가 MLflow Run Name과 동일한 이름으로 생성되도록 `rundir.claim(name_builder=...)` 추가. 기존 학습 5개·평가 19개 로컬 폴더, `run.json`, `configs/eval/models.yaml`, MLflow `local.run_dir` 태그를 1:1 동기화함
 
 ## [2026-12-11] query | ADR-0009 승인(1B·2A·3A·4A·5A·6A) 및 MLflow 기록 규격 갱신
 

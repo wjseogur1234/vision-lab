@@ -169,6 +169,16 @@ def format_eval_run_name(
     return _truncate_name("__".join(parts))
 
 
+def format_smoke_run_name(seq: str, model: str) -> str:
+    """스모크 실행 폴더 이름을 만든다. 형식: <seq>__<model>__smoke"""
+    return _truncate_name(f"{sanitize_token(seq)}__{sanitize_token(model)}__smoke")
+
+
+def format_infer_run_name(seq: str, split: str, model_id: str) -> str:
+    """단독 추론 실행 폴더 이름을 만든다. 형식: <seq>__<split>__<model_short>"""
+    return _truncate_name(f"{sanitize_token(seq)}__{sanitize_token(split)}__{shorten_model_id(model_id)}")
+
+
 def format_logged_model_name(model_family: str, suffix: str) -> str:
     """MLflow 3.18.0 LoggedModel 이름(금지 문자 `/ : . % " '` 제외)을 만든다."""
     left = _FORBIDDEN_MODEL_NAME_CHARS.sub("-", str(model_family).strip().lower()).strip("-")
