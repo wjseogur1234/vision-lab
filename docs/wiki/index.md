@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.15"
+version: "0.7.0-draft.16"
 ---
 
 # Index
@@ -13,6 +13,7 @@ version: "0.7.0-draft.15"
 
 ### 요구사항
 - [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — MLflow 기록 규격. 발행본 `0.3.0`, 스모크·기준선 조회와 시스템 지표를 반영한 초안 `0.4.0-draft.7`
+- [baseline-spec](requirements/baseline-spec.md) — 기준선 정의. 기준 모델 후보, 학습·평가 조건, test 지표, Orin Nano 30 fps 측정 조건, 합격 기준 (초안, 일부 미정). 결과 비교는 baseline-comparison-e50
 
 ## Phase 0 — 데이터셋 구조, 전처리, 불러오기
 ### 원본 데이터셋

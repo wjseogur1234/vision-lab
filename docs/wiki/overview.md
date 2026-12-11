@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.11"
+version: "0.6.0-draft.12"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-11-16
@@ -24,7 +24,7 @@ updated: 2026-12-11
 | 클래스 | `person` 1개 |
 | 라벨 형식 | COCO JSON. 원본은 복사하지 않는다. 학습용 축소 복사본만 SSD에 둔다 |
 | 분할 기준 | 장소 단위. train 70%, val 15%, test 15% |
-| 기준 모델 | `yolox-s` |
+| 기준 모델 | 미정. 후보 `yolo9_p2-s`, `dfine-s` ([baseline-spec](requirements/baseline-spec.md)). 기본 학습 설정은 `yolox-s` |
 | 실험 기록 | MLflow 서버 (`compose.yaml`의 `mlflow`) |
 | 데이터 버전 | DVC로 가공 데이터와 가중치를 추적한다 |
 | 실행 환경 | Docker `lab` 서비스 |
@@ -35,7 +35,7 @@ updated: 2026-12-11
 |---|---|---|
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
-| Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의가 남았다 |
+| Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의 초안을 썼다. 확정이 남았다 |
 | Phase 2 | 추론, API 설계 | 시작 전 |
 | Phase 3 | test 분할 평가, checkpoint 비교 | 시작 전 |
 | Phase 4 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
@@ -268,6 +268,7 @@ docker compose run --rm lab python scripts/train.py \
 
 ## 7. 열린 질문
 
+- 기준 모델, epoch, 합격 기준, Orin Nano 측정 조건을 정해야 한다. ([baseline-spec 7절](requirements/baseline-spec.md#7-정해야-할-것))
 - `v2` 장소 배정 안을 고정해야 한다. ([dataset-split-plan 7절](phase_0/analyses/dataset-split-plan.md#7-정해야-할-것))
 - 배경 비율(현재 10%)과 카메라별 프레임 상한을 정해야 한다.
 - 101 기준 모델과 101·110 혼합 모델을 비교해야 한다. 110 변환은 끝났다(`detect-person-all`).

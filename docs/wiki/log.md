@@ -1,10 +1,19 @@
 ---
-version: "0.15.0-draft.21"
+version: "0.15.0-draft.22"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 기준선 정의 초안
+
+- 생성: [baseline-spec](requirements/baseline-spec.md) `0.0.0-draft.1` — 기준 모델 후보(`yolo9_p2-s`, `dfine-s`), 학습 조건(50 epoch, `best.pt`), test 평가 조건과 크기 분포, Orin Nano 30 fps 측정 조건, 합격 기준, 정해야 할 것
+- 갱신: [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md) `0.0.0-draft.2` — 7절에서 baseline-spec 링크
+- 갱신: [overview](overview.md) `0.6.0-draft.12` — 1절 기준 모델 미정, 2절 Phase 1 상태, 7절 열린 질문
+- 갱신: [index](index.md) `0.7.0-draft.16` — 공통 요구사항에 baseline-spec 추가
+- 근거: `detect-person-all-640/annotations/test*.json` 상자 수(2026-12-11), `configs/train/train.yaml`, `configs/train/experiment/baseline.yaml`
+- 미확정: 2~5절 값은 제안이다. 사용자 확인 전이다
 
 ## [2026-12-11] query | 학습 흐름을 training.session으로 이동 (2단계)
 
