@@ -5,7 +5,7 @@ from pathlib import Path
 import hydra
 from omegaconf import OmegaConf
 from scripts._common import EVAL_CONFIG_PATH, interrupt_on_sigterm, setup_logging
-from scripts.inference.run_inference import run_inference_job
+from scripts.infer.run_inference import run_inference_job
 
 from eval import session
 

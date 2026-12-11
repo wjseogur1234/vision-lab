@@ -1,4 +1,4 @@
-# python scripts/inference/run_inference.py model_id=yolo9_p2-s.run-003.best split=val
+# python scripts/infer/run_inference.py model_id=yolo9_p2-s.run-003.best split=val
 defaults:
   - /../common@_here_
   - _self_

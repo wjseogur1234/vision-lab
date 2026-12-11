@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [phase-2, plan, evaluation, inference, roadmap]
 sources: ["wiki/requirements/baseline-spec.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-11
@@ -55,13 +55,13 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 | 00 | 기존 프로젝트 분석 | w8:pE | 분석 보고(완료) |
 | 01 | 계획·설계 문서 | w8:pB | 이 페이지와 설계 문서 6건, 기존 문서 갱신 |
 | 02 | 데이터 품질 검증 (TASK-01) | w8:pE | `data.validate`, `scripts/data/validate_dataset.py` |
-| 03 | 추론 파이프라인 (TASK-03) | w8:pE | `inference` 패키지, `scripts/inference/run_inference.py` |
-| 04 | 정량 평가 (TASK-04) | w8:pE | `eval.metrics`, `scripts/evaluation/evaluate.py` |
+| 03 | 추론 파이프라인 (TASK-03) | w8:pE | `infer` 패키지, `scripts/infer/run_inference.py` |
+| 04 | 정량 평가 (TASK-04) | w8:pE | `eval.metrics`, `scripts/eval/evaluate.py` |
 | 09a | 평가 Run의 MLflow 기록 (TASK-08 일부) | w8:pE | `eval.tracking` |
 | 05 | 기준·fine-tuned 평가 (TASK-02) | w8:pE | 9개 모델의 val 평가 Run, `eval.baseline` |
 | 06 | 메타데이터 (TASK-05) | w8:pE | `data.metadata`, `scripts/data/build_metadata.py` |
 | 07 | slice 평가 (TASK-06) | w8:pE | `eval.slices` |
-| 08 | 정성 평가 (TASK-07) | w8:pE | `eval.qualitative`, `scripts/evaluation/compare_models.py` |
+| 08 | 정성 평가 (TASK-07) | w8:pE | `eval.qualitative`, `scripts/eval/compare_models.py` |
 | 09b | 학습 Run 확장 tag, 실패 Run 규격 (TASK-08 나머지) | w8:pE | `train.tracking` 갱신 |
 | 10 | API 설계 반영 확인 (TASK-09) | w8:pE | 추론 엔진이 API 설계와 맞는지 확인 |
 | 11 | 오류 분석·개선 전략 (TASK-10) | w8:pE | 보고서 2건(4절) |

@@ -1,9 +1,8 @@
 import logging
 
 import hydra
-import yaml
-
 from scripts._common import CONFIG_PATH, setup_logging, to_args
+
 from data.split_locations import (
     group_summary,
     location_plan,
@@ -11,6 +10,7 @@ from data.split_locations import (
     reuse_location_plan,
     write_split_plan,
 )
+from utils.file_io import read_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ def main(cfg):
     setup_logging(args.log_level, args.log_levels)
     child_zone = getattr(args, "child_zone", None)
     if getattr(args, "reuse_locations", False):
-        plan = yaml.safe_load(args.output.read_text(encoding="utf-8"))
+        plan = read_yaml(args.output)
         write_split_plan(
             args.output,
             reuse_location_plan(plan, args.manifest, args.ratios, args.seed, child_zone),

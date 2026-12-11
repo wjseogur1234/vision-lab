@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 sources: ["wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/phase_0/analyses/dataset-split-plan.md"]
 created: 2026-12-11
@@ -91,7 +91,7 @@ test 분할로 평가한다. test는 최종 평가에만 쓴다.
 | 항목 | 값 |
 |---|---|
 | 데이터 | `detect-person-all-640`의 test 분할 |
-| 방법 | Phase 2 평가 코드(`scripts/evaluation/evaluate.py`). 조건은 [evaluation-protocol 5절](../phase_2/concepts/evaluation-protocol.md#5-고정-평가-조건)을 따른다. `model.val`은 회귀 확인의 참고값이다 |
+| 방법 | Phase 2 평가 코드(`scripts/eval/evaluate.py`). 조건은 [evaluation-protocol 5절](../phase_2/concepts/evaluation-protocol.md#5-고정-평가-조건)을 따른다. `model.val`은 회귀 확인의 참고값이다 |
 | 입력 크기 | 640 |
 | 주 지표 | `mAP50-95` |
 | 보조 지표 | `mAP50`, `mAP_small`, `mAP_medium`, `AR100`, `AR_small` |

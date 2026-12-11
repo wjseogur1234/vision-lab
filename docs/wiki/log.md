@@ -1,10 +1,16 @@
 ---
-version: "0.15.0-draft.32"
+version: "0.15.0-draft.33"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 실행 스크립트 폴더 이름 변경
+
+- 평가·추론·학습 스크립트를 `scripts/eval`, `scripts/infer`, `scripts/train`으로 옮겼다. 테스트 폴더도 같은 규칙을 따른다.
+- 분할 계획을 읽는 두 스크립트에서 `utils.file_io.read_yaml`을 쓴다.
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md), [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md), [Phase 2 계획](phase_2/analyses/phase2-plan.md), [개요](overview.md), [MLflow 기록 규격](requirements/mlflow-tracking-spec.md), [기준선 정의](requirements/baseline-spec.md)
 
 ## [2026-12-11] query | src/utils 공용 함수와 의존 방향 정리
 

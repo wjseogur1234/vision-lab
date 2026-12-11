@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md"]
 created: 2026-12-11
@@ -32,7 +32,7 @@ updated: 2026-12-11
 
 ## 2. 모듈
 
-패키지 폴더 이름은 짧게 쓴다(2026-12-11).
+`src/`와 `scripts/`는 같은 폴더 이름을 쓴다(2026-12-11).
 이전 이름은 `evaluation` → `eval`, `inference` → `infer`, `training` → `train`이다.
 이전 날짜의 문서와 ADR은 이전 이름을 그대로 쓴다.
 
@@ -61,9 +61,9 @@ updated: 2026-12-11
 |---|---|---|
 | `scripts/data/validate_dataset.py` | `configs/prep/validate_dataset.yaml` | `data.validate` |
 | `scripts/data/build_metadata.py` | `configs/prep/build_metadata.yaml` | `data.metadata` |
-| `scripts/inference/run_inference.py` | `configs/inference/` | `eval.baseline`(레지스트리), `infer.*` |
-| `scripts/evaluation/evaluate.py` | `configs/eval/` | `eval.*` |
-| `scripts/evaluation/compare_models.py` | `configs/eval/` | `eval.baseline`, `eval.qualitative` |
+| `scripts/infer/run_inference.py` | `configs/inference/` | `eval.baseline`(레지스트리), `infer.*` |
+| `scripts/eval/evaluate.py` | `configs/eval/` | `eval.*` |
+| `scripts/eval/compare_models.py` | `configs/eval/` | `eval.baseline`, `eval.qualitative` |
 
 - 데이터 스크립트는 기존 전처리 스크립트처럼 `configs/prep/`을 쓴다.
 - 설정은 `configs/common.yaml`을 공유한다. `configs/inference/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
@@ -78,9 +78,9 @@ flowchart LR
     subgraph S[scripts/]
       VD[data/validate_dataset]
       BM[data/build_metadata]
-      RI[inference/run_inference]
-      EV[evaluation/evaluate]
-      CM[evaluation/compare_models]
+      RI[infer/run_inference]
+      EV[eval/evaluate]
+      CM[eval/compare_models]
     end
     subgraph D[data/]
       DV[validate]
@@ -143,7 +143,7 @@ flowchart LR
 3. 도메인 규칙이 생기면 해당 패키지로 옮긴다.
 
 - `infer`가 import하는 프로젝트 패키지는 `utils`뿐이다. 외부는 `libreyolo`, `torch`, 이미지 라이브러리만 쓴다.
-- `eval`은 모델을 직접 부르지 않는다. `infer.models`는 `scripts/inference/run_inference.py`만 import한다.
+- `eval`은 모델을 직접 부르지 않는다. `infer.models`는 `scripts/infer/run_inference.py`만 import한다.
 - `eval`이 import하는 다른 패키지:
   `infer.schema`, `data.metadata`, `data.validate`, `train.provenance`, `train.rundir`, `train.tracking`, `utils`.
 - `train`은 `utils`만 import한다. `data`, `infer`, `eval`을 import하지 않는다.

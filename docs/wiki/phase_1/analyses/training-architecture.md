@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.22"
+version: "0.3.0-draft.23"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -58,7 +58,7 @@ Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
 | 구성 요소 | 위치 | 역할 |
 |---|---|---|
 | 전처리 | `scripts/` 5개, `src/data/` | Phase 0. COCO 데이터셋과 YAML을 만든다. 110 프레임 추출과 이미지 축소를 포함한다 |
-| 학습 스크립트 | `scripts/training/run_training.py` | Hydra 진입점. 설정을 값으로 풀어 라이브러리에 넘긴다 |
+| 학습 스크립트 | `scripts/train/run_training.py` | Hydra 진입점. 설정을 값으로 풀어 라이브러리에 넘긴다 |
 | 학습 라이브러리 | `src/train/` | 폴더와 로그, 입력 검사, 출처, LibreYOLO 및 MLflow 연동 |
 | 학습 설정 | `configs/train/` | 모델, 학습 값, 기록 설정 |
 | 데이터셋 설정 | `configs/data/<이름>.yaml` | `build_coco`가 만든다. 학습이 읽는다 |
@@ -89,7 +89,7 @@ scripts/
 ├── _common.py             # 콘솔 로그, SIGTERM 처리, multiprocessing 시작 방식
 ├── data/                  # 전처리 진입점 5개 (build_raw_manifest, propose_splits,
 │                          #   extract_child_frames, build_coco, resize_dataset)
-└── training/
+└── train/
     └── run_training.py    # 학습 진입점. Hydra 설정을 읽고 session을 부른다
 src/
 ├── utils/                 # 도메인과 무관한 공용 함수. 프로젝트 패키지를 import하지 않는다
@@ -121,6 +121,7 @@ compose.yaml              # lab과 mlflow 서비스
 - 2026-12-11에 패키지 폴더 이름을 줄였다. `src/training` → `src/train`, `src/inference` → `src/infer`, `src/evaluation` → `src/eval`이다.
   같은 날 `scripts/training/train.py`를 `run_training.py`로 바꿨다.
   스크립트 폴더가 `sys.path` 맨 앞에 들어가서 `train.py`가 `train` 패키지를 가리기 때문이다.
+  `scripts/`의 세 폴더에도 같은 이름을 쓴다.
   이전 날짜의 문서와 ADR은 이전 이름을 그대로 쓴다.
 - `train` 그룹은 `libreyolo[fast-eval,mlflow,rfdetr-train]==1.8.0`이다.
   - `fast-eval`은 2026-11-30에 추가했다.
@@ -131,7 +132,7 @@ compose.yaml              # lab과 mlflow 서비스
 
 | 모듈 | 책임 |
 |---|---|
-| `scripts/training/run_training.py` | Hydra 설정과 오버라이드를 읽는다. 로그, SIGTERM, 워커 시작 방식을 설정한다. `session`을 부른다. |
+| `scripts/train/run_training.py` | Hydra 설정과 오버라이드를 읽는다. 로그, SIGTERM, 워커 시작 방식을 설정한다. `session`을 부른다. |
 | `train.session` | 신규·재개 시도 흐름을 조립한다. 실행 기록을 남기고 설정을 보존한다. |
 | `train.checks` | 데이터셋 YAML, COCO JSON, 원본 링크를 확인한다. |
 | `train.provenance` | 코드, 데이터, 가중치 해시와 LibreYOLO 버전을 수집한다. |
@@ -145,7 +146,7 @@ compose.yaml              # lab과 mlflow 서비스
 
 ```mermaid
 flowchart LR
-    S[scripts/training/run_training.py] --> C[scripts/_common]
+    S[scripts/train/run_training.py] --> C[scripts/_common]
     S --> SE[train.session]
     SE --> CK[train.checks]
     SE --> P[train.provenance]
@@ -167,14 +168,14 @@ flowchart LR
 - `src/train/`이 import하는 프로젝트 패키지는 `utils`뿐이다. `provenance.file_sha256`은 `utils.file_io.sha256_file`을 감싼다. 파일이 없으면 `None`을 돌려준다.
 - `src/train/` 모듈끼리는 서로 import하지 않는다. 예외는 `session` 하나다.
   `session`이 다른 모듈의 반환값을 다음 함수로 넘긴다(2026-12-11, 이전에는 학습 진입점 스크립트가 맡음).
-- `scripts/training/run_training.py`는 `train.session`만 import한다.
+- `scripts/train/run_training.py`는 `train.session`만 import한다.
 - `libreyolo`는 `tracking`과 `runner`만 import한다.
 
 ## 7. 함수 호출 관계
 
 ```mermaid
 flowchart TD
-    S["main (scripts/training/run_training.py): Hydra 설정 해석, 콘솔 로그·SIGTERM·워커 설정"]
+    S["main (scripts/train/run_training.py): Hydra 설정 해석, 콘솔 로그·SIGTERM·워커 설정"]
     S -->|"resume이 null"| N["run_new: MLflow 확인, 새 폴더 확보 및 잠금"]
     S -->|"resume에 폴더 지정"| RE["run_resume: 잠금, 재개 입력 검사, 저장 설정 읽기"]
     N --> A["_run_attempt: run.json과 execution.log 열기"]
@@ -192,7 +193,7 @@ flowchart TD
 재개 시도와 시작 에폭은 `run.json`에 추가한다.
 학습 도중 예외가 나면 실패 단계와 종료 시각을 기록한다.
 `run_new`, `run_resume`, `_run_attempt`는 `train.session`에 있다.
-[학습 진입점](../../../../scripts/training/run_training.py) · [학습 흐름](../../../../src/train/session.py) · [시도 상태](training-logging-design.md#시도-상태)
+[학습 진입점](../../../../scripts/train/run_training.py) · [학습 흐름](../../../../src/train/session.py) · [시도 상태](training-logging-design.md#시도-상태)
 
 ## 8. 데이터 흐름
 
@@ -222,7 +223,7 @@ flowchart TB
     SP[configs/prep/splits/*.splits.yaml] --> PV
     DVC[data/processed/*.dvc] --> PV
     GIT[(git HEAD)] --> PV
-    CFG[configs/train/*] --> S[scripts/training/run_training.py]
+    CFG[configs/train/*] --> S[scripts/train/run_training.py]
     S --> L
     PV --> MT[MLflow tags]
     S --> OUT[&lt;project&gt;/&lt;실행명&gt;/<br/>run.json, 설정, 로그]
@@ -417,7 +418,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 | 데이터 로딩 | `load_data_config`, `COCODataset` | 데이터셋 YAML | `annotations` 키가 있으면 COCO를 쓴다 |
 | 실험 기록 | `libreyolo.training.MLflowLogger` | `tracking.TaggedMLflowLogger` | 상속해서 `_handle_start`, `_handle_end`를 확장한다. CLI에는 logger 옵션이 없다 |
 | callback | `on_train_start` | `runner._TrainStartCallback` | 실제 시작 에폭을 재개 기록에 쓴다. MLflow는 호출하지 않는다. |
-| 이어하기 | `train(resume=<last.pt 경로>)` | `scripts/training/run_training.py resume=<실행 폴더>` | 모델도 `weights/last.pt`에서 읽는다. `project`와 `name`은 선택한 폴더에서 정한다. |
+| 이어하기 | `train(resume=<last.pt 경로>)` | `scripts/train/run_training.py resume=<실행 폴더>` | 모델도 `weights/last.pt`에서 읽는다. `project`와 `name`은 선택한 폴더에서 정한다. |
 | 검증 | `model.val(data, split=...)` | Phase 2 | Phase 1은 학습 중 val만 쓴다 |
 
 > [!warning] 알려진 제약
@@ -510,7 +511,7 @@ flowchart TB
         B3[build_coco]
         B5[resize_dataset]
       end
-      subgraph ST[training/]
+      subgraph ST[train/]
         TR[run_training]
       end
     end
@@ -557,7 +558,7 @@ flowchart TB
     LY --> FS
 ```
 
-- 실행 층은 과업별 폴더로 나뉜다. 전처리는 `scripts/data/`, 학습은 `scripts/training/`이다.
+- 실행 층은 과업별 폴더로 나뉜다. 전처리는 `scripts/data/`, 학습은 `scripts/train/`이다.
 - `run_training`은 `train.session`만 부른다. 다른 train 모듈은 `session`이 부른다(6절).
 - `_common`은 Hydra를 쓰는 스크립트의 로그와 설정 경로를 맡는다.
 - `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다.

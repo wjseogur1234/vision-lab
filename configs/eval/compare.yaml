@@ -1,4 +1,4 @@
-# python scripts/evaluation/compare_models.py run_a=outputs/eval/run-001 run_b=outputs/eval/run-005
+# python scripts/eval/compare_models.py run_a=outputs/eval/run-001 run_b=outputs/eval/run-005
 defaults:
   - /../common@_here_
   - _self_
