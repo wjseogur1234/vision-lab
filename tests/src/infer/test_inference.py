@@ -13,21 +13,10 @@ from infer.schema import (
     Detection,
     ImagePrediction,
     ModelSpec,
-    clip_xyxy_to_coco_bbox,
     read_predictions_jsonl,
     write_predictions_jsonl,
 )
-from infer.visualize import draw_gt_and_predictions, make_side_by_side
-from utils.files import sha256_file
-
-
-def test_clip_xyxy_to_coco_bbox():
-    # 이미지 경계 밖 좌표 자르기
-    assert clip_xyxy_to_coco_bbox([-10.0, -5.0, 20.5, 30.25], 100, 80) == [0.0, 0.0, 20.5, 30.25]
-    assert clip_xyxy_to_coco_bbox([90.0, 70.0, 120.0, 100.0], 100, 80) == [90.0, 70.0, 10.0, 10.0]
-    # 면적 0 이하 버리기
-    assert clip_xyxy_to_coco_bbox([100.0, 10.0, 120.0, 20.0], 100, 80) is None
-    assert clip_xyxy_to_coco_bbox([10.0, 10.0, 10.0, 20.0], 100, 80) is None
+from utils.file_io import sha256_file
 
 
 def test_predictions_jsonl_roundtrip(tmp_path: Path):
@@ -129,16 +118,6 @@ def test_detector_class_map_and_xyxy_conversion():
     assert dets[0].bbox == [0.0, 0.0, 15.0, 25.0]
     assert dets[1].score == 0.75
     assert dets[1].bbox == [10.0, 20.0, 40.0, 80.0]
-
-
-def test_visualize_side_by_side():
-    img = Image.new("RGB", (100, 80), (50, 50, 50))
-    left = draw_gt_and_predictions(
-        img, [{"bbox": [10, 10, 20, 20]}], [{"bbox": [12, 12, 20, 20], "label": "TP", "score": 0.9}], title="A"
-    )
-    right = draw_gt_and_predictions(img, [{"bbox": [10, 10, 20, 20]}], [], title="B")
-    comb = make_side_by_side(left, right, gap=4)
-    assert comb.size == (204, 80)
 
 
 def test_load_forces_inner_module_eval_mode(tmp_path: Path, monkeypatch):

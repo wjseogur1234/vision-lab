@@ -42,7 +42,13 @@ def test_hydra_configs_compose():
 
 
 def test_architecture_dependency_boundaries():
-    # infer는 다른 프로젝트 패키지·API framework에 의존하지 않는다(IN-9, API-2)
+    utils_imports = _imports_in_tree(ROOT / "src/utils")
+    assert not (utils_imports & {"data", "eval", "infer", "train"})
+
+    data_imports = _imports_in_tree(ROOT / "src/data")
+    assert not (data_imports & {"eval", "infer", "train"})
+
+    # infer는 다른 도메인 패키지·API framework에 의존하지 않는다(IN-9, API-2)
     inf_imports = _imports_in_tree(ROOT / "src/infer")
     assert not (inf_imports & {"data", "train", "eval", "fastapi", "uvicorn", "hydra"})
 

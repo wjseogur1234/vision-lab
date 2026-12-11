@@ -106,10 +106,10 @@ def test_data_check_failure_preserves_log_and_execution_record(config, tmp_path,
 
 
 def test_failure_before_data_check_is_recorded_as_setup(config, tmp_path, monkeypatch):
-    def attach(path):
+    def attach(path, **kwargs):
         raise OSError("로그 파일을 열 수 없습니다.")
 
-    monkeypatch.setattr(session.runlog, "attach", attach)
+    monkeypatch.setattr(session, "attach_file_handler", attach)
 
     with pytest.raises(OSError, match="로그 파일"):
         session.run_new(config, [], tmp_path)
