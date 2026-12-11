@@ -4,9 +4,9 @@ from pathlib import Path
 
 import hydra
 from hydra.core.hydra_config import HydraConfig
+from scripts._common import CONFIG_PATH, setup_logging, to_args
 from tqdm.contrib.logging import logging_redirect_tqdm
 
-from scripts._common import CONFIG_PATH, setup_logging, to_args
 from data.build_coco import (
     dataset_layout,
     free_name,

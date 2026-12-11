@@ -74,7 +74,7 @@ def _empty_model(model_class: str, size: str | None):
         raise ValueError("model_class를 쓸 때는 size도 지정하세요.")
     cls = getattr(libreyolo, model_class, None)
     if not isinstance(cls, type):
-        raise ValueError(f"LibreYOLO 모델 클래스를 찾을 수 없습니다: {model_class}")
+        raise TypeError(f"LibreYOLO 모델 클래스를 찾을 수 없습니다: {model_class}")
     return cls(None, size=size)
 
 

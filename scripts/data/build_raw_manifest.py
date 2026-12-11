@@ -3,9 +3,9 @@ import sys
 import xml.etree.ElementTree as ET
 
 import hydra
+from scripts._common import CONFIG_PATH, setup_logging, to_args
 from tqdm.contrib.logging import logging_redirect_tqdm
 
-from scripts._common import CONFIG_PATH, setup_logging, to_args
 from data.raw_manifest import find_dataset_root, write_manifest
 
 logger = logging.getLogger(__name__)
