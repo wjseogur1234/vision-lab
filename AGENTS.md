@@ -15,21 +15,20 @@
 
 ## 테스트 지침
 
-빠르게 반복하려고 테스트는 작업 마지막에 한 번에 실행한다.
+검사는 커밋할 때 자동으로 실행된다. 따로 실행하지 않는다.
+Git 훅 `.githooks/pre-commit`이 `lab`에서 pytest와 Ruff를 실행한다.
 
-- 수정 중간에는 테스트를 돌리지 않는다.
-- 커밋 전에 한 번 실행한다. 실패하면 고치고 다시 실행한다.
-- 주 에이전트는 테스트와 Ruff를 직접 실행하지 않는다.
-  - [test-runner](.agents/agents/test-runner.md) 에이전트로 실행한다.
-  - 호출 방법은 해당 파일의 표를 따른다.
-- 테스트는 `lab`에서 실행한다.
+- 검사가 실패하면 커밋이 멈춘다.
+  - 이번 변경과 관련된 실패는 고치고 다시 커밋한다.
+  - 기존 실패는 결과 보고에 따로 적는다. 고칠지는 사용자에게 묻는다.
+  - 사용자 승인 없이 `--no-verify`로 훅을 건너뛰지 않는다.
+- `git commit`은 샌드박스 밖에서 실행한다. 안에서는 훅이 Docker에 연결하지 못한다.
+- 사용자가 검사를 요청하면 아래 두 명령을 각각 실행한다.
 
 ```bash
 docker compose run --rm lab python -m pytest -q tests
 docker compose run --rm lab ruff check scripts src tests
 ```
-
-- 이번 변경과 관계없는 기존 실패는 고치지 않는다. 결과 보고에 따로 적는다.
 
 ## Docker 서비스
 

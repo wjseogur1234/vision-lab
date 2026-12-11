@@ -6,6 +6,7 @@
 cp .env.example .env            # RAW_DATA_DIR에 원본 데이터 경로를 적는다
 ln -s "<RAW_DATA_DIR>/<데이터셋 폴더>" data/raw/
 docker compose build
+git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 훅
 ```
 
 호스트에 NVIDIA 드라이버와 NVIDIA Container Toolkit이 필요하다.

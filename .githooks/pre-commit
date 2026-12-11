@@ -1,0 +1,21 @@
+#!/bin/sh
+# Git은 커밋 전에 이 파일을 호출한다. 수동 검사도 같은 경로를 쓴다.
+set -u
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+run_in_lab() {
+    if [ "$root" = /app ] && [ "${UV_PROJECT_ENVIRONMENT:-}" = /opt/venv ]; then
+        "$@"
+    else
+        docker compose run --rm -T lab "$@"
+    fi
+}
+
+pytest_status=0
+ruff_status=0
+run_in_lab python -m pytest -q tests || pytest_status=$?
+run_in_lab ruff check scripts src tests || ruff_status=$?
+printf '\npytest exit=%s, Ruff exit=%s\n' "$pytest_status" "$ruff_status"
+[ "$pytest_status" -eq 0 ] && [ "$ruff_status" -eq 0 ]
