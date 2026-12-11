@@ -13,25 +13,13 @@ import yaml
 from omegaconf import OmegaConf
 from scripts._common import INFERENCE_CONFIG_PATH, interrupt_on_sigterm, setup_logging
 
+from data.validate import resolve_image_root
 from evaluation.baseline import get_model_spec, read_train_mlflow_run_id
 from inference.models import load as load_detector
-from inference.models import sha256_prefix
 from inference.pipeline import measure_latency, run_dataset_inference
 from training import provenance, rundir, runlog
 
 logger = logging.getLogger(__name__)
-
-
-def _resolve_image_root(dataset_dir: Path) -> Path:
-    meta_path = dataset_dir / "metadata.yaml"
-    if meta_path.is_file():
-        meta = yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
-        if meta.get("image_root") and Path(meta["image_root"]).is_dir():
-            return Path(meta["image_root"])
-    images_dir = dataset_dir / "images"
-    if images_dir.is_dir():
-        return images_dir
-    return Path("data/raw")
 
 
 def run_inference_job(config: dict, repo_dir: Path) -> Path:
@@ -41,7 +29,7 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
     annotation_file = dataset_dir / "annotations" / f"{split}.json"
     if not annotation_file.is_file():
         raise FileNotFoundError(f"분할 COCO JSON이 없습니다: {annotation_file}")
-    image_root = _resolve_image_root(dataset_dir)
+    image_root = resolve_image_root(dataset_dir)
 
     run_dir = rundir.claim(Path(config["output_root"]), config.get("name"))
     with rundir.lock(run_dir):
@@ -119,7 +107,7 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
                 visualize_count=vis_count,
                 visualize_conf=float(vis_cfg.get("conf", 0.25)),
             )
-            record["predictions_sha256"] = sha256_prefix(pred_path, length=12)
+            record["predictions_sha256"] = (provenance.file_sha256(pred_path) or "")[:12]
             record["inference_summary"] = summary
 
             lat_cfg = config.get("latency") or {}

@@ -4,7 +4,6 @@ missing·unknown 값은 다른 값과 섞지 않고 별도 행으로 계산하�
 """
 
 import csv
-import hashlib
 import json
 from collections import defaultdict
 from collections.abc import Sequence
@@ -12,6 +11,7 @@ from pathlib import Path
 
 from evaluation.metrics import compute_coco_metrics, safe_prf1
 from inference.schema import ImagePrediction
+from training.provenance import file_sha256
 
 SLICE_FIELDS = (
     "slice_key",
@@ -55,14 +55,6 @@ DEFAULT_COMPOSITE_KEYS = (
 MISSING_TOKENS = {"missing", "unknown"}
 
 
-def _sha256_prefix(path: Path, length: int = 12) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()[:length]
-
-
 def verify_metadata_build(metadata_dir: Path, dataset_dir: Path) -> dict:
     """메타데이터 build.json의 입력 해시가 현재 데이터셋과 일치하는지 확인한다(MD-5)."""
     build_path = Path(metadata_dir) / "build.json"
@@ -73,7 +65,7 @@ def verify_metadata_build(metadata_dir: Path, dataset_dir: Path) -> dict:
         actual_file = Path(dataset_dir) / rel_path
         if not actual_file.is_file():
             raise FileNotFoundError(f"메타데이터 입력 파일이 없습니다: {actual_file}")
-        actual = _sha256_prefix(actual_file)
+        actual = (file_sha256(actual_file) or "")[:12]
         if actual != expected:
             raise ValueError(
                 f"메타데이터 입력 해시 불일치({rel_path}): "

@@ -77,7 +77,16 @@ def _quantile(sorted_values: list[float], q: float) -> float | None:
     return round(sorted_values[lo] * (1.0 - frac) + sorted_values[hi] * frac, 2)
 
 
-def _resolve_image_root(dataset_dir: Path, metadata: dict) -> Path:
+def resolve_image_root(dataset_dir: Path, metadata: dict | None = None) -> Path:
+    """데이터셋의 실제 이미지 루트 폴더를 찾는다."""
+    dataset_dir = Path(dataset_dir)
+    if metadata is None:
+        meta_path = dataset_dir / "metadata.yaml"
+        metadata = (
+            yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
+            if meta_path.is_file()
+            else {}
+        )
     configured = metadata.get("image_root")
     if configured:
         candidate = Path(configured)
@@ -210,14 +219,14 @@ def validate_dataset(
 
     metadata_path = dataset_dir / "metadata.yaml"
     metadata = (
-        yaml.safe_load(metadata_path.read_text(encoding="utf-8"))
+        yaml.safe_load(metadata_path.read_text(encoding="utf-8")) or {}
         if metadata_path.is_file()
         else {}
     )
     image_root = (
         Path(image_root_override)
         if image_root_override is not None
-        else _resolve_image_root(dataset_dir, metadata)
+        else resolve_image_root(dataset_dir, metadata)
     )
 
     inputs_hash: dict[str, str] = {}
