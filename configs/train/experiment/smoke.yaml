@@ -4,6 +4,6 @@ defaults:
 
 data: person-mini
 purpose: smoke
-project: outputs/smoke
+project: outputs/runs/${task}/smoke
 train:
   epochs: 1

@@ -154,15 +154,15 @@ def format_eval_run_name(
     role: str,
     change_method: str,
 ) -> str:
-    """ADR-0009 3A 평가 MLflow Run Name을 만든다.
+    """평가 실행 폴더 및 MLflow Run Name을 만든다.
 
-    형식: <seq>__<split>__<model_short>__<role_short>__<change.method>
+    형식: <seq>__<model_short>__<split>__<role_short>__<change.method>
     """
     role_short = ROLE_SHORT.get(role, sanitize_token(role))
     parts = [
         sanitize_token(seq),
-        sanitize_token(split),
         shorten_model_id(model_id),
+        sanitize_token(split),
         role_short,
         sanitize_token(change_method),
     ]
@@ -175,8 +175,8 @@ def format_smoke_run_name(seq: str, model: str) -> str:
 
 
 def format_infer_run_name(seq: str, split: str, model_id: str) -> str:
-    """단독 추론 실행 폴더 이름을 만든다. 형식: <seq>__<split>__<model_short>"""
-    return _truncate_name(f"{sanitize_token(seq)}__{sanitize_token(split)}__{shorten_model_id(model_id)}")
+    """단독 추론 실행 폴더 이름을 만든다. 형식: <seq>__<model_short>__<split>"""
+    return _truncate_name(f"{sanitize_token(seq)}__{shorten_model_id(model_id)}__{sanitize_token(split)}")
 
 
 def format_logged_model_name(model_family: str, suffix: str) -> str:

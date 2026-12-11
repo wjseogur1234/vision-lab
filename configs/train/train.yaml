@@ -8,7 +8,7 @@ defaults:
 
 hydra:
   sweep:
-    dir: outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
+    dir: outputs/runs/${task}/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
     subdir: ""
 
 # configs/data/<data>.yaml
@@ -21,7 +21,7 @@ purpose: manual
 # MLflow run이 열린 채 fork하면 worker가 멈춘다. forkserver를 쓴다.
 workers_start: forkserver
 task: detect
-project: outputs/runs/${task}
+project: outputs/runs/${task}/train
 resume: null
 seed: 0
 # LibreYOLO train()에 그대로 넘긴다. cache는 false로 고정한다.

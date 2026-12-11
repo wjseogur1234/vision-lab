@@ -55,11 +55,11 @@ models:
   yolox-s.run-002.best:
     model: yolox-s
     role: finetuned
-    weights: outputs/runs/detect/tr-002__yolox-s__finetuning-vanilla_finetune__all640/weights/best.pt
+    weights: outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640/weights/best.pt
     weights_sha256: 2e1f5ef2d444
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/tr-002__yolox-s__finetuning-vanilla_finetune__all640
+    train_run_dir: outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640
     initial_baseline: yolox-s.pretrained
     logged_model_id: m-1a82d5df50f94fb7a95f87914a4e7358
     registry_version: "1"
@@ -67,11 +67,11 @@ models:
   yolo9_p2-s.run-003.best:
     model: yolo9_p2-s
     role: finetuned
-    weights: outputs/runs/detect/tr-003__yolo9_p2-s__architecture-p2_head__all640/weights/best.pt
+    weights: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/best.pt
     weights_sha256: c82c2c6db0ca
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/tr-003__yolo9_p2-s__architecture-p2_head__all640
+    train_run_dir: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640
     initial_baseline: yolo9-s.pretrained
     logged_model_id: m-49bf6dddfbdb468c9d8db454e4a4d722
     registry_version: "2"
@@ -79,11 +79,11 @@ models:
   yolo9-s.run-004.best:
     model: yolo9-s
     role: finetuned
-    weights: outputs/runs/detect/tr-004__yolo9-s__finetuning-vanilla_finetune__all640/weights/best.pt
+    weights: outputs/runs/detect/train/run-004__yolo9-s__finetuning-vanilla_finetune__all640/weights/best.pt
     weights_sha256: 18ea5ae3f84a
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/tr-004__yolo9-s__finetuning-vanilla_finetune__all640
+    train_run_dir: outputs/runs/detect/train/run-004__yolo9-s__finetuning-vanilla_finetune__all640
     initial_baseline: yolo9-s.pretrained
     logged_model_id: m-d9a80502a0c3467f9af1519b770e31e2
     registry_version: "3"
@@ -91,11 +91,11 @@ models:
   dfine-s.run-005.best:
     model: dfine-s
     role: finetuned
-    weights: outputs/runs/detect/tr-005__dfine-s__finetuning-vanilla_finetune__all640/weights/best.pt
+    weights: outputs/runs/detect/train/run-005__dfine-s__finetuning-vanilla_finetune__all640/weights/best.pt
     weights_sha256: 4c88bd05b16d
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/tr-005__dfine-s__finetuning-vanilla_finetune__all640
+    train_run_dir: outputs/runs/detect/train/run-005__dfine-s__finetuning-vanilla_finetune__all640
     initial_baseline: dfine-s.pretrained
     logged_model_id: m-efb571954f9d4bd7b34739a53553d79e
     registry_version: "4"
@@ -103,11 +103,11 @@ models:
   rfdetr-s.run-007.best:
     model: rfdetr-s
     role: finetuned
-    weights: outputs/runs/detect/tr-007__rfdetr-s__finetuning-vanilla_finetune__all640/weights/best.pt
+    weights: outputs/runs/detect/train/run-007__rfdetr-s__finetuning-vanilla_finetune__all640/weights/best.pt
     weights_sha256: 6043f04f8d3e
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/tr-007__rfdetr-s__finetuning-vanilla_finetune__all640
+    train_run_dir: outputs/runs/detect/train/run-007__rfdetr-s__finetuning-vanilla_finetune__all640
     initial_baseline: rfdetr-s.pretrained
     logged_model_id: m-904ebf2c5b20464bafbf6f004ce1b23a
     registry_version: "5"

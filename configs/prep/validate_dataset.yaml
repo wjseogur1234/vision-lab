@@ -5,7 +5,7 @@ defaults:
 
 dataset: detect-person-all-640
 dataset_dir: data/processed/${dataset}
-output_dir: outputs/valid/${dataset}
+output_dir: outputs/runs/detect/valid/${dataset}
 splits: [train, val, test]
 sample_count: 12
 seed: 0

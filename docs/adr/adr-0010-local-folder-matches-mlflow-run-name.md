@@ -1,8 +1,8 @@
 ---
 type: adr
 version: "0.1.0"
-status: 승인
-superseded_by:
+status: 대체됨
+superseded_by: adr-0011-detect-output-hierarchy-and-run-naming.md
 tags: [mlflow, logging, run-naming, phase-2]
 sources: ["adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/phase_2/analyses/experiment-classification-log-design.md"]
 created: 2026-12-11
@@ -13,7 +13,7 @@ updated: 2026-12-11
 
 ## 상태
 
-승인 (2026-12-11, 사용자 지시). [ADR-0009](adr-0009-experiment-classification-and-log-separation.md)의 2번 결정(로컬 짧은 접두사와 MLflow Run Name 분리)을 보완한다.
+대체됨 (2026-12-11, [ADR-0011](adr-0011-detect-output-hierarchy-and-run-naming.md)이 폴더 위치·접두사·평가 구간 순서를 대체함). [ADR-0009](adr-0009-experiment-classification-and-log-separation.md)의 2번 결정(로컬 짧은 접두사와 MLflow Run Name 분리)을 보완한다.
 
 ## 맥락
 

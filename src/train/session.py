@@ -171,7 +171,7 @@ def _run_attempt(
                 on_model_logged=save_logged_model,
                 diff_tags_map=diff_tags_map,
                 source_run_id=record.get("source_run_id"),
-                model_id=f"{tags['model']}.{run_dir.name}.best",
+                model_id=f"{tags['model']}.{seq_prefix}.best",
             )
         loggers = tracking.make_loggers(**logger_kwargs)
         options.update(
@@ -249,7 +249,7 @@ def run_new(
             )
             raise
 
-    prefix = "sm" if purpose == "smoke" else "tr"
+    prefix = "run"
     model_id_cfg = str(config["model"]["id"])
     change_target = str(tracking_options.get("change_target") or "finetuning")
     change_method = str(tracking_options.get("change_method") or "vanilla_finetune")

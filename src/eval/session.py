@@ -127,11 +127,12 @@ def run_inference_job(
         raise FileNotFoundError(f"분할 COCO JSON이 없습니다: {annotation_file}")
     image_root = resolve_image_root(dataset_dir)
 
-    run_prefix = prefix or str(config.get("run_prefix") or "inf")
+    run_prefix = prefix or str(config.get("run_prefix") or "run")
+    run_kind = str(config.get("run_kind") or ("eval" if run_prefix == "ev" else "infer"))
     change_method = str(config.get("change_method") or "eval")
 
     def build_name(seq: str) -> str:
-        if run_prefix == "ev":
+        if run_kind == "eval":
             return format_eval_run_name(seq, split, spec.model_id, spec.role, change_method)
         return format_infer_run_name(seq, split, spec.model_id)
 
@@ -356,7 +357,7 @@ def run_evaluation_job(
             raise ValueError("run_dir이 없으면 run_inference 함수를 넘겨야 합니다.")
         inf_config = {k: config[k] for k in SHARED_INFERENCE_KEYS}
         inf_config["name"] = config.get("name")
-        inf_config["run_prefix"] = "ev"
+        inf_config["run_kind"] = "eval"
         inf_config["change_method"] = str(tracking_cfg.get("change_method") or "eval")
         inf_config["visualize"] = {"count": 0, "conf": 0.25}
         run_dir = run_inference(inf_config, repo_dir)
@@ -587,7 +588,7 @@ def compare_runs(
     run_b_dir: Path,
     *,
     dataset_dir: Path,
-    output_root: Path = Path("outputs/eval/compare"),
+    output_root: Path = Path("outputs/runs/detect/eval/compare"),
     max_improved: int = 10,
     max_degraded: int = 10,
 ) -> Path:

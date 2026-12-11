@@ -1,5 +1,5 @@
 ---
-version: "0.7.0-draft.24"
+version: "0.7.0-draft.25"
 ---
 
 # Index
@@ -72,7 +72,8 @@ version: "0.7.0-draft.24"
 
 ### 결정
 - [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) — `train`/`eval` Experiment 분리(`smoke` 로컬 전용), 접두사 폴더·구조화 Run Name, 9축 Taxonomy·Config Diff, MLflow 네이티브 Dataset·Model 연동 (승인)
-- [adr-0010-local-folder-matches-mlflow-run-name](../adr/adr-0010-local-folder-matches-mlflow-run-name.md) — 로컬 실행 폴더명과 MLflow Run Name 1:1 일치, 기존 폴더 일괄 동기화 (승인)
+- [adr-0010-local-folder-matches-mlflow-run-name](../adr/adr-0010-local-folder-matches-mlflow-run-name.md) — 로컬 실행 폴더명과 MLflow Run Name 1:1 일치. ADR-0011이 대체
+- [adr-0011-detect-output-hierarchy-and-run-naming](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md) — `outputs/runs/detect/{train,eval,infer,smoke,valid}/` 통합, `run-NNN` 접두사·모델 우선 명명 (승인)
 
 ### 평가 기준
 - [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 평가 프로토콜. 모델 역할 4개, 평가 대상 9개, val·test 정책, 고정 평가 조건, 짝짓기와 고정 기준값, 지연 측정, 비교 규칙 (초안)

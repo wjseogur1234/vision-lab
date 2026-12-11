@@ -1,4 +1,4 @@
-# python scripts/eval/evaluate.py run_dir=outputs/eval/run-001 ...
+# python scripts/eval/evaluate.py run_dir=outputs/runs/detect/eval/run-001__... ...
 # run_dir=null이면 추론부터 실행한다.
 defaults:
   - /../common@_here_
@@ -11,7 +11,7 @@ dataset: detect-person-all-640
 dataset_dir: data/processed/${dataset}
 metadata_dir: data/processed/metadata/${dataset}
 split: val
-output_root: outputs/eval
+output_root: outputs/runs/detect/eval
 name: null
 device: cuda
 

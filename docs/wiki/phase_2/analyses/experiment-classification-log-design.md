@@ -1,8 +1,8 @@
 ---
 type: analysis
-version: "0.2.0"
+version: "0.3.0"
 tags: [phase-2, mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
-sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/phase_2/concepts/evaluation-protocol.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0005-processed-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md"]
+sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/phase_2/concepts/evaluation-protocol.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0005-processed-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0010-local-folder-matches-mlflow-run-name.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md"]
 created: 2026-12-11
 updated: 2026-12-11
 ---
@@ -147,25 +147,37 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 ## 4. Run Naming Convention
 
-> [!note] 갱신됨 (2026-12-11, [ADR-0010](../../../adr/adr-0010-local-folder-matches-mlflow-run-name.md))
-> 로컬 실행 폴더명과 MLflow Run Name을 1:1 동일하게 맞춘다.
+> [!note] 갱신됨 (2026-12-11, [ADR-0011](../../../adr/adr-0011-detect-output-hierarchy-and-run-naming.md))
+> `outputs/mlflow/`를 제외한 모든 `detect` 산출물을 `outputs/runs/detect/` 아래로 통합했다.
+> 접두사는 `run-NNN`으로 통일하고, 모든 실행에서 모델 식별자를 두 번째 구간에 둔다. 로컬 폴더명과 MLflow Run Name은 1:1 동일하다.
 
 ### 4.1 로컬 실행 폴더 및 MLflow Run Name (1:1 일치)
 
 허용 문자는 영문 소문자, 숫자, `-`, `_`다. 구간 구분자는 `__`이고 최대 길이는 80자다.
-번호는 각 결과 루트에서 `run-<N>`, `<prefix>-<N>`, `<prefix>-<N>__*` 최댓값 다음부터 이어 붙인다.
+번호는 각 결과 루트에서 `run-<N>`, `run-<N>__*` 최댓값 다음부터 이어 붙인다.
 
 | 실행 종류 | 로컬 폴더 경로 (= MLflow Run Name) | 예시 |
 |---|---|---|
-| **Train** | `outputs/runs/detect/<seq>__<model>__<change.target>-<change.method>__<ds_short>/` | `tr-008__yolo9_p2-s__preprocessing-imgsz_960__all640` |
-| **Eval** | `outputs/eval/<seq>__<split>__<model_short>__<role_short>__<change.method>/` | `ev-020__val__yolo9_p2-s-run003__best__p2_head` |
-| **Infer** | `outputs/infer/<seq>__<split>__<model_short>/` (로컬 전용) | `inf-001__val__yolo9_p2-s-run003` |
-| **Smoke** | `outputs/smoke/<seq>__<model>__smoke/` (로컬 전용) | `sm-017__yolox-s__smoke` |
-| 데이터 검증 | `outputs/valid/<dataset>/` | `outputs/valid/detect-person-all-640/` |
-| 모델 비교 | `outputs/eval/compare/<A>__<B>/` | `outputs/eval/compare/ev-020__ev-021/` |
+| **Train** | `outputs/runs/detect/train/run-<NNN>__<model>__<change.target>-<change.method>__<ds_short>/` | `run-008__yolo9_p2-s__preprocessing-imgsz_960__all640` |
+| **Eval** | `outputs/runs/detect/eval/run-<NNN>__<model_short>__<split>__<role_short>__<change.method>/` | `run-020__yolo9_p2-s-run003__val__best__p2_head` |
+| **Infer** | `outputs/runs/detect/infer/run-<NNN>__<model_short>__<split>/` (로컬 전용) | `run-001__yolo9_p2-s-run003__val` |
+| **Smoke** | `outputs/runs/detect/smoke/run-<NNN>__<model>__smoke/` (로컬 전용) | `run-001__yolox-s__smoke` |
+| 데이터 검증 | `outputs/runs/detect/valid/<dataset>/` | `outputs/runs/detect/valid/detect-person-all-640/` |
+| 모델 비교 | `outputs/runs/detect/eval/compare/<A>__<B>/` | `outputs/runs/detect/eval/compare/run-001__run-005/` |
 
-- `role_short` 약어: `initial_baseline` → `init`, `finetuned` → `ft`, `current_best` → `best`, `candidate` → `cand`.
-- `ds_short` 예시: `detect-person-all-640` → `all640`, `detect-person-all-960` → `all960`, `person-mini` → `mini`.
+#### 구간별 의미와 축약 규칙
+
+| 구간 | 의미 | 값 규칙·예시 |
+|---|---|---|
+| `run-<NNN>` | 실행 고유 순번 (결과 루트별 자동 증가) | `run-001`, `run-002`, …, `run-1000` |
+| `<model>` | 학습 모델 설정 이름(`configs/train/model/`) | `yolox-s`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s` |
+| `<model_short>` | 레지스트리 `model_id` 축약 (`<계열>-<출처>`) | `dfine-s.pretrained` → `dfine-s-pre`, `dfine-s.run-005.best` → `dfine-s-run005` |
+| `<split>` | 평가·추론 데이터 분할 | `val`, `test` |
+| `<role_short>` | 비교 기준 대비 모델 역할(`model.role`) 축약 | `initial_baseline` → `init`, `finetuned` → `ft`, `current_best` → `best`, `candidate` → `cand` |
+| `<change.target>` | 주 변경 축 (2.3절 9종) | `none`, `dataset`, `preprocessing`, `augmentation`, `architecture`, `finetuning`, `hyperparameter`, `postprocess`, `evaluation` |
+| `<change.method>` | 구체적 변경 기법(`snake_case`) | `pretrained`, `vanilla_finetune`, `p2_head`, `imgsz_960` |
+| `<ds_short>` | 데이터셋 짧은 이름 | `detect-person-all-640` → `all640`, `detect-person-all-960` → `all960`, `person-mini` → `mini` |
+
 - 기계적 식별은 `mlflow_run_id`와 `local.run_id`(UUID)를 쓴다.
 
 ---

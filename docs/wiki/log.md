@@ -1,10 +1,17 @@
 ---
-version: "0.15.0-draft.40"
+version: "0.15.0-draft.41"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | detect 실행 결과 폴더 통합 및 run 접두사·모델 우선 명명 (ADR-0011)
+
+- 생성: [adr-0011-detect-output-hierarchy-and-run-naming](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md) `0.1.0` (`승인`)
+- 대체됨: [adr-0010-local-folder-matches-mlflow-run-name](../adr/adr-0010-local-folder-matches-mlflow-run-name.md) → `superseded_by: adr-0011`
+- 갱신: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.3.0`, [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.5.0-draft.3`, [index](index.md) `0.7.0-draft.25`
+- 코드·데이터 이관: `outputs/mlflow/`를 제외한 `train`, `eval`(`compare`), `infer`, `smoke`, `valid`, `sweeps` 경로를 `outputs/runs/detect/` 아래로 통합. 접두사를 `run-NNN`으로 통일하고 `eval`·`infer`에서 `<model_short>`를 `<split>` 앞에 배치함. 기존 학습 5개·평가 19개·검증 1개 폴더, `run.json`, `configs/eval/models.yaml`, MLflow 실험 ID `2`·`3` Run Name·태그를 일괄 동기화함
 
 ## [2026-12-11] query | 로컬 실행 폴더명과 MLflow Run Name 1:1 일치 (ADR-0010)
 
