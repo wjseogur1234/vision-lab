@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.8"
+version: "0.3.0-draft.9"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-11-16
@@ -62,7 +62,7 @@ updated: 2026-12-11
    - 세 묶음 모두에 1920x1080과 1280x720 이미지가 들어간다.
    - `val`과 `test`에 보행자 이미지 500장 이상인 장소를 각각 6곳 이상 둔다(`v2` 조건).
    - `BC`, `SC` 밖의 카메라 종류(`AY`)가 있는 장소는 `train`에 둔다.
-5. 배정 결과를 `configs/data/aihub101-ped-v2.splits.yaml`에 적는다. 이 파일을 git에 올린다.
+5. 배정 결과를 `configs/prep/splits/aihub101-ped-v2.splits.yaml`에 적는다. 이 파일을 git에 올린다.
 6. test는 Phase 2의 최종 평가에만 쓴다. 학습 중 모델 선택에는 val만 쓴다.
 
 배정은 시드를 고정한 지역 탐색(이동·맞교환)으로 만든다.
@@ -76,7 +76,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 4.1 배정 안 (`v2`, 검토 전)
 
-기준: [원본 manifest](raw-manifest.md)의 `matched` 행. 파일: `configs/data/aihub101-ped-v2.splits.yaml` (2026-11-24, 시드 0, `min_locations=6`, `min_person_images=500`).
+기준: [원본 manifest](raw-manifest.md)의 `matched` 행. 파일: `configs/prep/splits/aihub101-ped-v2.splits.yaml` (2026-11-24, 시드 0, `min_locations=6`, `min_person_images=500`).
 
 > [!note] 갱신됨 (2026-11-29)
 > `v1` 안은 val이 4곳뿐이었다.
@@ -236,7 +236,9 @@ data/processed/person/
 └── metadata.yaml    생성 명령, 인수, 분할별 수
 
 configs/data/
-├── person.yaml                   LibreYOLO에 넘기는 데이터셋 YAML. DVC로 추적한다
+└── person.yaml                   LibreYOLO에 넘기는 데이터셋 YAML. DVC로 추적한다
+
+configs/prep/splits/
 └── aihub101-ped-v2.splits.yaml   장소별 분할 목록. git에 올린다
 ```
 
@@ -361,7 +363,7 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 - 보행자 이미지 수는 6.2절의 샘플링 뒤 값이다.
 - 통합 분할은 출처마다 난수열이 다르다. 101 장소는 `101:<seed>`, 110 촬영 묶음은 `110:<seed>`다.
   101만 나눌 때는 `seed` 값을 그대로 쓴다.
-- 결과는 `configs/data/detect-person-all.splits.yaml`의 `child_zone`에 있다.
+- 결과는 `configs/prep/splits/detect-person-all.splits.yaml`의 `child_zone`에 있다.
 
 | 분할 | 촬영 묶음 | 영상 | 이미지 | 보행자 이미지 | 배경 이미지 |
 |---|---:|---:|---:|---:|---:|
@@ -400,7 +402,7 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 ```bash
 docker compose run --rm lab python scripts/data/propose_splits.py sources=detect-person-all
 docker compose run --rm lab python scripts/data/extract_child_frames.py
-docker compose run --rm lab python scripts/data/build_coco.py data@split_plan=detect-person-all.splits name=detect-person-all
+docker compose run --rm lab python scripts/data/build_coco.py splits@split_plan=detect-person-all.splits name=detect-person-all
 ```
 
 - `propose_splits.py`는 101 장소와 110 촬영 묶음을 함께 배정한다.

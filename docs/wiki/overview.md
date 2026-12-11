@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.14"
+version: "0.6.0-draft.15"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/phase2-plan.md"]
 created: 2026-11-16
@@ -69,7 +69,7 @@ flowchart LR
     DR --> M[build_raw_manifest]
     M --> MI[data/interim/<br/>raw-manifests/]
     MI --> SP[propose_splits]
-    SP --> SY[configs/data/<br/>*.splits.yaml<br/>사람이 검토]
+    SP --> SY[configs/prep/splits/<br/>*.splits.yaml<br/>사람이 검토]
     SY --> EX[extract_child_frames<br/>110 MP4만]
     DR --> EX
     EX --> FR[data/processed/<br/>aihub110-frames/]
@@ -283,7 +283,7 @@ docker compose run --rm lab python scripts/training/train.py \
 | 용어 | 뜻 |
 |---|---|
 | raw manifest | 원본 파일과 라벨의 대응표. `data/interim/`에 있다. 지워도 다시 만든다 |
-| 분할 안 | 장소를 train, val, test에 배정한 목록. `configs/data/*.splits.yaml` |
+| 분할 안 | 장소를 train, val, test에 배정한 목록. `configs/prep/splits/*.splits.yaml` |
 | 배경 이미지 | 보행자가 없는 이미지. 오검출을 줄이려고 넣는다 |
 | `mini` | 전체의 약 6.5%로 만든 작은 데이터셋. 빠른 동작 확인용이다 |
 | smoke | 코드가 끝까지 도는지 보는 짧은 학습 |

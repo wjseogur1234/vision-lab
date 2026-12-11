@@ -10,7 +10,9 @@ from data.child_frames import extract_frames
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split-plan", type=Path, default=Path("configs/data/detect-person-all.splits.yaml"))
+    parser.add_argument(
+        "--split-plan", type=Path, default=Path("configs/prep/splits/detect-person-all.splits.yaml")
+    )
     parser.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
     parser.add_argument("--output-dir", type=Path, default=Path("data/processed"))
     args = parser.parse_args()

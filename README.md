@@ -27,7 +27,7 @@ docker compose run --rm lab python scripts/data/<파일명>.py [키=값 ...]
 # 예
 docker compose run --rm lab python scripts/data/build_raw_manifest.py dataset=[101]
 docker compose run --rm lab python scripts/data/propose_splits.py
-docker compose run --rm lab python scripts/data/build_coco.py name=person data@split_plan=aihub101-ped-v2.splits
+docker compose run --rm lab python scripts/data/build_coco.py name=person splits@split_plan=aihub101-ped-v2.splits
 docker compose run --rm lab python scripts/data/build_coco.py name=person-mini fraction=0.065
 ```
 
@@ -35,6 +35,15 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini f
 첫 생성에는 요청한 이름을 쓴다. 같은 폴더나 학습용 YAML이 있으면 `-v2`, `-v3` 순으로 붙인다.
 예를 들어 `person-mini`가 있으면 다음 축소본은 `person-mini-v2`다.
 원본 출처는 `metadata.yaml`에 남는다. [이름 규칙](docs/adr/adr-0005-processed-dataset-names.md)
+
+| 경로 | 내용 |
+|---|---|
+| `configs/common.yaml` | 공통 Hydra와 로그 설정 |
+| `configs/prep/` | 전처리 단계별 실행 설정 |
+| `configs/prep/sources/` | 소스별 분할 생성 설정 |
+| `configs/prep/splits/` | 검토한 데이터셋 분할 계획 |
+| `configs/data/` | 학습용 LibreYOLO 데이터셋 YAML |
+| `configs/train/` | 학습, 모델, 실험, 추적 설정 |
 
 ## 학습
 
@@ -93,10 +102,11 @@ MLflow는 실행 중 받은 지표와 파일을 기록한다. 과거에 로컬�
 
 ## DVC 데이터 관리
 
-DVC는 `person`과 `aihub101-ped`의 가공 데이터와 학습용 YAML을 추적한다.
-`yolox-s` 초기 가중치도 추적한다.
+DVC는 가공 데이터, 학습용 YAML, 기준 모델 가중치를 추적한다.
 원본 이미지는 `RAW_DATA_DIR`에 연결한다.
-파일이 바뀌면 해당 경로에 `dvc add`를 다시 실행한다.
+
+포인터는 추적 대상 옆에 둔다.
+추적 파일이 바뀌면 해당 경로에 `dvc add`를 다시 실행한다.
 
 ```bash
 docker compose run --rm lab dvc status
@@ -106,3 +116,4 @@ docker compose run --rm lab dvc add weights/LibreYOLOXs.pt
 Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
 팀 저장소를 DVC 원격으로 설정한 뒤 `dvc push`로 업로드한다.
 다른 환경에서는 같은 Git 버전에서 `dvc pull`로 복원한다.
+새 포인터를 등록하려면 [DVC 명령](docs/wiki/phase_0/entities/dvc-tracking.md#2-명령)을 따른다.

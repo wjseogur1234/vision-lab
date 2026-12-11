@@ -1,5 +1,6 @@
 import logging
 import sys
+from pathlib import Path
 
 import hydra
 from hydra.core.hydra_config import HydraConfig
@@ -18,12 +19,24 @@ from data.build_coco import (
 logger = logging.getLogger(__name__)
 
 
+def _split_plan_path() -> str | None:
+    runtime = HydraConfig.get().runtime
+    filename = f"splits/{runtime.choices['splits@split_plan']}.yaml"
+    for source in runtime.config_sources:
+        if source.schema == "file":
+            path = (Path(source.path) / filename).resolve()
+            if path.is_file():
+                root = Path.cwd()
+                return str(path.relative_to(root) if path.is_relative_to(root) else path)
+    return None
+
+
 @hydra.main(version_base=None, config_path=CONFIG_PATH, config_name="build_coco")
 def main(cfg):
     paths = ("manifest", "raw_dir", "output_dir", "config_dir")
     args = to_args(cfg, paths=paths)
     setup_logging(args.log_level, args.log_levels)
-    splits_file = f"configs/data/{HydraConfig.get().runtime.choices['data@split_plan']}.yaml"
+    splits_file = _split_plan_path()
     if not 0 <= args.background_ratio < 1 or not 0 < args.fraction <= 1:
         logger.error("background_ratio는 [0, 1), fraction은 (0, 1] 범위여야 합니다.")
         sys.exit(2)

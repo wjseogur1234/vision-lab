@@ -1,10 +1,15 @@
 ---
-version: "0.15.0-draft.27"
+version: "0.15.0-draft.28"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] ingest | 분할 계획 재배치
+
+- 분할 계획 3개를 `configs/prep/splits/`로 옮겼다. `build_coco`에서 `splits@split_plan`으로 고른다.
+- 갱신: [dataset-split-plan](phase_0/analyses/dataset-split-plan.md), [training-architecture](phase_1/analyses/training-architecture.md), [overview](overview.md)
 
 ## [2026-12-11] query | Phase 2 계획과 추론·평가 설계 문서
 

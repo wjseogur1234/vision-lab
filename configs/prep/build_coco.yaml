@@ -1,15 +1,9 @@
 # python scripts/data/build_coco.py
 defaults:
-  - /common@_here_
-  # configs/data/의 분할 파일을 split_plan 키로 읽는다.
-  # 바꾸기: data@split_plan=aihub101-ped-v1.splits
-  - /data@split_plan: aihub101-ped-v2.splits
+  - /../common@_here_
+  # 바꾸기: splits@split_plan=aihub101-ped-v1.splits
+  - splits@split_plan: aihub101-ped-v2.splits
   - _self_
-
-hydra:
-  # configs/data/를 data 그룹으로 찾는다. 프로젝트 루트에서 실행한다.
-  searchpath:
-    - file://configs
 
 name: person
 manifest: data/interim/raw-manifests/101/manifest.csv

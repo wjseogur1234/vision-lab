@@ -74,6 +74,14 @@ def _dataset_hash(dataset_dir: Path) -> str:
     return "unknown"
 
 
+def _split_hash(splits_file: str, repo_dir: Path) -> str | None:
+    path = Path(splits_file)
+    digest = file_sha256(repo_dir / path)
+    if digest is None and path.parent == Path("configs/data") and path.name.endswith(".splits.yaml"):
+        digest = file_sha256(repo_dir / "configs/prep/splits" / path.name)
+    return digest
+
+
 def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
     meta_path = dataset_dir / "metadata.yaml"
     metadata = {}
@@ -86,7 +94,7 @@ def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
     if isinstance(source, list) and all(isinstance(folder, str) for folder in source):
         source = ",".join(source)
     splits_file = metadata.get("splits_file")
-    split_hash = file_sha256(repo_dir / splits_file) if splits_file else None
+    split_hash = _split_hash(splits_file, repo_dir) if splits_file else None
 
     commit = _run_git(repo_dir, "rev-parse", "HEAD") or "unknown"
     branch = _run_git(repo_dir, "rev-parse", "--abbrev-ref", "HEAD") or "unknown"

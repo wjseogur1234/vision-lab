@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.18"
+version: "0.3.0-draft.19"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -76,8 +76,10 @@ Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
 ```
 configs/
 ├── common.yaml            # 전처리·학습 공통 설정
-├── data/                  # build_coco 산출물
-├── prep/                  # 전처리 설정
+├── data/                  # LibreYOLO 데이터셋 YAML
+├── prep/                  # 전처리 실행 설정
+│   ├── sources/           # 소스별 분할 생성 설정
+│   └── splits/            # 검토한 분할 계획
 └── train/
     ├── train.yaml         # 기본 설정과 defaults
     ├── model/
@@ -206,7 +208,8 @@ flowchart TB
     DY --> L
     DP --> L
     DP --> PV[provenance]
-    SP[configs/data/*.splits.yaml] --> PV
+    SP[configs/prep/splits/*.splits.yaml] --> PV
+    DVC[data/processed/*.dvc] --> PV
     GIT[(git HEAD)] --> PV
     CFG[configs/train/*] --> S[scripts/training/train.py]
     S --> L
@@ -544,9 +547,9 @@ flowchart TB
 - 실행 층은 과업별 폴더로 나뉜다. 전처리는 `scripts/data/`, 학습은 `scripts/training/`이다.
 - `train`은 `training.session`만 부른다. 다른 training 모듈은 `session`이 부른다(6절).
 - `_common`은 Hydra를 쓰는 스크립트의 로그와 설정 경로를 맡는다.
-- `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다. `configs/prep/`를 읽지 않는다.
+- `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다.
 - Phase 2의 추론·평가 모듈은 [eval-inference-architecture](../../phase_2/analyses/eval-inference-architecture.md)에 있다.
-- `extract_child_frames`는 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/`에 추출한다.
+- `extract_child_frames`는 `configs/prep/splits/`의 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/`에 추출한다.
 - `resize_dataset`은 `data/processed/<원본>/`을 읽는다. 새 데이터셋과 `configs/data/<이름>.yaml`을 만든다.
 - 학습 모델은 `configs/train/model/`에서 고른다. 지금 7개(`yolox-s`, `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s`)가 있다.
 - RF-DETR은 `rfdetr-s.yaml`, `rfdetr-train` 의존성, `gcc`/`libc6-dev`까지 설정했다. [libreyolo-models](libreyolo-models.md#phase-1-설정-모델)

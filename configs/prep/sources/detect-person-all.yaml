@@ -1,8 +1,8 @@
 # @package _global_
 # python scripts/data/propose_splits.py sources=detect-person-all
-# python scripts/data/build_coco.py data@split_plan=detect-person-all.splits name=detect-person-all
+# python scripts/data/build_coco.py splits@split_plan=detect-person-all.splits name=detect-person-all
 
-output: configs/data/detect-person-all.splits.yaml
+output: configs/prep/splits/detect-person-all.splits.yaml
 # true면 기존 분할 파일의 101 배정을 유지한다.
 reuse_locations: false
 child_zone:
