@@ -42,12 +42,12 @@ def test_hydra_configs_compose():
 
 
 def test_architecture_dependency_boundaries():
-    # inference는 다른 프로젝트 패키지·API framework에 의존하지 않는다(IN-9, API-2)
-    inf_imports = _imports_in_tree(ROOT / "src/inference")
-    assert not (inf_imports & {"data", "training", "evaluation", "fastapi", "uvicorn", "hydra"})
+    # infer는 다른 프로젝트 패키지·API framework에 의존하지 않는다(IN-9, API-2)
+    inf_imports = _imports_in_tree(ROOT / "src/infer")
+    assert not (inf_imports & {"data", "train", "eval", "fastapi", "uvicorn", "hydra"})
 
-    # libreyolo는 inference.models만 import한다
-    for path in (ROOT / "src/inference").rglob("*.py"):
+    # libreyolo는 infer.models만 import한다
+    for path in (ROOT / "src/infer").rglob("*.py"):
         if path.name != "models.py":
             tree = ast.parse(path.read_text(encoding="utf-8"))
             mods = {
@@ -62,11 +62,11 @@ def test_architecture_dependency_boundaries():
             }
             assert "libreyolo" not in mods
 
-    # evaluation은 libreyolo와 inference.models/pipeline에 의존하지 않는다
-    eval_imports = _imports_in_tree(ROOT / "src/evaluation")
+    # eval은 libreyolo와 infer.models/pipeline에 의존하지 않는다
+    eval_imports = _imports_in_tree(ROOT / "src/eval")
     assert "libreyolo" not in eval_imports
     assert "hydra" not in eval_imports
 
-    # training은 inference, evaluation을 import하지 않는다
-    train_imports = _imports_in_tree(ROOT / "src/training")
-    assert not (train_imports & {"inference", "evaluation"})
+    # train은 infer, eval을 import하지 않는다
+    train_imports = _imports_in_tree(ROOT / "src/train")
+    assert not (train_imports & {"infer", "eval"})

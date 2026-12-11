@@ -7,17 +7,17 @@ import mlflow
 import pytest
 from PIL import Image
 
-from evaluation.baseline import check_comparable, compare_metrics, load_registry
-from evaluation.metrics import (
+from eval.baseline import check_comparable, compare_metrics, load_registry
+from eval.metrics import (
     compute_coco_metrics,
     compute_fixed_metrics,
     compute_sweeps,
     evaluate_predictions,
     safe_prf1,
 )
-from evaluation.qualitative import render_side_by_side_comparisons, select_and_render_cases
-from evaluation.slices import compute_slices_delta, evaluate_slices
-from evaluation.tracking import (
+from eval.qualitative import render_side_by_side_comparisons, select_and_render_cases
+from eval.slices import compute_slices_delta, evaluate_slices
+from eval.tracking import (
     build_description,
     build_evaluation_params,
     build_evaluation_tags,
@@ -25,7 +25,7 @@ from evaluation.tracking import (
     log_evaluation_run,
     mark_run_invalid,
 )
-from inference.schema import Detection, ImagePrediction
+from infer.schema import Detection, ImagePrediction
 
 
 def _sample_coco_and_preds():

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from training.checks import check_dataset
+from train.checks import check_dataset
 
 
 def _make_valid_setup(tmp_path: Path) -> tuple[Path, Path, Path]:

@@ -8,8 +8,8 @@ import pytest
 import torch
 from PIL import Image
 
-from inference.models import Detector, verify_weights_hash
-from inference.schema import (
+from infer.models import Detector, verify_weights_hash
+from infer.schema import (
     Detection,
     ImagePrediction,
     ModelSpec,
@@ -17,7 +17,7 @@ from inference.schema import (
     read_predictions_jsonl,
     write_predictions_jsonl,
 )
-from inference.visualize import draw_gt_and_predictions, make_side_by_side
+from infer.visualize import draw_gt_and_predictions, make_side_by_side
 from utils.files import sha256_file
 
 
@@ -142,7 +142,7 @@ def test_visualize_side_by_side():
 
 
 def test_load_forces_inner_module_eval_mode(tmp_path: Path, monkeypatch):
-    import inference.models as inf_models
+    import infer.models as inf_models
 
     weights = tmp_path / "dfine.pt"
     weights.write_bytes(b"fake-dfine-weights")

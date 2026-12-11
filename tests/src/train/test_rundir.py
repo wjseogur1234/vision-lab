@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from training import rundir
+from train import rundir
 
 
 def test_claim_allocates_numbered_directories(tmp_path):

@@ -1,6 +1,6 @@
 """학습 Run 확장 tag 및 실패 상태 기록 테스트 (TASK-08, 09b)."""
 
-from training import tracking
+from train import tracking
 
 
 def test_training_extended_tags_when_enabled():

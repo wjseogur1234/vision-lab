@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from training import resume
+from train import resume
 
 
 def test_resume_disallows_other_overrides():

@@ -1,7 +1,7 @@
 import logging
 from pathlib import Path
 
-from training import runlog
+from train import runlog
 
 
 def test_execution_log_filters_libreyolo_and_appends_without_leaking(tmp_path: Path):
@@ -11,7 +11,7 @@ def test_execution_log_filters_libreyolo_and_appends_without_leaking(tmp_path: P
     for message in ["신규 학습", "학습 재개"]:
         handler = runlog.attach(path)
         try:
-            logging.getLogger("training.runner").warning(message)
+            logging.getLogger("train.runner").warning(message)
             logging.getLogger("libreyolo").warning("학습기 로그")
             logging.getLogger("libreyolo.training").warning("에폭 로그")
         finally:
@@ -20,5 +20,5 @@ def test_execution_log_filters_libreyolo_and_appends_without_leaking(tmp_path: P
 
     lines = path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 2
-    assert lines[0].endswith("training.runner: 신규 학습")
-    assert lines[1].endswith("training.runner: 학습 재개")
+    assert lines[0].endswith("train.runner: 신규 학습")
+    assert lines[1].endswith("train.runner: 학습 재개")

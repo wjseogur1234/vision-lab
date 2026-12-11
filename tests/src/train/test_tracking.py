@@ -6,7 +6,7 @@ from urllib.error import URLError
 
 import pytest
 
-from training import tracking
+from train import tracking
 
 
 def test_make_loggers_handles_none_mlflow_and_unknown():

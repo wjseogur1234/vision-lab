@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from training import runner
+from train import runner
 
 
 def test_runner_train_validates_weights_and_enforces_cache_false(tmp_path: Path, monkeypatch):

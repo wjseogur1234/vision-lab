@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from training import session
+from train import session
 
 
 @pytest.fixture
