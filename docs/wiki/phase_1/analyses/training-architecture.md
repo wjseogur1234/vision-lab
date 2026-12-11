@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.15"
+version: "0.3.0-draft.16"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
 created: 2026-11-26
@@ -41,9 +41,9 @@ Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
 
 ### 1.3 범위 밖
 
-- 테스트 분할 평가와 checkpoint 비교: Phase 3.
+- 테스트 분할 평가와 checkpoint 비교: Phase 2.
 - 추론과 API: Phase 2.
-- 검출 외 작업: Phase 4.
+- 검출 외 작업: Phase 3.
 
 ## 2. 핵심 기능
 
@@ -403,7 +403,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 | 실험 기록 | `libreyolo.training.MLflowLogger` | `tracking.TaggedMLflowLogger` | 상속해서 `_handle_start`, `_handle_end`를 확장한다. CLI에는 logger 옵션이 없다 |
 | callback | `on_train_start` | `runner._TrainStartCallback` | 실제 시작 에폭을 재개 기록에 쓴다. MLflow는 호출하지 않는다. |
 | 이어하기 | `train(resume=<last.pt 경로>)` | `scripts/training/train.py resume=<실행 폴더>` | 모델도 `weights/last.pt`에서 읽는다. `project`와 `name`은 선택한 폴더에서 정한다. |
-| 검증 | `model.val(data, split=...)` | Phase 3 | Phase 1은 학습 중 val만 쓴다 |
+| 검증 | `model.val(data, split=...)` | Phase 2 | Phase 1은 학습 중 val만 쓴다 |
 
 > [!warning] 알려진 제약
 > `load_data_config`는 COCO를 써도 분할 이미지 폴더를 탐색한다.

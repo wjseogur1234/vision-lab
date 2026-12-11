@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/training-architecture.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-12-11
@@ -11,7 +11,7 @@ updated: 2026-12-11
 
 `detect-person-all-640`으로 5개 모델을 50 epoch 학습했다.
 이 페이지는 그 결과를 비교한다.
-모든 값은 val 분할 기준이다. test 평가는 Phase 3에서 한다.
+모든 값은 val 분할 기준이다. test 평가는 Phase 2에서 한다.
 
 > [!note] 근거
 > 각 run 폴더의 `run.json`, `status.json`, `train_config.yaml`, `metrics.jsonl`을 2026-12-11에 읽었다.
@@ -194,7 +194,7 @@ updated: 2026-12-11
 
 - 기준선 정의를 정한다. 기준 모델, epoch 수(50 또는 100), 합격 기준(test mAP, Orin Nano 30 fps)이 필요하다.
   초안: [baseline-spec](../../requirements/baseline-spec.md)
-- 후보를 좁혀 test로 평가한다. 예: `yolo9_p2-s`, `dfine-s` (Phase 3).
+- 후보를 좁혀 test로 평가한다. 예: `yolo9_p2-s`, `dfine-s` (Phase 2).
 - 후보를 ONNX·TensorRT로 바꿔 Orin Nano에서 fps를 잰다(Phase 2).
 - 5.2절 가설을 확인한다. 예: 5 epoch마다 검증하는 run.
 

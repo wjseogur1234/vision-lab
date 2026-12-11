@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.12"
+version: "0.6.0-draft.13"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-11-16
@@ -36,9 +36,8 @@ updated: 2026-12-11
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
 | Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의 초안을 썼다. 확정이 남았다 |
-| Phase 2 | 추론, API 설계 | 시작 전 |
-| Phase 3 | test 분할 평가, checkpoint 비교 | 시작 전 |
-| Phase 4 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
+| Phase 2 | 추론, test 평가, checkpoint 비교, API 설계 | 시작 전 |
+| Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
 지금까지 확인한 것은 다음과 같다.
 
@@ -105,7 +104,7 @@ Hydra 스크립트(2, 3, 5, 7번)는 `docker compose run --rm lab python <스크
 
 | 데이터셋 | 내용 | 쓰임 |
 |---|---|---|
-| [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) | 시내도로 CCTV. Bbox, Tracking, Segmantation | Bbox는 학습에 쓴다. 나머지는 Phase 4 후보 |
+| [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) | 시내도로 CCTV. Bbox, Tracking, Segmantation | Bbox는 학습에 쓴다. 나머지는 Phase 3 후보 |
 | [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md) | 어린이 보호구역 CCTV. 4K 프레임, VOC XML, MP4 | `detect-person-all`에 넣었다. 영상 371개, 영상마다 38장 |
 | [aihub-095-accident](phase_0/entities/aihub-095-accident.md) | 교통사고 영상. 상자 라벨 없음 | 학습에 쓰지 않는다. Phase 2 확인 영상 후보 |
 
@@ -130,7 +129,7 @@ AI Hub의 공식 Validation 카메라는 모두 Training에도 있다.
 | test | 6곳 | 12,927장 | 1,293장 |
 
 - 배경 이미지는 보행자가 없는 이미지다. 분할마다 10%를 넣는다.
-- test는 Phase 3의 최종 평가에만 쓴다.
+- test는 Phase 2의 최종 평가에만 쓴다.
 - 자세한 배정 표: [dataset-split-plan 4.1절](phase_0/analyses/dataset-split-plan.md#41-배정-안-v2-검토-전)
 
 `detect-person-all`은 101과 110을 합친 데이터셋이다. 전체 100,279장이다.

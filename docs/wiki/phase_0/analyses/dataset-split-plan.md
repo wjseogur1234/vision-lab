@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.7"
+version: "0.3.0-draft.8"
 tags: [dataset, split, preprocessing, coco]
 sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-11-16
@@ -27,7 +27,7 @@ updated: 2026-12-11
 | 데이터셋 | 첫 과제에서 | 이유 |
 |---|---|---|
 | [aihub-101-cctv](../entities/aihub-101-cctv.md) Bbox | 쓴다 | CCTV 시점이고 보행자 상자가 있다 |
-| [aihub-101-cctv](../entities/aihub-101-cctv.md) Tracking, Segmantation | 쓰지 않는다 | Phase 4의 후보다 |
+| [aihub-101-cctv](../entities/aihub-101-cctv.md) Tracking, Segmantation | 쓰지 않는다 | Phase 3의 후보다 |
 | [aihub-095-accident](../entities/aihub-095-accident.md) | 쓰지 않는다 | 상자 라벨이 없다 |
 | [aihub-110-child-zone](../entities/aihub-110-child-zone.md) | 쓴다 | 어린이 보호구역 CCTV의 사람 상자가 있다 |
 
@@ -63,7 +63,7 @@ updated: 2026-12-11
    - `val`과 `test`에 보행자 이미지 500장 이상인 장소를 각각 6곳 이상 둔다(`v2` 조건).
    - `BC`, `SC` 밖의 카메라 종류(`AY`)가 있는 장소는 `train`에 둔다.
 5. 배정 결과를 `configs/data/aihub101-ped-v2.splits.yaml`에 적는다. 이 파일을 git에 올린다.
-6. test는 Phase 3의 최종 평가에만 쓴다. 학습 중 모델 선택에는 val만 쓴다.
+6. test는 Phase 2의 최종 평가에만 쓴다. 학습 중 모델 선택에는 val만 쓴다.
 
 배정은 시드를 고정한 지역 탐색(이동·맞교환)으로 만든다.
 결과 목록은 파일로 고정한다. 다시 실행해도 같은 결과가 나온다.

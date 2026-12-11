@@ -1,6 +1,6 @@
 ---
 type: concept
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 tags: [metrics, libreyolo, yolox, coco, mlflow, training]
 sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "adr/adr-0008-resized-ssd-training-copy.md"]
 created: 2026-12-07
@@ -153,6 +153,6 @@ val 분할로 계산한다. 값은 0~1이고 높을수록 좋다.
 3. `val/mAP_small`로 먼 보행자 성능을 본다. 지금까지 가장 낮다(스모크 기준 0.016~0.032).
 4. `val/AR100`으로 놓친 보행자가 많은지 본다.
 5. `train/loss`가 줄지 않으면 학습률과 데이터를 확인한다.
-6. 101과 110의 성능은 `test-101.json`과 `test-110.json`으로 따로 평가한다(Phase 3).
+6. 101과 110의 성능은 `test-101.json`과 `test-110.json`으로 따로 평가한다(Phase 2).
 
 관련 페이지: [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md), [libreyolo-mlflow](../analyses/libreyolo-mlflow.md), [dataset-split-plan 6.4절](../../phase_0/analyses/dataset-split-plan.md#64-detect-person-all-구성)

@@ -1,10 +1,19 @@
 ---
-version: "0.15.0-draft.24"
+version: "0.15.0-draft.25"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] schema | Phase 2와 Phase 3 통합
+
+- 규칙: Phase 2(추론, API)와 Phase 3(테스트, 평가)를 Phase 2(추론, test 평가, API)로 합친다. Phase 4(vision task 확장)는 Phase 3이 된다. 대분류는 `공통` + Phase 4개다
+- 갱신: [docs/AGENTS.md](../AGENTS.md) — 대분류 수, Wiki 구조, 대분류 표
+- 폴더: `phase_4/`를 지웠다(`.gitkeep`만 있었다). `phase_3/`은 vision task 확장 폴더로 쓴다
+- 갱신: [index](index.md) `0.7.0-draft.17`, [overview](overview.md) `0.6.0-draft.13` — 2절 진행 단계, 4절 Phase 번호
+- 갱신: [baseline-spec](requirements/baseline-spec.md) `0.0.0-draft.2`, [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md) `0.0.0-draft.3`, [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) `0.0.0-draft.4`, [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.16`, [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) `0.3.0-draft.8`, [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) `0.1.1` — Phase 번호
+- 유지: 승인된 [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)의 "Phase 3 test 평가"는 고치지 않는다. 지금 번호로는 Phase 2다. 이 log의 이전 기록도 고치지 않는다
 
 ## [2026-12-11] query | 데이터 스크립트의 분할 안·출력 구성 로직을 src/data로 이동
 

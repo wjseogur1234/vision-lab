@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 sources: ["wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/phase_0/analyses/dataset-split-plan.md"]
 created: 2026-12-11
@@ -82,7 +82,7 @@ val 결과로 후보를 2개로 좁힌다.
 ### 4.1 정확도 (test)
 
 test 분할로 평가한다. test는 최종 평가에만 쓴다.
-평가는 Phase 3에서 한다.
+평가는 Phase 2에서 한다.
 
 | 항목 | 값 |
 |---|---|

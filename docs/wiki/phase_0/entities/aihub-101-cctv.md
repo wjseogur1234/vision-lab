@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.1.0"
+version: "0.1.1"
 tags: [dataset, aihub, cctv, bbox, tracking, segmentation]
 sources: []
 created: 2026-11-16
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # AI Hub 101 — 교통문제 해결을 위한 CCTV 교통 데이터(시내도로)
@@ -167,7 +167,7 @@ COCO와 비슷하지만 표준과 다르다. 최상위 키는 `info`, `images`, 
 | 하위 데이터 | 쓰임 |
 |---|---|
 | Bbox | Phase 0~3의 보행자 검출에 쓴다 |
-| Tracking | Phase 4(vision task 확장)의 후보다 |
-| Segmantation | Phase 4(vision task 확장)의 후보다 |
+| Tracking | Phase 3(vision task 확장)의 후보다 |
+| Segmantation | Phase 3(vision task 확장)의 후보다 |
 
 관련 데이터셋: [aihub-095-accident](aihub-095-accident.md), [aihub-110-child-zone](aihub-110-child-zone.md)

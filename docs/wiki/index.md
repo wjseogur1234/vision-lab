@@ -1,11 +1,11 @@
 ---
-version: "0.7.0-draft.16"
+version: "0.7.0-draft.17"
 ---
 
 # Index
 
 위키 전체 카탈로그. 규칙은 `docs/AGENTS.md`의 "목차 구성 지침".
-대분류는 **Phase** 기준(공통 / Phase 0~4)이며, 폴더(`phase_N/`)와 같다. Phase 폴더 안의 하위 폴더(`entities/` 등)는 페이지 **종류**를 나타낸다.
+대분류는 **Phase** 기준(공통 / Phase 0~3)이며, 폴더(`phase_N/`)와 같다. Phase 폴더 안의 하위 폴더(`entities/` 등)는 페이지 **종류**를 나타낸다.
 
 ## 공통 — 목표, 진행 단계, 요구사항
 ### 종합
@@ -17,7 +17,7 @@ version: "0.7.0-draft.16"
 
 ## Phase 0 — 데이터셋 구조, 전처리, 불러오기
 ### 원본 데이터셋
-- [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) — AI Hub 101 CCTV 교통 데이터. Bbox·Tracking·Segmantation 구조, 라벨 JSON 형식, 수치 (주 데이터셋. Tracking·Segmantation은 Phase 4 후보)
+- [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) — AI Hub 101 CCTV 교통 데이터. Bbox·Tracking·Segmantation 구조, 라벨 JSON 형식, 수치 (주 데이터셋. Tracking·Segmantation은 Phase 3 후보)
 - [aihub-095-accident](phase_0/entities/aihub-095-accident.md) — AI Hub 095 교통사고 영상. mp4와 영상 단위 JSON, 상자 라벨 없음 (Phase 2 추론 확인 영상 후보)
 - [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md) — AI Hub 110 어린이 보호구역 위험행동. 4K 프레임, VOC XML, MP4 프레임 대응, 현재 파일 수
 
@@ -60,11 +60,8 @@ version: "0.7.0-draft.16"
 ### 원자료
 - [libreyolo-model-reference](phase_1/sources/libreyolo-model-reference.md) — LibreYOLO 모델 목록과 PyPI 배포 정보
 
-## Phase 2 — 추론, API
+## Phase 2 — 추론, 평가, API
 (페이지 없음)
 
-## Phase 3 — 테스트, 평가
-(페이지 없음)
-
-## Phase 4 — vision task 확장
+## Phase 3 — vision task 확장
 (페이지 없음)
