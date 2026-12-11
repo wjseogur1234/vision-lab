@@ -50,6 +50,32 @@ def run_single(
     return preds[0]
 
 
+def _predict_chunk(
+    detector: Detector,
+    chunk: Sequence[dict],
+    image_root: Path,
+    *,
+    conf: float,
+    iou: float,
+    imgsz: int,
+    max_det: int,
+) -> tuple[list[Image.Image], list[ImagePrediction]]:
+    imgs = [load_image_rgb(image_root / item["file_name"]) for item in chunk]
+    ids = [int(item["id"]) for item in chunk]
+    names = [str(item["file_name"]) for item in chunk]
+    preds = detector.predict(
+        imgs,
+        conf=conf,
+        iou=iou,
+        imgsz=imgsz,
+        max_det=max_det,
+        batch=len(chunk),
+        image_ids=ids,
+        file_names=names,
+    )
+    return imgs, preds
+
+
 def run_batch(
     detector: Detector,
     items: Sequence[dict],
@@ -66,18 +92,14 @@ def run_batch(
     all_preds: list[ImagePrediction] = []
     for start in range(0, len(items), batch_size):
         chunk = items[start : start + batch_size]
-        imgs = [load_image_rgb(image_root / item["file_name"]) for item in chunk]
-        ids = [int(item["id"]) for item in chunk]
-        names = [str(item["file_name"]) for item in chunk]
-        batch_preds = detector.predict(
-            imgs,
+        _, batch_preds = _predict_chunk(
+            detector,
+            chunk,
+            image_root,
             conf=conf,
             iou=iou,
             imgsz=imgsz,
             max_det=max_det,
-            batch=len(chunk),
-            image_ids=ids,
-            file_names=names,
         )
         all_preds.extend(batch_preds)
     return all_preds
@@ -122,18 +144,14 @@ def run_dataset_inference(
             unit="배치",
         ):
             chunk = images[start : start + batch_size]
-            imgs = [load_image_rgb(image_root / item["file_name"]) for item in chunk]
-            ids = [int(item["id"]) for item in chunk]
-            names = [str(item["file_name"]) for item in chunk]
-            preds = detector.predict(
-                imgs,
+            imgs, preds = _predict_chunk(
+                detector,
+                chunk,
+                image_root,
                 conf=conf,
                 iou=iou,
                 imgsz=imgsz,
                 max_det=max_det,
-                batch=len(chunk),
-                image_ids=ids,
-                file_names=names,
             )
             for img, pred in zip(imgs, preds):
                 stream.write(json.dumps(pred.to_dict(), ensure_ascii=False) + "\n")
