@@ -70,6 +70,19 @@ def test_model_weights_and_transfer_class(monkeypatch, model, weights, model_cla
     assert config.model.get("size") == size
 
 
+def test_p2_baseline_saves_transferred_weights_without_training():
+    root = Path(__file__).resolve().parents[3]
+    with initialize_config_dir(config_dir=str(root / "configs/train"), version_base=None):
+        config = compose(config_name="train", overrides=["experiment=p2_baseline"])
+
+    assert config.train.epochs == 0
+    assert config.model.model_class == "LibreYOLO9P2"
+    assert config.model.weights == "weights/baseline/yolo9-s.pt"
+    assert config.data == "detect-person-all-640"
+    assert config.tracking.kind == "none"
+    assert config.resume is None
+
+
 def test_default_preprocessing_dataset(monkeypatch):
     root = Path(__file__).resolve().parents[3]
     monkeypatch.chdir(root)
