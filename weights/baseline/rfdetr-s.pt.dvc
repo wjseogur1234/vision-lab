@@ -13,5 +13,7 @@ meta:
     provider: LibreYOLO
     filename: LibreRFDETRs.pt
     dataset: COCO
+    checkpoint_metadata:
+      start_epoch: null  # 체크포인트에 이 필드가 없다.
   pretraining_epochs: null
   finetuning_epochs: 0
