@@ -327,7 +327,7 @@ def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monk
 
     assert calls[1] == (checkpoint, str(checkpoint), None, "s")
     record = session.rundir.read_record(run_dir)
-    baseline_path = tmp_path / "weights/baseline/yolo9_p2-s" / f"{record['run_id']}.pt"
+    baseline_path = tmp_path / "weights/baseline" / record["run_id"] / "yolo9_p2-s.pt"
     assert record["provenance"]["baseline_weights"] == {
         "path": str(baseline_path.relative_to(tmp_path)),
         "sha256": session.provenance.file_sha256(baseline_path),
