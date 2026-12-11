@@ -1,6 +1,6 @@
 """가공 데이터셋 품질 검증 모듈 (TASK-01, DV-1~DV-9).
 
-데이터셋 폴더는 읽기만 한다. 결과는 outputs/validation/<데이터셋>/에 저장한다.
+데이터셋 폴더는 읽기만 한다. 결과는 outputs/valid/<데이터셋>/에 저장한다.
 """
 
 import logging

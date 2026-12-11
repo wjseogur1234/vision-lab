@@ -1,10 +1,15 @@
 ---
-version: "0.15.0-draft.33"
+version: "0.15.0-draft.34"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 데이터셋 검증 결과 폴더 이름 변경
+
+- 검증 결과 폴더를 `outputs/validation/`에서 `outputs/valid/`로 옮겼다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 새 경로를 반영했다.
 
 ## [2026-12-11] query | 실행 스크립트 폴더 이름 변경
 

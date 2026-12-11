@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [phase-2, evaluation, baseline, benchmark, val, test, person-detection]
 sources: ["wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "wiki/requirements/baseline-spec.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/baseline-comparison-e50.md"]
 created: 2026-12-11
@@ -30,7 +30,7 @@ updated: 2026-12-11
 
 ## 2. 데이터 품질 검증 및 메타데이터 요약 (TASK-01 · TASK-05)
 
-### 2.1 데이터 품질 검증 (`outputs/validation/detect-person-all-640/`)
+### 2.1 데이터 품질 검증 (`outputs/valid/detect-person-all-640/`)
 
 100,279장 전체 이미지와 330,586개 상자를 검사했다(`check_image_decode=true`, `check_content_duplicates=true`).
 

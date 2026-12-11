@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 tags: [phase-2, plan, evaluation, inference, roadmap]
 sources: ["wiki/requirements/baseline-spec.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0004-short-run-dataset-names.md"]
 created: 2026-12-11
@@ -76,7 +76,7 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 
 | TASK | 하는 일 | 완료 조건 | 입력 | 출력 |
 |---|---|---|---|---|
-| TASK-01 품질 검증 | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·분할 간 누출을 검사한다. GT 상자를 그린다 | 수치와 이미지로 데이터가 목적에 맞는지 확인한다 | `data/processed/<데이터셋>/` | `outputs/validation/<데이터셋>/` |
+| TASK-01 품질 검증 | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·분할 간 누출을 검사한다. GT 상자를 그린다 | 수치와 이미지로 데이터가 목적에 맞는지 확인한다 | `data/processed/<데이터셋>/` | `outputs/valid/<데이터셋>/` |
 | TASK-02 기준 관리 | 모델 레지스트리를 만든다. 9개 모델을 같은 조건으로 평가한다 | fine-tuning 전후 차이를 같은 조건으로 비교한다 | `weights/`, `outputs/runs/detect/` | `configs/eval/models.yaml`, 평가 Run |
 | TASK-03 추론 | 모델 로딩, 배치 추론, 좌표 변환, 직렬화, 지연 측정, 시각화 | 모델·checkpoint만 바꿔 여러 이미지를 추론하고 저장한다 | 레지스트리, 이미지 | `predictions.jsonl` |
 | TASK-04 정량 평가 | COCO AP, 고정 기준값 P/R/F1/TP/FP/FN, 곡선, 이미지별 결과, 음성 이미지 오탐 | 같은 조건에서 개선·저하를 판단한다 | `predictions.jsonl`, COCO JSON | `metrics.json` 외 |
