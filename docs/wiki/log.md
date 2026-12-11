@@ -1,10 +1,17 @@
 ---
-version: "0.15.0-draft.22"
+version: "0.15.0-draft.23"
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-11] query | 데이터 스크립트의 분할 안·출력 구성 로직을 src/data로 이동
+
+- 이동: `scripts/data/build_coco.py`의 CSV 열·이미지 링크·이미지 루트 결정 → `data.build_coco.dataset_layout`
+- 이동: `scripts/data/propose_splits.py`의 `capture_plan`, 분할 안 문서 조립, 기존 101 배정 재사용 검사 → `data.split_locations`(`capture_plan`, `location_plan`, `reuse_location_plan`)
+- 유지: Hydra 설정 해석, 로그 설정, 파일 쓰기 호출, 결과 로그는 `scripts/`에 둔다([ADR-0002](../adr/adr-0002-scripts-by-output-stage.md))
+- 근거: 테스트 121개 통과(단위 테스트 4개 추가). ruff 신규 문제 없음. 기존 I001 4건(`scripts/` import 순서)과 TRY004 1건은 그대로 둠
 
 ## [2026-12-11] query | 기준선 정의 초안
 

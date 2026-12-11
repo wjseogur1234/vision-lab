@@ -2,6 +2,7 @@ import csv
 import logging
 import random
 from collections import defaultdict
+from pathlib import Path
 
 import yaml
 from tqdm import tqdm
@@ -135,6 +136,53 @@ def propose_capture_groups(manifest, frames_per_video, ratios, seed):
         names.sort()
         summary[split]["background_images"] = summary[split]["images"] - summary[split]["person_images"]
     return groups, summary
+
+
+def capture_plan(child, ratios, seed):
+    """110 촬영 묶음 분할 안을 만든다. `child`는 분할 안의 `child_zone` 설정이다."""
+    groups, summary = propose_capture_groups(
+        Path(child["source_manifest"]), child["frames_per_video"], ratios, f"110:{seed}",
+    )
+    for split, counts in summary.items():
+        logger.info("110 %s: %s", split, counts)
+    return {**child, "unit": "capture_minute", "splits": groups, "summary": summary}
+
+
+def location_plan(stats, manifest, ratios, seed, trials, min_locations, min_person_images,
+                  kinds, heights, *, child=None):
+    """101 장소 분할 안 문서를 만든다. `child`가 있으면 110 분할 안을 함께 넣는다."""
+    # 통합 분할은 기준 seed에서 출처별 난수열을 만든다.
+    location_seed = f"101:{seed}" if child else seed
+    groups = propose(
+        stats, list(ratios.values()), location_seed, trials, min_locations, min_person_images,
+        kinds, heights,
+    )
+    plan = {
+        "source_manifest": Path(manifest).as_posix(),
+        "unit": "location",
+        "ratios": ratios,
+        "seed": seed,
+        "min_locations": min_locations,
+        "min_person_images": min_person_images,
+        "splits": dict(zip(ratios, groups)),
+    }
+    if child:
+        plan.update(required_kinds=kinds, required_heights=heights, trials=trials)
+        plan["summary"] = {}
+        for split, group in plan["splits"].items():
+            summary = group_summary(stats, group)
+            summary["background_images"] = summary["images"] - summary["person_images"]
+            plan["summary"][split] = summary
+        plan["child_zone"] = capture_plan(child, ratios, seed)
+    return plan
+
+
+def reuse_location_plan(plan, manifest, ratios, seed, child):
+    """기존 101 장소 배정을 그대로 두고 110 분할 안만 새로 만든다."""
+    if (not child or plan["source_manifest"] != Path(manifest).as_posix()
+            or plan["ratios"] != ratios or plan["seed"] != seed):
+        raise ValueError("기존 101 분할 안과 요청 조건이 다릅니다.")
+    return {**plan, "child_zone": capture_plan(child, ratios, seed)}
 
 
 def write_split_plan(path, document):

@@ -251,6 +251,26 @@ def prepare(
     return selected, issues, provenance
 
 
+def dataset_layout(split_plan, provenance, raw_dir, frames_root, destination,
+                   manifest_fields, issue_fields):
+    """출처 구성에 맞춰 CSV 열, 링크할 이미지 폴더, 이미지 루트를 정한다.
+
+    110 추출 프레임을 쓰면 원본 폴더와 프레임 폴더를 `images/` 아래에 링크한다.
+    그때 이미지 루트는 `destination/images`다. 아니면 `raw_dir`이다.
+    """
+    combined = "child_zone" in split_plan
+    manifest_fields = [*manifest_fields, *(["source", "video_id"] if combined else [])]
+    issue_fields = [*issue_fields, *(["source"] if combined else [])]
+    image_sources = []
+    image_root = Path(raw_dir)
+    if "frames_folder" in provenance:
+        image_sources = [Path(raw_dir) / name for name in provenance["dataset_folder"]]
+        image_sources.append(Path(frames_root) / provenance["frames_folder"])
+        image_root = Path(destination) / "images"
+        manifest_fields.extend(["media_type", "source_clip", "mp4_index"])
+    return manifest_fields, issue_fields, image_sources, image_root
+
+
 def coco_document(items, class_name):
     images, annotations = [], []
     for image_id, item in enumerate(items, start=1):

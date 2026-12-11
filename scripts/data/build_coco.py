@@ -7,6 +7,7 @@ from tqdm.contrib.logging import logging_redirect_tqdm
 
 from scripts._common import CONFIG_PATH, setup_logging, to_args
 from data.build_coco import (
+    dataset_layout,
     free_name,
     load_splits,
     prepare,
@@ -50,16 +51,10 @@ def main(cfg):
                 args.seed,
                 frames_root=args.output_dir,
             )
-            combined = "child_zone" in args.split_plan
-            manifest_fields = args.manifest_fields + (["source", "video_id"] if combined else [])
-            image_sources = []
-            image_root = args.raw_dir
-            if "frames_folder" in source_info:
-                image_sources = [args.raw_dir / name for name in source_info["dataset_folder"]]
-                image_sources.append(args.output_dir / source_info["frames_folder"])
-                image_root = destination / "images"
-                manifest_fields.extend(["media_type", "source_clip", "mp4_index"])
-            issue_fields = args.issue_fields + (["source"] if combined else [])
+            manifest_fields, issue_fields, image_sources, image_root = dataset_layout(
+                args.split_plan, source_info, args.raw_dir, args.output_dir, destination,
+                args.manifest_fields, args.issue_fields,
+            )
             metadata = write_dataset(
                 destination, selected, issues, split_names, args.class_name,
                 manifest_fields, issue_fields,
