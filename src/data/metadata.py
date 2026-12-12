@@ -5,15 +5,16 @@
 
 import csv
 import logging
-import shutil
 from collections import Counter
 from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 
-from utils.file_io import read_json, read_yaml, sha256_file, write_csv, write_json
+from utils.file_io import read_json, sha256_file, write_csv, write_json
 
 from .child_zone import capture_group as video_capture_group
+from .dataset_input import annotations_by_image, read_coco_splits, read_dataset_metadata
+from .dataset_output import prepare_output_directory, publish_directory
 
 logger = logging.getLogger(__name__)
 
@@ -262,12 +263,7 @@ def build_metadata(
             f"메타데이터 폴더가 이미 있습니다: {output_dir}. overwrite=true로 덮어쓰세요."
         )
 
-    metadata_path = dataset_dir / "metadata.yaml"
-    ds_meta = (
-        read_yaml(metadata_path)
-        if metadata_path.is_file()
-        else {}
-    )
+    ds_meta = read_dataset_metadata(dataset_dir)
     dataset_name = ds_meta.get("name") or dataset_dir.name
 
     inputs_hash: dict[str, str] = {}
@@ -279,13 +275,8 @@ def build_metadata(
             for row in csv.DictReader(stream):
                 manifest_by_key[(row.get("split", ""), row.get("file_name", ""))] = row
 
-    documents: dict[str, dict] = {}
-    for split in splits:
-        ann_path = dataset_dir / "annotations" / f"{split}.json"
-        if not ann_path.is_file():
-            raise FileNotFoundError(f"{split} COCO JSON이 없습니다: {ann_path}")
-        inputs_hash[f"annotations/{split}.json"] = sha256_file(ann_path, 12)
-        documents[split] = read_json(ann_path)
+    documents, annotation_hashes = read_coco_splits(dataset_dir, splits)
+    inputs_hash.update(annotation_hashes)
 
     raw_101_root = _find_101_folder(ds_meta, Path(raw_dir)) if enrich_raw_meta else None
     raw_meta_cache: dict[Path, dict[int, dict[str, str]]] = {}
@@ -297,10 +288,8 @@ def build_metadata(
     expected_objects: set[tuple[str, int]] = set()
 
     for split, doc in documents.items():
-        anns_by_img: dict[int, list[dict]] = {}
-        for ann in doc.get("annotations", []):
-            anns_by_img.setdefault(int(ann["image_id"]), []).append(ann)
-            expected_objects.add((split, int(ann["id"])))
+        anns_by_img = annotations_by_image(doc)
+        expected_objects.update((split, int(ann["id"])) for ann in doc.get("annotations", []))
 
         for img in doc.get("images", []):
             img_id = int(img["id"])
@@ -463,17 +452,12 @@ def build_metadata(
         "counts": counts,
     }
 
-    temporary = output_dir.with_name(output_dir.name + ".tmp")
-    shutil.rmtree(temporary, ignore_errors=True)
-    temporary.mkdir(parents=True, exist_ok=True)
+    temporary = prepare_output_directory(output_dir)
     write_csv(temporary / "images.csv", IMAGE_FIELDS, image_rows)
     write_csv(temporary / "objects.csv", OBJECT_FIELDS, object_rows)
     write_json(temporary / "build.json", build_info)
 
-    if output_dir.exists():
-        shutil.rmtree(output_dir)
-    output_dir.parent.mkdir(parents=True, exist_ok=True)
-    temporary.rename(output_dir)
+    publish_directory(temporary, output_dir)
     logger.info(
         "메타데이터 저장 완료: %s (images=%d, objects=%d, raw_meta=%s)",
         output_dir,

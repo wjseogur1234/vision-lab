@@ -65,6 +65,8 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini f
 | 경로 | 내용 |
 |---|---|
 | `configs/common.yaml` | 공통 Hydra와 로그 설정 |
+| [`configs/detection.yaml`](configs/detection.yaml) | 추론과 평가의 공통 모델, 데이터셋, 추론·지연 측정 설정 |
+| `configs/infer/`, `configs/eval/` | 단독 추론, 평가, 비교 설정과 모델 목록 |
 | `configs/prep/` | 전처리 단계별 실행 설정 |
 | `configs/prep/sources/` | 소스별 분할 생성 설정 |
 | `configs/prep/splits/` | 검토한 데이터셋 분할 계획 |

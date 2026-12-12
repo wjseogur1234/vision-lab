@@ -1,10 +1,10 @@
 """추론 파이프라인: 단건·배치 추론, 직렬화, 지연 시간 측정 (TASK-03)."""
 
-import json
 import logging
 import os
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +13,7 @@ from PIL import Image
 from tqdm import tqdm
 
 from infer.models import Detector, sync_if_cuda
-from infer.schema import ImagePrediction
+from infer.schema import ImagePrediction, write_predictions_jsonl
 from utils.file_io import read_json
 from utils.visualizer import PRED_COLOR, draw_boxes, save_image
 
@@ -51,30 +51,40 @@ def run_single(
     return preds[0]
 
 
-def _predict_chunk(
+def _validate_batch_size(batch_size: int) -> None:
+    if batch_size < 1:
+        raise ValueError("batch_size는 1 이상이어야 합니다.")
+
+
+def _predict_batches(
     detector: Detector,
-    chunk: Sequence[dict],
+    items: Sequence[dict],
     image_root: Path,
     *,
     conf: float,
     iou: float,
     imgsz: int,
     max_det: int,
-) -> tuple[list[Image.Image], list[ImagePrediction]]:
-    imgs = [load_image_rgb(image_root / item["file_name"]) for item in chunk]
-    ids = [int(item["id"]) for item in chunk]
-    names = [str(item["file_name"]) for item in chunk]
-    preds = detector.predict(
-        imgs,
-        conf=conf,
-        iou=iou,
-        imgsz=imgsz,
-        max_det=max_det,
-        batch=len(chunk),
-        image_ids=ids,
-        file_names=names,
-    )
-    return imgs, preds
+    batch_size: int,
+    show_progress: bool = False,
+) -> Iterator[tuple[list[Image.Image], list[ImagePrediction]]]:
+    """입력 순서대로 이미지와 예측을 한 배치씩 돌려준다."""
+    starts = range(0, len(items), batch_size)
+    batches = tqdm(starts, desc=f"추론 {detector.model_id}", unit="배치") if show_progress else starts
+    for start in batches:
+        chunk = items[start : start + batch_size]
+        images = [load_image_rgb(image_root / item["file_name"]) for item in chunk]
+        predictions = detector.predict(
+            images,
+            conf=conf,
+            iou=iou,
+            imgsz=imgsz,
+            max_det=max_det,
+            batch=len(chunk),
+            image_ids=[int(item["id"]) for item in chunk],
+            file_names=[str(item["file_name"]) for item in chunk],
+        )
+        yield images, predictions
 
 
 def run_batch(
@@ -89,23 +99,18 @@ def run_batch(
     batch_size: int = 16,
 ) -> list[ImagePrediction]:
     """COCO image dict 목록을 배치 추론한다."""
-    if batch_size < 1:
-        raise ValueError("batch_size는 1 이상이어야 합니다.")
-    image_root = Path(image_root)
-    all_preds: list[ImagePrediction] = []
-    for start in range(0, len(items), batch_size):
-        chunk = items[start : start + batch_size]
-        _, batch_preds = _predict_chunk(
-            detector,
-            chunk,
-            image_root,
-            conf=conf,
-            iou=iou,
-            imgsz=imgsz,
-            max_det=max_det,
-        )
-        all_preds.extend(batch_preds)
-    return all_preds
+    _validate_batch_size(batch_size)
+    batches = _predict_batches(
+        detector,
+        items,
+        Path(image_root),
+        conf=conf,
+        iou=iou,
+        imgsz=imgsz,
+        max_det=max_det,
+        batch_size=batch_size,
+    )
+    return [pred for _, predictions in batches for pred in predictions]
 
 
 def run_dataset_inference(
@@ -125,42 +130,32 @@ def run_dataset_inference(
     visualize_conf: float = 0.25,
 ) -> dict:
     """COCO 분할 JSON 전체를 배치 추론해 predictions.jsonl에 스트리밍 저장한다."""
-    if batch_size < 1:
-        raise ValueError("batch_size는 1 이상이어야 합니다.")
+    _validate_batch_size(batch_size)
     doc = read_json(annotation_path)
     images = list(doc.get("images", []))
     if limit is not None and limit > 0:
         images = images[: int(limit)]
 
-    image_root = Path(image_root)
     output_jsonl = Path(output_jsonl)
-    output_jsonl.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = output_jsonl.with_suffix(output_jsonl.suffix + ".tmp")
-
-    total_images = 0
     total_detections = 0
-    vis_saved = 0
-    t_start = time.perf_counter()
 
-    with tmp_path.open("w", encoding="utf-8") as stream:
-        for start in tqdm(
-            range(0, len(images), batch_size),
-            desc=f"추론 {detector.model_id}",
-            unit="배치",
-        ):
-            chunk = images[start : start + batch_size]
-            imgs, preds = _predict_chunk(
-                detector,
-                chunk,
-                image_root,
-                conf=conf,
-                iou=iou,
-                imgsz=imgsz,
-                max_det=max_det,
-            )
+    def predictions() -> Iterator[ImagePrediction]:
+        nonlocal total_detections
+        vis_saved = 0
+        batches = _predict_batches(
+            detector,
+            images,
+            Path(image_root),
+            conf=conf,
+            iou=iou,
+            imgsz=imgsz,
+            max_det=max_det,
+            batch_size=batch_size,
+            show_progress=True,
+        )
+        for imgs, preds in batches:
             for img, pred in zip(imgs, preds):
-                stream.write(json.dumps(pred.to_dict(), ensure_ascii=False) + "\n")
-                total_images += 1
                 total_detections += len(pred.detections)
                 if visualize_dir is not None and vis_saved < visualize_count:
                     vis_boxes = [
@@ -169,9 +164,13 @@ def run_dataset_inference(
                         if d.score >= visualize_conf
                     ]
                     rendered = draw_boxes(img, vis_boxes, color=PRED_COLOR, label_key="label")
-                    save_image(rendered, Path(visualize_dir) / f"pred_{vis_saved:02d}_id{pred.image_id}.jpg")
+                    filename = f"pred_{vis_saved:02d}_id{pred.image_id}.jpg"
+                    save_image(rendered, Path(visualize_dir) / filename)
                     vis_saved += 1
+                yield pred
 
+    t_start = time.perf_counter()
+    total_images = write_predictions_jsonl(tmp_path, predictions())
     os.replace(tmp_path, output_jsonl)
     total_s = time.perf_counter() - t_start
     return {
@@ -237,34 +236,15 @@ def measure_latency(
     decoded = [load_image_rgb(image_root / item["file_name"]) for item in selected]
     device_name, gpu_busy_before = _gpu_info_and_busy(detector.device)
 
-    # Warmup
+    predict = partial(detector.predict, conf=conf, iou=iou, imgsz=imgsz, max_det=max_det, batch=1)
     for idx in range(int(warmup)):
-        img = decoded[idx % len(decoded)]
-        detector.predict(
-            [img],
-            conf=conf,
-            iou=iou,
-            imgsz=imgsz,
-            max_det=max_det,
-            batch=1,
-            image_ids=[0],
-            file_names=["warmup"],
-        )
+        predict([decoded[idx % len(decoded)]], image_ids=[0], file_names=["warmup"])
 
     times_ms: list[float] = []
-    for idx, img in enumerate(decoded):
+    for img, item in zip(decoded, selected):
         sync_if_cuda(detector.device)
         t0 = time.perf_counter()
-        detector.predict(
-            [img],
-            conf=conf,
-            iou=iou,
-            imgsz=imgsz,
-            max_det=max_det,
-            batch=1,
-            image_ids=[int(selected[idx]["id"])],
-            file_names=[str(selected[idx]["file_name"])],
-        )
+        predict([img], image_ids=[int(item["id"])], file_names=[str(item["file_name"])])
         sync_if_cuda(detector.device)
         times_ms.append((time.perf_counter() - t0) * 1000.0)
 

@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.16"
+version: "0.0.0-draft.17"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
@@ -41,11 +41,14 @@ updated: 2026-12-12
 
 | 모듈 | 책임 | 입력 | 출력 | TASK |
 |---|---|---|---|---|
+| `data.dataset_input` | 분할별 COCO 파일 읽기와 이미지별 라벨 묶기 | 데이터셋 폴더, 분할 목록 | 메타데이터, COCO 문서, 파일 해시 | 공용 |
+| `data.dataset_output` | 임시 폴더 준비와 결과 폴더 교체 | 결과 경로, 저장할 파일 | 결과 폴더 | 공용 |
 | `data.validate` | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·누출 검사. GT 그리기 | 데이터셋 폴더 | 검증 결과 폴더(5.5절) | 01 |
 | `data.metadata` | 이미지·객체 메타데이터 추출, 검사, 저장 | `manifest.csv`, COCO JSON, 101 원본 `meta` | [metadata-schema](../concepts/metadata-schema.md)의 파일 | 05 |
 | `infer.schema` | 추론 결과 형식. 쓰기와 읽기 | — | `Detection`, `ImagePrediction` | 03 |
 | `infer.models` | 레지스트리 항목으로 모델 로딩. class 대응. 가중치 해시 확인 | `ModelSpec` | `Detector` | 03 |
 | `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSONL 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.jsonl`, `latency.json` | 03 |
+| `eval.schema` | 지표 이름, 크기 구간과 출력 순서 정의 | 평가 규격 | 계산·비교·기록에 쓰는 지표 목록 | 공용 |
 | `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/` | 04 |
 | `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
 | `eval.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
@@ -71,6 +74,9 @@ updated: 2026-12-12
 
 - 데이터 스크립트는 기존 전처리 스크립트처럼 `configs/prep/`을 쓴다.
 - 설정은 `configs/common.yaml`을 공유한다. `configs/infer/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
+- 단독 추론과 평가는 [detection.yaml](../../../../configs/detection.yaml)을 함께 읽는다.
+  모델, 데이터셋, 추론과 지연 측정의 기본값을 여기서 정한다.
+  출력 경로와 평가 기준은 각 실행 설정에 둔다.
 - `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`, `src/workflows`가 포함된다.
 
 ## 3. 의존 관계
@@ -90,6 +96,8 @@ flowchart LR
       WD[detection]
     end
     subgraph D[data/]
+      DI[dataset_input]
+      DO[dataset_output]
       DV[validate]
       DM[metadata]
       DC[child_zone]
@@ -100,6 +108,7 @@ flowchart LR
       IP[pipeline]
     end
     subgraph E[eval/]
+      EK[schema]
       ESS[session]
       EM[metrics]
       ES[slices]
@@ -125,22 +134,25 @@ flowchart LR
     CM --> ESS
     ESS --> EM & ES & EQ & ET & EB
     ESS --> DM & DV
-    ESS --> RD & PV & RL
+    ESS --> RD & PV & RL & TT
     IP --> IM & IS & IV
     IM & EM --> B
     IM --> IS
     IM --> LY[(libreyolo)]
     EM & ES & EQ & EB --> IS
     EQ --> IV
+    EM & ES & EB & ET --> EK
+    EM & EQ --> DI
     EM --> DM
     ES --> EM
     DV --> IV
     DV --> DM
-    DV & DM --> DC
+    DV & DM --> DC & DI & DO
     ET --> TT
     ET --> MF[(mlflow)]
     EM --> CE[(faster_coco_eval)]
-    DV & DM & EB & EM & ES & EQ & ESS & IM & IS & IP & PV & RD -.-> U
+    DI & DO & DV & DM & EB & EM & ES & EQ & ESS -.-> U
+    IM & IS & IP & PV & RD & TT -.-> U
 ```
 
 공용 함수를 `utils`에 둘 때 세 기준을 쓴다.
@@ -154,7 +166,7 @@ flowchart LR
 - `workflows.detection`은 추론할 때만 `infer.models`와 `infer.pipeline`을 불러온다.
   `run_dir`을 지정하면 기존 예측을 읽는다.
 - `eval`이 import하는 다른 패키지:
-  `infer.schema`, `data.metadata`, `data.validate`, `train.provenance`, `train.rundir`, `train.tracking`, `utils`.
+  `infer.schema`, `data.dataset_input`, `data.metadata`, `data.validate`, `train.provenance`, `train.rundir`, `train.tracking`, `utils`.
 - `train`은 `utils`만 import한다. `data`, `infer`, `eval`을 import하지 않는다.
 - `data`가 import하는 다른 프로젝트 패키지는 `utils`뿐이다.
 - 추론 패키지에서 `libreyolo`는 `infer.models`만 불러온다.
@@ -171,6 +183,9 @@ flowchart LR
 | 크기 구간 `small`·`medium`·`large`와 경계 | `data.metadata.size_bucket`, `SMALL_AREA_MAX`, `MEDIUM_AREA_MAX` | `data.validate`, `eval.metrics` |
 | 촬영 묶음 `YYYY_MM_DD_HH_MM` | `data.child_zone.capture_group` (`strict=False`면 형식이 달라도 영상 이름을 돌려준다) | `data.build_coco`, `data.split_locations`, `data.validate`, `data.metadata` |
 | 메타데이터 `build.json` 해시 검사 | `data.metadata.verify_metadata_inputs` | `eval.session` |
+| 이미지별 정답 묶기 | `data.dataset_input.annotations_by_image` | `data.metadata`, `eval.metrics`, `eval.qualitative` |
+| 검출 건수와 정밀도·재현율·F1 집계 | `eval.metrics.detection_summary` | 고정 기준값 평가, 스윕, 슬라이스 평가 |
+| 기준 실행과의 설정 차이 저장 | `train.tracking.record_config_diff` | `train.session`, `eval.session` |
 | 확장 tag 8개 | `train.tracking.extended_tags` | 학습 Run, `eval.tracking`(여기에 `train.run_id`를 더한다) |
 | CUDA 동기화 | `infer.models.sync_if_cuda` | `infer.models`, `infer.pipeline` |
 

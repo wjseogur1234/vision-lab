@@ -13,6 +13,7 @@ from libreyolo.training import MLflowLogger
 from mlflow.data import dataset_source_registry
 from mlflow.data.meta_dataset import MetaDataset
 
+from utils.config_diff import compute_config_diff, diff_tags, write_config_diff
 from utils.file_io import read_yaml
 from utils.tracking_schema import (
     EXPERIMENT_KIND,
@@ -156,6 +157,23 @@ def load_baseline_config(
     except (mlflow.exceptions.MlflowException, OSError, ValueError, RuntimeError) as error:
         logger.warning("기준 Run(%s) config.yaml 아티팩트 조회 실패: %s", run_id, error)
     return None, run_name
+
+
+def record_config_diff(
+    config: dict, repo_dir: Path, run_dir: Path, *, tracking_uri: str | None
+) -> dict[str, str]:
+    """학습과 평가에서 기준 설정과의 차이를 저장하고 MLflow 태그를 반환한다."""
+    baseline_run_id = config["tracking"].get("baseline_run_id")
+    base_cfg, base_name = load_baseline_config(tracking_uri, baseline_run_id, repo_dir)
+    run_id = str(baseline_run_id or "")
+    document = compute_config_diff(
+        base_cfg,
+        config,
+        baseline_run_id=None if run_id in {"", "none"} else run_id,
+        baseline_run_name=base_name,
+    )
+    write_config_diff(run_dir / "config_diff.json", document)
+    return diff_tags(document)
 
 
 def create_external_logged_model(

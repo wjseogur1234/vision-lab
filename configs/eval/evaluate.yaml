@@ -2,32 +2,12 @@
 # run_dir=null이면 추론부터 실행한다.
 defaults:
   - /../common@_here_
+  - /../detection@_here_
   - _self_
 
 run_dir: null
-registry: configs/eval/models.yaml
-model_id: yolo9_p2-s.run-003.best
-dataset: detect-person-all-640
-dataset_dir: data/processed/${dataset}
 metadata_dir: data/processed/metadata/${dataset}
-split: val
 output_root: outputs/runs/detect/eval
-name: null
-device: cuda
-
-inference:
-  imgsz: 640
-  conf: 0.001
-  iou: 0.6
-  max_det: 300
-  batch: 16
-  limit: null
-
-latency:
-  enabled: true
-  warmup: 20
-  images: 200
-  annotation_split: val
 
 eval:
   conf_fixed: 0.25

@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
+from eval.schema import BEST_CONF_KEYS, COCO_KEYS, FIXED_KEYS, LATENCY_KEYS, NEGATIVE_KEYS
 from infer.schema import ModelSpec
 from utils.file_io import read_json, read_yaml
+from utils.tracking_schema import ALLOWED_MODEL_ROLES as VALID_ROLES
 
-VALID_ROLES = ("initial_baseline", "finetuned", "current_best", "candidate")
 COMPARABLE_CONDITION_KEYS = (
     "dataset",
     "dataset_hash",
@@ -130,85 +131,52 @@ def compare_metrics(
     """run-A(기준) 대비 run-B(비교 대상)의 변화량(Δ = B - A)을 계산한다."""
     check_comparable(metrics_a, metrics_b)
 
-    coco_keys = (
-        "AP50-95",
-        "AP50",
-        "AP75",
-        "AP_small",
-        "AP_medium",
-        "AP_large",
-        "AR1",
-        "AR10",
-        "AR100",
-        "AR_small",
-        "AR_medium",
-    )
-    fixed_keys = (
-        "tp",
-        "fp",
-        "fn",
-        "precision",
-        "recall",
-        "f1",
-        "recall_small",
-        "recall_medium",
-    )
-    best_keys = ("conf", "tp", "fp", "fn", "precision", "recall", "f1")
-    neg_keys = ("images", "fp_images", "fp")
+    def run_summary(directory: Path, info: dict | None) -> dict:
+        info = info or {}
+        return {
+            "dir": str(directory),
+            "name": info.get("name", directory.name),
+            "model_id": info.get("model_id"),
+            "role": info.get("role"),
+        }
 
     def section_cmp(sec_a: dict, sec_b: dict, keys: tuple[str, ...]) -> dict:
         out = {}
-        for k in keys:
-            va, vb = sec_a.get(k), sec_b.get(k)
-            out[k] = {"a": va, "b": vb, "delta": _delta(va, vb)}
+        for key in keys:
+            a, b = sec_a.get(key), sec_b.get(key)
+            out[key] = {"a": a, "b": b, "delta": _delta(a, b)}
         return out
+
+    def compare_detection(a: dict, b: dict) -> dict:
+        return {
+            "coco": section_cmp(a.get("coco", {}), b.get("coco", {}), COCO_KEYS),
+            "fixed": section_cmp(a.get("fixed", {}), b.get("fixed", {}), FIXED_KEYS),
+        }
 
     result: dict = {
         "schema_version": 1,
-        "run_a": {
-            "dir": str(run_a_dir),
-            "name": (run_a_info or {}).get("name", run_a_dir.name),
-            "model_id": (run_a_info or {}).get("model_id"),
-            "role": (run_a_info or {}).get("role"),
-        },
-        "run_b": {
-            "dir": str(run_b_dir),
-            "name": (run_b_info or {}).get("name", run_b_dir.name),
-            "model_id": (run_b_info or {}).get("model_id"),
-            "role": (run_b_info or {}).get("role"),
-        },
+        "run_a": run_summary(run_a_dir, run_a_info),
+        "run_b": run_summary(run_b_dir, run_b_info),
         "conditions_matched": True,
         "conditions": metrics_a["conditions"],
-        "coco": section_cmp(metrics_a.get("coco", {}), metrics_b.get("coco", {}), coco_keys),
-        "fixed": section_cmp(metrics_a.get("fixed", {}), metrics_b.get("fixed", {}), fixed_keys),
+        **compare_detection(metrics_a, metrics_b),
         "best_conf": section_cmp(
-            metrics_a.get("best_conf", {}), metrics_b.get("best_conf", {}), best_keys
+            metrics_a.get("best_conf", {}), metrics_b.get("best_conf", {}), BEST_CONF_KEYS
         ),
         "negatives": section_cmp(
-            metrics_a.get("negatives", {}), metrics_b.get("negatives", {}), neg_keys
+            metrics_a.get("negatives", {}), metrics_b.get("negatives", {}), NEGATIVE_KEYS
         ),
     }
 
     if latency_a and latency_b:
-        result["latency"] = section_cmp(latency_a, latency_b, ("mean_ms", "p50_ms", "p95_ms"))
+        result["latency"] = section_cmp(latency_a, latency_b, LATENCY_KEYS)
 
     subsets_a = metrics_a.get("subsets")
     subsets_b = metrics_b.get("subsets")
     if isinstance(subsets_a, dict) and isinstance(subsets_b, dict):
-        subsets_cmp = {}
-        for sub_name in sorted(set(subsets_a) & set(subsets_b)):
-            subsets_cmp[sub_name] = {
-                "coco": section_cmp(
-                    subsets_a[sub_name].get("coco", {}),
-                    subsets_b[sub_name].get("coco", {}),
-                    coco_keys,
-                ),
-                "fixed": section_cmp(
-                    subsets_a[sub_name].get("fixed", {}),
-                    subsets_b[sub_name].get("fixed", {}),
-                    fixed_keys,
-                ),
-            }
-        result["subsets"] = subsets_cmp
+        result["subsets"] = {
+            name: compare_detection(subsets_a[name], subsets_b[name])
+            for name in sorted(subsets_a.keys() & subsets_b.keys())
+        }
 
     return result

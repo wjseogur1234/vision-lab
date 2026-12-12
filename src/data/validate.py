@@ -6,7 +6,6 @@
 import logging
 import math
 import random
-import shutil
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -15,10 +14,12 @@ from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
-from utils.file_io import read_csv, read_json, read_yaml, sha256_file, write_csv, write_json
+from utils.file_io import read_csv, sha256_file, write_csv, write_json
 from utils.visualizer import GT_COLOR, draw_boxes, save_image
 
 from .child_zone import capture_group
+from .dataset_input import read_coco_splits, read_dataset_metadata
+from .dataset_output import prepare_output_directory, publish_directory
 from .metadata import size_bucket
 
 logger = logging.getLogger(__name__)
@@ -54,12 +55,7 @@ def resolve_image_root(dataset_dir: Path, metadata: dict | None = None) -> Path:
     """데이터셋의 실제 이미지 루트 폴더를 찾는다."""
     dataset_dir = Path(dataset_dir)
     if metadata is None:
-        meta_path = dataset_dir / "metadata.yaml"
-        metadata = (
-            read_yaml(meta_path) or {}
-            if meta_path.is_file()
-            else {}
-        )
+        metadata = read_dataset_metadata(dataset_dir)
     configured = metadata.get("image_root")
     if configured:
         candidate = Path(configured)
@@ -178,27 +174,14 @@ def validate_dataset(
             f"검증 출력 폴더가 이미 있습니다: {output_dir}. overwrite=true로 덮어쓰세요."
         )
 
-    metadata_path = dataset_dir / "metadata.yaml"
-    metadata = (
-        read_yaml(metadata_path) or {}
-        if metadata_path.is_file()
-        else {}
-    )
+    metadata = read_dataset_metadata(dataset_dir)
     image_root = (
         Path(image_root_override)
         if image_root_override is not None
         else resolve_image_root(dataset_dir, metadata)
     )
 
-    inputs_hash: dict[str, str] = {}
-    documents: dict[str, dict] = {}
-    for split in splits:
-        ann_path = dataset_dir / "annotations" / f"{split}.json"
-        if not ann_path.is_file():
-            raise FileNotFoundError(f"{split} COCO JSON이 없습니다: {ann_path}")
-        inputs_hash[f"annotations/{split}.json"] = sha256_file(ann_path, 12)
-        documents[split] = read_json(ann_path)
-
+    documents, inputs_hash = read_coco_splits(dataset_dir, splits)
     manifest_path = dataset_dir / "manifest.csv"
     manifest_rows: list[dict] = []
     if manifest_path.is_file():
@@ -306,16 +289,14 @@ def validate_dataset(
         positives = total_images - negatives
         total_boxes = sum(counts)
 
-        presence_rows.append(
-            {
-                "split": split,
-                "images": total_images,
-                "positive": positives,
-                "negative": negatives,
-                "negative_ratio": round(negatives / total_images, 4) if total_images else 0.0,
-                "boxes": total_boxes,
-            }
-        )
+        presence = {
+            "images": total_images,
+            "positive": positives,
+            "negative": negatives,
+            "negative_ratio": round(negatives / total_images, 4) if total_images else 0.0,
+            "boxes": total_boxes,
+        }
+        presence_rows.append({"split": split, **presence})
 
         bucket_counter = Counter(count_bucket(c) for c in counts)
         for bucket in ("0", "1", "2-5", "6-9", "10+"):
@@ -345,11 +326,7 @@ def validate_dataset(
 
         sorted_counts = sorted(counts)
         split_summary[split] = {
-            "images": total_images,
-            "positive": positives,
-            "negative": negatives,
-            "negative_ratio": round(negatives / total_images, 4) if total_images else 0.0,
-            "boxes": total_boxes,
+            **presence,
             "max_boxes_per_image": max(counts, default=0),
             "median_boxes_per_image": _quantile([float(c) for c in sorted_counts], 0.50),
             "size_buckets": {
@@ -474,9 +451,7 @@ def validate_dataset(
         )
 
     # 4) 결과 저장 (DV-8)
-    temporary = output_dir.with_name(output_dir.name + ".tmp")
-    shutil.rmtree(temporary, ignore_errors=True)
-    temporary.mkdir(parents=True, exist_ok=True)
+    temporary = prepare_output_directory(output_dir)
 
     write_csv(temporary / "issues.csv", ISSUE_FIELDS, issues)
     write_csv(
@@ -539,10 +514,7 @@ def validate_dataset(
     }
     write_json(temporary / "report.json", report)
 
-    if output_dir.exists():
-        shutil.rmtree(output_dir)
-    output_dir.parent.mkdir(parents=True, exist_ok=True)
-    temporary.rename(output_dir)
+    publish_directory(temporary, output_dir)
     logger.info(
         "데이터 검증 완료: %s (issues=%d, passed_critical=%s)",
         output_dir,

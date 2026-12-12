@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from data.dataset_input import annotations_by_image
 from infer.schema import ImagePrediction
 from utils.file_io import write_csv
 from utils.visualizer import (
@@ -89,9 +90,7 @@ def select_and_render_cases(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    gt_by_img: dict[int, list[dict]] = {}
-    for ann in coco_doc.get("annotations", []):
-        gt_by_img.setdefault(int(ann["image_id"]), []).append(ann)
+    gt_by_img = annotations_by_image(coco_doc)
 
     pred_by_img = {int(p.image_id): p for p in predictions}
     match_by_img = {int(m["image_id"]): m for m in match_records}
@@ -219,9 +218,7 @@ def render_side_by_side_comparisons(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    gt_by_img: dict[int, list[dict]] = {}
-    for ann in coco_doc.get("annotations", []):
-        gt_by_img.setdefault(int(ann["image_id"]), []).append(ann)
+    gt_by_img = annotations_by_image(coco_doc)
 
     pa_map = {int(p.image_id): p for p in preds_a}
     pb_map = {int(p.image_id): p for p in preds_b}

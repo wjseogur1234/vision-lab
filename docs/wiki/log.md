@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.54"
+version: "0.15.0-draft.55"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,11 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 추론과 평가의 공통 처리 정리
+
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 공통 설정과 데이터 입출력 모듈을 반영했다.
+- 지표 정의와 기준 실행의 설정 차이를 기록하는 위치를 명시했다.
 
 ## [2026-12-12] query | 실행 진입점과 처리 절차 분리
 

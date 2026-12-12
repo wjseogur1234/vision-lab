@@ -16,7 +16,6 @@ from eval import tracking as eval_tracking
 from infer.schema import ModelSpec, read_predictions_jsonl
 from train import provenance, rundir
 from train import tracking as train_tracking
-from utils.config_diff import compute_config_diff, diff_tags, write_config_diff
 from utils.file_io import read_csv, read_json, read_jsonl, write_json, write_yaml
 from utils.logger import attach_file_handler, detach_handler
 from utils.tracking_schema import format_eval_run_name, format_infer_run_name
@@ -169,16 +168,19 @@ def run_inference_job(
             vis_count = int(vis_cfg.get("count", 0))
             vis_dir = (run_dir / "visualizations") if vis_count > 0 else None
 
+            predict_options = {
+                "conf": float(inf_cfg["conf"]),
+                "iou": float(inf_cfg["iou"]),
+                "imgsz": int(inf_cfg["imgsz"]),
+                "max_det": int(inf_cfg["max_det"]),
+            }
             pred_path = run_dir / "predictions.jsonl"
             summary = run_dataset(
                 detector,
                 annotation_file,
                 image_root,
                 pred_path,
-                conf=float(inf_cfg["conf"]),
-                iou=float(inf_cfg["iou"]),
-                imgsz=int(inf_cfg["imgsz"]),
-                max_det=int(inf_cfg["max_det"]),
+                **predict_options,
                 batch_size=int(inf_cfg["batch"]),
                 limit=inf_cfg.get("limit"),
                 visualize_dir=vis_dir,
@@ -200,10 +202,7 @@ def run_inference_job(
                     image_root,
                     warmup=int(lat_cfg.get("warmup", 20)),
                     num_images=int(lat_cfg.get("images", 200)),
-                    conf=float(inf_cfg["conf"]),
-                    iou=float(inf_cfg["iou"]),
-                    imgsz=int(inf_cfg["imgsz"]),
-                    max_det=int(inf_cfg["max_det"]),
+                    **predict_options,
                 )
                 write_json(run_dir / "latency.json", lat_result)
                 logger.info(
@@ -370,6 +369,25 @@ def run_evaluation_job(
         latency_data = None
         dataset_dir = Path(config["dataset_dir"])
         diff_tags_map = None
+
+        def log_result(*, failed: bool) -> None:
+            record_mlflow(
+                tracking_cfg,
+                run_dir=run_dir,
+                record=record,
+                metrics_out=metrics_out,
+                latency_data=latency_data,
+                description=description,
+                conf_fixed=conf_fixed,
+                iou_match=iou_match,
+                conf_sweep_spec=conf_sweep_spec,
+                iou_sweep_spec=iou_sweep_spec,
+                metadata_build_hash=metadata_build_hash,
+                failed=failed,
+                dataset_dir=dataset_dir,
+                diff_tags_map=diff_tags_map,
+            )
+
         try:
             record["status"] = "evaluating"
             if config.get("name") is None:
@@ -401,20 +419,9 @@ def run_evaluation_job(
 
             write_yaml(run_dir / "config.yaml", config)
             if tracking_kind == "mlflow":
-                baseline_run_id = tracking_cfg.get("baseline_run_id")
-                base_cfg, base_name = train_tracking.load_baseline_config(
-                    str(tracking_cfg["uri"]), baseline_run_id, repo_dir
+                diff_tags_map = train_tracking.record_config_diff(
+                    config, repo_dir, run_dir, tracking_uri=str(tracking_cfg["uri"])
                 )
-                diff_doc = compute_config_diff(
-                    base_cfg,
-                    config,
-                    baseline_run_id=None
-                    if str(baseline_run_id or "") in {"", "none"}
-                    else str(baseline_run_id),
-                    baseline_run_name=base_name,
-                )
-                write_config_diff(run_dir / "config_diff.json", diff_doc)
-                diff_tags_map = diff_tags(diff_doc)
 
             inf_rec = record["inference"]
             conditions = {
@@ -500,22 +507,7 @@ def run_evaluation_job(
             rundir.write_record(run_dir, record)
 
             if tracking_kind == "mlflow":
-                record_mlflow(
-                    tracking_cfg,
-                    run_dir=run_dir,
-                    record=record,
-                    metrics_out=metrics_out,
-                    latency_data=latency_data,
-                    description=description,
-                    conf_fixed=conf_fixed,
-                    iou_match=iou_match,
-                    conf_sweep_spec=conf_sweep_spec,
-                    iou_sweep_spec=iou_sweep_spec,
-                    metadata_build_hash=metadata_build_hash,
-                    failed=False,
-                    dataset_dir=dataset_dir,
-                    diff_tags_map=diff_tags_map,
-                )
+                log_result(failed=False)
 
             coco_s = metrics_out["coco"]
             fixed_s = metrics_out["fixed"]
@@ -536,22 +528,7 @@ def run_evaluation_job(
             _mark_run_failed(run_dir, record, error)
             if tracking_kind == "mlflow":
                 try:
-                    record_mlflow(
-                        tracking_cfg,
-                        run_dir=run_dir,
-                        record=record,
-                        metrics_out=metrics_out,
-                        latency_data=latency_data,
-                        description=description,
-                        conf_fixed=conf_fixed,
-                        iou_match=iou_match,
-                        conf_sweep_spec=conf_sweep_spec,
-                        iou_sweep_spec=iou_sweep_spec,
-                        metadata_build_hash=metadata_build_hash,
-                        failed=True,
-                        dataset_dir=dataset_dir,
-                        diff_tags_map=diff_tags_map,
-                    )
+                    log_result(failed=True)
                 except Exception:
                     logger.exception("실패 평가 Run의 MLflow 기록에 실패했습니다.")
             raise

@@ -9,12 +9,15 @@ import io
 import logging
 from collections.abc import Sequence
 from pathlib import Path
+from typing import NamedTuple
 
 import matplotlib
 import numpy as np
 from faster_coco_eval import COCO, COCOeval_faster
 
-from data.metadata import MEDIUM_AREA_MAX, SMALL_AREA_MAX, size_bucket
+from data.dataset_input import annotations_by_image
+from data.metadata import size_bucket
+from eval.schema import BEST_CONF_KEYS, COCO_KEYS, COCO_SIZE_BY_KEY, DETECTION_KEYS
 from infer.schema import Detection, ImagePrediction
 from utils.boxes import compute_iou_matrix
 from utils.file_io import write_csv, write_json, write_jsonl
@@ -41,6 +44,12 @@ def safe_prf1(tp: int, fp: int, fn: int) -> tuple[float | None, float | None, fl
         round(recall, 6) if recall is not None else None,
         round(f1, 6) if f1 is not None else None,
     )
+
+
+def detection_summary(tp: int, fp: int, fn: int) -> dict:
+    """고정 기준값, 스윕, 환경별 평가에서 공통으로 쓰는 검출 지표다."""
+    precision, recall, f1 = safe_prf1(tp, fp, fn)
+    return {"tp": tp, "fp": fp, "fn": fn, "precision": precision, "recall": recall, "f1": f1}
 
 
 def match_image(
@@ -146,20 +155,6 @@ def compute_coco_metrics(
     image_ids_subset: set[int] | None = None,
 ) -> dict[str, float | None]:
     """faster_coco_eval로 COCO AP/AR 지표를 계산한다(maxDets=[1, 10, 100])."""
-    keys = (
-        "AP50-95",
-        "AP50",
-        "AP75",
-        "AP_small",
-        "AP_medium",
-        "AP_large",
-        "AR1",
-        "AR10",
-        "AR100",
-        "AR_small",
-        "AR_medium",
-    )
-
     if image_ids_subset is not None:
         images = [img for img in coco_doc["images"] if int(img["id"]) in image_ids_subset]
         annotations = [
@@ -170,14 +165,13 @@ def compute_coco_metrics(
             "annotations": annotations,
             "categories": coco_doc["categories"],
         }
-        valid_ids = {int(img["id"]) for img in images}
     else:
         sub_doc = coco_doc
-        valid_ids = {int(img["id"]) for img in coco_doc["images"]}
 
     if not sub_doc["images"] or not sub_doc["annotations"]:
-        return {k: None for k in keys}
+        return dict.fromkeys(COCO_KEYS)
 
+    valid_ids = {int(img["id"]) for img in sub_doc["images"]}
     coco_dt_list: list[dict] = []
     for pred in predictions:
         if int(pred.image_id) not in valid_ids:
@@ -193,24 +187,11 @@ def compute_coco_metrics(
             )
 
     if not coco_dt_list:
-        has_small = any(float(a.get("area", 0)) < SMALL_AREA_MAX for a in sub_doc["annotations"])
-        has_med = any(
-            SMALL_AREA_MAX <= float(a.get("area", 0)) < MEDIUM_AREA_MAX
-            for a in sub_doc["annotations"]
-        )
-        has_large = any(float(a.get("area", 0)) >= MEDIUM_AREA_MAX for a in sub_doc["annotations"])
+        # 정답이 있는 구간은 0점이다. 정답이 없는 구간은 계산할 수 없다.
+        sizes = {size_bucket(float(ann.get("area", 0))) for ann in sub_doc["annotations"]}
         return {
-            "AP50-95": 0.0,
-            "AP50": 0.0,
-            "AP75": 0.0,
-            "AP_small": 0.0 if has_small else None,
-            "AP_medium": 0.0 if has_med else None,
-            "AP_large": 0.0 if has_large else None,
-            "AR1": 0.0,
-            "AR10": 0.0,
-            "AR100": 0.0,
-            "AR_small": 0.0 if has_small else None,
-            "AR_medium": 0.0 if has_med else None,
+            key: 0.0 if size is None or size in sizes else None
+            for key, size in COCO_SIZE_BY_KEY.items()
         }
 
     f_logger = logging.getLogger("faster_coco_eval")
@@ -229,47 +210,30 @@ def compute_coco_metrics(
     finally:
         f_logger.setLevel(prev_level)
 
-    # COCOeval stats indices:
-    # 0: AP50-95, 1: AP50, 2: AP75, 3: AP_small, 4: AP_medium, 5: AP_large
-    # 6: AR1, 7: AR10, 8: AR100, 9: AR_small, 10: AR_medium, 11: AR_large
-    return {
-        "AP50-95": _clean_coco_stat(stats[0]),
-        "AP50": _clean_coco_stat(stats[1]),
-        "AP75": _clean_coco_stat(stats[2]),
-        "AP_small": _clean_coco_stat(stats[3]),
-        "AP_medium": _clean_coco_stat(stats[4]),
-        "AP_large": _clean_coco_stat(stats[5]),
-        "AR1": _clean_coco_stat(stats[6]),
-        "AR10": _clean_coco_stat(stats[7]),
-        "AR100": _clean_coco_stat(stats[8]),
-        "AR_small": _clean_coco_stat(stats[9]),
-        "AR_medium": _clean_coco_stat(stats[10]),
-    }
+    return {key: _clean_coco_stat(stats[i]) for i, key in enumerate(COCO_KEYS)}
+
+
+class _ImageInputs(NamedTuple):
+    image: dict
+    annotations: list[dict]
+    detections: Sequence[Detection]
 
 
 def _group_gt_and_preds(
     coco_doc: dict,
     predictions: Sequence[ImagePrediction],
     image_ids_subset: set[int] | None = None,
-) -> tuple[list[dict], dict[int, list[dict]], dict[int, ImagePrediction]]:
-    images = (
-        [img for img in coco_doc["images"] if int(img["id"]) in image_ids_subset]
-        if image_ids_subset is not None
-        else list(coco_doc["images"])
-    )
-    valid_ids = {int(img["id"]) for img in images}
-    gt_by_img: dict[int, list[dict]] = {img_id: [] for img_id in valid_ids}
-    for ann in coco_doc.get("annotations", []):
-        img_id = int(ann["image_id"])
-        if img_id in gt_by_img:
-            gt_by_img[img_id].append(ann)
-
-    pred_by_img: dict[int, ImagePrediction] = {}
-    for pred in predictions:
-        img_id = int(pred.image_id)
-        if img_id in valid_ids:
-            pred_by_img[img_id] = pred
-    return images, gt_by_img, pred_by_img
+) -> list[_ImageInputs]:
+    """COCO 이미지 순서를 유지한다. 예측이 없는 이미지도 평가에 포함한다."""
+    gt_by_img = annotations_by_image(coco_doc)
+    detections = {int(pred.image_id): pred.detections for pred in predictions}
+    inputs = []
+    for image in coco_doc["images"]:
+        image_id = int(image["id"])
+        if image_ids_subset is not None and image_id not in image_ids_subset:
+            continue
+        inputs.append(_ImageInputs(image, gt_by_img.get(image_id, []), detections.get(image_id, ())))
+    return inputs
 
 
 def compute_fixed_metrics(
@@ -281,7 +245,7 @@ def compute_fixed_metrics(
     image_ids_subset: set[int] | None = None,
 ) -> tuple[dict, dict, list[dict], list[dict]]:
     """고정 기준값(conf, iou)으로 전체 지표, 음성 오탐, 이미지별 표, 짝짓기 기록을 계산한다."""
-    images, gt_by_img, pred_by_img = _group_gt_and_preds(coco_doc, predictions, image_ids_subset)
+    images = _group_gt_and_preds(coco_doc, predictions, image_ids_subset)
 
     total_tp = 0
     total_fp = 0
@@ -296,13 +260,9 @@ def compute_fixed_metrics(
     per_image_rows: list[dict] = []
     match_records: list[dict] = []
 
-    for img in images:
+    for img, gts, dets in images:
         img_id = int(img["id"])
         fname = str(img["file_name"])
-        gts = gt_by_img.get(img_id, [])
-        pred_obj = pred_by_img.get(img_id)
-        dets = pred_obj.detections if pred_obj is not None else []
-
         pred_recs, missed, tp, fp, fn = match_image(
             dets, gts, conf_thres=conf_thres, iou_thres=iou_thres
         )
@@ -346,7 +306,6 @@ def compute_fixed_metrics(
             }
         )
 
-    precision, recall, f1 = safe_prf1(total_tp, total_fp, total_fn)
     recall_small = (
         round(size_tp["small"] / size_total["small"], 6) if size_total["small"] > 0 else None
     )
@@ -357,12 +316,7 @@ def compute_fixed_metrics(
     fixed = {
         "conf": float(conf_thres),
         "iou": float(iou_thres),
-        "tp": total_tp,
-        "fp": total_fp,
-        "fn": total_fn,
-        "precision": precision,
-        "recall": recall,
-        "f1": f1,
+        **detection_summary(total_tp, total_fp, total_fn),
         "recall_small": recall_small,
         "recall_medium": recall_medium,
     }
@@ -375,9 +329,7 @@ def compute_fixed_metrics(
 
 
 def _aggregate_counts(
-    images: Sequence[dict],
-    gt_by_img: dict[int, list[dict]],
-    pred_by_img: dict[int, ImagePrediction],
+    images: Sequence[_ImageInputs],
     *,
     conf_thres: float,
     iou_thres: float,
@@ -385,13 +337,8 @@ def _aggregate_counts(
     total_tp = 0
     total_fp = 0
     total_fn = 0
-    for img in images:
-        img_id = int(img["id"])
-        pred_obj = pred_by_img.get(img_id)
-        dets = pred_obj.detections if pred_obj is not None else []
-        _, _, tp, fp, fn = match_image(
-            dets, gt_by_img.get(img_id, []), conf_thres=conf_thres, iou_thres=iou_thres
-        )
+    for _, gts, dets in images:
+        _, _, tp, fp, fn = match_image(dets, gts, conf_thres=conf_thres, iou_thres=iou_thres)
         total_tp += tp
         total_fp += fp
         total_fn += fn
@@ -406,17 +353,12 @@ def compute_pr_curve(
     num_points: int = 101,
 ) -> list[dict]:
     """모든 예측을 score 내림차순으로 정렬해 IoU 기준 PR 곡선(101점 보간)을 계산한다."""
-    images, gt_by_img, pred_by_img = _group_gt_and_preds(coco_doc, predictions)
-    total_gt = sum(len(gt_by_img[int(img["id"])]) for img in images)
+    images = _group_gt_and_preds(coco_doc, predictions)
+    total_gt = sum(len(item.annotations) for item in images)
 
     scored_matches: list[tuple[float, int]] = []
-    for img in images:
-        img_id = int(img["id"])
-        pred_obj = pred_by_img.get(img_id)
-        dets = pred_obj.detections if pred_obj is not None else []
-        recs, _, _, _, _ = match_image(
-            dets, gt_by_img.get(img_id, []), conf_thres=0.0, iou_thres=iou_thres
-        )
+    for _, gts, dets in images:
+        recs, _, _, _, _ = match_image(dets, gts, conf_thres=0.0, iou_thres=iou_thres)
         for rec in recs:
             scored_matches.append((float(rec["score"]), 1 if rec["result"] == "tp" else 0))
 
@@ -470,45 +412,24 @@ def compute_sweeps(
     override_best_conf: float | None = None,
 ) -> tuple[list[dict], list[dict], dict]:
     """신뢰도 스윕, IoU 스윕, best_conf 지표를 계산한다."""
-    images, gt_by_img, pred_by_img = _group_gt_and_preds(coco_doc, predictions)
+    images = _group_gt_and_preds(coco_doc, predictions)
 
-    f1_conf_rows: list[dict] = []
-    for conf in conf_grid:
-        tp, fp, fn = _aggregate_counts(
-            images, gt_by_img, pred_by_img, conf_thres=float(conf), iou_thres=iou_match
-        )
-        p, r, f1 = safe_prf1(tp, fp, fn)
-        f1_conf_rows.append(
-            {
-                "conf": round(float(conf), 4),
-                "tp": tp,
-                "fp": fp,
-                "fn": fn,
-                "precision": p,
-                "recall": r,
-                "f1": f1,
-            }
-        )
+    # 두 스윕과 검증 분할의 기준값이 겹쳐도 같은 짝짓기는 한 번만 한다.
+    summaries: dict[tuple[float, float], dict] = {}
 
+    def scores(conf: float, iou: float) -> dict:
+        key = (conf, iou)
+        if key not in summaries:
+            counts = _aggregate_counts(images, conf_thres=conf, iou_thres=iou)
+            summaries[key] = detection_summary(*counts)
+        return summaries[key]
+
+    def confidence_row(conf: float) -> dict:
+        return {"conf": round(conf, 4), **scores(conf, iou_match)}
+
+    f1_conf_rows = [confidence_row(float(conf)) for conf in conf_grid]
     if override_best_conf is not None:
-        tp, fp, fn = _aggregate_counts(
-            images,
-            gt_by_img,
-            pred_by_img,
-            conf_thres=float(override_best_conf),
-            iou_thres=iou_match,
-        )
-        p, r, f1 = safe_prf1(tp, fp, fn)
-        best_conf_summary = {
-            "conf": round(float(override_best_conf), 4),
-            "tp": tp,
-            "fp": fp,
-            "fn": fn,
-            "precision": p,
-            "recall": r,
-            "f1": f1,
-            "source": "val_fixed",
-        }
+        best_conf_summary = {**confidence_row(float(override_best_conf)), "source": "val_fixed"}
     else:
         # 최대 F1, 같으면 낮은 conf 선택(evaluation-protocol 6.2절)
         best_row = max(
@@ -520,24 +441,9 @@ def compute_sweeps(
         )
         best_conf_summary = {**best_row, "source": "sweep_max_f1"}
 
-    iou_sweep_rows: list[dict] = []
-    for iou in iou_grid:
-        tp, fp, fn = _aggregate_counts(
-            images, gt_by_img, pred_by_img, conf_thres=conf_fixed, iou_thres=float(iou)
-        )
-        p, r, f1 = safe_prf1(tp, fp, fn)
-        iou_sweep_rows.append(
-            {
-                "iou": round(float(iou), 4),
-                "tp": tp,
-                "fp": fp,
-                "fn": fn,
-                "precision": p,
-                "recall": r,
-                "f1": f1,
-            }
-        )
-
+    iou_sweep_rows = [
+        {"iou": round(float(iou), 4), **scores(conf_fixed, float(iou))} for iou in iou_grid
+    ]
     return f1_conf_rows, iou_sweep_rows, best_conf_summary
 
 
@@ -709,13 +615,13 @@ def evaluate_predictions(
     )
     write_csv(
         curves_dir / "f1_conf.csv",
-        ("conf", "tp", "fp", "fn", "precision", "recall", "f1"),
+        BEST_CONF_KEYS,
         f1_conf_rows,
         extrasaction="ignore",
     )
     write_csv(
         curves_dir / "iou_sweep.csv",
-        ("iou", "tp", "fp", "fn", "precision", "recall", "f1"),
+        ("iou", *DETECTION_KEYS),
         iou_sweep_rows,
         extrasaction="ignore",
     )

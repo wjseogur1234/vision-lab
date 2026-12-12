@@ -3,7 +3,6 @@ import logging
 import os
 import random
 import re
-import shutil
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,7 +13,7 @@ from utils.file_io import read_csv, read_json, write_csv, write_yaml
 
 from .child_frames import frame_path, mp4_index
 from .child_zone import capture_group, sample_frames, voc_person_boxes
-from .dataset_output import finalize_dataset, write_annotations
+from .dataset_output import finalize_dataset, prepare_output_directory, write_annotations
 
 logger = logging.getLogger(__name__)
 
@@ -320,8 +319,7 @@ def write_dataset(
 ):
     if destination.exists() and not overwrite:
         raise FileExistsError(f"이미 있습니다: {destination}. 버전을 올리거나 overwrite=true를 쓴다.")
-    temporary = destination.with_name(destination.name + ".tmp")
-    shutil.rmtree(temporary, ignore_errors=True)
+    temporary = prepare_output_directory(destination)
     annotations_dir = temporary / "annotations"
     annotations_dir.mkdir(parents=True)
     if image_sources:

@@ -11,7 +11,6 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from train import checks, provenance, resume, rundir, runner, tracking
-from utils.config_diff import compute_config_diff, diff_tags, write_config_diff
 from utils.file_io import write_yaml
 from utils.logger import attach_file_handler, detach_handler
 from utils.tracking_schema import (
@@ -125,20 +124,9 @@ def _run_attempt(
         mlflow_run_name = record["run_name"]
 
         if tracking_kind == "mlflow" and use_extended:
-            baseline_run_id = tracking_options.get("baseline_run_id")
-            base_cfg, base_name = tracking.load_baseline_config(
-                tracking_options.get("uri"), baseline_run_id, repo_dir
+            diff_tags_map = tracking.record_config_diff(
+                config, repo_dir, run_dir, tracking_uri=tracking_options.get("uri")
             )
-            diff_doc = compute_config_diff(
-                base_cfg,
-                config,
-                baseline_run_id=None
-                if str(baseline_run_id or "") in {"", "none"}
-                else str(baseline_run_id),
-                baseline_run_name=base_name,
-            )
-            write_config_diff(run_dir / "config_diff.json", diff_doc)
-            diff_tags_map = diff_tags(diff_doc)
 
             seq_prefix = run_dir.name.split("__", 1)[0]
             mlflow_run_name = run_dir.name

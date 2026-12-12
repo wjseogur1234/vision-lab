@@ -8,6 +8,14 @@ import mlflow
 import torch
 from mlflow.entities import LoggedModelInput
 
+from eval.schema import (
+    BEST_CONF_KEYS,
+    COCO_KEYS,
+    DETECTION_KEYS,
+    FIXED_KEYS,
+    LATENCY_KEYS,
+    NEGATIVE_KEYS,
+)
 from train.tracking import (
     check_server,
     create_external_logged_model,
@@ -181,53 +189,27 @@ def flatten_evaluation_metrics(
     """mlflow-tracking-spec 7.6절의 eval/<분할>/<지표> 평탄화 맵을 만든다."""
     flat: dict[str, float] = {}
 
-    def put(name: str, value: object) -> None:
-        if value is not None:
-            flat[name] = float(value)
+    def add_metrics(prefix: str, values: dict | None, keys: tuple[str, ...]) -> None:
+        if not values:
+            return
+        for key in keys:
+            value = values.get(key)
+            if value is not None:
+                flat[f"eval/{prefix}/{key}"] = float(value)
 
-    coco = metrics.get("coco") or {}
-    for k in (
-        "AP50-95",
-        "AP50",
-        "AP75",
-        "AP_small",
-        "AP_medium",
-        "AP_large",
-        "AR1",
-        "AR10",
-        "AR100",
-        "AR_small",
-        "AR_medium",
-    ):
-        put(f"eval/{split}/{k}", coco.get(k))
+    add_metrics(split, metrics.get("coco"), COCO_KEYS)
+    add_metrics(f"{split}/fixed", metrics.get("fixed"), FIXED_KEYS)
+    add_metrics(f"{split}/best", metrics.get("best_conf"), BEST_CONF_KEYS)
+    add_metrics(f"{split}/neg", metrics.get("negatives"), NEGATIVE_KEYS)
+    add_metrics("latency", latency, LATENCY_KEYS)
 
-    fixed = metrics.get("fixed") or {}
-    for k in ("precision", "recall", "f1", "tp", "fp", "fn", "recall_small", "recall_medium"):
-        put(f"eval/{split}/fixed/{k}", fixed.get(k))
-
-    best = metrics.get("best_conf") or {}
-    for k in ("conf", "f1", "precision", "recall", "tp", "fp", "fn"):
-        put(f"eval/{split}/best/{k}", best.get(k))
-
-    neg = metrics.get("negatives") or {}
-    for k in ("images", "fp_images", "fp"):
-        put(f"eval/{split}/neg/{k}", neg.get(k))
-
-    if latency:
-        for k in ("mean_ms", "p50_ms", "p95_ms"):
-            put(f"eval/latency/{k}", latency.get(k))
-
-    subsets = metrics.get("subsets") or {}
-    for sub_name, sub_data in subsets.items():
-        sub_coco = sub_data.get("coco") or {}
-        for k in ("AP50-95", "AP50", "AP75", "AP_small", "AP_medium", "AR100"):
-            put(f"eval/{sub_name}/{k}", sub_coco.get(k))
-        sub_fixed = sub_data.get("fixed") or {}
-        for k in ("precision", "recall", "f1", "tp", "fp", "fn"):
-            put(f"eval/{sub_name}/fixed/{k}", sub_fixed.get(k))
-        sub_neg = sub_data.get("negatives") or {}
-        for k in ("fp_images", "fp"):
-            put(f"eval/{sub_name}/neg/{k}", sub_neg.get(k))
+    # 출처별 평가는 규격에 지정된 일부 지표만 기록한다.
+    for name, subset in (metrics.get("subsets") or {}).items():
+        add_metrics(
+            name, subset.get("coco"), ("AP50-95", "AP50", "AP75", "AP_small", "AP_medium", "AR100")
+        )
+        add_metrics(f"{name}/fixed", subset.get("fixed"), DETECTION_KEYS)
+        add_metrics(f"{name}/neg", subset.get("negatives"), ("fp_images", "fp"))
 
     return flat
 
