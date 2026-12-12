@@ -38,8 +38,9 @@ def test_architecture_dependency_boundaries():
         "utils": {"data", "eval", "infer", "tracking", "train"},
         "data": {"eval", "infer", "tracking", "train"},
         "infer": {"data", "train", "eval", "tracking", "fastapi", "uvicorn"},
-        "tracking": {"data", "eval", "infer", "train"},
-        "eval": {"libreyolo", "train"},
+        # 기존 예측만 평가할 때 torch를 불러오지 않는다.
+        "tracking": {"data", "eval", "infer", "train", "torch"},
+        "eval": {"libreyolo", "train", "torch"},
         "train": {"data", "infer", "eval"},
     }
     for path in (ROOT / "src").rglob("*.py"):

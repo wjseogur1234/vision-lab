@@ -6,7 +6,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tracking.provenance import collect, file_sha256, libreyolo_version, source_run_id
+from tracking.provenance import (
+    collect,
+    file_sha256,
+    libreyolo_version,
+    source_run_id,
+    torch_version,
+)
 
 
 def _init_git_repo(repo_dir: Path) -> None:
@@ -106,6 +112,10 @@ def test_file_sha256_reads_complete_file_and_handles_missing_file(tmp_path: Path
 
 def test_reads_installed_libreyolo_version():
     assert libreyolo_version() == version("libreyolo")
+
+
+def test_reads_installed_torch_version():
+    assert torch_version() == version("torch")
 
 
 def test_source_run_id_reads_the_run_that_owns_the_weights(tmp_path, caplog):

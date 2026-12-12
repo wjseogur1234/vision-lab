@@ -55,6 +55,7 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
         "git_branch": "feat/training",
         "git_dirty": "false",
         "libreyolo_version": "1.8.0",
+        "torch_version": "2.11.0+cu128",
     }
     desc = build_description(
         objective="기준 평가",
@@ -78,6 +79,15 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
     params = build_evaluation_params(
         record, conf_fixed=0.25, iou_match=0.50, conf_sweep_spec="0.10:0.90:0.05", iou_sweep_spec="0.50:0.95:0.05"
     )
+    # 실행 환경은 평가 프로세스가 아니라 추론 기록의 값이다.
+    assert params["env.device"] == "cpu"
+    assert params["env.libreyolo"] == "1.8.0"
+    assert params["env.torch"] == "2.11.0+cu128"
+    older = {key: value for key, value in record.items() if key != "torch_version"}
+    older_params = build_evaluation_params(
+        older, conf_fixed=0.25, iou_match=0.50, conf_sweep_spec="0.10:0.90:0.05", iou_sweep_spec="0.50:0.95:0.05"
+    )
+    assert older_params["env.torch"] == "unknown"
     metrics = {
         "coco": {"AP50-95": 0.30, "AP50": 0.55},
         "fixed": {"precision": 0.7, "recall": 0.6, "f1": 0.646, "tp": 60, "fp": 25, "fn": 40},
