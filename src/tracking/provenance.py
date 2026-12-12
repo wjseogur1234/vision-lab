@@ -32,6 +32,11 @@ def libreyolo_version() -> str:
     return version("libreyolo")
 
 
+def torch_version() -> str:
+    """설치된 torch 버전. torch를 불러오지 않고 패키지 정보만 읽는다."""
+    return version("torch")
+
+
 def file_sha256(path: Path) -> str | None:
     """파일의 SHA-256. 파일이 없거나 폴더면 `None`이다."""
     try:

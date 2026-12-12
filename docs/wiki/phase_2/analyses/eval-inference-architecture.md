@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.23"
+version: "0.0.0-draft.24"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
@@ -197,6 +197,8 @@ flowchart LR
   두 모듈은 `tracking.common`을 공유한다.
   평가 시 LibreYOLO 학습 로거를 불러오지 않는다.
 - `tracking`에서 사용하는 다른 프로젝트 패키지는 `utils`뿐이다.
+- `tracking`과 `eval`은 `torch`를 불러오지 않는다.
+  패키지 버전은 `importlib.metadata`로 읽는다.
 - `data`가 import하는 다른 프로젝트 패키지는 `utils`뿐이다.
 - 추론 패키지에서 `libreyolo`는 `infer.models`만 불러온다.
 
@@ -366,6 +368,7 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 | `dataset`, `dataset_hash`, `split`, `split_hash`, `annotation_file` | 평가 데이터 |
 | `inference` | `imgsz`, `conf`, `iou`, `max_det`, `batch`, `device` |
 | `git_commit`, `git_dirty` | 코드 상태 |
+| `libreyolo_version`, `torch_version` | 추론 때 설치된 패키지 버전. 평가 Run의 `env.libreyolo`, `env.torch`가 된다. `torch_version`이 없는 기존 기록은 `unknown`으로 기록한다 |
 | `mlflow_run_id` | `evaluate`가 연 Run. 그 전에는 `null` |
 | `created`, `finished` | UTC 시각 |
 

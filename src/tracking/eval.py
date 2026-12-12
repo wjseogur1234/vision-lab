@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import mlflow
-import torch
 from mlflow.data.meta_dataset import MetaDataset
 from mlflow.entities import LoggedModelInput
 
@@ -150,7 +149,7 @@ def build_evaluation_params(
         "eval.metadata_build": none_if_empty(metadata_build_hash),
         "env.device": str(inf.get("device", "unknown")),
         "env.libreyolo": str(record.get("libreyolo_version", "unknown")),
-        "env.torch": str(torch.__version__),
+        "env.torch": str(record.get("torch_version", "unknown")),
     }
 
 

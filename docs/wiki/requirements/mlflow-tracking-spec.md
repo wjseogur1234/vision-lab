@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.5.0-draft.7"
+version: "0.5.0-draft.8"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/experiment-classification-log-design.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "GLOSSARY.md"]
 created: 2026-11-29
@@ -327,7 +327,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 | `eval.conf_fixed`, `eval.iou_match` | 고정 기준값 |
 | `eval.conf_sweep`, `eval.iou_sweep` | 스윕 범위. 예: `0.10:0.90:0.05` |
 | `eval.metadata_build` | 메타데이터 `build.json`의 입력 해시. 없으면 `none` |
-| `env.device`, `env.libreyolo`, `env.torch` | 실행 환경 |
+| `env.device`, `env.libreyolo`, `env.torch` | 추론 실행 환경. 평가 `run.json`의 값이다. 값이 없으면 `unknown` |
 
 ### 7.6 Metrics
 

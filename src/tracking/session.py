@@ -169,6 +169,7 @@ def new_prediction_record(
         "git_branch": prov["git_branch"],
         "git_dirty": prov["git_dirty"],
         "libreyolo_version": provenance.libreyolo_version(),
+        "torch_version": provenance.torch_version(),
         "mlflow_run_id": None,
         "predictions_sha256": None,
         "matches_sha256": None,

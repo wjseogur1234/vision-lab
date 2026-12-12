@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.61"
+version: "0.15.0-draft.62"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,15 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 평가 Run의 torch 버전을 추론 기록에서 읽기
+
+- 갱신: [MLflow 기록 규격](requirements/mlflow-tracking-spec.md) 7.5절
+  - `env.*`는 추론 실행 환경이다. 평가 `run.json`에서 읽는다.
+- 갱신: [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)
+  - `run.json` 키에 `libreyolo_version`, `torch_version`을 넣었다.
+  - `tracking`과 `eval`은 `torch`를 불러오지 않는다.
+- 기존 평가 기록에는 `torch_version`이 없다. 다시 평가하면 `env.torch`는 `unknown`이다.
 
 ## [2026-12-12] query | 단계 함수 분리를 학습·로그·정성 평가 문서에 반영
 
