@@ -17,8 +17,15 @@ from faster_coco_eval import COCO, COCOeval_faster
 
 from data.dataset_input import annotations_by_image
 from data.metadata import size_bucket
-from eval.schema import BEST_CONF_KEYS, COCO_KEYS, COCO_SIZE_BY_KEY, DETECTION_KEYS
+from eval.schema import (
+    CONF_SWEEP_FIELDS,
+    CONFUSION_FIELDS,
+    IOU_SWEEP_FIELDS,
+    PER_IMAGE_FIELDS,
+    PR_FIELDS,
+)
 from infer.schema import Detection, ImagePrediction
+from tracking.schema import COCO_KEYS, COCO_SIZE_BY_KEY
 from utils.boxes import compute_iou_matrix
 from utils.file_io import write_csv, write_json, write_jsonl
 
@@ -592,7 +599,7 @@ def evaluate_predictions(
     write_json(output_dir / "metrics.json", metrics)
     write_csv(
         output_dir / "per_image.csv",
-        ("image_id", "file_name", "gt", "pred", "tp", "fp", "fn", "is_negative"),
+        PER_IMAGE_FIELDS,
         per_image_rows,
         extrasaction="ignore",
     )
@@ -604,24 +611,24 @@ def evaluate_predictions(
     ]
     write_csv(
         output_dir / "confusion_matrix.csv",
-        ("gt_class", "pred_person", "pred_background"),
+        CONFUSION_FIELDS,
         cm_rows,
         extrasaction="ignore",
     )
 
     curves_dir = output_dir / "curves"
     write_csv(
-        curves_dir / "pr.csv", ("recall", "precision", "score"), pr_rows, extrasaction="ignore"
+        curves_dir / "pr.csv", PR_FIELDS, pr_rows, extrasaction="ignore"
     )
     write_csv(
         curves_dir / "f1_conf.csv",
-        BEST_CONF_KEYS,
+        CONF_SWEEP_FIELDS,
         f1_conf_rows,
         extrasaction="ignore",
     )
     write_csv(
         curves_dir / "iou_sweep.csv",
-        ("iou", *DETECTION_KEYS),
+        IOU_SWEEP_FIELDS,
         iou_sweep_rows,
         extrasaction="ignore",
     )

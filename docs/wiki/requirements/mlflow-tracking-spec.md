@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.5.0-draft.5"
+version: "0.5.0-draft.6"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/experiment-classification-log-design.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "GLOSSARY.md"]
 created: 2026-11-29
@@ -123,7 +123,7 @@ MLflow에 기록할 때는 실행 폴더 이름을 표시 이름으로 쓴다.
 - 데이터셋 버전(`person-v2` 등)과 실행 번호는 별개다.
 - 프로젝트 실행 ID와 MLflow 실행 ID는 `run.json`에서 확인한다.
 
-[실행명 구성](../phase_2/analyses/experiment-classification-log-design.md#4-run-naming-convention) · [번호 배정](../../../src/train/rundir.py) · [ADR-0011](../../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)
+[실행명 구성](../phase_2/analyses/experiment-classification-log-design.md#4-run-naming-convention) · [번호 배정](../../../src/tracking/rundir.py) · [ADR-0011](../../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)
 
 ### 재개
 
@@ -174,19 +174,19 @@ ID가 `null`이면 로컬에만 기록한다.
   이 키가 없는 이전 실행은 MLflow 기본값을 따른다. 기본값에서는 수집하지 않는다.
 
 근거는 `lab` 이미지의 MLflow 3.18.0 소스다(2026-12-07 확인).
-[MLflow System Metrics](https://mlflow.org/docs/latest/ml/tracking/system-metrics/) · [시스템 지표 모니터 소스](https://github.com/mlflow/mlflow/blob/v3.18.0/mlflow/system_metrics/system_metrics_monitor.py) · [자체 로거](../../../src/train/tracking.py)
+[MLflow System Metrics](https://mlflow.org/docs/latest/ml/tracking/system-metrics/) · [시스템 지표 모니터 소스](https://github.com/mlflow/mlflow/blob/v3.18.0/mlflow/system_metrics/system_metrics_monitor.py) · [자체 로거](../../../src/tracking/train.py)
 
 ### 5.2 필수 Tags
 
 | tag | 값 예 | 출처 |
 |---|---|---|
-| `git_commit` | 학습 시점의 전체 Git SHA | `train.provenance` |
-| `git_branch` | `refactor/hydra-config` | `train.provenance` |
-| `git_dirty` | `true`, `false`, `unknown` | `train.provenance` |
-| `dataset` | `person` | `train.provenance` (`metadata.yaml`의 `name`) |
-| `dataset_source` | `101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)` | `train.provenance` (`metadata.yaml`의 `dataset_folder`) |
+| `git_commit` | 학습 시점의 전체 Git SHA | `tracking.provenance` |
+| `git_branch` | `refactor/hydra-config` | `tracking.provenance` |
+| `git_dirty` | `true`, `false`, `unknown` | `tracking.provenance` |
+| `dataset` | `person` | `tracking.provenance` (`metadata.yaml`의 `name`) |
+| `dataset_source` | `101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)` | `tracking.provenance` (`metadata.yaml`의 `dataset_folder`) |
 | `dataset_hash` | `a46ccda46855` (person), `unknown` (mini) | 가공 데이터 DVC 포인터의 `outs[0].md5` 앞 12자리 |
-| `split_hash` | 분할 파일 SHA-256의 앞 12자리 | `train.provenance` |
+| `split_hash` | 분할 파일 SHA-256의 앞 12자리 | `tracking.provenance` |
 | `model` | `yolox-s` | `scripts/train/run_training.py` (`model.id`) |
 | `purpose` | `manual`(기본), `baseline` 등 | 학습 설정의 `purpose`. 스모크 학습은 로컬 전용이다 |
 | `run_id` | 프로젝트 Run UUID | `run.json` |
@@ -216,7 +216,7 @@ ID가 `null`이면 로컬에만 기록한다.
 `best.pt`는 이전 시도에서 저장한 가중치일 수 있다.
 LibreYOLO 기본 로거는 신규 학습 종료 시
 `results.csv`와 `summary.json`도 파일이 있으면 올린다.
-[학습 스크립트](../../../scripts/train/run_training.py) · [자체 로거](../../../src/train/tracking.py)
+[학습 스크립트](../../../scripts/train/run_training.py) · [자체 로거](../../../src/tracking/train.py)
 
 ## 6. 연동 제약
 
@@ -241,7 +241,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 
 | 항목 | 규칙 |
 |---|---|
-| 기록 주체 | `scripts/eval/evaluate.py` (`eval.tracking`) |
+| 기록 주체 | `scripts/eval/evaluate.py` (`tracking.eval`) |
 | 실험 | `person-detection/eval` |
 | 기본 결과 루트 | `outputs/runs/detect/eval/` |
 | 실행 번호 | 학습 번호와 별도로 매긴다 |
@@ -273,7 +273,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 |---|---|---|---|
 | `experiment.type` | `training`, `evaluation` | `evaluation` | `training` |
 | `experiment.objective` | 실행 목적 | 기본 `baseline_eval` | 기본 `baseline_train` |
-| `change.target` | [변경 대상 9종](../../../src/utils/tracking_schema.py) | 기본 `none` | 기본 `finetuning` |
+| `change.target` | [변경 대상 9종](../../../src/tracking/schema.py) | 기본 `none` | 기본 `finetuning` |
 | `change.scope` | 변경 범위 | 기본 `single` | 기본 `single` |
 | `change.secondary_targets` | 추가 변경 대상 | 기본 `none` | 기본 `none` |
 | `current_best.run_id` | 기준 모델의 실행 ID | 기본 `none` | 기본 `none` |
@@ -288,7 +288,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 - 점이 든 tag를 검색할 때는 이름을 백틱으로 감싼다.
   예: ``tags.`experiment.type` = 'evaluation' AND tags.`experiment.status` = 'valid'``
 - 신규 학습 Run의 확장 태그는 `configs/train/tracking/mlflow.yaml`의 `extended_tags: true`로 켠다.
-  `src/train/tracking.py`(`build_training_extended_tags`, `TaggedMLflowLogger.mark_failed`)와 `src/train/session.py`에서 처리한다.
+  `src/tracking/train.py`(`build_training_extended_tags`, `TaggedMLflowLogger.mark_failed`)와 `src/train/session.py`에서 처리한다.
 - 학습 중 예외가 나면 `experiment.status`를 `failed`로 갱신한다.
 - Phase 2 이전의 학습 Run에는 확장 태그를 더하지 않는다. tag가 없으면 `experiment.type=training`으로 본다.
 
@@ -346,7 +346,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 ### 7.7 Artifacts
 
 평가가 성공하고 `tracking.log_artifacts=true`일 때의 규칙이다.
-[평가 기록 코드](../../../src/eval/tracking.py)에 따라 존재하는 파일만 올린다.
+[평가 기록 코드](../../../src/tracking/eval.py)에 따라 존재하는 파일만 올린다.
 
 | 파일 | MLflow에 저장 |
 |---|---|

@@ -1,3 +1,5 @@
+"""데이터, 가중치와 코드의 출처를 수집한다."""
+
 import logging
 import re
 import subprocess
@@ -6,7 +8,8 @@ from pathlib import Path
 
 import yaml
 
-from utils.file_io import read_json, read_yaml, sha256_file
+from tracking.rundir import read_record
+from utils.file_io import read_yaml, sha256_file
 
 logger = logging.getLogger(__name__)
 
@@ -47,13 +50,12 @@ def source_run_id(weights: Path) -> str | None:
     record_path = folder.parent / "run.json"
     if not record_path.is_file():
         return None
-    # rundir.read_record와 같은 읽기다. train 모듈끼리 import하지 않으려고 직접 읽는다.
     try:
-        record = read_json(record_path)
+        record = read_record(folder.parent)
     except (OSError, ValueError) as error:
         logger.warning("가중치 출처의 실행 기록을 읽을 수 없습니다: %s", error)
         return None
-    if not isinstance(record, dict):
+    except TypeError:
         logger.warning("가중치 출처의 실행 기록이 JSON 객체가 아닙니다: %s", record_path)
         return None
     return record.get("run_id") or None

@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [phase-2, error-analysis, qualitative, improvement-strategy, person-detection]
 sources: ["wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "GLOSSARY.md"]
 created: 2026-12-11
@@ -79,7 +79,7 @@ updated: 2026-12-12
 
 모든 전략은 **관찰 → 문제 정의 → 원인 가설 → 개선 전략 → 실험 설계 → 평가 기준** 형식을 따른다.
 우선순위는 P0(최우선) → P1(높음) → P2(중간) 순이다.
-아래 실험은 제안 단계다. 태그는 [변경 대상 9종](../../../../src/utils/tracking_schema.py)을 쓴다.
+아래 실험은 제안 단계다. 태그는 [변경 대상 9종](../../../../src/tracking/schema.py)을 쓴다.
 여러 대상을 함께 바꾸면 `change.scope=multi`와 `change.secondary_targets`를 기록한다.
 
 ### 전략 1 [P0 | 데이터 품질]: 누락 라벨 정제 및 110 중복 제거

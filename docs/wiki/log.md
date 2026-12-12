@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.55"
+version: "0.15.0-draft.57"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,17 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 학습과 평가의 실행 기록 정리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)에 로거 생성 조건과 로컬 실행 방식을 반영했다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 공통 로그 처리와 평가 입력 공유 방식을 반영했다.
+
+## [2026-12-12] query | 실험 기록 패키지 분리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)와 [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 `src/tracking/`을 반영했다.
+- [MLflow 기록 규격](requirements/mlflow-tracking-spec.md)의 코드 링크를 갱신했다.
+- 실행 경로와 MLflow 태그, 지표 이름은 유지했다.
 
 ## [2026-12-12] query | 추론과 평가의 공통 처리 정리
 
@@ -43,7 +54,7 @@ updated: 2026-12-12
 - [평가 보고서](phase_2/analyses/baseline-evaluation-report.md)에서 최초 비교와 P2 보완 비교를 구분했다.
 - [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 검증 경로가 ADR-0011과 다른 점을 기록했다.
 - [오류 분석](phase_2/analyses/error-analysis-strategy.md)에서 라벨 누락과 미검출을 구분했다.
-- 후속 실험의 변경 대상 태그를 [허용 목록](../../src/utils/tracking_schema.py)에 맞췄다.
+- 후속 실험의 변경 대상 태그를 [허용 목록](../../src/tracking/schema.py)에 맞췄다.
 - 가공 데이터셋 5개의 이미지 수를 `metadata.yaml`과 대조했다.
 - 평가 보고서 6절의 검증·최종 평가 10행을 `outputs/runs/compare/finetuning-gains.csv`와 대조했다.
 

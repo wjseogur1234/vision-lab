@@ -10,19 +10,13 @@ import uuid
 from contextlib import ExitStack
 from pathlib import Path
 
-from train import checks, provenance, resume, rundir, runner, tracking
+from tracking import common, provenance, rundir
+from tracking import train as train_tracking
+from tracking.schema import format_smoke_run_name, format_train_run_name
+from train import checks, resume, runner
 from utils.file_io import write_yaml
-from utils.logger import attach_file_handler, detach_handler
-from utils.tracking_schema import (
-    format_logged_model_name,
-    format_smoke_run_name,
-    format_train_run_name,
-)
 
 logger = logging.getLogger(__name__)
-
-# LibreYOLO 로그는 execution.log에 쓰지 않는다.
-EXCLUDED_LOGGERS = ("libreyolo",)
 
 
 def _run_attempt(
@@ -37,11 +31,11 @@ def _run_attempt(
     execution = attempt["execution"]
     checkpoint = attempt.get("checkpoint")
     stage = "setup"
-    handler = None
+    resources = ExitStack()
     loggers = []
     try:
         rundir.write_record(run_dir, record)
-        handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
+        resources.enter_context(rundir.execution_log(run_dir))
         if checkpoint is None:
             logger.info("실행 시작: %s", record["run_dir"])
             write_yaml(run_dir / "config.yaml", config, sort_keys=True)
@@ -75,16 +69,6 @@ def _run_attempt(
             record["source_run_id"] = source_id
         rundir.write_record(run_dir, record)
 
-        def save_mlflow_id(run_id: str) -> None:
-            record["mlflow_run_id"] = run_id
-            rundir.write_record(run_dir, record)
-
-        def save_logged_model(logged_model_id: str, registry_version: str | None) -> None:
-            record["logged_model_id"] = logged_model_id
-            if registry_version is not None:
-                record["registry_version"] = registry_version
-            rundir.write_record(run_dir, record)
-
         model_options = config["model"]
         baseline_path = None
         if checkpoint is None and model_options.get("model_class"):
@@ -110,77 +94,17 @@ def _run_attempt(
                     }
             rundir.write_record(run_dir, record)
 
-        tracking_options = config["tracking"]
-        tracking_kind = tracking_options["kind"]
-        mlflow_run_id = None
-        if checkpoint is not None:
-            mlflow_run_id = record["mlflow_run_id"]
-            tracking_kind = "mlflow" if mlflow_run_id else "none"
-
-        use_extended = bool(tracking_options.get("extended_tags")) and checkpoint is None
-        diff_tags_map = None
-        dataset_info = None
-        model_info = None
-        mlflow_run_name = record["run_name"]
-
-        if tracking_kind == "mlflow" and use_extended:
-            diff_tags_map = tracking.record_config_diff(
-                config, repo_dir, run_dir, tracking_uri=tracking_options.get("uri")
-            )
-
-            seq_prefix = run_dir.name.split("__", 1)[0]
-            mlflow_run_name = run_dir.name
-            record["mlflow_run_name"] = mlflow_run_name
-            rundir.write_record(run_dir, record)
-
-            dataset_info = {
-                "dataset_dir": str(dataset_dir),
-                "dataset_name": tags["dataset"],
-                "dataset_hash": tags["dataset_hash"],
-                "dataset_source": tags["dataset_source"],
-                "split_hash": tags["split_hash"],
-            }
-            model_info = {
-                "name": format_logged_model_name(tags["model"], seq_prefix),
-                "family": tags["model"],
-                "role": str(tracking_options.get("model_role") or "candidate"),
-                "register_model": bool(tracking_options.get("register_model", False)),
-                "params": {
-                    "imgsz": str(config.get("train", {}).get("imgsz", "")),
-                    "epochs": str(config.get("train", {}).get("epochs", "")),
-                    "batch": str(config.get("train", {}).get("batch", "")),
-                },
-                "tags": {
-                    "model.id": f"{tags['model']}.{seq_prefix}.best",
-                    "model.family": tags["model"],
-                    "model.role": str(tracking_options.get("model_role") or "candidate"),
-                    "model.weights": rundir.relative_path(
-                        run_dir / "weights" / "best.pt", repo_dir
-                    ),
-                    "local.run_dir": record["run_dir"],
-                },
-            }
-
-        logger_kwargs: dict = {
-            "kind": tracking_kind,
-            "experiment": tracking_options.get("experiment"),
-            "run_name": mlflow_run_name,
-            "tags": {**tags, "run_id": record["run_id"], "run_dir": record["run_dir"]},
-            "options": tracking_options,
-            "config": config if tracking_options.get("log_config", True) else None,
-            "on_run_start": save_mlflow_id,
-            "resume_run_id": mlflow_run_id,
-        }
-        if use_extended:
-            logger_kwargs.update(
-                dataset_info=dataset_info,
-                model_info=model_info,
-                on_model_logged=save_logged_model,
-                diff_tags_map=diff_tags_map,
-                source_run_id=record.get("source_run_id"),
-                model_id=f"{tags['model']}.{seq_prefix}.best",
-            )
-        loggers = tracking.make_loggers(**logger_kwargs)
+        loggers = train_tracking.make_run_loggers(
+            config,
+            repo_dir=repo_dir,
+            run_dir=run_dir,
+            dataset_dir=dataset_dir,
+            record=record,
+            tags=tags,
+            resuming=checkpoint is not None,
+        )
+        for backend in reversed(loggers):
+            resources.callback(backend.close)
         options.update(
             project=str(run_dir.parent),
             name=run_dir.name,
@@ -226,10 +150,7 @@ def _run_attempt(
                 logger.exception("최초 학습 설정을 보존할 수 없습니다.")
         raise
     finally:
-        for backend in loggers:
-            backend.close()
-        if handler is not None:
-            detach_handler(handler)
+        resources.close()
 
 
 def run_training(
@@ -260,7 +181,7 @@ def run_new(
         raise ValueError("smoke 실행은 로컬 전용입니다(ADR-0009 1B). tracking=none으로 실행하세요.")
     if tracking_options["kind"] == "mlflow":
         try:
-            tracking.check_server(tracking_options["uri"])
+            common.check_server(tracking_options["uri"])
         except ConnectionError:
             logger.error(
                 "MLflow를 시작하세요: docker compose up -d mlflow. "
@@ -321,7 +242,7 @@ def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
             resume.check_version(record, provenance.libreyolo_version())
             config = resume.load_config(run_dir / "config.yaml")
             if record["mlflow_run_id"] is not None:
-                tracking.check_run(config["tracking"]["uri"], record["mlflow_run_id"])
+                common.check_run(config["tracking"]["uri"], record["mlflow_run_id"])
             checkpoint = run_dir / "weights" / "last.pt"
             checkpoint_hash = provenance.file_sha256(checkpoint)
             if checkpoint_hash is None:

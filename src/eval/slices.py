@@ -8,25 +8,9 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from eval.metrics import compute_coco_metrics, detection_summary
-from eval.schema import DETECTION_KEYS
+from eval.schema import SLICE_COUNTS, SLICE_FIELDS, SLICE_IDENTIFIERS, SLICE_RATES
 from infer.schema import ImagePrediction
 from utils.file_io import read_csv, write_csv
-
-SLICE_FIELDS = (
-    "slice_key",
-    "slice_value",
-    "images",
-    "gt",
-    *DETECTION_KEYS,
-    "AP50",
-    "AP50-95",
-    "low_sample",
-    "missing_share",
-)
-
-SLICE_IDENTIFIERS = ("slice_key", "slice_value", "images", "gt", "low_sample")
-SLICE_RATES = ("recall", "precision", "f1", "AP50", "AP50-95")
-SLICE_COUNTS = ("fn", "fp")
 
 DEFAULT_SINGLE_KEYS = (
     "source",

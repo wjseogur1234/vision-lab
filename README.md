@@ -25,6 +25,9 @@ git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 �
 - `configs/`에 실행 설정을 둔다.
 - `scripts/`에서 명령 인자와 설정을 읽는다. 로그와 프로세스도 여기서 설정한다.
 - `src/`에 처리 로직을 둔다. 함수는 일반 Python 값을 받는다.
+- [`src/tracking/`](src/tracking/)에서 실행 폴더와 출처, MLflow 기록을 관리한다.
+  학습은 `tracking.train`을 쓴다. 평가는 `tracking.eval`을 쓴다.
+  서버 연결과 모델 등록은 `tracking.common`을 공유한다.
 - `tests/src/`에서 처리 결과를 검사한다. `tests/scripts/`에서 명령과 설정을 검사한다.
 
 여러 모듈이 필요한 작업은 아래 함수로 실행한다.

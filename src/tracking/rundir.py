@@ -1,3 +1,5 @@
+"""실행 폴더를 만들고 잠금과 실행 기록을 관리한다."""
+
 import fcntl
 import json
 import os
@@ -10,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from utils.file_io import read_json
+from utils.logger import attach_file_handler, detach_handler
 
 RUN_NUMBER = re.compile(r"run-([0-9]+)(?:__.*)?")
 VALID_PREFIX = re.compile(r"^[a-z0-9]+$")
@@ -81,6 +84,16 @@ def lock(run_dir: Path) -> Iterator[None]:
         yield
     finally:
         os.close(fd)
+
+
+@contextmanager
+def execution_log(run_dir: Path) -> Iterator[None]:
+    """실행 중에만 execution.log를 연다. LibreYOLO는 자체 로그에 기록한다."""
+    handler = attach_file_handler(run_dir / "execution.log", exclude=("libreyolo",))
+    try:
+        yield
+    finally:
+        detach_handler(handler)
 
 
 def utc_now() -> str:

@@ -4,6 +4,7 @@ import logging
 import math
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from data.metadata import verify_metadata_inputs
@@ -12,18 +13,14 @@ from eval import baseline as eval_baseline
 from eval import metrics as eval_metrics
 from eval import qualitative as eval_qual
 from eval import slices as eval_slices
-from eval import tracking as eval_tracking
-from infer.schema import ModelSpec, read_predictions_jsonl
-from train import provenance, rundir
-from train import tracking as train_tracking
+from infer.schema import ImagePrediction, ModelSpec, read_predictions_jsonl
+from tracking import common, provenance, rundir
+from tracking import eval as eval_tracking
+from tracking.eval import record_mlflow
+from tracking.schema import format_eval_run_name, format_infer_run_name
 from utils.file_io import read_csv, read_json, read_jsonl, write_json, write_yaml
-from utils.logger import attach_file_handler, detach_handler
-from utils.tracking_schema import format_eval_run_name, format_infer_run_name
 
 logger = logging.getLogger(__name__)
-
-# LibreYOLO 로그는 execution.log에 쓰지 않는다. 학습 실행 폴더와 같은 규칙이다.
-EXCLUDED_LOGGERS = ("libreyolo",)
 
 SHARED_INFERENCE_KEYS = (
     "log_level",
@@ -45,6 +42,20 @@ def _mark_run_failed(run_dir: Path, record: dict, error: BaseException) -> None:
     record["finished"] = rundir.utc_now()
     record["error"] = f"{type(error).__name__}: {error}"
     rundir.write_record(run_dir, record)
+
+
+def _short_hash(path: Path) -> str:
+    return (provenance.file_sha256(path) or "")[:12]
+
+
+def _prediction_options(inference: dict) -> dict:
+    """추론, 지연 측정, 평가 조건에 같은 값을 적용한다."""
+    return {
+        "imgsz": int(inference["imgsz"]),
+        "conf": float(inference["conf"]),
+        "iou": float(inference["iou"]),
+        "max_det": int(inference["max_det"]),
+    }
 
 
 def _build_prediction_record(
@@ -87,10 +98,7 @@ def _build_prediction_record(
         "split_hash": prov["split_hash"],
         "annotation_file": rundir.relative_path(annotation_file, repo_dir),
         "inference": {
-            "imgsz": int(inf_cfg["imgsz"]),
-            "conf": float(inf_cfg["conf"]),
-            "iou": float(inf_cfg["iou"]),
-            "max_det": int(inf_cfg["max_det"]),
+            **_prediction_options(inf_cfg),
             "batch": int(inf_cfg["batch"]),
             "device": device,
         },
@@ -141,8 +149,7 @@ def run_inference_job(
         prefix=run_prefix,
         name_builder=build_name,
     )
-    with rundir.lock(run_dir):
-        handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
+    with rundir.lock(run_dir), rundir.execution_log(run_dir):
         record: dict | None = None
         try:
             write_yaml(run_dir / "config.yaml", config)
@@ -168,12 +175,7 @@ def run_inference_job(
             vis_count = int(vis_cfg.get("count", 0))
             vis_dir = (run_dir / "visualizations") if vis_count > 0 else None
 
-            predict_options = {
-                "conf": float(inf_cfg["conf"]),
-                "iou": float(inf_cfg["iou"]),
-                "imgsz": int(inf_cfg["imgsz"]),
-                "max_det": int(inf_cfg["max_det"]),
-            }
+            predict_options = _prediction_options(inf_cfg)
             pred_path = run_dir / "predictions.jsonl"
             summary = run_dataset(
                 detector,
@@ -187,7 +189,7 @@ def run_inference_job(
                 visualize_count=vis_count,
                 visualize_conf=float(vis_cfg.get("conf", 0.25)),
             )
-            record["predictions_sha256"] = (provenance.file_sha256(pred_path) or "")[:12]
+            record["predictions_sha256"] = _short_hash(pred_path)
             record["inference_summary"] = summary
 
             lat_cfg = config.get("latency") or {}
@@ -222,8 +224,6 @@ def run_inference_job(
             if record is not None:
                 _mark_run_failed(run_dir, record, error)
             raise
-        finally:
-            detach_handler(handler)
 
 
 def parse_sweep(eval_cfg: dict, prefix: str) -> tuple[list[float], str]:
@@ -262,62 +262,134 @@ def load_test_subsets(dataset_dir: Path, split: str) -> dict[str, dict] | None:
     return subsets or None
 
 
-def record_mlflow(
-    tracking_cfg: dict,
-    *,
-    run_dir: Path,
-    record: dict,
-    metrics_out: dict | None,
-    latency_data: dict | None,
-    description: str,
-    conf_fixed: float,
-    iou_match: float,
-    conf_sweep_spec: str,
-    iou_sweep_spec: str,
-    metadata_build_hash: str | None,
-    failed: bool,
-    dataset_dir: Path | None = None,
-    diff_tags_map: dict[str, str] | None = None,
-) -> str:
-    """평가 Run의 MLflow tag·param·지표·아티팩트를 기록하고 run.json을 갱신한다."""
-    tags = eval_tracking.build_evaluation_tags(
-        record,
-        experiment_objective=str(tracking_cfg["experiment_objective"]),
-        change_target=str(tracking_cfg["change_target"]),
-        change_method=str(tracking_cfg["change_method"]),
-        baseline_run_id=tracking_cfg.get("baseline_run_id"),
-        experiment_status="failed" if failed else "valid",
-        change_scope=str(tracking_cfg.get("change_scope") or "single"),
-        secondary_targets=tracking_cfg.get("change_secondary_targets"),
-        current_best_run_id=tracking_cfg.get("current_best_run_id"),
-        diff_tags_map=diff_tags_map,
+def _evaluation_directory(
+    config: dict,
+    repo_dir: Path,
+    run_inference: Callable[[dict, Path], Path] | None,
+) -> Path:
+    """기존 예측 폴더를 확인한다. 폴더를 지정하지 않으면 먼저 추론한다."""
+    if config.get("run_dir"):
+        run_dir = Path(config["run_dir"])
+        if not run_dir.is_dir():
+            raise FileNotFoundError(f"평가 실행 폴더가 없습니다: {run_dir}")
+        return run_dir
+    if run_inference is None:
+        raise ValueError("run_dir이 없으면 run_inference 함수를 넘겨야 합니다.")
+    inference = {key: config[key] for key in SHARED_INFERENCE_KEYS}
+    inference.update(
+        name=config.get("name"),
+        run_kind="eval",
+        change_method=str(config["tracking"].get("change_method") or "eval"),
+        visualize={"count": 0, "conf": 0.25},
     )
-    params = eval_tracking.build_evaluation_params(
-        record,
-        conf_fixed=conf_fixed,
-        iou_match=iou_match,
-        conf_sweep_spec=conf_sweep_spec,
-        iou_sweep_spec=iou_sweep_spec,
-        metadata_build_hash=metadata_build_hash,
-    )
-    mlflow_run_id = eval_tracking.log_evaluation_run(
-        tracking_uri=str(tracking_cfg["uri"]),
-        experiment_name=str(tracking_cfg["experiment"]),
-        run_dir=run_dir,
-        record=record,
-        metrics=metrics_out,
-        latency=latency_data,
-        description=description,
-        tags=tags,
-        params=params,
-        log_artifacts=False if failed else bool(tracking_cfg.get("log_artifacts", True)),
-        failed=failed,
-        dataset_dir=dataset_dir,
-        register_model=bool(tracking_cfg.get("register_model", False)),
-    )
-    record["mlflow_run_id"] = mlflow_run_id
+    return run_inference(inference, repo_dir)
+
+
+def _start_evaluation(run_dir: Path, record: dict, config: dict) -> None:
+    """기존 실행 이름을 유지하고 평가 시작 상태를 저장한다."""
+    record["status"] = "evaluating"
+    if config.get("name") is None:
+        record["mlflow_run_name"] = (
+            run_dir.name
+            if "__" in run_dir.name
+            else format_eval_run_name(
+                run_dir.name,
+                str(record["split"]),
+                str(record["model_id"]),
+                str(record.get("role") or "candidate"),
+                str(config["tracking"].get("change_method") or "eval"),
+            )
+        )
     rundir.write_record(run_dir, record)
-    return mlflow_run_id
+
+
+@dataclass(frozen=True)
+class _EvaluationInputs:
+    run_dir: Path
+    dataset_dir: Path
+    split: str
+    model_id: str
+    coco: dict
+    predictions: list[ImagePrediction]
+
+
+def _load_evaluation_inputs(
+    run_dir: Path, repo_dir: Path, dataset_dir: Path, record: dict
+) -> _EvaluationInputs:
+    """실행에 사용한 라벨과 예측을 읽는다."""
+    annotation_path = repo_dir / record["annotation_file"]
+    if not annotation_path.is_file():
+        annotation_path = dataset_dir / "annotations" / f"{record['split']}.json"
+    coco_doc = read_json(annotation_path)
+    pred_path = run_dir / "predictions.jsonl"
+    if not pred_path.is_file():
+        raise FileNotFoundError(f"predictions.jsonl이 없습니다: {pred_path}")
+    predictions = read_predictions_jsonl(pred_path)
+    return _EvaluationInputs(
+        run_dir=run_dir,
+        dataset_dir=dataset_dir,
+        split=str(record["split"]),
+        model_id=str(record["model_id"]),
+        coco=coco_doc,
+        predictions=predictions,
+    )
+
+
+def _evaluate_details(
+    inputs: _EvaluationInputs,
+    eval_cfg: dict,
+    per_image_rows: list[dict],
+    match_records: list[dict],
+    metadata_dir: Path | None,
+) -> None:
+    """검증을 마친 메타데이터를 슬라이스 평가와 사례 선별에 함께 쓴다."""
+    metadata_by_file = None
+    if metadata_dir is not None:
+        metadata_by_file = eval_slices.load_split_metadata(metadata_dir, inputs.split)
+        logger.info("Slice 평가 시작: %s (metadata=%d행)", inputs.run_dir, len(metadata_by_file))
+        eval_slices.evaluate_slices(
+            inputs.coco,
+            inputs.predictions,
+            per_image_rows,
+            metadata_by_file,
+            low_sample_threshold=int(eval_cfg.get("low_sample_threshold", 50)),
+            output_csv=inputs.run_dir / "slices.csv",
+        )
+
+    cases_per_type = int(eval_cfg.get("qualitative_cases_per_type", 20))
+    if cases_per_type > 0:
+        image_root = resolve_image_root(inputs.dataset_dir)
+        logger.info("정성 사례 선별 시작: 유형별 최대 %d장", cases_per_type)
+        eval_qual.select_and_render_cases(
+            inputs.coco,
+            inputs.predictions,
+            per_image_rows,
+            match_records,
+            image_root,
+            inputs.run_dir / "qualitative",
+            model_id=inputs.model_id,
+            cases_per_type=cases_per_type,
+            seed=int(eval_cfg.get("qualitative_seed", 0)),
+            metadata_by_file=metadata_by_file,
+            filter_key=eval_cfg.get("qualitative_filter_key"),
+            filter_value=eval_cfg.get("qualitative_filter_value"),
+        )
+
+
+def _log_evaluation_summary(run_dir: Path, metrics_out: dict) -> None:
+    coco_s = metrics_out["coco"]
+    fixed_s = metrics_out["fixed"]
+    logger.info(
+        "평가 완료: %s | AP50-95=%.4f AP50=%.4f | P=%.4f R=%.4f F1=%.4f (FN=%d FP=%d)",
+        run_dir,
+        coco_s.get("AP50-95") or 0.0,
+        coco_s.get("AP50") or 0.0,
+        fixed_s.get("precision") or 0.0,
+        fixed_s.get("recall") or 0.0,
+        fixed_s.get("f1") or 0.0,
+        fixed_s.get("fn") or 0,
+        fixed_s.get("fp") or 0,
+    )
 
 
 def run_evaluation_job(
@@ -347,27 +419,13 @@ def run_evaluation_job(
     conf_grid, conf_sweep_spec = parse_sweep(eval_cfg, "conf")
     iou_grid, iou_sweep_spec = parse_sweep(eval_cfg, "iou")
 
-    if config.get("run_dir"):
-        run_dir = Path(config["run_dir"])
-        if not run_dir.is_dir():
-            raise FileNotFoundError(f"평가 실행 폴더가 없습니다: {run_dir}")
-    else:
-        if run_inference is None:
-            raise ValueError("run_dir이 없으면 run_inference 함수를 넘겨야 합니다.")
-        inf_config = {k: config[k] for k in SHARED_INFERENCE_KEYS}
-        inf_config["name"] = config.get("name")
-        inf_config["run_kind"] = "eval"
-        inf_config["change_method"] = str(tracking_cfg.get("change_method") or "eval")
-        inf_config["visualize"] = {"count": 0, "conf": 0.25}
-        run_dir = run_inference(inf_config, repo_dir)
-
+    run_dir = _evaluation_directory(config, repo_dir, run_inference)
+    dataset_dir = Path(config["dataset_dir"])
     with rundir.lock(run_dir):
         record = rundir.read_record(run_dir)
-        handler = attach_file_handler(run_dir / "execution.log", exclude=EXCLUDED_LOGGERS)
         metadata_build_hash = None
         metrics_out = None
         latency_data = None
-        dataset_dir = Path(config["dataset_dir"])
         diff_tags_map = None
 
         def log_result(*, failed: bool) -> None:
@@ -388,152 +446,76 @@ def run_evaluation_job(
                 diff_tags_map=diff_tags_map,
             )
 
-        try:
-            record["status"] = "evaluating"
-            if config.get("name") is None:
-                if "__" in run_dir.name:
-                    record["mlflow_run_name"] = run_dir.name
-                else:
-                    record["mlflow_run_name"] = format_eval_run_name(
-                        run_dir.name,
-                        str(record["split"]),
-                        str(record["model_id"]),
-                        str(record.get("role") or "candidate"),
-                        str(tracking_cfg.get("change_method") or "eval"),
+        with rundir.execution_log(run_dir):
+            try:
+                _start_evaluation(run_dir, record, config)
+                inputs = _load_evaluation_inputs(run_dir, repo_dir, dataset_dir, record)
+                latency_path = run_dir / "latency.json"
+                if latency_path.is_file():
+                    latency_data = read_json(latency_path)
+                write_yaml(run_dir / "config.yaml", config)
+                if tracking_kind == "mlflow":
+                    diff_tags_map = common.record_config_diff(
+                        config, repo_dir, run_dir, tracking_uri=str(tracking_cfg["uri"])
                     )
-            rundir.write_record(run_dir, record)
-            split = str(record["split"])
-            annotation_path = repo_dir / record["annotation_file"]
-            if not annotation_path.is_file():
-                annotation_path = dataset_dir / "annotations" / f"{split}.json"
-            coco_doc = read_json(annotation_path)
 
-            pred_path = run_dir / "predictions.jsonl"
-            if not pred_path.is_file():
-                raise FileNotFoundError(f"predictions.jsonl이 없습니다: {pred_path}")
-            predictions = read_predictions_jsonl(pred_path)
+                conditions = {
+                    "dataset": record["dataset"],
+                    "dataset_hash": record["dataset_hash"],
+                    "split": inputs.split,
+                    "split_hash": record["split_hash"],
+                    **_prediction_options(record["inference"]),
+                }
+                override_best = eval_cfg.get("override_best_conf")
+                if inputs.split == "test" and override_best is None:
+                    logger.warning("test 평가에 override_best_conf가 지정되지 않았습니다.")
 
-            latency_path = run_dir / "latency.json"
-            if latency_path.is_file():
-                latency_data = read_json(latency_path)
-
-            write_yaml(run_dir / "config.yaml", config)
-            if tracking_kind == "mlflow":
-                diff_tags_map = train_tracking.record_config_diff(
-                    config, repo_dir, run_dir, tracking_uri=str(tracking_cfg["uri"])
+                logger.info("정량 평가 시작: %s (%s, %s)", run_dir, inputs.model_id, inputs.split)
+                metrics_out, per_image_rows, match_records = eval_metrics.evaluate_predictions(
+                    inputs.coco,
+                    inputs.predictions,
+                    run_dir,
+                    conditions=conditions,
+                    model_id=inputs.model_id,
+                    conf_fixed=conf_fixed,
+                    iou_match=iou_match,
+                    conf_grid=conf_grid,
+                    iou_grid=iou_grid,
+                    override_best_conf=float(override_best) if override_best is not None else None,
+                    subset_docs=load_test_subsets(dataset_dir, inputs.split),
                 )
+                record["matches_sha256"] = _short_hash(run_dir / "matches.jsonl")
+                record["per_image_sha256"] = _short_hash(run_dir / "per_image.csv")
 
-            inf_rec = record["inference"]
-            conditions = {
-                "dataset": record["dataset"],
-                "dataset_hash": record["dataset_hash"],
-                "split": split,
-                "split_hash": record["split_hash"],
-                "imgsz": int(inf_rec["imgsz"]),
-                "conf": float(inf_rec["conf"]),
-                "iou": float(inf_rec["iou"]),
-                "max_det": int(inf_rec["max_det"]),
-            }
+                metadata_dir = None
+                if config.get("metadata_dir"):
+                    build_path = Path(config["metadata_dir"]) / "build.json"
+                    if build_path.is_file():
+                        metadata_dir = build_path.parent
+                        build_info = verify_metadata_inputs(metadata_dir, dataset_dir)
+                        metadata_build_hash = _short_hash(build_path)
+                        logger.info("메타데이터 확인: raw_meta=%s", build_info.get("raw_meta"))
+                _evaluate_details(inputs, eval_cfg, per_image_rows, match_records, metadata_dir)
 
-            override_best = eval_cfg.get("override_best_conf")
-            if split == "test" and override_best is None:
-                logger.warning("test 평가에 override_best_conf가 지정되지 않았습니다.")
+                record["status"] = "completed"
+                record["finished"] = rundir.utc_now()
+                record["error"] = None
+                rundir.write_record(run_dir, record)
 
-            logger.info("정량 평가 시작: %s (%s, %s)", run_dir, record["model_id"], split)
-            metrics_out, per_image_rows, match_records = eval_metrics.evaluate_predictions(
-                coco_doc,
-                predictions,
-                run_dir,
-                conditions=conditions,
-                model_id=str(record["model_id"]),
-                conf_fixed=conf_fixed,
-                iou_match=iou_match,
-                conf_grid=conf_grid,
-                iou_grid=iou_grid,
-                override_best_conf=float(override_best) if override_best is not None else None,
-                subset_docs=load_test_subsets(dataset_dir, split),
-            )
-            record["matches_sha256"] = (provenance.file_sha256(run_dir / "matches.jsonl") or "")[:12]
-            record["per_image_sha256"] = (
-                provenance.file_sha256(run_dir / "per_image.csv") or ""
-            )[:12]
+                if tracking_kind == "mlflow":
+                    log_result(failed=False)
 
-            metadata_by_file = None
-            meta_dir_cfg = config.get("metadata_dir")
-            if meta_dir_cfg:
-                metadata_dir = Path(meta_dir_cfg)
-                build_path = metadata_dir / "build.json"
-                if build_path.is_file():
-                    build_info = verify_metadata_inputs(metadata_dir, dataset_dir)
-                    metadata_build_hash = (provenance.file_sha256(build_path) or "")[:12]
-                    metadata_by_file = eval_slices.load_split_metadata(metadata_dir, split)
-                    logger.info(
-                        "Slice 평가 시작: %s (metadata=%d행, raw_meta=%s)",
-                        run_dir,
-                        len(metadata_by_file),
-                        build_info.get("raw_meta"),
-                    )
-                    eval_slices.evaluate_slices(
-                        coco_doc,
-                        predictions,
-                        per_image_rows,
-                        metadata_by_file,
-                        low_sample_threshold=int(eval_cfg.get("low_sample_threshold", 50)),
-                        output_csv=run_dir / "slices.csv",
-                    )
-
-            cases_per_type = int(eval_cfg.get("qualitative_cases_per_type", 20))
-            if cases_per_type > 0:
-                image_root = resolve_image_root(dataset_dir)
-                logger.info("정성 사례 선별 시작: 유형별 최대 %d장", cases_per_type)
-                eval_qual.select_and_render_cases(
-                    coco_doc,
-                    predictions,
-                    per_image_rows,
-                    match_records,
-                    image_root,
-                    run_dir / "qualitative",
-                    model_id=str(record["model_id"]),
-                    cases_per_type=cases_per_type,
-                    seed=int(eval_cfg.get("qualitative_seed", 0)),
-                    metadata_by_file=metadata_by_file,
-                    filter_key=eval_cfg.get("qualitative_filter_key"),
-                    filter_value=eval_cfg.get("qualitative_filter_value"),
-                )
-
-            record["status"] = "completed"
-            record["finished"] = rundir.utc_now()
-            record["error"] = None
-            rundir.write_record(run_dir, record)
-
-            if tracking_kind == "mlflow":
-                log_result(failed=False)
-
-            coco_s = metrics_out["coco"]
-            fixed_s = metrics_out["fixed"]
-            logger.info(
-                "평가 완료: %s | AP50-95=%.4f AP50=%.4f | P=%.4f R=%.4f F1=%.4f (FN=%d FP=%d)",
-                run_dir,
-                coco_s.get("AP50-95") or 0.0,
-                coco_s.get("AP50") or 0.0,
-                fixed_s.get("precision") or 0.0,
-                fixed_s.get("recall") or 0.0,
-                fixed_s.get("f1") or 0.0,
-                fixed_s.get("fn") or 0,
-                fixed_s.get("fp") or 0,
-            )
-            return run_dir
-        except (Exception, KeyboardInterrupt) as error:
-            logger.exception("평가 실패: %s", run_dir)
-            _mark_run_failed(run_dir, record, error)
-            if tracking_kind == "mlflow":
-                try:
-                    log_result(failed=True)
-                except Exception:
-                    logger.exception("실패 평가 Run의 MLflow 기록에 실패했습니다.")
-            raise
-        finally:
-            detach_handler(handler)
+                _log_evaluation_summary(run_dir, metrics_out)
+                return run_dir
+            except (Exception, KeyboardInterrupt) as error:
+                logger.exception("평가 실패: %s", run_dir)
+                _mark_run_failed(run_dir, record, error)
+                if tracking_kind == "mlflow":
+                    try:
+                        log_result(failed=True)
+                    except Exception:
+                        logger.exception("실패 평가 Run의 MLflow 기록에 실패했습니다.")
+                raise
 
 
 def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:

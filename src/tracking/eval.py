@@ -8,29 +8,18 @@ import mlflow
 import torch
 from mlflow.entities import LoggedModelInput
 
-from eval.schema import (
+from tracking import common, rundir
+from tracking.schema import (
+    ALLOWED_CHANGE_TARGETS,
+    ALLOWED_EXPERIMENT_STATUS,
     BEST_CONF_KEYS,
     COCO_KEYS,
     DETECTION_KEYS,
     FIXED_KEYS,
     LATENCY_KEYS,
     NEGATIVE_KEYS,
-)
-from train.tracking import (
-    check_server,
-    create_external_logged_model,
-    ensure_experiment,
-    extended_tags,
-    log_dataset_input,
-    register_logged_model,
-)
-from utils.tracking_schema import (
-    ALLOWED_CHANGE_TARGETS,
-    ALLOWED_EXPERIMENT_STATUS,
     format_logged_model_name,
     none_if_empty,
-    validate_change_target,
-    validate_experiment_status,
 )
 
 logger = logging.getLogger(__name__)
@@ -81,65 +70,48 @@ def build_evaluation_tags(
     diff_tags_map: dict[str, str] | None = None,
 ) -> dict[str, str]:
     """ADR-0009 5.1절 표준 평가 tag와 하위 호환 별칭 tag를 생성한다."""
-    validate_change_target(change_target)
-    validate_experiment_status(experiment_status)
-
-    dataset = str(record.get("dataset") or "unknown")
-    dataset_hash = str(record.get("dataset_hash") or "unknown")
-    dataset_source = str(record.get("dataset_source") or "unknown")
-    split_hash = str(record.get("split_hash") or "unknown")
-    model_family = str(record.get("model") or "unknown")
-    git_commit = str(record.get("git_commit") or "unknown")
-    git_branch = str(record.get("git_branch") or "unknown")
-    git_dirty = str(record.get("git_dirty") or "unknown")
-
+    mandatory_compat = {
+        key: str(record.get(key) or "unknown")
+        for key in (
+            "git_commit",
+            "git_branch",
+            "git_dirty",
+            "dataset",
+            "dataset_source",
+            "dataset_hash",
+            "split_hash",
+            "model",
+        )
+    }
+    mandatory_compat.update(
+        purpose="evaluation", run_id=str(record["id"]), run_dir=str(record["run_dir"])
+    )
     if record.get("role") == "initial_baseline":
         train_run_id = "none"
     else:
         raw_train_id = record.get("train_mlflow_run_id")
         train_run_id = str(raw_train_id) if raw_train_id else "unknown"
 
-    mandatory_compat = {
-        "git_commit": git_commit,
-        "git_branch": git_branch,
-        "git_dirty": git_dirty,
-        "dataset": dataset,
-        "dataset_source": dataset_source,
-        "dataset_hash": dataset_hash,
-        "split_hash": split_hash,
-        "model": model_family,
-        "purpose": "evaluation",
-        "run_id": str(record["id"]),
-        "run_dir": str(record["run_dir"]),
-    }
+    model_id = str(record.get("model_id") or mandatory_compat["model"])
     standard = {
-        **extended_tags(
+        **common.extended_tags(
             experiment_type="evaluation",
             objective=experiment_objective,
             change_target=change_target,
             change_method=change_method,
             model_role=record.get("role") or "unknown",
-            dataset=dataset,
-            dataset_hash=dataset_hash,
+            dataset=mandatory_compat["dataset"],
+            dataset_hash=mandatory_compat["dataset_hash"],
             baseline_run_id=baseline_run_id,
             experiment_status=experiment_status,
             change_scope=change_scope,
             secondary_targets=secondary_targets,
             current_best_run_id=current_best_run_id,
         ),
-        "model.family": model_family,
-        "model.id": str(record.get("model_id") or model_family),
+        **common.source_tags(mandatory_compat, model_id=model_id),
         "model.logged_id": none_if_empty(record.get("logged_model_id")),
-        "dataset.name": dataset,
-        "dataset.source": dataset_source,
-        "dataset.split_hash": split_hash,
         "eval.split": str(record.get("split") or "unknown"),
         "train.run_id": train_run_id,
-        "mlflow.source.git.commit": git_commit,
-        "mlflow.source.git.branch": git_branch,
-        "code.git_dirty": git_dirty,
-        "local.run_id": str(record["id"]),
-        "local.run_dir": str(record["run_dir"]),
     }
     if diff_tags_map:
         standard.update(diff_tags_map)
@@ -261,9 +233,9 @@ def log_evaluation_run(
     """평가 Run을 MLflow 3.18.0에 기록하고 발급된 MLflow Run ID를 반환한다(ADR-0009)."""
     validated_desc = validate_description(description)
     if tracking_uri.startswith(("http://", "https://")):
-        check_server(tracking_uri, timeout=5)
+        common.check_server(tracking_uri, timeout=5)
 
-    exp_id = ensure_experiment(tracking_uri, experiment_name)
+    exp_id = common.ensure_experiment(tracking_uri, experiment_name)
 
     final_tags = dict(tags)
     final_tags["mlflow.note.content"] = validated_desc
@@ -282,7 +254,7 @@ def log_evaluation_run(
         eval_ds = None
         if dataset_dir is not None:
             context = "validation" if split == "val" else "testing"
-            eval_ds = log_dataset_input(
+            eval_ds = common.log_dataset_input(
                 Path(dataset_dir),
                 str(record.get("dataset") or "unknown"),
                 split,
@@ -296,7 +268,7 @@ def log_evaluation_run(
         if not lm_id and not failed:
             suffix = str(record["model_id"]).split(".", 1)[-1] if "." in str(record["model_id"]) else str(record["name"])
             lm_name = format_logged_model_name(str(record.get("model") or "model"), suffix)
-            lm_id = create_external_logged_model(
+            lm_id = common.create_external_logged_model(
                 name=lm_name,
                 source_run_id=record.get("train_mlflow_run_id") or mlflow_run_id,
                 experiment_id=exp_id,
@@ -328,7 +300,7 @@ def log_evaluation_run(
                 )
 
         if register_model and lm_id and not failed:
-            reg_ver = register_logged_model(
+            reg_ver = common.register_logged_model(
                 tracking_uri=tracking_uri,
                 logged_model_id=str(lm_id),
                 role=str(record.get("role") or "candidate"),
@@ -349,12 +321,70 @@ def log_evaluation_run(
     return mlflow_run_id
 
 
+def record_mlflow(
+    tracking_cfg: dict,
+    *,
+    run_dir: Path,
+    record: dict,
+    metrics_out: dict | None,
+    latency_data: dict | None,
+    description: str,
+    conf_fixed: float,
+    iou_match: float,
+    conf_sweep_spec: str,
+    iou_sweep_spec: str,
+    metadata_build_hash: str | None,
+    failed: bool,
+    dataset_dir: Path | None = None,
+    diff_tags_map: dict[str, str] | None = None,
+) -> str:
+    """평가 Run의 MLflow tag·param·지표·아티팩트를 기록하고 run.json을 갱신한다."""
+    tags = build_evaluation_tags(
+        record,
+        experiment_objective=str(tracking_cfg["experiment_objective"]),
+        change_target=str(tracking_cfg["change_target"]),
+        change_method=str(tracking_cfg["change_method"]),
+        baseline_run_id=tracking_cfg.get("baseline_run_id"),
+        experiment_status="failed" if failed else "valid",
+        change_scope=str(tracking_cfg.get("change_scope") or "single"),
+        secondary_targets=tracking_cfg.get("change_secondary_targets"),
+        current_best_run_id=tracking_cfg.get("current_best_run_id"),
+        diff_tags_map=diff_tags_map,
+    )
+    params = build_evaluation_params(
+        record,
+        conf_fixed=conf_fixed,
+        iou_match=iou_match,
+        conf_sweep_spec=conf_sweep_spec,
+        iou_sweep_spec=iou_sweep_spec,
+        metadata_build_hash=metadata_build_hash,
+    )
+    mlflow_run_id = log_evaluation_run(
+        tracking_uri=str(tracking_cfg["uri"]),
+        experiment_name=str(tracking_cfg["experiment"]),
+        run_dir=run_dir,
+        record=record,
+        metrics=metrics_out,
+        latency=latency_data,
+        description=description,
+        tags=tags,
+        params=params,
+        log_artifacts=False if failed else bool(tracking_cfg.get("log_artifacts", True)),
+        failed=failed,
+        dataset_dir=dataset_dir,
+        register_model=bool(tracking_cfg.get("register_model", False)),
+    )
+    record["mlflow_run_id"] = mlflow_run_id
+    rundir.write_record(run_dir, record)
+    return mlflow_run_id
+
+
 def mark_run_invalid(tracking_uri: str, mlflow_run_id: str, reason: str) -> None:
     """기존 평가 Run을 invalid로 표시하고 Description 끝에 사유를 덧붙인다(7.8절)."""
     if not reason or not reason.strip():
         raise ValueError("무효 처리 사유를 적어야 합니다.")
     if tracking_uri.startswith(("http://", "https://")):
-        check_server(tracking_uri, timeout=5)
+        common.check_server(tracking_uri, timeout=5)
 
     client = mlflow.MlflowClient(tracking_uri=tracking_uri)
     run = client.get_run(mlflow_run_id)
@@ -375,5 +405,6 @@ __all__ = [
     "flatten_evaluation_metrics",
     "log_evaluation_run",
     "mark_run_invalid",
+    "record_mlflow",
     "validate_description",
 ]

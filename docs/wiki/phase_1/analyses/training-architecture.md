@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.28"
+version: "0.3.0-draft.30"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "GLOSSARY.md"]
 created: 2026-11-26
@@ -60,7 +60,8 @@ updated: 2026-12-12
 |---|---|---|
 | 전처리 | `scripts/data/` 5개, `workflows.preparation`, `src/data/` | Phase 0. COCO 데이터셋과 YAML을 만든다. 110 프레임 추출과 이미지 축소를 포함한다 |
 | 학습 스크립트 | `scripts/train/run_training.py` | Hydra 진입점. 설정을 값으로 풀어 라이브러리에 넘긴다 |
-| 학습 라이브러리 | `src/train/` | 폴더와 로그, 입력 검사, 출처, LibreYOLO 및 MLflow 연동 |
+| 학습 라이브러리 | `src/train/` | 입력 검사, 신규 학습, 재개, LibreYOLO 호출 |
+| 실험 기록 | [`src/tracking/`](../../../../src/tracking/) | 실행 폴더, 출처, 설정 차이, MLflow 연동 |
 | 학습 설정 | `configs/train/` | 모델, 학습 값, 기록 설정 |
 | 데이터셋 설정 | `configs/data/<이름>.yaml` | `build_coco`가 만든다. 학습이 읽는다 |
 | LibreYOLO | 패키지 `libreyolo==1.8.0` | 모델, 데이터 로딩, 학습 루프 |
@@ -98,8 +99,6 @@ src/
 │   ├── file_io.py         # 파일 해시와 JSON·JSONL·CSV·YAML 입출력
 │   ├── boxes.py           # 상자 좌표 변환과 IoU 계산
 │   ├── visualizer.py      # 상자 그리기와 이미지 저장
-│   ├── config_diff.py     # 기준 실행과의 설정 차이
-│   ├── tracking_schema.py # 실행 이름과 태그 값
 │   └── logger.py          # 로그 파일 핸들러 연결과 해제
 ├── workflows/
 │   ├── preparation.py     # 산출물별 전처리 절차
@@ -107,15 +106,20 @@ src/
 ├── data/
 ├── infer/                 # Phase 2 추론
 ├── eval/                  # Phase 2 평가
+├── tracking/
+│   ├── common.py          # MLflow 연결, 실험, 태그, 데이터셋, 모델 등록
+│   ├── train.py           # LibreYOLO 학습 로거
+│   ├── eval.py            # 평가 실행 기록과 무효 처리
+│   ├── config_diff.py     # 기준 실행과의 설정 차이
+│   ├── schema.py          # 실행 이름, 태그와 지표 이름
+│   ├── provenance.py      # 데이터·코드·가중치 출처
+│   └── rundir.py          # 실행 폴더, 잠금과 run.json 관리
 └── train/
     ├── __init__.py
     ├── checks.py          # 사전 점검
-    ├── provenance.py      # 데이터·코드·가중치 출처, 가중치 출처 run
     ├── resume.py          # 재개 입력, 설정 읽기와 비교
-    ├── rundir.py          # 실행 폴더, 잠금, run.json, execution 상태, 최초 설정 보존
     ├── runner.py          # 학습 인자 만들기, LibreYOLO 호출
-    ├── session.py         # 신규·재개 학습 흐름. 다른 train 모듈을 묶는다
-    └── tracking.py        # MLflow 연결
+    └── session.py         # 신규 학습과 재개 절차
 outputs/
 ├── runs/detect/
 │   ├── train/             # 기본 학습과 기준선 학습
@@ -127,7 +131,7 @@ outputs/
 compose.yaml              # lab과 mlflow 서비스
 ```
 
-- `pyproject.toml`의 wheel 대상에 학습 패키지를 추가했다. 지금 대상은 `src/utils`, `src/data`, `src/train`, `src/infer`, `src/eval`, `src/workflows`다.
+- `pyproject.toml`의 wheel 대상에 학습 패키지를 추가했다. 지금 대상은 `src/utils`, `src/data`, `src/train`, `src/infer`, `src/eval`, `src/tracking`, `src/workflows`다.
 - 2026-12-11에 패키지 폴더 이름을 줄였다. `src/training` → `src/train`, `src/inference` → `src/infer`, `src/evaluation` → `src/eval`이다.
   같은 날 `scripts/training/train.py`를 `run_training.py`로 바꿨다.
   스크립트 폴더가 `sys.path` 맨 앞에 들어가서 `train.py`가 `train` 패키지를 가리기 때문이다.
@@ -145,12 +149,15 @@ compose.yaml              # lab과 mlflow 서비스
 | `scripts/train/run_training.py` | Hydra 설정과 오버라이드를 읽는다. 로그, SIGTERM, 워커 시작 방식을 설정한다. `session`을 부른다. |
 | `train.session` | 신규·재개 시도 흐름을 조립한다. 실행 기록을 남기고 설정을 보존한다. |
 | `train.checks` | 데이터셋 YAML, COCO JSON, 원본 링크를 확인한다. |
-| `train.provenance` | 코드, 데이터, 가중치 해시와 LibreYOLO 버전을 수집한다. |
+| `tracking.provenance` | 코드, 데이터, 가중치 해시와 LibreYOLO 버전을 수집한다. |
 | `train.resume` | 재개 입력과 버전을 검사한다. 유효 학습 설정을 비교한다. |
-| `train.rundir` | 폴더를 확보하고 `flock`을 건다. `run.json`을 원자적으로 갱신한다. |
+| `tracking.rundir` | 폴더를 확보하고 `flock`을 건다. `run.json`을 원자적으로 갱신한다. |
 | `utils.logger` | 로그 파일 핸들러를 연결하고 해제한다. 학습과 평가는 `execution.log`에 쓴다. |
 | `train.runner` | LibreYOLO 모델을 만든다. 시작 콜백을 연결하고 학습한다. |
-| `train.tracking` | 서버와 Run을 조회한다. MLflow Run, 태그, 지표, 아티팩트를 기록한다. 확장 tag 8개를 만드는 `extended_tags`는 평가 Run도 쓴다. |
+| `tracking.common` | 서버와 Run을 조회한다. 데이터셋과 모델을 등록한다. 학습과 평가의 공통 태그를 만든다. |
+| `tracking.train` | LibreYOLO 학습 로거를 생성한다. 시작·재개·종료 시 실행 정보를 기록한다. |
+| `tracking.schema` | 실행 이름, 태그 값, 모델 별칭과 지표 이름을 정의한다. |
+| `tracking.config_diff` | 기준 실행과의 설정 차이를 계산한다. |
 
 ## 6. 모듈 간 의존성
 
@@ -159,27 +166,34 @@ flowchart LR
     S[scripts/train/run_training.py] --> C[scripts/_common]
     S --> SE[train.session]
     SE --> CK[train.checks]
-    SE --> P[train.provenance]
-    SE --> T[train.tracking]
+    SE --> P[tracking.provenance]
+    SE --> T[tracking.train]
+    SE & T --> TC[tracking.common]
+    SE & T & TC --> TS[tracking.schema]
+    TC --> CD[tracking.config_diff]
     SE --> R[train.runner]
-    SE --> RD[train.rundir]
-    SE --> RL[utils.logger]
+    SE --> RD[tracking.rundir]
+    T --> RD
+    RD --> RL[utils.logger]
     SE --> RE[train.resume]
     C --> H[(hydra / omegaconf)]
     S --> H
-    T --> M[(mlflow)]
+    T & TC --> M[(mlflow)]
     T --> L[(libreyolo)]
     R --> L
-    P & RE & CK & RD & SE --> U[utils.file_io]
+    P --> RD
+    P & RE & CK & RD & SE & TC & CD --> U[utils.file_io]
     U & P & RE --> Y[(pyyaml)]
 ```
 
 - `src/train/`은 `src/data/`를 import하지 않는다. 둘은 파일(YAML, `metadata.yaml`)로만 연결된다.
-- `src/train/`이 import하는 프로젝트 패키지는 `utils`뿐이다. `provenance.file_sha256`은 `utils.file_io.sha256_file`을 감싼다. 파일이 없으면 `None`을 돌려준다.
+- 학습 모듈은 `tracking`과 `utils`를 사용한다.
+- `tracking`은 프로젝트 외부의 학습 라이브러리를 `tracking.train`에서만 불러온다.
+- `tracking.provenance.file_sha256`은 파일이 없으면 `None`을 돌려준다.
 - `src/train/` 모듈끼리는 서로 import하지 않는다. 예외는 `session` 하나다.
   `session`이 다른 모듈의 반환값을 다음 함수로 넘긴다(2026-12-11, 이전에는 학습 진입점 스크립트가 맡음).
 - `scripts/train/run_training.py`는 `train.session`만 import한다.
-- `libreyolo`는 `tracking`과 `runner`만 import한다.
+- 학습 시 `train.runner`와 `tracking.train`이 `libreyolo`를 불러온다.
 
 ## 7. 함수 호출 관계
 
@@ -192,12 +206,15 @@ flowchart TD
     N --> A["_run_attempt: run.json과 execution.log 열기"]
     RE --> A
     A --> C["checks: 데이터 검사"]
-    C --> P["provenance: 출처 수집"]
-    P --> T["tracking.make_loggers: 기록 방식 결정"]
+    C --> P["tracking.provenance에서 출처 수집"]
+    P --> T["tracking.train.make_run_loggers 호출"]
     T --> R["runner.train: LibreYOLO 호출"]
     R --> F["시도 결과와 설정 보존, 로거·로그 핸들러·잠금 해제"]
 ```
 
+`tracking.train.make_run_loggers`가 실행에 맞는 로거를 준비한다.
+신규 학습에서 MLflow와 확장 태그를 모두 켜면 모델과 데이터셋 정보를 준비한다.
+로컬 학습은 확장 태그가 켜져 있어도 MLflow를 사용하지 않는다.
 신규 학습은 MLflow를 쓸 때만 서버를 확인한다.
 재개는 기존 Run ID가 있을 때 서버와 Run을 확인한다.
 최초 설정 파일은 신규 학습에서 저장한다.
@@ -434,7 +451,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 | 모델 생성 | `LibreYOLO(model_path)` | `runner.train` | 가중치 파일 경로를 넘긴다. `"yolox-s"`는 오류 |
 | 학습 | `model.train(data, *, epochs, batch, imgsz, seed, project, name, resume, callbacks, loggers, **kwargs)` | `runner.train` | 프로젝트가 확보하고 잠근 폴더에 `exist_ok=True`를 적용한다. |
 | 데이터 로딩 | `load_data_config`, `COCODataset` | 데이터셋 YAML | `annotations` 키가 있으면 COCO를 쓴다 |
-| 실험 기록 | `libreyolo.training.MLflowLogger` | `tracking.TaggedMLflowLogger` | 상속해서 `_handle_start`, `_handle_end`를 확장한다. CLI에는 logger 옵션이 없다 |
+| 실험 기록 | `libreyolo.training.MLflowLogger` | `tracking.train.TaggedMLflowLogger` | 상속해서 `_handle_start`, `_handle_end`를 확장한다. CLI에는 logger 옵션이 없다 |
 | callback | `on_train_start` | `runner._TrainStartCallback` | 실제 시작 에폭을 재개 기록에 쓴다. MLflow는 호출하지 않는다. |
 | 이어하기 | `train(resume=<last.pt 경로>)` | `scripts/train/run_training.py resume=<실행 폴더>` | 모델도 `weights/last.pt`에서 읽는다. `project`와 `name`은 선택한 폴더에서 정한다. |
 | 검증 | `model.val(data, split=...)` | Phase 2 | Phase 1은 학습 중 val만 쓴다 |
@@ -540,11 +557,14 @@ flowchart TB
       subgraph TRL[train/]
         SE[session]
         CK[checks]
-        PV[provenance]
-        TK[tracking]
         RN[runner]
-        RD[rundir]
         RE[resume]
+      end
+      subgraph TKP[tracking/]
+        PV[provenance]
+        TK[train]
+        TC[common]
+        RD[rundir]
       end
       subgraph UT[utils/]
         RL[logger]
@@ -572,10 +592,12 @@ flowchart TB
     CT --> TR
     CD --> TR
     TR --> SE
-    SE --> CK & PV & TK & RN & RD & RL & RE
-    RN --> LY
-    TK --> LY
-    TK --> MF
+    SE --> CK & PV & TK & TC & RN & RD & RE
+    PV & TK --> RD
+    TK --> TC
+    RD --> RL
+    RN & TK --> LY
+    TC & TK --> MF
     RD & RL --> FS
     LY --> FS
 ```

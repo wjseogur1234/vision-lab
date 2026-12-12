@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
-from eval.schema import BEST_CONF_KEYS, COCO_KEYS, FIXED_KEYS, LATENCY_KEYS, NEGATIVE_KEYS
 from infer.schema import ModelSpec
-from utils.file_io import read_json, read_yaml
-from utils.tracking_schema import ALLOWED_MODEL_ROLES as VALID_ROLES
+from tracking.rundir import read_record
+from tracking.schema import ALLOWED_MODEL_ROLES as VALID_ROLES
+from tracking.schema import BEST_CONF_KEYS, COCO_KEYS, FIXED_KEYS, LATENCY_KEYS, NEGATIVE_KEYS
+from utils.file_io import read_yaml
 
 COMPARABLE_CONDITION_KEYS = (
     "dataset",
@@ -73,14 +74,14 @@ def get_model_spec(registry_path: Path, model_id: str) -> ModelSpec:
 def _read_train_record_field(train_run_dir: Path | None, field: str) -> str | None:
     if train_run_dir is None:
         return None
-    record_path = Path(train_run_dir) / "run.json"
-    if not record_path.is_file():
+    run_dir = Path(train_run_dir)
+    if not (run_dir / "run.json").is_file():
         return None
     try:
-        record = read_json(record_path)
-    except (OSError, ValueError):
+        record = read_record(run_dir)
+    except (OSError, TypeError, ValueError):
         return None
-    val = record.get(field) if isinstance(record, dict) else None
+    val = record.get(field)
     return str(val) if val else None
 
 
