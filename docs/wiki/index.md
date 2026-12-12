@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.7.0-draft.31"
+version: "0.7.0-draft.32"
 tags: [wiki, index]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -47,7 +47,7 @@ updated: 2026-12-12
 
 ## Phase 1 — 학습
 ### 설계
-- [training-architecture](phase_1/analyses/training-architecture.md) — 학습 모듈, Hydra 설정과 LibreYOLO 연동
+- [training-architecture](phase_1/analyses/training-architecture.md) — 전처리와 학습 진입점, Hydra 설정과 LibreYOLO 연동
 - [training-logging-design](phase_1/analyses/training-logging-design.md) — 학습 실행과 시도, 재개, 로그, 체크포인트와 MLflow 연결
 - [training-naming-plan](phase_1/analyses/training-naming-plan.md) — 스모크·기준선 실행 조회 방법과 2차 검증 기록
 - [training-logging-plan](phase_1/analyses/training-logging-plan.md) — 학습 실행 기록 1차 구현과 검증 이력
@@ -75,7 +75,7 @@ updated: 2026-12-12
 - [phase2-plan](phase_2/analyses/phase2-plan.md) — TASK-01~10의 순서와 완료 조건, 최초 결정과 변경 사항
 
 ### 설계
-- [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) — 추론·평가 실행 경로와 예측, 지표, 비교 결과의 파일 형식
+- [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) — 추론·평가 공통 실행 절차와 예측, 지표, 비교 결과의 파일 형식
 - [inference-api-spec](phase_2/analyses/inference-api-spec.md) — 단일 이미지 검출 요청과 응답, 오류, 모델 수명 (설계 단계)
 - [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) — 실험 분류, 로컬 기록과 MLflow 연결, 설정 차이와 실행 이력
 

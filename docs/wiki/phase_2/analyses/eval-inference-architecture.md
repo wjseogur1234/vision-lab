@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.15"
+version: "0.0.0-draft.16"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
@@ -29,12 +29,13 @@ updated: 2026-12-12
 - 추론 결과를 먼저 파일로 쓴다. 전체 평가와 슬라이스 평가, 정성 분석, 모델 비교는 그 파일을 읽는다.
   모델을 다시 돌리지 않고 분석을 반복한다.
 - `infer` 패키지는 학습·평가·API 모듈을 불러오지 않는다.
-- 실행 스크립트에서 `eval.session`으로 파일과 실행 상태를 관리한다.
+- [workflows.detection](../../../../src/workflows/detection.py)이 추론 함수를 `eval.session`에 전달한다.
+  `eval.session`이 파일과 실행 상태를 관리한다.
 - 새 라이브러리를 들이지 않는다. `lab` 이미지에 있는 것을 쓴다(5.7절).
 
 ## 2. 모듈
 
-`src/`와 `scripts/`는 같은 폴더 이름을 쓴다(2026-12-11).
+`data`, `train`, `infer`, `eval`은 `src/`와 `scripts/`에서 같은 이름을 쓴다.
 이전 이름은 `evaluation` → `eval`, `inference` → `infer`, `training` → `train`이다.
 이전 날짜의 문서와 ADR은 이전 이름을 그대로 쓴다.
 
@@ -50,6 +51,7 @@ updated: 2026-12-12
 | `eval.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
 | `eval.baseline` | 모델 레지스트리 읽기, 역할 확인, 비교 조건 검사, Δ 계산 | `configs/eval/models.yaml` 값, 평가 결과 | `ModelSpec`, 비교 결과 | 02 |
 | `eval.tracking` | 평가 Run의 MLflow 기록. tag, Description, 학습 Run 연결 | 평가 결과, Run 정보 | MLflow Run | 08 |
+| `workflows.detection` | 단독 추론과 평가에 같은 추론 함수를 연결한다 | 설정 사전, 프로젝트 경로 | 실행 폴더 | 02~08 |
 | `eval.session` | 추론·평가·비교 실행 흐름. 실행 폴더, 상태, 다른 eval 모듈 호출 | Hydra에서 푼 설정 값 | 평가 실행 폴더, 비교 폴더 | 02~08 |
 | `train.tracking` | 학습 실행을 MLflow에 기록한다. 평가 코드와 `extended_tags`를 공유한다 | 학습 설정 | MLflow 실행 | 08 |
 | `utils.file_io` | 파일 SHA-256 계산, JSON·JSONL·CSV·YAML 읽기와 쓰기 | 경로, 값 | 해시, 값, 파일 | 공용 |
@@ -63,17 +65,17 @@ updated: 2026-12-12
 |---|---|---|
 | `scripts/data/validate_dataset.py` | `configs/prep/validate_dataset.yaml` | `data.validate` |
 | `scripts/data/build_metadata.py` | `configs/prep/build_metadata.yaml` | `data.metadata` |
-| `scripts/infer/run_inference.py` | `configs/infer/inference.yaml` | `eval.session`, `infer.models`, `infer.pipeline` |
-| `scripts/eval/evaluate.py` | `configs/eval/evaluate.yaml` | `eval.session`, `run_inference_job` |
+| `scripts/infer/run_inference.py` | `configs/infer/inference.yaml` | `workflows.detection.run_inference_job` |
+| `scripts/eval/evaluate.py` | `configs/eval/evaluate.yaml` | `workflows.detection.run_evaluation_job` |
 | `scripts/eval/compare_models.py` | `configs/eval/compare.yaml` | `eval.session.compare_runs` |
 
 - 데이터 스크립트는 기존 전처리 스크립트처럼 `configs/prep/`을 쓴다.
 - 설정은 `configs/common.yaml`을 공유한다. `configs/infer/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
-- `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`이 포함된다.
+- `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`, `src/workflows`가 포함된다.
 
 ## 3. 의존 관계
 
-2026-12-11 코드 기준이다(`src/`의 import를 셌다).
+2026-12-12 코드 기준이다.
 
 ```mermaid
 flowchart LR
@@ -83,6 +85,9 @@ flowchart LR
       RI[infer/run_inference]
       EV[eval/evaluate]
       CM[eval/compare_models]
+    end
+    subgraph W[workflows/]
+      WD[detection]
     end
     subgraph D[data/]
       DV[validate]
@@ -115,8 +120,8 @@ flowchart LR
     end
     VD --> DV
     BM --> DM
-    RI --> ESS & IM & IP
-    EV --> ESS
+    RI & EV --> WD
+    WD --> ESS & IM & IP
     CM --> ESS
     ESS --> EM & ES & EQ & ET & EB
     ESS --> DM & DV
@@ -145,12 +150,14 @@ flowchart LR
 3. 도메인 규칙이 생기면 해당 패키지로 옮긴다.
 
 - `infer`가 import하는 프로젝트 패키지는 `utils`뿐이다. 외부는 `libreyolo`, `torch`, 이미지 라이브러리만 쓴다.
-- `eval`은 모델을 직접 부르지 않는다. `infer.models`는 `scripts/infer/run_inference.py`만 import한다.
+- `eval`은 `infer.schema`로 예측 형식을 읽는다.
+- `workflows.detection`은 추론할 때만 `infer.models`와 `infer.pipeline`을 불러온다.
+  `run_dir`을 지정하면 기존 예측을 읽는다.
 - `eval`이 import하는 다른 패키지:
   `infer.schema`, `data.metadata`, `data.validate`, `train.provenance`, `train.rundir`, `train.tracking`, `utils`.
 - `train`은 `utils`만 import한다. `data`, `infer`, `eval`을 import하지 않는다.
 - `data`가 import하는 다른 프로젝트 패키지는 `utils`뿐이다.
-- `libreyolo`는 `infer.models`만 import한다.
+- 추론 패키지에서 `libreyolo`는 `infer.models`만 불러온다.
 
 한 곳에만 정의하는 것:
 
@@ -172,7 +179,7 @@ flowchart LR
 > 같은 이름(`utils`, `data` 등)의 최상위 패키지가 설치되면 프로젝트 패키지가 가려진다.
 > 의존성을 더하면 `importlib.util.find_spec("utils")`의 위치가 `/app/src/utils`인지 확인한다.
 > 스크립트를 파일 경로로 실행하면 스크립트 폴더가 `sys.path` 맨 앞에 들어간다.
-> 그래서 `scripts/` 아래 파일 이름을 `src/` 패키지 이름(`data`, `eval`, `infer`, `train`, `utils`)과 같게 짓지 않는다.
+> 그래서 `scripts/` 아래 파일 이름을 `src/` 패키지 이름(`data`, `eval`, `infer`, `train`, `utils`, `workflows`)과 같게 짓지 않는다.
 > 예: `scripts/training/train.py`는 `train` 패키지를 가려서 `run_training.py`로 바꿨다(2026-12-11).
 
 > [!note] 데이터 검증의 추론 의존 해소 (2026-12-11)

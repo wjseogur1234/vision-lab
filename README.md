@@ -12,6 +12,31 @@ git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 �
 호스트에 NVIDIA 드라이버와 NVIDIA Container Toolkit이 필요하다.
 `data/raw/` 아래 항목은 직접 마운트하지 않고 `.env`의 `RAW_DATA_DIR` 경로를 가리키는 심볼릭 링크로 둔다.
 
+## 커밋 전 검사
+
+커밋할 때 [Git 훅](.githooks/pre-commit)이 한 컨테이너에서 pytest와 Ruff를 실행한다.
+코드와 테스트를 나눠 커밋할 때는 먼저 두 작업을 모두 마친다.
+코드와 문서만 스테이징해도 작업 폴더의 테스트까지 검사한다.
+바로 다음 커밋에 같은 테스트 변경을 모두 담으면 직전 통과 결과를 재사용한다.
+검사한 파일을 수정하거나 일부만 스테이징하면 다시 검사한다.
+
+## 코드 배치
+
+- `configs/`에 실행 설정을 둔다.
+- `scripts/`에서 명령 인자와 설정을 읽는다. 로그와 프로세스도 여기서 설정한다.
+- `src/`에 처리 로직을 둔다. 함수는 일반 Python 값을 받는다.
+- `tests/src/`에서 처리 결과를 검사한다. `tests/scripts/`에서 명령과 설정을 검사한다.
+
+여러 모듈이 필요한 작업은 아래 함수로 실행한다.
+다른 실행 파일의 `main()`을 호출하지 않는다.
+
+| 작업 | 호출할 함수 |
+|---|---|
+| 전처리 | [workflows.preparation](src/workflows/preparation.py)의 단계별 함수 |
+| 학습 시작과 재개 | [train.session.run_training](src/train/session.py) |
+| 단독 추론과 평가 | [workflows.detection](src/workflows/detection.py)의 `run_inference_job`, `run_evaluation_job` |
+| 평가 결과 비교 | [eval.session.compare_runs](src/eval/session.py) |
+
 ## 데이터셋 만들기
 
 ```bash

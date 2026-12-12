@@ -3,21 +3,14 @@
 from pathlib import Path
 
 import hydra
-from omegaconf import OmegaConf
-from scripts._common import EVAL_CONFIG_PATH, interrupt_on_sigterm, setup_logging
-from scripts.infer.run_inference import run_inference_job
+from scripts._common import EVAL_CONFIG_PATH, interrupt_on_sigterm, resolve_config
 
-from eval import session
-
-
-def run_evaluation_job(config: dict, repo_dir: Path) -> Path:
-    return session.run_evaluation_job(config, repo_dir, run_inference=run_inference_job)
+from workflows.detection import run_evaluation_job
 
 
 @hydra.main(version_base=None, config_path=EVAL_CONFIG_PATH, config_name="evaluate")
 def main(cfg):
-    config = OmegaConf.to_container(cfg, resolve=True)
-    setup_logging(config["log_level"], config["log_levels"])
+    config = resolve_config(cfg)
     interrupt_on_sigterm()
     run_evaluation_job(config, Path.cwd())
 

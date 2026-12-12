@@ -9,11 +9,11 @@ import logging
 import sys
 from pathlib import Path
 
-from data.build_coco import write_config
-from data.resize import resize_dataset
+from scripts._common import setup_logging
+
+from workflows.preparation import resize_dataset
 
 logger = logging.getLogger(__name__)
-SPLITS = ["train", "val", "test"]
 
 
 def main():
@@ -27,22 +27,13 @@ def main():
     parser.add_argument("--config-dir", type=Path, default=Path("configs/data"))
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-                        datefmt="%H:%M:%S")
+    setup_logging()
 
-    destination = args.output_dir / args.name
-    config_path = args.config_dir / f"{args.name}.yaml"
-    if config_path.exists() and not args.overwrite:
-        logger.error("이미 있습니다: %s", config_path)
-        sys.exit(1)
     try:
-        resize_dataset(args.output_dir / args.source, destination, args.max_side, args.quality,
-                       args.workers, overwrite=args.overwrite, command=" ".join(sys.argv))
+        resize_dataset(**vars(args), command=" ".join(sys.argv))
     except (OSError, ValueError, KeyError) as error:
         logger.error("%s", error)
         sys.exit(1)
-    write_config(config_path, destination, destination / "images", SPLITS, "person",
-                 generator="scripts/data/resize_dataset.py")
 
 
 if __name__ == "__main__":

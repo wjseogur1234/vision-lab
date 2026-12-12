@@ -3,8 +3,7 @@
 import argparse
 from pathlib import Path
 
-from data.child_frames import extract_frames
-from utils.file_io import read_yaml
+from workflows.preparation import extract_child_frames
 
 
 def main():
@@ -15,10 +14,7 @@ def main():
     parser.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
     parser.add_argument("--output-dir", type=Path, default=Path("data/processed"))
     args = parser.parse_args()
-    child = read_yaml(args.split_plan)["child_zone"]
-    dest = args.output_dir / child["frames_folder"]
-    count = extract_frames(Path(child["source_manifest"]), args.raw_dir / child["dataset_folder"],
-                           dest, child["frames_per_video"])
+    dest, count = extract_child_frames(**vars(args))
     print(f"{dest}: {count}장")
 
 

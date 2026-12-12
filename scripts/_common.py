@@ -1,7 +1,6 @@
 import logging
 import signal
 from pathlib import Path
-from types import SimpleNamespace
 
 from omegaconf import DictConfig, OmegaConf
 
@@ -38,8 +37,8 @@ def configure_multiprocessing(method: str) -> None:
         logger.warning("multiprocessing 시작 방식이 이미 %s로 고정돼 있습니다.", current)
 
 
-def setup_logging(level, levels):
-    if level not in levels:
+def setup_logging(level="INFO", levels=None):
+    if levels is not None and level not in levels:
         raise ValueError(f"log_level은 {levels} 중 하나여야 합니다: {level}")
     logging.basicConfig(
         level=level,
@@ -48,8 +47,17 @@ def setup_logging(level, levels):
     )
 
 
-def to_args(cfg: DictConfig, paths=()):
-    values = OmegaConf.to_container(cfg, resolve=True)
+def resolve_config(cfg: DictConfig) -> dict:
+    """보간을 마친 설정으로 로그를 초기화한다. 실행 기록에 쓸 설정은 보존한다."""
+    config = OmegaConf.to_container(cfg, resolve=True)
+    setup_logging(config["log_level"], config["log_levels"])
+    return config
+
+
+def prep_options(cfg: DictConfig, *, paths: tuple[str, ...]) -> dict:
+    """전처리 함수에 전달할 인자를 만든다."""
+    options = resolve_config(cfg)
+    del options["log_level"], options["log_levels"]
     for key in paths:
-        values[key] = Path(values[key])
-    return SimpleNamespace(**values)
+        options[key] = Path(options[key])
+    return options

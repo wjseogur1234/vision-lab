@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 import hydra
-from scripts._common import CONFIG_PATH, setup_logging, to_args
+from scripts._common import CONFIG_PATH, resolve_config
 
 from data.validate import validate_dataset
 
@@ -14,19 +14,18 @@ logger = logging.getLogger(__name__)
 
 @hydra.main(version_base=None, config_path=CONFIG_PATH, config_name="validate_dataset")
 def main(cfg):
-    args = to_args(cfg, paths=("dataset_dir", "output_dir"))
-    setup_logging(args.log_level, args.log_levels)
+    config = resolve_config(cfg)
     try:
         report = validate_dataset(
-            Path(args.dataset_dir),
-            Path(args.output_dir),
-            splits=args.splits,
-            sample_count=int(args.sample_count),
-            seed=int(args.seed),
-            overwrite=bool(args.overwrite),
-            check_image_decode=bool(args.check_image_decode),
-            check_content_duplicates=bool(args.check_content_duplicates),
-            workers=int(args.workers),
+            Path(config["dataset_dir"]),
+            Path(config["output_dir"]),
+            splits=config["splits"],
+            sample_count=int(config["sample_count"]),
+            seed=int(config["seed"]),
+            overwrite=bool(config["overwrite"]),
+            check_image_decode=bool(config["check_image_decode"]),
+            check_content_duplicates=bool(config["check_content_duplicates"]),
+            workers=int(config["workers"]),
         )
     except (OSError, ValueError, KeyError) as error:
         logger.error("데이터 검증 실패: %s", error)

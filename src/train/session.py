@@ -1,7 +1,7 @@
 """학습 실행 한 번의 흐름. 신규 학습과 재개를 맡는다.
 
 실행 폴더 확보, 실행 기록, 데이터 검사, 출처 수집, MLflow 연결, LibreYOLO 호출을 묶는다.
-진입점(scripts/train/run_training.py)은 Hydra 설정을 읽고 run_new 또는 run_resume을 부른다.
+run_training은 설정의 resume 값으로 신규 학습과 재개를 구분한다.
 """
 
 import logging
@@ -132,7 +132,9 @@ def _run_attempt(
             diff_doc = compute_config_diff(
                 base_cfg,
                 config,
-                baseline_run_id=None if str(baseline_run_id or "") in {"", "none"} else str(baseline_run_id),
+                baseline_run_id=None
+                if str(baseline_run_id or "") in {"", "none"}
+                else str(baseline_run_id),
                 baseline_run_name=base_name,
             )
             write_config_diff(run_dir / "config_diff.json", diff_doc)
@@ -164,7 +166,9 @@ def _run_attempt(
                     "model.id": f"{tags['model']}.{seq_prefix}.best",
                     "model.family": tags["model"],
                     "model.role": str(tracking_options.get("model_role") or "candidate"),
-                    "model.weights": rundir.relative_path(run_dir / "weights" / "best.pt", repo_dir),
+                    "model.weights": rundir.relative_path(
+                        run_dir / "weights" / "best.pt", repo_dir
+                    ),
                     "local.run_dir": record["run_dir"],
                 },
             }
@@ -240,6 +244,20 @@ def _run_attempt(
             detach_handler(handler)
 
 
+def run_training(
+    config: dict,
+    overrides: list[str],
+    repo_dir: Path,
+    *,
+    sweep_id: str | None = None,
+    hydra_job_num: int | None = None,
+) -> dict:
+    """재개할 때는 기존 실행 폴더에서 학습 설정을 읽는다."""
+    if config.get("resume") is not None:
+        return run_resume(config["resume"], overrides, repo_dir)
+    return run_new(config, overrides, repo_dir, sweep_id=sweep_id, hydra_job_num=hydra_job_num)
+
+
 def run_new(
     config: dict,
     overrides: list[str],
@@ -251,9 +269,7 @@ def run_new(
     tracking_options = config["tracking"]
     purpose = str(config.get("purpose") or "manual")
     if purpose == "smoke" and tracking_options["kind"] == "mlflow":
-        raise ValueError(
-            "smoke 실행은 로컬 전용입니다(ADR-0009 1B). tracking=none으로 실행하세요."
-        )
+        raise ValueError("smoke 실행은 로컬 전용입니다(ADR-0009 1B). tracking=none으로 실행하세요.")
     if tracking_options["kind"] == "mlflow":
         try:
             tracking.check_server(tracking_options["uri"])

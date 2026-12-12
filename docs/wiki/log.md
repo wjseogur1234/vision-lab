@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.53"
+version: "0.15.0-draft.54"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,11 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 실행 진입점과 처리 절차 분리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)에 전처리 단계와 학습 시작·재개 경로를 반영했다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 추론 함수의 공유 방식과 기존 예측의 재사용 경로를 반영했다.
 
 ## [2026-12-12] query | 보행자 검출 평가 방법
 

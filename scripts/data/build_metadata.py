@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 import hydra
-from scripts._common import CONFIG_PATH, setup_logging, to_args
+from scripts._common import CONFIG_PATH, resolve_config
 
 from data.metadata import build_metadata
 
@@ -14,16 +14,15 @@ logger = logging.getLogger(__name__)
 
 @hydra.main(version_base=None, config_path=CONFIG_PATH, config_name="build_metadata")
 def main(cfg):
-    args = to_args(cfg, paths=("dataset_dir", "output_dir", "raw_dir"))
-    setup_logging(args.log_level, args.log_levels)
+    config = resolve_config(cfg)
     try:
         build = build_metadata(
-            Path(args.dataset_dir),
-            Path(args.output_dir),
-            raw_dir=Path(args.raw_dir),
-            splits=args.splits,
-            enrich_raw_meta=bool(args.enrich_raw_meta),
-            overwrite=bool(args.overwrite),
+            Path(config["dataset_dir"]),
+            Path(config["output_dir"]),
+            raw_dir=Path(config["raw_dir"]),
+            splits=config["splits"],
+            enrich_raw_meta=bool(config["enrich_raw_meta"]),
+            overwrite=bool(config["overwrite"]),
             command=" ".join(sys.argv),
         )
     except (OSError, ValueError, KeyError) as error:
