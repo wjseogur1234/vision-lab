@@ -20,7 +20,11 @@ from eval.metrics import (
     safe_prf1,
 )
 from eval.pipeline import parse_sweep, run_evaluation_job
-from eval.qualitative import render_side_by_side_comparisons, select_and_render_cases
+from eval.qualitative import (
+    render_side_by_side_comparisons,
+    select_and_render_cases,
+    select_cases,
+)
 from eval.registry import load_registry, prediction_model_fields
 from eval.slices import compute_slices_delta, evaluate_slices
 from infer.schema import Detection, ImagePrediction, ModelSpec, write_predictions_jsonl
@@ -362,3 +366,86 @@ def test_registry_reads_training_record_once_and_prefers_registered_model_id(tmp
         assert fields["logged_model_id"] == "trained"
         registered = replace(spec, logged_model_id="registered")
         assert prediction_model_fields(registered)["logged_model_id"] == "registered"
+
+
+def _case_inputs():
+    def row(image_id, name, *, gt, tp, fp, fn):
+        return {
+            "image_id": image_id,
+            "file_name": name,
+            "gt": gt,
+            "pred": tp + fp,
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+            "is_negative": "true" if gt == 0 else "false",
+        }
+
+    rows = [
+        row(1, "a.jpg", gt=3, tp=1, fp=0, fn=2),
+        row(2, "b.jpg", gt=1, tp=1, fp=2, fn=0),
+        row(3, "c.jpg", gt=0, tp=0, fp=1, fn=0),
+        row(4, "d.jpg", gt=2, tp=2, fp=0, fn=0),
+    ]
+    tp = {"result": "tp"}
+    matches = [
+        {"image_id": 1, "predictions": [{**tp, "iou": 0.9, "score": 0.8}]},
+        {
+            "image_id": 2,
+            "predictions": [
+                {**tp, "iou": 0.55, "score": 0.95},
+                {"result": "fp", "iou": 0.1, "score": 0.2},
+            ],
+        },
+        {"image_id": 3, "predictions": [{"result": "fp", "iou": 0.0, "score": 0.4}]},
+        {
+            "image_id": 4,
+            "predictions": [{**tp, "iou": 0.7, "score": 0.3}, {**tp, "iou": 0.8, "score": 0.9}],
+        },
+    ]
+    return rows, matches
+
+
+def test_select_cases_orders_types_and_limits_each_without_images():
+    rows, matches = _case_inputs()
+
+    selections = select_cases(rows, matches, cases_per_type=2, seed=0)
+    names = {case_type: [r["file_name"] for r, _ in items] for case_type, items in selections}
+    reasons = {case_type: [reason for _, reason in items] for case_type, items in selections}
+
+    assert list(names) == [
+        "fn_heavy",
+        "fp_heavy",
+        "negative_fp",
+        "low_iou_tp",
+        "low_conf_tp",
+        "tp_sample",
+    ]
+    assert names["fn_heavy"] == ["a.jpg"]
+    assert names["fp_heavy"] == ["b.jpg", "c.jpg"]
+    assert names["negative_fp"] == ["c.jpg"]
+    assert names["low_iou_tp"] == ["b.jpg", "d.jpg"]
+    assert reasons["low_iou_tp"] == ["min_iou=0.5500", "min_iou=0.7000"]
+    assert names["low_conf_tp"] == ["d.jpg", "a.jpg"]
+    # 정상 탐지 이미지가 1장뿐이라 TP가 있는 이미지 전체에서 뽑는다.
+    assert len(names["tp_sample"]) == 2
+    assert set(names["tp_sample"]) <= {"a.jpg", "b.jpg", "d.jpg"}
+    assert select_cases(rows, matches, cases_per_type=2, seed=0) == selections
+
+
+def test_select_cases_filters_rows_by_metadata_value():
+    rows, matches = _case_inputs()
+    metadata = {name: {"weather": "clear"} for name in ("a.jpg", "b.jpg", "c.jpg", "d.jpg")}
+    metadata["a.jpg"]["weather"] = "rain"
+
+    selections = select_cases(
+        rows,
+        matches,
+        cases_per_type=2,
+        metadata_by_file=metadata,
+        filter_key="weather",
+        filter_value="rain",
+    )
+
+    selected = {r["file_name"] for _, items in selections for r, _ in items}
+    assert selected == {"a.jpg"}

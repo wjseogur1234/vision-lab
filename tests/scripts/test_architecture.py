@@ -62,3 +62,15 @@ def test_architecture_dependency_boundaries():
             for name in imports:
                 if name.split(".")[0] == "infer":
                     assert name == "infer.schema" or name.startswith("infer.schema."), (path, name)
+
+
+def test_plotting_and_inference_job_stay_in_one_module():
+    for path in (ROOT / "src").rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        roots = {name.split(".")[0] for name in _imports(tree)}
+        if "matplotlib" in roots:
+            assert path.relative_to(ROOT / "src") == Path("eval/plots.py"), path
+        # 추론 실행은 workflows가 맡는다. eval은 넘겨받은 추론 함수만 부른다.
+        if path.relative_to(ROOT / "src").parts[0] == "eval":
+            defined = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+            assert "run_inference_job" not in defined, path

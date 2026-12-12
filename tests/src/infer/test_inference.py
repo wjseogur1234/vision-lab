@@ -14,6 +14,7 @@ from infer.schema import (
     Detection,
     ImagePrediction,
     ModelSpec,
+    prediction_options,
     read_predictions_jsonl,
     write_predictions_jsonl,
 )
@@ -195,3 +196,13 @@ def test_invalid_batch_size_preserves_predictions(tmp_path, batch_size):
 def test_jsonl_requires_an_explicit_detection_list(row):
     with pytest.raises(TypeError, match="detections"):
         ImagePrediction.from_dict(row)
+
+
+def test_prediction_options_keep_four_conditions_as_numbers():
+    options = prediction_options(
+        {"imgsz": "640", "conf": "0.001", "iou": 0.6, "max_det": 300.0, "batch": 16}
+    )
+
+    assert options == {"imgsz": 640, "conf": 0.001, "iou": 0.6, "max_det": 300}
+    assert all(isinstance(options[key], int) for key in ("imgsz", "max_det"))
+    assert all(isinstance(options[key], float) for key in ("conf", "iou"))
