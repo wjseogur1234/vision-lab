@@ -6,6 +6,7 @@ from pathlib import Path
 
 import mlflow
 import torch
+from mlflow.data.meta_dataset import MetaDataset
 from mlflow.entities import LoggedModelInput
 
 from tracking import common, rundir
@@ -214,6 +215,59 @@ def _log_eval_artifacts(run_dir: Path) -> None:
         mlflow.log_artifact(str(cases_csv), artifact_path="qualitative")
 
 
+def _log_eval_dataset(dataset_dir: Path, record: dict, split: str) -> MetaDataset:
+    """평가에 쓴 분할을 MLflow Dataset 입력으로 기록한다."""
+    return common.log_dataset_input(
+        Path(dataset_dir),
+        str(record.get("dataset") or "unknown"),
+        split,
+        str(record.get("dataset_hash") or "unknown"),
+        context="validation" if split == "val" else "testing",
+        dataset_source=record.get("dataset_source"),
+        split_hash=record.get("split_hash"),
+    )
+
+
+def _create_logged_model(record: dict, mlflow_run_id: str, experiment_id: str) -> str:
+    """학습 기록에 LoggedModel이 없으면 평가 Run에서 External LoggedModel을 만든다."""
+    model_id = str(record["model_id"])
+    suffix = model_id.split(".", 1)[-1] if "." in model_id else str(record["name"])
+    lm_id = common.create_external_logged_model(
+        name=format_logged_model_name(str(record.get("model") or "model"), suffix),
+        source_run_id=record.get("train_mlflow_run_id") or mlflow_run_id,
+        experiment_id=experiment_id,
+        params={
+            "model.id": model_id,
+            "model.weights_sha256": str(record.get("weights_sha256") or "unknown"),
+        },
+        tags={
+            "model.id": model_id,
+            "model.family": str(record.get("model") or "unknown"),
+            "model.role": str(record.get("role") or "unknown"),
+            "model.weights": str(record.get("weights") or "unknown"),
+        },
+    )
+    record["logged_model_id"] = lm_id
+    mlflow.set_tag("model.logged_id", lm_id)
+    return lm_id
+
+
+def _register_model(tracking_uri: str, record: dict, lm_id: str, mlflow_run_id: str) -> str:
+    """평가한 모델을 Model Registry에 등록하고 버전을 돌려준다."""
+    role = str(record.get("role") or "candidate")
+    return common.register_logged_model(
+        tracking_uri=tracking_uri,
+        logged_model_id=lm_id,
+        role=role,
+        model_family=str(record.get("model") or "unknown"),
+        tags={
+            "model.id": str(record["model_id"]),
+            "model.role": role,
+            "eval.run_id": mlflow_run_id,
+        },
+    )
+
+
 def log_evaluation_run(
     *,
     tracking_uri: str,
@@ -251,41 +305,11 @@ def log_evaluation_run(
         mlflow.set_tags(final_tags)
         mlflow.log_params(params)
 
-        eval_ds = None
-        if dataset_dir is not None:
-            context = "validation" if split == "val" else "testing"
-            eval_ds = common.log_dataset_input(
-                Path(dataset_dir),
-                str(record.get("dataset") or "unknown"),
-                split,
-                str(record.get("dataset_hash") or "unknown"),
-                context=context,
-                dataset_source=record.get("dataset_source"),
-                split_hash=record.get("split_hash"),
-            )
+        eval_ds = _log_eval_dataset(dataset_dir, record, split) if dataset_dir is not None else None
 
         lm_id = record.get("logged_model_id")
         if not lm_id and not failed:
-            suffix = str(record["model_id"]).split(".", 1)[-1] if "." in str(record["model_id"]) else str(record["name"])
-            lm_name = format_logged_model_name(str(record.get("model") or "model"), suffix)
-            lm_id = common.create_external_logged_model(
-                name=lm_name,
-                source_run_id=record.get("train_mlflow_run_id") or mlflow_run_id,
-                experiment_id=exp_id,
-                params={
-                    "model.id": str(record["model_id"]),
-                    "model.weights_sha256": str(record.get("weights_sha256") or "unknown"),
-                },
-                tags={
-                    "model.id": str(record["model_id"]),
-                    "model.family": str(record.get("model") or "unknown"),
-                    "model.role": str(record.get("role") or "unknown"),
-                    "model.weights": str(record.get("weights") or "unknown"),
-                },
-            )
-            record["logged_model_id"] = lm_id
-            mlflow.set_tag("model.logged_id", lm_id)
-
+            lm_id = _create_logged_model(record, mlflow_run_id, exp_id)
         if lm_id:
             mlflow.log_input(model=LoggedModelInput(model_id=str(lm_id)))
 
@@ -300,18 +324,9 @@ def log_evaluation_run(
                 )
 
         if register_model and lm_id and not failed:
-            reg_ver = common.register_logged_model(
-                tracking_uri=tracking_uri,
-                logged_model_id=str(lm_id),
-                role=str(record.get("role") or "candidate"),
-                model_family=str(record.get("model") or "unknown"),
-                tags={
-                    "model.id": str(record["model_id"]),
-                    "model.role": str(record.get("role") or "candidate"),
-                    "eval.run_id": mlflow_run_id,
-                },
+            record["registry_version"] = _register_model(
+                tracking_uri, record, str(lm_id), mlflow_run_id
             )
-            record["registry_version"] = reg_ver
 
         if log_artifacts:
             _log_eval_artifacts(Path(run_dir))

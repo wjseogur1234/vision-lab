@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.21"
+version: "0.0.0-draft.22"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
@@ -29,8 +29,10 @@ updated: 2026-12-12
 - 추론 결과를 먼저 파일로 쓴다. 전체 평가와 슬라이스 평가, 정성 분석, 모델 비교는 그 파일을 읽는다.
   모델을 다시 돌리지 않고 분석을 반복한다.
 - `infer` 패키지는 학습·평가·API 모듈을 불러오지 않는다.
-- [workflows.detection](../../../../src/workflows/detection.py)이 추론 함수를 `eval.pipeline`에 전달한다.
-  [eval.pipeline](../../../../src/eval/pipeline.py)이 추론과 평가 순서를 제어한다.
+- [workflows.detection](../../../../src/workflows/detection.py)이 추론 실행을 맡는다.
+  실행 폴더 확보, 출처 기록, 모델 적재, 추론, 지연 측정 순서다.
+  평가할 때는 같은 추론 함수를 `eval.pipeline`에 넘긴다.
+  [eval.pipeline](../../../../src/eval/pipeline.py)이 평가 순서를 제어한다.
   [tracking.session](../../../../src/tracking/session.py)은 실행 상태와 로그를 관리한다.
   전체 지표 계산, 슬라이스 평가와 정성 사례 선별은 같은 라벨과 예측을 쓴다.
   `tracking.eval.record_mlflow`가 평가 결과를 기록하고 `run.json`에 Run ID를 저장한다.
@@ -44,23 +46,24 @@ updated: 2026-12-12
 
 | 모듈 | 책임 | 입력 | 출력 | TASK |
 |---|---|---|---|---|
-| `data.dataset_input` | COCO와 선택적 `manifest.csv` 읽기, 해시 계산과 이미지별 라벨 묶기 | 데이터셋 폴더, 분할 목록 | 메타데이터, COCO 문서, 파일 해시 | 공용 |
+| `data.dataset_input` | COCO와 선택적 `manifest.csv` 읽기, 이미지 루트 해석, 해시 계산과 이미지별 라벨 묶기 | 데이터셋 폴더, 분할 목록 | 메타데이터, COCO 문서, 파일 해시 | 공용 |
 | `data.dataset_output` | 임시 폴더 준비와 결과 폴더 교체 | 결과 경로, 저장할 파일 | 결과 폴더 | 공용 |
 | `data.validate` | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·누출 검사. GT 그리기 | 데이터셋 폴더 | 검증 결과 폴더(5.5절) | 01 |
 | `data.metadata` | 이미지·객체 메타데이터 추출, 검사, 저장 | `manifest.csv`, COCO JSON, 101 원본 `meta` | [metadata-schema](../concepts/metadata-schema.md)의 파일 | 05 |
-| `infer.schema` | 추론 결과 형식. 쓰기와 읽기 | — | `Detection`, `ImagePrediction` | 03 |
+| `infer.schema` | 추론 결과 형식. 쓰기와 읽기. 추론 조건 변환 | 추론 설정 | `Detection`, `ImagePrediction`, 추론 조건 4개 | 03 |
 | `infer.models` | 레지스트리 항목으로 모델 로딩. class 대응. 가중치 해시 확인 | `ModelSpec` | `Detector` | 03 |
 | `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSONL 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.jsonl`, `latency.json` | 03 |
 | `eval.schema` | 평가 CSV의 열과 순서 정의 | 공통 지표 이름 | 이미지별 결과, 곡선, 슬라이스의 열 목록 | 공용 |
-| `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/` | 04 |
+| `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/*.csv` | 04 |
+| [eval.plots](../../../../src/eval/plots.py) | PR, F1-신뢰도, IoU 스윕 곡선 그리기. `matplotlib`은 이 모듈만 쓴다 | 곡선 표 | `curves/*.png` | 04 |
 | `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
 | `eval.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
 | [eval.registry](../../../../src/eval/registry.py) | 모델 레지스트리와 학습 기록 읽기 | `configs/eval/models.yaml`, 학습 `run.json` | `ModelSpec`, 모델 출처 | 02 |
 | [eval.inputs](../../../../src/eval/inputs.py) | 라벨과 예측 읽기, 해시와 이미지별 대응 검사 | 평가 폴더와 데이터셋 | 평가 입력과 이미지별 예측 | 04 |
 | [eval.comparison](../../../../src/eval/comparison.py) | 완료 상태와 평가 조건 검사, 지표 차이와 사례 비교 | 평가 결과 두 건 | 비교 폴더 | 02, 06, 07 |
 | `tracking.eval` | 평가 Run의 MLflow 기록. tag, Description, 학습 Run 연결 | 평가 결과, Run 정보 | MLflow Run | 08 |
-| `workflows.detection` | 단독 추론과 평가에 같은 추론 함수를 연결한다 | 설정 사전, 프로젝트 경로 | 실행 폴더 | 02~08 |
-| `eval.pipeline` | 추론·평가 순서 제어와 평가 모듈 호출 | Hydra에서 푼 설정 값 | 평가 실행 폴더 | 02~08 |
+| `workflows.detection` | 단독 추론 실행. 평가에 같은 추론 함수를 넘긴다 | 설정 사전, 프로젝트 경로 | 추론 실행 폴더 | 02~08 |
+| `eval.pipeline` | 평가 순서 제어와 평가 모듈 호출. 예측이 없으면 넘겨받은 추론 함수를 부른다 | Hydra에서 푼 설정 값 | 평가 실행 폴더 | 02~08 |
 | `tracking.common` | MLflow 연결, 공통 태그, 데이터셋과 모델 등록 | 실행 설정과 출처 | MLflow 실험과 등록 정보 | 08 |
 | `tracking.schema` | 실행 이름, 태그 값, 모델 별칭과 공통 지표 이름 정의 | 기록 규격 | 계산·비교·기록에 쓰는 지표 목록 | 공용 |
 | `tracking.rundir` | 실행 폴더 확보와 잠금, 파일 입출력 | 실행 경로와 기록 | `run.json` | 공용 |
@@ -126,6 +129,7 @@ flowchart LR
       ER[registry]
       EI[inputs]
       EC[comparison]
+      EP[plots]
     end
     subgraph T[tracking/]
       ET[eval]
@@ -145,13 +149,15 @@ flowchart LR
     VD --> DV
     BM --> DM
     RI & EV --> WD
-    WD --> ESS & IM & IP
+    WD --> ESS & IM & IP & IS & ER & DI
+    WD --> RD & PV & TS & SS
     CM --> EC
-    EC --> ES & EQ & EI & DV & RD
-    ESS --> EM & ES & EQ & ET & ER & EI
-    EM --> EI
-    ESS --> DM & DV
-    ESS --> RD & PV & TC & TS & SS
+    EC --> ES & EQ & EI & DI & RD
+    ESS --> EM & ES & EQ & ET & EI & IS
+    EM --> EI & EP
+    EP --> PL[(matplotlib)]
+    ESS --> DM & DI
+    ESS --> RD & PV & TC & SS
     ER & PV & ET --> RD
     SS --> RD & RL & PV & TS
     IP --> IM & IS & IV
@@ -172,7 +178,7 @@ flowchart LR
     TC --> CD
     ET & TC --> MF[(mlflow)]
     EM --> CE[(faster_coco_eval)]
-    DI & DO & DV & DM & ER & EI & EC & EM & ES & EQ & ESS -.-> U
+    DI & DO & DV & DM & ER & EI & EC & EM & ES & EQ & ESS & WD -.-> U
     IM & IS & IP & PV & RD & TC & CD -.-> U
 ```
 
@@ -198,11 +204,13 @@ flowchart LR
 
 | 대상 | 정의 위치 | 쓰는 곳 |
 |---|---|---|
-| 파일 SHA-256 | `utils.file_io.sha256_file` | `data`, `infer`, `eval.inputs`, `tracking.provenance.file_sha256`(파일이 없으면 `None`) |
+| 파일 SHA-256 | `utils.file_io.sha256_file` | `data`, `infer`, `eval.inputs`, `tracking.provenance.file_sha256`(파일이 없으면 `None`), `tracking.provenance.short_sha256`(기록용 앞 12자리) |
 | JSON·JSONL·CSV·YAML 읽기와 쓰기 | `utils.file_io` | `data`, `infer`, `eval`, `train`, `tracking` |
 | 상자 좌표 변환과 IoU 계산 | `utils.boxes` | `infer.models`, `eval.metrics` |
 | 상자 그리기 | `utils.visualizer` | `data.validate`, `infer.pipeline`, `eval.qualitative` |
-| 실행 로그 연결과 해제 | `tracking.session.execution_log`와 `utils.logger` | `train.pipeline`, `eval.pipeline` |
+| 실행 로그 연결과 해제 | `tracking.session.execution_log`와 `utils.logger` | `train.pipeline`, `workflows.detection`, `eval.pipeline` |
+| 이미지 루트 해석 | `data.dataset_input.resolve_image_root` | `data.validate`, `workflows.detection`, `eval.pipeline`, `eval.comparison` |
+| 추론 조건 `imgsz`·`conf`·`iou`·`max_det` | `infer.schema.prediction_options` | `workflows.detection`, `eval.pipeline` |
 | 크기 구간 `small`·`medium`·`large`와 경계 | `data.metadata.size_bucket`, `SMALL_AREA_MAX`, `MEDIUM_AREA_MAX` | `data.validate`, `eval.metrics` |
 | 촬영 묶음 `YYYY_MM_DD_HH_MM` | `data.child_zone.capture_group` (`strict=False`면 형식이 달라도 영상 이름을 돌려준다) | `data.build_coco`, `data.split_locations`, `data.validate`, `data.metadata` |
 | 메타데이터 `build.json` 해시 검사 | `data.metadata.verify_metadata_inputs` | `eval.pipeline` |

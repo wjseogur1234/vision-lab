@@ -11,6 +11,22 @@ def read_dataset_metadata(dataset_dir: Path) -> dict:
     return (read_yaml(path) or {}) if path.is_file() else {}
 
 
+def resolve_image_root(dataset_dir: Path, metadata: dict | None = None) -> Path:
+    """데이터셋의 실제 이미지 루트 폴더를 찾는다."""
+    dataset_dir = Path(dataset_dir)
+    if metadata is None:
+        metadata = read_dataset_metadata(dataset_dir)
+    configured = metadata.get("image_root")
+    if configured:
+        candidate = Path(configured)
+        if candidate.is_dir():
+            return candidate
+    images_dir = dataset_dir / "images"
+    if images_dir.is_dir():
+        return images_dir
+    return Path("data/raw")
+
+
 def read_coco_splits(
     dataset_dir: Path, splits: Sequence[str]
 ) -> tuple[dict[str, dict], dict[str, str]]:

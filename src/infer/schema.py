@@ -9,6 +9,16 @@ from utils.file_io import read_jsonl, write_jsonl
 SCHEMA_VERSION = 1
 
 
+def prediction_options(inference: dict) -> dict:
+    """추론, 지연 측정, 평가 조건에 같은 값을 적용한다."""
+    return {
+        "imgsz": int(inference["imgsz"]),
+        "conf": float(inference["conf"]),
+        "iou": float(inference["iou"]),
+        "max_det": int(inference["max_det"]),
+    }
+
+
 @dataclass(frozen=True)
 class ModelSpec:
     """모델 레지스트리 항목(configs/eval/models.yaml)."""

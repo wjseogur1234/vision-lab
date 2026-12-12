@@ -3,7 +3,7 @@
 import logging
 from pathlib import Path
 
-from data.validate import resolve_image_root
+from data.dataset_input import resolve_image_root
 from eval import qualitative as eval_qual
 from eval import slices as eval_slices
 from eval.inputs import index_predictions, read_run_predictions

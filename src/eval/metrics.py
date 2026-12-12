@@ -11,13 +11,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-import matplotlib
 import numpy as np
 from faster_coco_eval import COCO, COCOeval_faster
 
 from data.dataset_input import annotations_by_image
 from data.metadata import size_bucket
 from eval.inputs import index_predictions
+from eval.plots import save_curve_plots
 from eval.schema import (
     CONF_SWEEP_FIELDS,
     CONFUSION_FIELDS,
@@ -29,9 +29,6 @@ from infer.schema import Detection, ImagePrediction
 from tracking.schema import COCO_KEYS, COCO_SIZE_BY_KEY
 from utils.boxes import compute_iou_matrix
 from utils.file_io import write_csv, write_json, write_jsonl
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 logger = logging.getLogger(__name__)
 
@@ -492,68 +489,78 @@ def _sweeps(
     return f1_conf_rows, iou_sweep_rows, best_conf_summary
 
 
-def _save_curve_plots(
-    curves_dir: Path,
-    pr_rows: Sequence[dict],
-    f1_conf_rows: Sequence[dict],
-    iou_sweep_rows: Sequence[dict],
+class _Curves(NamedTuple):
+    pr: list[dict]
+    f1_conf: list[dict]
+    iou_sweep: list[dict]
+
+
+def _subset_metrics(
+    subset_docs: dict[str, dict],
+    predictions: Sequence[ImagePrediction],
+    *,
+    conf_fixed: float,
+    iou_match: float,
+) -> dict[str, dict]:
+    """test 분할의 출처별 부분 집합마다 COCO 지표와 고정 기준값 지표를 계산한다."""
+    subsets_out: dict[str, dict] = {}
+    for sub_name, sub_doc in sorted(subset_docs.items()):
+        sub_ids = {int(img["id"]) for img in sub_doc.get("images", [])}
+        sub_coco = compute_coco_metrics(sub_doc, predictions, image_ids_subset=sub_ids)
+        sub_fixed, sub_neg, _, _ = compute_fixed_metrics(
+            sub_doc,
+            predictions,
+            conf_thres=conf_fixed,
+            iou_thres=iou_match,
+            image_ids_subset=sub_ids,
+        )
+        subsets_out[sub_name] = {
+            "images": len(sub_ids),
+            "gt_boxes": len(sub_doc.get("annotations", [])),
+            "coco": sub_coco,
+            "fixed": sub_fixed,
+            "negatives": sub_neg,
+        }
+    return subsets_out
+
+
+def _write_metric_files(
+    output_dir: Path,
+    metrics: dict,
+    per_image_rows: list[dict],
+    match_records: list[dict],
+    curves: _Curves,
     model_id: str,
 ) -> None:
-    curves_dir.mkdir(parents=True, exist_ok=True)
+    """평가 결과 파일을 저장한다(eval-inference-architecture 5.3절)."""
+    write_json(output_dir / "metrics.json", metrics)
+    write_csv(
+        output_dir / "per_image.csv",
+        PER_IMAGE_FIELDS,
+        per_image_rows,
+        extrasaction="ignore",
+    )
+    write_jsonl(output_dir / "matches.jsonl", match_records)
 
-    # 1) PR curve
-    fig, ax = plt.subplots(figsize=(6, 4.5), dpi=120)
-    xs = [float(r["recall"]) for r in pr_rows if r["precision"] != ""]
-    ys = [float(r["precision"]) for r in pr_rows if r["precision"] != ""]
-    if xs:
-        ax.plot(xs, ys, linewidth=2)
-    ax.set_xlim(0.0, 1.0)
-    ax.set_ylim(0.0, 1.05)
-    ax.set_xlabel("Recall")
-    ax.set_ylabel("Precision")
-    ax.set_title(f"PR Curve (IoU=0.50) — {model_id}")
-    ax.grid(True, alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(curves_dir / "pr_curve.png")
-    plt.close(fig)
+    fixed = metrics["fixed"]
+    cm_rows = [
+        {"gt_class": "person", "pred_person": fixed["tp"], "pred_background": fixed["fn"]},
+        {"gt_class": "background", "pred_person": fixed["fp"], "pred_background": ""},
+    ]
+    write_csv(
+        output_dir / "confusion_matrix.csv",
+        CONFUSION_FIELDS,
+        cm_rows,
+        extrasaction="ignore",
+    )
 
-    # 2) F1-Confidence curve
-    fig, ax = plt.subplots(figsize=(6, 4.5), dpi=120)
-    confs = [float(r["conf"]) for r in f1_conf_rows]
-    f1s = [float(r["f1"]) if r["f1"] is not None else 0.0 for r in f1_conf_rows]
-    ps = [float(r["precision"]) if r["precision"] is not None else 0.0 for r in f1_conf_rows]
-    rs = [float(r["recall"]) if r["recall"] is not None else 0.0 for r in f1_conf_rows]
-    ax.plot(confs, f1s, marker="o", markersize=3, label="F1")
-    ax.plot(confs, ps, linestyle="--", label="Precision")
-    ax.plot(confs, rs, linestyle=":", label="Recall")
-    ax.set_xlim(0.05, 0.95)
-    ax.set_ylim(0.0, 1.05)
-    ax.set_xlabel("Confidence Threshold")
-    ax.set_ylabel("Score")
-    ax.set_title(f"F1 / P / R vs Confidence (IoU=0.50) — {model_id}")
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(curves_dir / "f1_conf_curve.png")
-    plt.close(fig)
-
-    # 3) IoU sweep curve
-    fig, ax = plt.subplots(figsize=(6, 4.5), dpi=120)
-    ious = [float(r["iou"]) for r in iou_sweep_rows]
-    f1s_i = [float(r["f1"]) if r["f1"] is not None else 0.0 for r in iou_sweep_rows]
-    rs_i = [float(r["recall"]) if r["recall"] is not None else 0.0 for r in iou_sweep_rows]
-    ax.plot(ious, f1s_i, marker="o", markersize=3, label="F1")
-    ax.plot(ious, rs_i, linestyle=":", label="Recall")
-    ax.set_xlim(0.48, 0.97)
-    ax.set_ylim(0.0, 1.05)
-    ax.set_xlabel("IoU Threshold")
-    ax.set_ylabel("Score")
-    ax.set_title(f"F1 / Recall vs IoU — {model_id}")
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(curves_dir / "iou_sweep.png")
-    plt.close(fig)
+    curves_dir = output_dir / "curves"
+    write_csv(curves_dir / "pr.csv", PR_FIELDS, curves.pr, extrasaction="ignore")
+    write_csv(curves_dir / "f1_conf.csv", CONF_SWEEP_FIELDS, curves.f1_conf, extrasaction="ignore")
+    write_csv(
+        curves_dir / "iou_sweep.csv", IOU_SWEEP_FIELDS, curves.iou_sweep, extrasaction="ignore"
+    )
+    save_curve_plots(curves_dir, curves.pr, curves.f1_conf, curves.iou_sweep, model_id)
 
 
 def evaluate_predictions(
@@ -613,63 +620,10 @@ def evaluate_predictions(
     }
 
     if subset_docs:
-        subsets_out: dict[str, dict] = {}
-        for sub_name, sub_doc in sorted(subset_docs.items()):
-            sub_ids = {int(img["id"]) for img in sub_doc.get("images", [])}
-            sub_coco = compute_coco_metrics(sub_doc, predictions, image_ids_subset=sub_ids)
-            sub_fixed, sub_neg, _, _ = compute_fixed_metrics(
-                sub_doc,
-                predictions,
-                conf_thres=conf_fixed,
-                iou_thres=iou_match,
-                image_ids_subset=sub_ids,
-            )
-            subsets_out[sub_name] = {
-                "images": len(sub_ids),
-                "gt_boxes": len(sub_doc.get("annotations", [])),
-                "coco": sub_coco,
-                "fixed": sub_fixed,
-                "negatives": sub_neg,
-            }
-        metrics["subsets"] = subsets_out
+        metrics["subsets"] = _subset_metrics(
+            subset_docs, predictions, conf_fixed=conf_fixed, iou_match=iou_match
+        )
 
-    # 파일 저장 (eval-inference-architecture 5.3절)
-    write_json(output_dir / "metrics.json", metrics)
-    write_csv(
-        output_dir / "per_image.csv",
-        PER_IMAGE_FIELDS,
-        per_image_rows,
-        extrasaction="ignore",
-    )
-    write_jsonl(output_dir / "matches.jsonl", match_records)
-
-    cm_rows = [
-        {"gt_class": "person", "pred_person": fixed["tp"], "pred_background": fixed["fn"]},
-        {"gt_class": "background", "pred_person": fixed["fp"], "pred_background": ""},
-    ]
-    write_csv(
-        output_dir / "confusion_matrix.csv",
-        CONFUSION_FIELDS,
-        cm_rows,
-        extrasaction="ignore",
-    )
-
-    curves_dir = output_dir / "curves"
-    write_csv(
-        curves_dir / "pr.csv", PR_FIELDS, pr_rows, extrasaction="ignore"
-    )
-    write_csv(
-        curves_dir / "f1_conf.csv",
-        CONF_SWEEP_FIELDS,
-        f1_conf_rows,
-        extrasaction="ignore",
-    )
-    write_csv(
-        curves_dir / "iou_sweep.csv",
-        IOU_SWEEP_FIELDS,
-        iou_sweep_rows,
-        extrasaction="ignore",
-    )
-    _save_curve_plots(curves_dir, pr_rows, f1_conf_rows, iou_sweep_rows, model_id)
-
+    curves = _Curves(pr_rows, f1_conf_rows, iou_sweep_rows)
+    _write_metric_files(output_dir, metrics, per_image_rows, match_records, curves, model_id)
     return metrics, per_image_rows, match_records

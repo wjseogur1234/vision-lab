@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.59"
+version: "0.15.0-draft.60"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,14 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 추론 실행 흐름 이동과 긴 함수 분리
+
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 바뀐 모듈 경계를 반영했다.
+  - 추론 실행은 `workflows.detection`이 맡는다. `eval.pipeline`은 평가만 제어한다.
+  - 이미지 루트 해석은 `data.dataset_input`, 추론 조건 변환은 `infer.schema`로 옮겼다.
+  - 곡선 그리기를 `eval.plots`로 나눴다.
+- 출력 파일과 `run.json` 형식은 바뀌지 않았다.
 
 ## [2026-12-12] query | 학습 재개와 가중치 관리, 평가 입력과 비교 분리
 

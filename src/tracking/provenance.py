@@ -40,6 +40,11 @@ def file_sha256(path: Path) -> str | None:
         return None
 
 
+def short_sha256(path: Path) -> str:
+    """기록용 SHA-256 앞 12자리. 파일이 없거나 폴더면 빈 문자열이다."""
+    return (file_sha256(path) or "")[:12]
+
+
 def source_run_id(weights: Path) -> str | None:
     """실행의 weights/ 또는 weights/checkpoint/에서 출처 run_id를 찾는다."""
     folder = weights.parent

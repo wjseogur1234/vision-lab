@@ -17,6 +17,52 @@ from utils.file_io import write_yaml
 logger = logging.getLogger(__name__)
 
 
+def _attempt_provenance(
+    config: dict, repo_dir: Path, dataset_dir: Path, weights: Path, checkpoint: dict | None
+) -> tuple[dict[str, str], dict]:
+    """데이터·코드 출처 태그와 시작 가중치의 경로·해시를 모은다."""
+    tags = provenance.collect(dataset_dir, repo_dir)
+    tags["model"] = str(config["model"]["id"])
+    tags["purpose"] = str(config["purpose"])
+    if checkpoint is not None:
+        return tags, checkpoint
+    weights_info = {
+        "path": rundir.relative_path(weights, repo_dir),
+        "sha256": provenance.file_sha256(weights),
+    }
+    return tags, weights_info
+
+
+def _baseline_path(
+    config: dict, repo_dir: Path, record: dict, checkpoint: dict | None
+) -> Path | None:
+    """새 학습에서 빈 모델에 가중치를 옮겨 받을 때만 기준 가중치 경로를 정한다."""
+    model_options = config["model"]
+    if checkpoint is not None or not model_options.get("model_class"):
+        return None
+    return transferred_baseline_path(
+        repo_dir, model_options["id"], config["purpose"], record["run_id"]
+    )
+
+
+def _baseline_weights(
+    repo_dir: Path, weights: Path, weights_info: dict, baseline_path: Path | None
+) -> dict:
+    """첫 에폭 직전의 기준 가중치 기록이다.
+
+    시작 가중치를 학습 중에 내려받았으면 이때 해시를 채운다.
+    옮겨 받은 가중치를 저장했으면 그 파일을 가리킨다.
+    """
+    if weights_info["sha256"] is None:
+        weights_info["sha256"] = provenance.file_sha256(weights)
+    if baseline_path is None:
+        return weights_info
+    return {
+        "path": rundir.relative_path(baseline_path, repo_dir),
+        "sha256": provenance.file_sha256(baseline_path),
+    }
+
+
 def _run_attempt(
     config: dict,
     repo_dir: Path,
@@ -41,16 +87,8 @@ def _run_attempt(
         logger.info("데이터 검사: %s", data_yaml)
         dataset_dir = checks.check_dataset(data_yaml, Path(config["raw_dir"]))
         progress.stage = "trainer_init"
-        tags = provenance.collect(dataset_dir, repo_dir)
-        tags["model"] = str(config["model"]["id"])
-        tags["purpose"] = str(config["purpose"])
-        weights_info = (
-            checkpoint
-            if checkpoint is not None
-            else {
-                "path": rundir.relative_path(weights, repo_dir),
-                "sha256": provenance.file_sha256(weights),
-            }
+        tags, weights_info = _attempt_provenance(
+            config, repo_dir, dataset_dir, weights, checkpoint
         )
         attempt["provenance"] = {
             **tags,
@@ -62,26 +100,16 @@ def _run_attempt(
         rundir.write_record(run_dir, record)
 
         model_options = config["model"]
-        baseline_path = None
-        if checkpoint is None and model_options.get("model_class"):
-            baseline_path = transferred_baseline_path(
-                repo_dir, model_options["id"], config["purpose"], record["run_id"]
-            )
+        baseline_path = _baseline_path(config, repo_dir, record, checkpoint)
 
         def mark_training(start_epoch: int) -> None:
             progress.stage = "training"
             if checkpoint is not None:
                 attempt["start_epoch"] = start_epoch
             else:
-                if weights_info["sha256"] is None:
-                    weights_info["sha256"] = provenance.file_sha256(weights)
-                if baseline_path is None:
-                    record["provenance"]["baseline_weights"] = weights_info
-                else:
-                    record["provenance"]["baseline_weights"] = {
-                        "path": rundir.relative_path(baseline_path, repo_dir),
-                        "sha256": provenance.file_sha256(baseline_path),
-                    }
+                record["provenance"]["baseline_weights"] = _baseline_weights(
+                    repo_dir, weights, weights_info, baseline_path
+                )
             rundir.write_record(run_dir, record)
 
         loggers = train_tracking.make_run_loggers(

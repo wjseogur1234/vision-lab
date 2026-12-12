@@ -32,6 +32,9 @@ CASE_FIELDS = (
     "review_note",
 )
 
+# (사례 유형, [(이미지별 결과 행, 선택 이유)])
+CaseSelection = list[tuple[str, list[tuple[dict, str]]]]
+
 
 def _render_single_case(
     image_path: Path,
@@ -70,31 +73,13 @@ def _render_single_case(
     return draw_gt_and_predictions(img, gt_boxes, pred_boxes, title=title)
 
 
-def select_and_render_cases(
-    coco_doc: dict,
-    predictions: Sequence[ImagePrediction],
+def _filter_rows(
     per_image_rows: Sequence[dict],
-    match_records: Sequence[dict],
-    image_root: Path,
-    output_dir: Path,
-    *,
-    model_id: str,
-    cases_per_type: int = 20,
-    seed: int = 0,
-    metadata_by_file: dict[str, dict] | None = None,
-    filter_key: str | None = None,
-    filter_value: str | None = None,
+    metadata_by_file: dict[str, dict] | None,
+    filter_key: str | None,
+    filter_value: str | None,
 ) -> list[dict]:
-    """6가지 정성 사례 유형을 자동 선별하고 이미지를 그린다(eval-inference-architecture 5.3절)."""
-    image_root = Path(image_root)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    gt_by_img = annotations_by_image(coco_doc)
-
-    pred_by_img = {int(p.image_id): p for p in predictions}
-    match_by_img = {int(m["image_id"]): m for m in match_records}
-
+    """메타데이터 값 하나로 검토 대상 이미지를 좁힌다. 조건이 없으면 모두 쓴다."""
     rows = list(per_image_rows)
     if filter_key and filter_value and metadata_by_file is not None:
         rows = [
@@ -102,65 +87,90 @@ def select_and_render_cases(
             for r in rows
             if str(metadata_by_file.get(r["file_name"], {}).get(filter_key)) == str(filter_value)
         ]
+    return rows
 
-    # 1) fn_heavy
-    fn_heavy = sorted(
-        [r for r in rows if int(r["fn"]) > 0],
-        key=lambda r: (-int(r["fn"]), r["file_name"]),
-    )[:cases_per_type]
 
-    # 2) fp_heavy
-    fp_heavy = sorted(
-        [r for r in rows if int(r["fp"]) > 0],
-        key=lambda r: (-int(r["fp"]), r["file_name"]),
-    )[:cases_per_type]
+def _top_by(rows: Sequence[dict], key: str, limit: int) -> list[dict]:
+    """key 값이 큰 이미지부터 고른다. 값이 같으면 파일명 순서다."""
+    return sorted(rows, key=lambda r: (-int(r[key]), r["file_name"]))[:limit]
 
-    # 3) negative_fp
-    negative_fp = sorted(
-        [r for r in rows if r["is_negative"] == "true" and int(r["fp"]) > 0],
-        key=lambda r: (-int(r["fp"]), r["file_name"]),
-    )[:cases_per_type]
 
-    # 4) low_iou_tp & 5) low_conf_tp
-    low_iou_candidates: list[tuple[float, str, dict]] = []
-    low_conf_candidates: list[tuple[float, str, dict]] = []
+def _low_tp_candidates(
+    rows: Sequence[dict], match_by_img: dict[int, dict]
+) -> tuple[list[tuple[float, str, dict]], list[tuple[float, str, dict]]]:
+    """TP의 최소 IoU와 최소 신뢰도가 낮은 순서로 이미지를 정렬한다."""
+    low_iou: list[tuple[float, str, dict]] = []
+    low_conf: list[tuple[float, str, dict]] = []
     for r in rows:
         m = match_by_img.get(int(r["image_id"]), {})
         tp_recs = [p for p in m.get("predictions", []) if p["result"] == "tp"]
         if not tp_recs:
             continue
-        min_iou = min(float(p["iou"]) for p in tp_recs)
-        min_conf = min(float(p["score"]) for p in tp_recs)
-        low_iou_candidates.append((min_iou, r["file_name"], r))
-        low_conf_candidates.append((min_conf, r["file_name"], r))
+        low_iou.append((min(float(p["iou"]) for p in tp_recs), r["file_name"], r))
+        low_conf.append((min(float(p["score"]) for p in tp_recs), r["file_name"], r))
+    low_iou.sort(key=lambda item: (item[0], item[1]))
+    low_conf.sort(key=lambda item: (item[0], item[1]))
+    return low_iou, low_conf
 
-    low_iou_candidates.sort(key=lambda item: (item[0], item[1]))
-    low_conf_candidates.sort(key=lambda item: (item[0], item[1]))
 
-    # 6) tp_sample (정상 탐지 표본, seed 0)
+def _tp_sample(rows: Sequence[dict], limit: int, seed: int) -> list[dict]:
+    """정상 탐지 이미지를 seed로 고정해 뽑는다. 부족하면 TP가 있는 이미지에서 뽑는다."""
     clean_tp = sorted(
         [r for r in rows if int(r["tp"]) > 0 and int(r["fp"]) == 0 and int(r["fn"]) == 0],
         key=lambda r: r["file_name"],
     )
-    if len(clean_tp) < cases_per_type:
+    if len(clean_tp) < limit:
         clean_tp = sorted([r for r in rows if int(r["tp"]) > 0], key=lambda r: r["file_name"])
     rng = random.Random(seed)
-    tp_sample = rng.sample(clean_tp, min(cases_per_type, len(clean_tp))) if clean_tp else []
+    return rng.sample(clean_tp, min(limit, len(clean_tp))) if clean_tp else []
 
-    selections: list[tuple[str, list[tuple[dict, str]]]] = [
+
+def select_cases(
+    per_image_rows: Sequence[dict],
+    match_records: Sequence[dict],
+    *,
+    cases_per_type: int = 20,
+    seed: int = 0,
+    metadata_by_file: dict[str, dict] | None = None,
+    filter_key: str | None = None,
+    filter_value: str | None = None,
+) -> CaseSelection:
+    """정성 사례 6가지 유형을 고른다. 파일은 쓰지 않는다.
+
+    반환: (사례 유형, [(이미지별 결과 행, 선택 이유)]) 목록. 유형 순서는 고정이다.
+    """
+    rows = _filter_rows(per_image_rows, metadata_by_file, filter_key, filter_value)
+    match_by_img = {int(m["image_id"]): m for m in match_records}
+    fn_heavy = _top_by([r for r in rows if int(r["fn"]) > 0], "fn", cases_per_type)
+    fp_heavy = _top_by([r for r in rows if int(r["fp"]) > 0], "fp", cases_per_type)
+    negative_fp = _top_by(
+        [r for r in rows if r["is_negative"] == "true" and int(r["fp"]) > 0], "fp", cases_per_type
+    )
+    low_iou, low_conf = _low_tp_candidates(rows, match_by_img)
+    tp_sample = _tp_sample(rows, cases_per_type, seed)
+    return [
         ("fn_heavy", [(r, f"fn={r['fn']},gt={r['gt']},tp={r['tp']}") for r in fn_heavy]),
         ("fp_heavy", [(r, f"fp={r['fp']},pred={r['pred']},tp={r['tp']}") for r in fp_heavy]),
         ("negative_fp", [(r, f"neg_fp={r['fp']}") for r in negative_fp]),
-        (
-            "low_iou_tp",
-            [(r, f"min_iou={iou:.4f}") for iou, _, r in low_iou_candidates[:cases_per_type]],
-        ),
-        (
-            "low_conf_tp",
-            [(r, f"min_conf={sc:.4f}") for sc, _, r in low_conf_candidates[:cases_per_type]],
-        ),
+        ("low_iou_tp", [(r, f"min_iou={iou:.4f}") for iou, _, r in low_iou[:cases_per_type]]),
+        ("low_conf_tp", [(r, f"min_conf={sc:.4f}") for sc, _, r in low_conf[:cases_per_type]]),
         ("tp_sample", [(r, f"tp={r['tp']},fp={r['fp']},fn={r['fn']}") for r in tp_sample]),
     ]
+
+
+def _render_cases(
+    selections: CaseSelection,
+    coco_doc: dict,
+    predictions: Sequence[ImagePrediction],
+    match_records: Sequence[dict],
+    image_root: Path,
+    output_dir: Path,
+    model_id: str,
+) -> list[dict]:
+    """고른 사례를 유형별 폴더에 그리고 cases.csv 행을 만든다. 이미지가 없으면 행만 남긴다."""
+    gt_by_img = annotations_by_image(coco_doc)
+    pred_by_img = {int(p.image_id): p for p in predictions}
+    match_by_img = {int(m["image_id"]): m for m in match_records}
 
     case_rows: list[dict] = []
     for case_type, items in selections:
@@ -192,7 +202,40 @@ def select_and_render_cases(
                     "review_note": "",
                 }
             )
+    return case_rows
 
+
+def select_and_render_cases(
+    coco_doc: dict,
+    predictions: Sequence[ImagePrediction],
+    per_image_rows: Sequence[dict],
+    match_records: Sequence[dict],
+    image_root: Path,
+    output_dir: Path,
+    *,
+    model_id: str,
+    cases_per_type: int = 20,
+    seed: int = 0,
+    metadata_by_file: dict[str, dict] | None = None,
+    filter_key: str | None = None,
+    filter_value: str | None = None,
+) -> list[dict]:
+    """6가지 정성 사례 유형을 자동 선별하고 이미지를 그린다(eval-inference-architecture 5.3절)."""
+    image_root = Path(image_root)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    selections = select_cases(
+        per_image_rows,
+        match_records,
+        cases_per_type=cases_per_type,
+        seed=seed,
+        metadata_by_file=metadata_by_file,
+        filter_key=filter_key,
+        filter_value=filter_value,
+    )
+    case_rows = _render_cases(
+        selections, coco_doc, predictions, match_records, image_root, output_dir, model_id
+    )
     write_csv(output_dir / "cases.csv", CASE_FIELDS, case_rows)
     return case_rows
 
