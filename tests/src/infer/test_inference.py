@@ -17,7 +17,7 @@ from infer.schema import (
     read_predictions_jsonl,
     write_predictions_jsonl,
 )
-from utils.file_io import sha256_file
+from utils.file_io import sha256_file, write_json
 
 
 def test_predictions_jsonl_roundtrip(tmp_path: Path):
@@ -53,6 +53,31 @@ def test_predictions_jsonl_roundtrip(tmp_path: Path):
     # score 내림차순 정렬 확인
     assert [d.score for d in loaded[0].detections] == [0.9, 0.4]
     assert loaded[1].detections == []
+
+
+def test_batch_and_jsonl_keep_order_and_partial_batch(tmp_path: Path):
+    items = [{"id": i, "file_name": f"{i}.jpg"} for i in (3, 1, 2)]
+    for item in items:
+        Image.new("RGB", (8, 8)).save(tmp_path / item["file_name"])
+    labels = tmp_path / "val.json"
+    write_json(labels, {"images": items})
+
+    def predict(images, *, image_ids, file_names, batch, **kwargs):
+        assert batch == len(images)
+        return [
+            ImagePrediction(i, name, 8, 8, "model", [], batch_size=batch)
+            for i, name in zip(image_ids, file_names)
+        ]
+
+    detector = SimpleNamespace(model_id="model", predict=predict)
+    batch = run_batch(detector, items, tmp_path, batch_size=2)
+    output = tmp_path / "run" / "predictions.jsonl"
+    summary = run_dataset_inference(detector, labels, tmp_path, output, batch_size=2)
+
+    assert read_predictions_jsonl(output) == batch
+    assert [(p.image_id, p.batch_size) for p in batch] == [(3, 2), (1, 2), (2, 1)]
+    assert summary["images"] == 3
+    assert summary["detections"] == 0
 
 
 def test_verify_weights_hash(tmp_path: Path):

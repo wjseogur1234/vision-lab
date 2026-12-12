@@ -86,6 +86,23 @@ def _make_dataset(root: Path) -> Path:
     return ds
 
 
+def test_metadata_rejects_orphan_annotation_before_overwrite(tmp_path: Path):
+    ds = _make_dataset(tmp_path)
+    (ds / "metadata.yaml").write_text("", encoding="utf-8")
+    out = tmp_path / "meta"
+    build = build_metadata(ds, out, enrich_raw_meta=False)
+    assert build["dataset"] == ds.name
+    original = (out / "objects.csv").read_bytes()
+
+    labels = ds / "annotations" / "train.json"
+    doc = json.loads(labels.read_text(encoding="utf-8"))
+    doc["annotations"][0]["image_id"] = 999
+    labels.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(ValueError, match="missing=1, extra=0"):
+        build_metadata(ds, out, enrich_raw_meta=False, overwrite=True)
+    assert (out / "objects.csv").read_bytes() == original
+
+
 def test_build_metadata_and_hash_verification(tmp_path: Path):
     ds = _make_dataset(tmp_path)
     out = tmp_path / "meta"

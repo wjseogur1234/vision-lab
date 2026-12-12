@@ -10,6 +10,7 @@ from PIL import Image
 
 from infer import models
 from infer.schema import Detection, ImagePrediction
+from utils.file_io import read_yaml
 from workflows.detection import run_evaluation_job, run_inference_job
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -31,6 +32,8 @@ def test_hydra_configs_compose():
 
     with initialize_config_dir(config_dir=str(ROOT / "configs/eval"), version_base=None):
         e_cfg = compose(config_name="evaluate")
+        for key in read_yaml(ROOT / "configs/detection.yaml"):
+            assert e_cfg[key] == i_cfg[key]
         assert e_cfg.eval.conf_fixed == 0.25
         assert e_cfg.eval.iou_match == 0.50
         assert e_cfg.output_root == "outputs/runs/detect/eval"

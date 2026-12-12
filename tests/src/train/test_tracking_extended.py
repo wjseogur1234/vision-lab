@@ -1,10 +1,12 @@
 """학습 Run ADR-0009 확장 tag, 실패 상태, MLflow 3.18.0 Dataset/Model 연동 테스트."""
 
 from pathlib import Path
+from unittest.mock import Mock
 
 import mlflow
 
 from train import tracking
+from utils.file_io import read_json
 from utils.tracking_schema import EXPERIMENT_KIND
 
 
@@ -99,6 +101,20 @@ def test_extended_tags_shared_keys_and_empty_baseline():
     assert tags["change.scope"] == "single"
     assert tags["change.secondary_targets"] == "none"
     assert tags["experiment.status"] == "valid"
+
+
+def test_record_config_diff_saves_same_change_as_tags(tmp_path: Path, monkeypatch):
+    load = Mock(return_value=({"inference": {"imgsz": 640}}, "base"))
+    monkeypatch.setattr(tracking, "load_baseline_config", load)
+    config = {"tracking": {"baseline_run_id": "run-id"}, "inference": {"imgsz": 960}}
+
+    tags = tracking.record_config_diff(config, tmp_path, tmp_path / "run", tracking_uri="local")
+    load.assert_called_once_with("local", "run-id", tmp_path)
+    document = read_json(tmp_path / "run" / "config_diff.json")
+    assert document["baseline_run_name"] == "base"
+    assert document["changed"] == [{"key": "inference.imgsz", "baseline": 640, "current": 960}]
+    assert tags["diff.count"] == "1"
+    assert tags["diff.summary"] == document["summary"]
 
 
 def test_ensure_experiment_dataset_external_model_and_baseline_config(tmp_path: Path):

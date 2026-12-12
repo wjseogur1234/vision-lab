@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import mlflow
 import pytest
@@ -13,6 +14,7 @@ from eval.metrics import (
     compute_fixed_metrics,
     compute_sweeps,
     evaluate_predictions,
+    match_image,
     safe_prf1,
 )
 from eval.qualitative import render_side_by_side_comparisons, select_and_render_cases
@@ -27,6 +29,7 @@ from eval.tracking import (
     mark_run_invalid,
 )
 from infer.schema import Detection, ImagePrediction
+from utils.file_io import read_csv, write_csv
 
 
 def _sample_coco_and_preds():
@@ -112,6 +115,62 @@ def test_hand_computed_metrics_and_sweeps():
     _, _, best_fixed = compute_sweeps(coco, preds, override_best_conf=0.35)
     assert best_fixed["conf"] == 0.35
     assert best_fixed["source"] == "val_fixed"
+
+
+def test_coco_and_tracking_distinguish_zero_from_missing():
+    coco, _ = _sample_coco_and_preds()
+    missed = compute_coco_metrics(coco, [])
+    no_gt = compute_coco_metrics(coco, [], image_ids_subset={3})
+
+    assert len(missed) == 11
+    assert missed["AP50"] == missed["AP_small"] == missed["AR_medium"] == 0.0
+    assert missed["AP_large"] is None
+    assert no_gt == dict.fromkeys(missed)
+    logged = flatten_evaluation_metrics("val", {"coco": missed})
+    assert logged["eval/val/AP50"] == 0.0
+    assert "eval/val/AP_large" not in logged
+
+
+def test_sweeps_match_each_threshold_pair_once():
+    coco, preds = _sample_coco_and_preds()
+    with patch("eval.metrics.match_image", wraps=match_image) as match:
+        conf_rows, iou_rows, best = compute_sweeps(
+            coco, preds, conf_grid=[0.25, 0.5], iou_grid=[0.5, 0.75], override_best_conf=0.25
+        )
+
+    # (0.25, 0.5)는 두 스윕과 검증 기준값에 모두 쓰인다.
+    assert match.call_count == 3 * len(coco["images"])
+    assert best == {**conf_rows[0], "source": "val_fixed"}
+    assert best["fp"] == iou_rows[0]["fp"] == 2
+    assert conf_rows[1]["fp"] == 0
+
+
+def test_slice_delta_preserves_blank_rates_and_integer_counts(tmp_path: Path):
+    a = {
+        "slice_key": "weather",
+        "slice_value": "rain",
+        "images": 2,
+        "gt": 2,
+        "low_sample": "true",
+        "recall": 0.0,
+        "precision": None,
+        "f1": None,
+        "AP50": 0.0,
+        "AP50-95": 0.0,
+        "fn": 2,
+        "fp": 0,
+    }
+    b = {**a, "recall": 0.5, "precision": 0.5, "f1": 0.5, "fn": 1, "fp": 1}
+    write_csv(tmp_path / "a.csv", list(a), [a])
+    write_csv(tmp_path / "b.csv", list(b), [b])
+    out = tmp_path / "delta.csv"
+    compute_slices_delta(tmp_path / "a.csv", tmp_path / "b.csv", out)
+    (row,) = read_csv(out)
+    assert row["precision_a"] == row["precision_delta"] == ""
+    assert row["recall_delta"] == "0.5"
+    assert row["AP50_delta"] == "0.0"
+    assert row["fn_delta"] == "-1"
+    assert row["fp_delta"] == "1"
 
 
 def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
