@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.47"
+version: "0.15.0-draft.49"
 tags: [wiki, log]
 sources: ["AGENTS.md"]
 created: 2026-11-16
@@ -10,6 +10,12 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 모델 5종의 파인튜닝 전후 성능
+
+- P2 0에폭 가중치를 검증·테스트 분할에서 새로 평가했다.
+- 두 COCO 평가기로 P2의 테스트 기준 AP50-95가 0임을 확인했다. [P2 기준값 재검증](phase_2/analyses/baseline-evaluation-report.md#p2-0에폭-기준값-재검증)
+- 모델별 기준 가중치와 학습 가중치를 짝지었다. [파인튜닝 전후 비교](phase_2/analyses/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
 ## [2026-12-12] lint | 평가 가중치 경로와 실행 안내 정정
 

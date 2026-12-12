@@ -1,6 +1,6 @@
 ---
 type: concept
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 sources: ["wiki/requirements/baseline-spec.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_2/analyses/phase2-plan.md"]
 created: 2026-12-11
@@ -42,7 +42,7 @@ updated: 2026-12-12
 
 | 역할 (`model.role`) | 뜻 | 바뀌는가 |
 |---|---|---|
-| `initial_baseline` | 프로젝트 데이터로 학습하기 전의 사전 학습 모델 | 바꾸지 않는다 |
+| `initial_baseline` | 프로젝트 데이터로 학습하기 전의 기준 가중치 | 바꾸지 않는다 |
 | `finetuned` | Phase 1에서 50 epoch 학습한 모델 | 바꾸지 않는다 |
 | `current_best` | 같은 프로토콜에서 가장 좋은 모델. [baseline-spec](../../requirements/baseline-spec.md)의 기준 모델이다 | 더 좋은 모델이 나오면 바꾼다 |
 | `candidate` | 이후 개선 실험의 모델 | 실험마다 새로 생긴다 |
@@ -54,16 +54,17 @@ updated: 2026-12-12
 
 ## 3. 평가 대상
 
-아래 9개 모델의 가중치 경로와 해시는 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 확인한다.
+아래 10개 가중치의 가중치 경로와 해시는 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 확인한다.
 
 | 모델 ID | 역할 | 가중치 | 비교할 Initial Baseline |
 |---|---|---|---|
 | `yolox-s.pretrained` | `initial_baseline` | `weights/baseline/v1/yolox-s.pt` | — |
 | `yolo9-s.pretrained` | `initial_baseline` | `weights/baseline/v1/yolo9-s.pt` | — |
+| `yolo9_p2-s.init` | `initial_baseline` | `weights/baseline/v1/yolo9_p2-s.pt` | — |
 | `dfine-s.pretrained` | `initial_baseline` | `weights/baseline/v1/dfine-s.pt` | — |
 | `rfdetr-s.pretrained` | `initial_baseline` | `weights/baseline/v1/rfdetr-s.pt` | — |
 | `yolox-s.run-002.best` | `finetuned` | `outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `yolox-s.pretrained` |
-| `yolo9_p2-s.run-003.best` | `finetuned` | `outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/best.pt` | `yolo9-s.pretrained` |
+| `yolo9_p2-s.run-003.best` | `finetuned` | `outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/best.pt` | `yolo9_p2-s.init` |
 | `yolo9-s.run-004.best` | `finetuned` | `outputs/runs/detect/train/run-004__yolo9-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `yolo9-s.pretrained` |
 | `dfine-s.run-005.best` | `finetuned` | `outputs/runs/detect/train/run-005__dfine-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `dfine-s.pretrained` |
 | `rfdetr-s.run-007.best` | `finetuned` | `outputs/runs/detect/train/run-007__rfdetr-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `rfdetr-s.pretrained` |
@@ -71,7 +72,7 @@ updated: 2026-12-12
 - 모델 ID 형식: 사전 학습은 `<모델>.pretrained`, 학습 결과는 `<모델>.<학습 run>.<checkpoint>`다.
 - `<모델>`은 `configs/train/model/`의 이름과 같다.
 - `yolo9_p2-s`는 공개된 사전 학습 가중치가 없다. 학습은 `yolo9-s` 가중치를 옮겨 받아 시작했다.
-  기존 `run-003`의 비교 기준은 전이 원본인 `yolo9-s.pretrained`다. 이 비교에는 구조 변경 효과도 포함된다. 새 P2 학습은 실행별 `provenance.baseline_weights`로 같은 구조의 초기 상태를 찾는다. [libreyolo-models](../../phase_1/analyses/libreyolo-models.md)
+  학습 `run-003`의 초기 상태는 저장되지 않았다. 같은 구조의 비교에는 학습 `run-008`에서 별도로 생성한 0에폭 가중치(`yolo9_p2-s.init`)를 쓴다. 새 P2 학습의 초기 상태는 각 실행의 `provenance.baseline_weights`에서 확인한다. [libreyolo-models](../../phase_1/analyses/libreyolo-models.md)
 - fine-tuned는 `best.pt`를 쓴다. `best.pt`는 val `mAP50-95`가 가장 높은 epoch다. [baseline-spec 3절](../../requirements/baseline-spec.md#3-학습-조건-제안)
 
 ### 3.1 class 대응
@@ -79,7 +80,7 @@ updated: 2026-12-12
 | 모델 | 모델 class | 평가 category |
 |---|---|---|
 | 사전 학습 4종 | COCO 80개. `person`은 index 0 | index 0만 남긴다. `category_id` 1로 바꾼다 |
-| fine-tuned 5종 | 1개. `person`은 index 0 | `category_id` 1로 바꾼다 |
+| P2 초기 가중치와 fine-tuned 5종 | 1개. `person`은 index 0 | `category_id` 1로 바꾼다 |
 
 - 근거: 2026-12-11에 `lab`에서 각 가중치의 `names`를 읽었다.
 - 평가 데이터의 `categories`는 `[{"id": 1, "name": "person"}]`이다.

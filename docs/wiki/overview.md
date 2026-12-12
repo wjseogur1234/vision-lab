@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.18"
+version: "0.6.0-draft.19"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md"]
 created: 2026-11-16
@@ -36,7 +36,7 @@ updated: 2026-12-12
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
 | Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의 초안을 썼다. 확정이 남았다 |
-| Phase 2 | 추론, test 평가, checkpoint 비교, API 설계 | 9개 모델의 val·test 평가를 마쳤다. 추론 API는 설계 단계다. [평가 보고서](phase_2/analyses/baseline-evaluation-report.md) · [API 설계](phase_2/analyses/inference-api-spec.md) |
+| Phase 2 | 추론, test 평가, checkpoint 비교, API 설계 | 5개 모델의 기준 가중치와 학습 가중치를 val·test에서 비교했다. 추론 API는 설계 단계다. [평가 보고서](phase_2/analyses/baseline-evaluation-report.md) · [API 설계](phase_2/analyses/inference-api-spec.md) |
 | Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
 지금까지 확인한 것은 다음과 같다.
@@ -53,7 +53,7 @@ updated: 2026-12-12
 - 5개 모두 epoch 30~40에서 최고점이고 epoch 50에서 떨어졌다. 원인은 확인하지 않았다. [5.2절](phase_1/analyses/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
 - `experiment=baseline`의 기본값 100 epoch로는 아직 학습하지 않았다.
 - Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](phase_2/analyses/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
-- Phase 2는 새 학습 없이 사전 학습 4종과 fine-tuned 5종을 같은 조건으로 평가한다. test는 최종 비교에 1회만 쓴다. [evaluation-protocol](phase_2/concepts/evaluation-protocol.md)
+- Phase 2는 새 학습 없이 기준 가중치 5개와 fine-tuned 가중치 5개를 같은 조건으로 평가한다. test는 최종 비교에 1회만 쓴다. [evaluation-protocol](phase_2/concepts/evaluation-protocol.md)
 
 ## 3. 전체 흐름
 

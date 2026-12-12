@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.13"
+version: "0.0.0-draft.14"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md"]
 created: 2026-12-11
@@ -206,13 +206,13 @@ flowchart TD
 ```yaml
 current_best: null            # 모델 ID 1개. test 최종 비교 뒤 사용자가 정한다
 models:
-  yolo9-s.pretrained:
-    model: yolo9-s            # configs/train/model/ 이름
+  yolo9_p2-s.init:
+    model: yolo9_p2-s            # configs/train/model/ 이름
     role: initial_baseline
-    weights: weights/baseline/v1/yolo9-s.pt
+    weights: weights/baseline/v1/yolo9_p2-s.pt
     weights_sha256: <앞 12자리>
     class_map: {0: 1}         # 모델 class index → 평가 category_id. 나머지는 버린다
-    train_run_dir: null
+    train_run_dir: outputs/runs/detect/train/run-008__yolo9_p2-s__architecture-p2_init__all640
     initial_baseline: null
   yolo9_p2-s.run-003.best:
     model: yolo9_p2-s
@@ -221,10 +221,10 @@ models:
     weights_sha256: <앞 12자리>
     class_map: {0: 1}
     train_run_dir: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640
-    initial_baseline: yolo9-s.pretrained
+    initial_baseline: yolo9_p2-s.init
 ```
 
-- 9개 항목의 목록: [evaluation-protocol 3절](../concepts/evaluation-protocol.md#3-평가-대상)
+- 10개 항목의 목록: [evaluation-protocol 3절](../concepts/evaluation-protocol.md#3-평가-대상)
 - 로딩할 때 가중치 SHA-256이 다르면 멈춘다. 가중치가 바뀌었다는 뜻이다.
 - `initial_baseline` 역할 항목은 고치지 않는다.
 - 학습 Run의 MLflow ID는 `train_run_dir`의 `run.json`(`mlflow_run_id`)에서 읽는다.

@@ -28,6 +28,18 @@ models:
     logged_model_id: m-c8da228f3696415d830ace3a1c74d169
     registry_version: "6"
 
+  yolo9_p2-s.init:
+    model: yolo9_p2-s
+    role: initial_baseline
+    weights: weights/baseline/v1/yolo9_p2-s.pt
+    weights_sha256: 925c9a648cd4
+    class_map:
+      0: 1
+    train_run_dir: outputs/runs/detect/train/run-008__yolo9_p2-s__architecture-p2_init__all640
+    initial_baseline: null
+    logged_model_id: m-b3769e2fc0e746ef837a003f68257675
+    registry_version: null
+
   dfine-s.pretrained:
     model: dfine-s
     role: initial_baseline
@@ -72,8 +84,8 @@ models:
     class_map:
       0: 1
     train_run_dir: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640
-    # run-003의 전이 원본이다. 같은 P2 구조의 학습 직전 파일은 없다.
-    initial_baseline: yolo9-s.pretrained
+    # run-003은 YOLO9-S에서 전이했다. 같은 구조의 비교 기준은 별도로 재생성했다.
+    initial_baseline: yolo9_p2-s.init
     logged_model_id: m-49bf6dddfbdb468c9d8db454e4a4d722
     registry_version: "2"
 

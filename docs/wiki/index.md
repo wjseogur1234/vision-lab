@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.7.0-draft.26"
+version: "0.7.0-draft.27"
 tags: [wiki, index]
 sources: ["AGENTS.md"]
 created: 2026-11-16
@@ -81,11 +81,11 @@ updated: 2026-12-12
 - [adr-0011-detect-output-hierarchy-and-run-naming](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md) — `outputs/runs/detect/{train,eval,infer,smoke,valid}/` 통합, `run-NNN` 접두사·모델 우선 명명 (승인)
 
 ### 평가 기준
-- [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 평가 프로토콜. 모델 역할 4개, 평가 대상 9개, val·test 정책, 고정 평가 조건, 짝짓기와 고정 기준값, 지연 측정, 비교 규칙 (초안)
+- [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 평가 프로토콜. 모델 역할 4개, 기준·학습 가중치 5쌍, val·test 정책, 고정 평가 조건, 짝짓기와 고정 기준값, 지연 측정, 비교 규칙 (초안)
 - [metadata-schema](phase_2/concepts/metadata-schema.md) — 메타데이터 스키마. 이미지·객체 표, 출처(`source`·`derived`·`inferred`), `missing`·`unknown` 구분, `density` 경계 (초안)
 
 ### 평가 결과
-- [baseline-evaluation-report](phase_2/analyses/baseline-evaluation-report.md) — Phase 2 기준 평가 보고서. 데이터 검증(110 중복 35그룹), 메타데이터 분포, 9개 모델 val·회귀·slice·최종 1회 test 결과, `current_best` 후보 (초안)
+- [baseline-evaluation-report](phase_2/analyses/baseline-evaluation-report.md) — Phase 2 기준 평가 보고서. 데이터 검증(110 중복 35그룹), 메타데이터 분포, val·회귀·slice·최종 test 결과, 모델 5종의 파인튜닝 개선 폭, `current_best` 후보 (초안)
 - [error-analysis-strategy](phase_2/analyses/error-analysis-strategy.md) — Phase 2 오류 분석·개선 전략. val 육안 정성 사례, P0~P2 개선 전략 8건과 실험 설계 (초안)
 
 ## Phase 3 — vision task 확장
