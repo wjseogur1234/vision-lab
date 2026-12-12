@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.22"
+version: "0.0.0-draft.23"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
@@ -254,6 +254,7 @@ flowchart TD
 
 - 평가 실행 1건은 가중치 1개와 분할 1개를 다룬다.
 - `run_dir=null`이면 평가 스크립트가 추론부터 시작한다.
+  추론은 `workflows.detection.run_inference_job`이 맡는다. 단독 추론과 같은 함수다.
   기본 결과 경로는 `outputs/runs/detect/eval/<실행명>/`이다.
 - `run_dir`을 지정하면 그 폴더의 예측을 읽는다. 평가 결과도 같은 폴더에 쓴다.
 - test 평가 Run은 `test.json`으로 추론한다. `test-101`, `test-110` 지표는 같은 Run 안에서 함께 계산한다.
@@ -416,6 +417,8 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 | `review_note` | 검토 메모 |
 
 - 유형마다 20장을 고른다. 같은 점수는 `file_name` 순이다. `tp_sample`은 seed 0으로 뽑는다.
+- [eval.qualitative](../../../../src/eval/qualitative.py)의 `select_cases`가 사례를 고른다. 이 함수는 파일을 쓰지 않는다.
+  `select_and_render_cases`가 고른 사례를 그리고 `cases.csv`를 쓴다.
 - `review_cause` 값: `low_illumination`, `low_contrast`, `small_object`, `occlusion`, `motion_blur`, `background_confusion`, `annotation_error`, `localization_error`, `domain_shift`, `other`.
 - 코드는 `review_cause`를 채우지 않는다. 수치만으로 원인을 정하지 않는다.
 
@@ -446,8 +449,18 @@ outputs/runs/detect/eval/data/detect-person-all-640/
 
 - 이미 있으면 멈춘다. `overwrite=true`로 덮어쓴다.
 - 데이터셋 파일은 읽기만 한다. 문제를 찾아도 고치지 않는다.
-- 분할 간 누출 검사: 같은 `file_name`, 같은 장소(101), 같은 촬영 묶음(110)이 두 분할에 있는지 본다.
+- 분할 간 누출 검사: 같은 `file_name`, 같은 장소·카메라(101), 같은 촬영 묶음(110)이 두 분할에 있는지 본다.
 - 중복 검사: 같은 파일 내용(해시)이 다른 `file_name`으로 있는지 본다.
+- 검사 순서가 `issues.csv`의 행 순서다. [data.validate](../../../../src/data/validate.py)는 단계마다 함수 1개를 쓴다.
+
+| 순서 | 함수 | 검사 | 요구사항 |
+|---:|---|---|---|
+| 1 | `_check_annotations` | 이미지 ID·파일명 중복, category, 상자 범위. 분할별 분포 집계 | DV-2, DV-3, DV-5 |
+| 2 | `_check_manifest` | `manifest.csv`와 COCO의 1:1 대응, 이미지별 사람 수 | DV-4 |
+| 3 | `_record_leaks` | 파일명, 장소, 카메라, 촬영 묶음의 분할 간 누출 | DV-6 |
+| 4 | `_check_image_files` | 파일 존재, 디코딩, 크기 | DV-1 |
+| 5 | `_record_duplicate_content` | 내용이 같은 파일 묶음 | DV-7 |
+| 6 | `_write_tables` | `issues.csv`와 `stats/` 저장 | DV-8 |
 
 ### 5.6 비교 폴더
 

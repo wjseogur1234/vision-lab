@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.60"
+version: "0.15.0-draft.61"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,16 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 단계 함수 분리를 학습·로그·정성 평가 문서에 반영
+
+- 갱신: [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)
+  - 4절: 평가 중 추론은 `workflows.detection.run_inference_job`이 맡는다.
+  - 5.3절: `select_cases`가 선별을 맡고 파일은 쓰지 않는다.
+  - 5.5절: `data.validate`의 검사 단계와 `issues.csv` 행 순서를 적었다. 누출 검사에 카메라를 넣었다.
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md)에 `_run_attempt`의 보조 함수 3개를 적었다.
+- 갱신: [로그 계층](phase_2/analyses/experiment-classification-log-design.md)의 생성 모듈에 `workflows.detection`을 넣었다.
+- 갱신: [정성 평가](phase_2/concepts/qualitative-evaluation.md)에 선별과 그리기의 분리를 적었다.
 
 ## [2026-12-12] query | 추론 실행 흐름 이동과 긴 함수 분리
 

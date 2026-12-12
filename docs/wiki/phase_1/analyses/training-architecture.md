@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.32"
+version: "0.3.0-draft.33"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "GLOSSARY.md"]
 created: 2026-11-26
@@ -149,7 +149,7 @@ compose.yaml              # lab과 mlflow 서비스
 | 모듈 | 책임 |
 |---|---|
 | `scripts/train/run_training.py` | Hydra 설정과 오버라이드를 읽는다. 로그, SIGTERM, 워커 시작 방식을 설정한다. `train.pipeline`을 부른다. |
-| `train.pipeline` | 신규 학습과 재개를 제어한다. 데이터를 검사하고 학습을 호출한다. |
+| `train.pipeline` | 신규 학습과 재개를 제어한다. 데이터를 검사하고 출처와 기준 가중치를 기록한다. 학습을 호출한다. |
 | `train.checks` | 데이터셋 YAML, COCO JSON, 원본 링크를 확인한다. |
 | `tracking.provenance` | 코드, 데이터, 가중치 해시와 LibreYOLO 버전을 수집한다. |
 | [train.resume](../../../../src/train/resume.py) | 재개할 폴더를 잠근다. 설정, 버전, MLflow 실행과 체크포인트를 확인한다. |
@@ -232,6 +232,14 @@ flowchart TD
 학습 도중 예외가 나면 실패 단계와 종료 시각을 기록한다.
 `train.pipeline.run_training`이 `run_new`와 `run_resume` 중 하나를 호출한다.
 두 함수는 같은 모듈의 `_run_attempt`를 쓴다.
+`_run_attempt`는 시도 한 번의 순서만 정한다. 세부 작업은 같은 모듈의 보조 함수가 맡는다.
+
+| 보조 함수 | 하는 일 |
+|---|---|
+| `_attempt_provenance` | 데이터·코드 출처 태그와 시작 가중치의 경로·해시를 모은다 |
+| `_baseline_path` | 새 학습에서 가중치를 옮겨 받을 때만 기준 가중치 경로를 정한다 |
+| `_baseline_weights` | 첫 에폭 직전에 `provenance.baseline_weights`에 쓸 값을 만든다. 학습 중에 내려받은 가중치는 이때 해시를 채운다 |
+
 [tracking.session](../../../../src/tracking/session.py)은 시도별 실패 단계와 중단 여부를 저장한다.
 [학습 진입점](../../../../scripts/train/run_training.py) · [학습 흐름](../../../../src/train/pipeline.py) · [시도 상태](training-logging-design.md#시도-상태)
 

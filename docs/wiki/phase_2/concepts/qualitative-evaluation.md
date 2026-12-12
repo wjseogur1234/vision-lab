@@ -1,6 +1,6 @@
 ---
 type: concept
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [phase-2, qualitative-evaluation, visualization, error-analysis, person-detection]
 sources:
   - GLOSSARY.md
@@ -90,7 +90,9 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 ```
 
 필터는 메타데이터가 있을 때 사례 선별에만 적용된다.
-[평가 설정](../../../../configs/eval/evaluate.yaml) · [선별 코드](../../../../src/eval/qualitative.py)
+선별은 그리기와 따로 실행된다. `select_cases`는 이미지 파일 없이 선별 결과만 돌려준다.
+선별 기준을 바꾸면 이 함수의 결과로 먼저 확인한다.
+[평가 설정](../../../../configs/eval/evaluate.yaml) · [선별 코드](../../../../src/eval/qualitative.py) · [사례 파일 구조](../analyses/eval-inference-architecture.md#53-평가-실행-폴더)
 
 오류가 많은 장면과 함께 비슷한 조건의 성공 사례도 고른다.
 같은 카메라의 연속 프레임에 결과가 몰리면 다른 장소도 확인한다.
