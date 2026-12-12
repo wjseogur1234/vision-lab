@@ -1,6 +1,6 @@
 ---
 type: concept
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.3"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
@@ -12,6 +12,7 @@ sources:
   - wiki/phase_1/analyses/training-logging-design.md
   - wiki/phase_2/analyses/experiment-classification-log-design.md
   - wiki/requirements/baseline-spec.md
+  - wiki/requirements/evaluation-spec.md
   - wiki/requirements/mlflow-tracking-spec.md
   - wiki/phase_2/concepts/evaluation-protocol.md
   - wiki/phase_2/analyses/eval-inference-architecture.md
@@ -27,7 +28,7 @@ updated: 2026-12-12
 CCTV 보행자 검출 실험에서 쓰는 용어를 정리한다.
 데이터 준비부터 학습, 추론, 평가까지 다룬다.
 
-[검출 대상과 라벨](#검출-대상과-라벨) · [데이터 분할](#데이터-분할) · [가공 데이터셋](#가공-데이터셋) · [학습과 실험 기록](#학습과-실험-기록) · [모델 비교](#모델-비교) · [추론과 짝짓기](#추론과-짝짓기) · [평가 지표](#평가-지표) · [조건별 평가와 오류 분석](#조건별-평가와-오류-분석)
+[검출 대상과 라벨](#검출-대상과-라벨) · [데이터 분할](#데이터-분할) · [가공 데이터셋](#가공-데이터셋) · [학습과 실험 기록](#학습과-실험-기록) · [모델 비교](#모델-비교) · [추론과 짝짓기](#추론과-짝짓기) · [평가 방법](#평가-방법) · [평가 지표](#평가-지표) · [조건별 평가와 오류 분석](#조건별-평가와-오류-분석)
 
 ## 검출 대상과 라벨
 
@@ -239,6 +240,26 @@ P2 모델은 가중치를 옮긴 직후의 상태를 기준으로 삼는다.
 
 [추론 결과](wiki/phase_2/analyses/eval-inference-architecture.md#52-추론-결과-predictionsjsonl) · [고정 평가 조건](wiki/phase_2/concepts/evaluation-protocol.md#5-고정-평가-조건) · [짝짓기](wiki/phase_2/concepts/evaluation-protocol.md#61-짝짓기)
 
+## 평가 방법
+
+**정량적 평가 (정량 평가, Quantitative Evaluation)**\
+정답 상자와 예측 상자를 비교해 검출 성능을 수치로 나타낸다.
+같은 데이터와 조건에서 파인튜닝 전후의 AP와 재현율 등을 비교한다.
+메타데이터로 장면을 나눠 환경별 성능도 측정한다.
+각 환경의 이미지 수와 정답 상자 수도 함께 확인한다.
+
+**정성적 평가 (정성 평가, Qualitative Evaluation)**\
+사람이 실제 이미지에서 정답 상자와 예측 상자를 검토한다.
+확인할 문제를 정하고 그에 맞는 사례를 고른다.
+사례 선별과 상자 표시는 자동화할 수 있다.
+같은 장면에서 파인튜닝 전후의 검출 결과를 비교한다.
+반복되는 오류에서 원인 가설을 세우고 후속 실험으로 검증한다.
+
+예를 들어 군중 장면의 재현율을 전체 재현율과 비교하는 일은 정량 평가다.
+군중 장면에서 놓친 보행자가 다른 사람에게 가려졌는지 살피는 일은 정성 평가다.
+
+[정량 평가 방법](wiki/phase_2/concepts/quantitative-evaluation.md) · [정성 평가 방법](wiki/phase_2/concepts/qualitative-evaluation.md) · [평가 요구사항](wiki/requirements/evaluation-spec.md#24-정량-평가-task-04-task-02) · [개선 실험](wiki/phase_2/analyses/error-analysis-strategy.md#2-개선-전략-및-실험-설계)
+
 ## 평가 지표
 
 **정밀도 (precision)**\
@@ -292,6 +313,8 @@ _피할 표현_ 고정 기준 정밀도·재현율
 **메타데이터 (metadata)**\
 이미지 또는 정답 상자의 특성을 설명하는 정보다.
 날씨는 이미지에, 상자 크기는 개별 정답에 속한다.
+같은 분할에서 `file_name`으로 이미지 메타데이터와 평가 결과를 연결한다.
+모델을 바꿔도 같은 메타데이터로 성능을 집계하고 검토할 장면을 고른다.
 
 **항목 없음 (`missing`)**\
 해당 출처에서 항목 자체를 제공하지 않는 상태다.

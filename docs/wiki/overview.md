@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.21"
+version: "0.6.0-draft.22"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -305,7 +305,9 @@ docker compose run --rm lab python scripts/train/run_training.py \
 6. [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, 로그, 재개 설계
 7. [phase2-plan](phase_2/analyses/phase2-plan.md) — 추론·평가 작업과 완료 조건
 8. [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 가중치 5쌍과 비교 조건
-9. [baseline-evaluation-report](phase_2/analyses/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) — 파인튜닝 전후 결과
-10. [error-analysis-strategy](phase_2/analyses/error-analysis-strategy.md) — 실패 사례와 후속 실험
+9. [정량 평가 방법](phase_2/concepts/quantitative-evaluation.md) — 전체와 환경별 성능 비교
+10. [정성 평가 방법](phase_2/concepts/qualitative-evaluation.md) — 검토할 장면 선별과 실패 원인 분석
+11. [baseline-evaluation-report](phase_2/analyses/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) — 파인튜닝 전후 결과
+12. [error-analysis-strategy](phase_2/analyses/error-analysis-strategy.md) — 실패 사례와 후속 실험
 
 전체 목록은 [index](index.md)에 있다.

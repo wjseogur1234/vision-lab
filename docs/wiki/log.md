@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.51"
+version: "0.15.0-draft.53"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,19 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 보행자 검출 평가 방법
+
+- [정량 평가 방법](phase_2/concepts/quantitative-evaluation.md)에 파인튜닝 전후의 전체·환경별 비교 절차를 적었다.
+- [정성 평가 방법](phase_2/concepts/qualitative-evaluation.md)에 검토할 장면을 고르고 원인 가설을 검증하는 절차를 적었다.
+- YOLO9-P2-S 검증 결과와 이미지 4900, 5114, 5748을 예로 들었다.
+- [용어집](../GLOSSARY.md#평가-방법), [목차](index.md#평가-방법), [읽는 순서](overview.md#9-읽는-순서)에 두 문서를 연결했다.
+
+## [2026-12-12] query | 보행자 검출의 정량적 평가와 정성적 평가
+
+- [용어집](../GLOSSARY.md#평가-방법)에 멘토링에서 다룬 두 평가 방법을 추가했다.
+- 군중 장면의 재현율 비교와 미검출 사례 검토를 예로 들었다.
+- [목차](index.md#종합)의 용어 수를 67개로 갱신했다.
 
 ## [2026-12-12] query | 용어집에 맞춰 데이터·학습·평가 문서 정리
 

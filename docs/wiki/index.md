@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.7.0-draft.29"
+version: "0.7.0-draft.31"
 tags: [wiki, index]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -15,7 +15,7 @@ updated: 2026-12-12
 ## 공통 — 목표, 진행 단계, 요구사항
 ### 종합
 - [overview](overview.md) — 프로젝트 목표와 진행 단계, 데이터 흐름, 실행 방법
-- [GLOSSARY](../GLOSSARY.md) — 보행자 검출 용어 65개. 데이터, 실험 기록, 모델 비교, 추론과 평가
+- [GLOSSARY](../GLOSSARY.md) — 보행자 검출 용어 67개. 데이터, 실험 기록, 모델 비교, 추론, 정량·정성 평가
 
 ### 요구사항
 - [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — 학습·평가 실험, 실행명, 필수 태그와 저장 파일
@@ -89,6 +89,10 @@ updated: 2026-12-12
 ### 평가 기준
 - [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 가중치 5쌍, 검증·최종 평가 분리, 짝짓기와 지표 계산
 - [metadata-schema](phase_2/concepts/metadata-schema.md) — 이미지·정답 상자별 메타데이터, 항목 없음과 값 미상 구분
+
+### 평가 방법
+- [quantitative-evaluation](phase_2/concepts/quantitative-evaluation.md) — 정량 평가 방법. 전체·환경별 성능 비교와 검토 대상 선정
+- [qualitative-evaluation](phase_2/concepts/qualitative-evaluation.md) — 정성 평가 방법. 사례 선별, 상자 대조, 실패 원인 가설과 검증
 
 ### 평가 결과
 - [baseline-evaluation-report](phase_2/analyses/baseline-evaluation-report.md) — 가중치 5쌍의 파인튜닝 전후 비교, 검증·최종 평가와 기준 모델 후보
