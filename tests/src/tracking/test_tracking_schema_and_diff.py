@@ -7,6 +7,7 @@ import pytest
 from tracking.config_diff import (
     compute_config_diff,
     diff_tags,
+    differing_keys,
     flatten_config,
     write_config_diff,
 )
@@ -114,3 +115,13 @@ def test_config_diff_changed_added_removed_and_ignored(tmp_path: Path):
     no_base = compute_config_diff(None, curr)
     assert no_base["status"] == "no_baseline"
     assert diff_tags(no_base) == {"diff.has_changes": "false", "diff.count": "0", "diff.summary": "none"}
+
+
+def test_differing_keys_distinguishes_missing_from_none_and_keeps_ignore_rules():
+    before = {"seed": None, "name": "a", "train": {"batch": 2}}
+    after = {"name": "b", "train": {"batch": 4}, "added": None}
+    assert differing_keys(before, after, {"name"}) == ["added", "seed", "train"]
+    diff = compute_config_diff(before, after)
+    assert diff["changed"] == [{"key": "train.batch", "baseline": 2, "current": 4}]
+    assert diff["added"] == [{"key": "added", "current": None}]
+    assert diff["removed"] == [{"key": "seed", "baseline": None}]

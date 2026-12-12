@@ -4,11 +4,13 @@ import json
 from pathlib import Path
 from unittest.mock import Mock
 
+import pytest
 from hydra import compose, initialize_config_dir
 from omegaconf import OmegaConf
 from PIL import Image
 
 from eval import qualitative
+from eval.comparison import compare_runs
 from infer import models
 from infer.schema import Detection, ImagePrediction
 from utils.file_io import read_yaml
@@ -86,6 +88,11 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     monkeypatch.setattr(models, "load", load)
 
     predicted = run_inference_job(config, tmp_path)
+    prediction = json.loads((predicted / "run.json").read_text())
+    assert prediction["status"] == "predicted"
+    assert prediction["model_id"] == config["model_id"]
+    assert prediction["inference"]["device"] == "cpu"
+    assert prediction["predictions_sha256"]
     pred_file = predicted / "predictions.jsonl"
     original = pred_file.read_bytes()
     render = Mock()
@@ -97,6 +104,10 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     assert labels["images"][0]["file_name"] == "a.jpg"
     assert predictions[0].image_id == rows[0]["image_id"] == matches[0]["image_id"] == 1
     assert reused == predicted
+    evaluation = json.loads((reused / "run.json").read_text())
+    assert evaluation["id"] == prediction["id"]
+    assert evaluation["status"] == "completed"
+    assert evaluation["predictions_sha256"] == prediction["predictions_sha256"]
     assert pred_file.read_bytes() == original
     load.assert_called_once()
     detector.predict.assert_called_once()
@@ -110,3 +121,34 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     assert fresh_metrics["fixed"]["tp"] == 1
     for key in ("fixed", "coco"):
         assert fresh_metrics[key] == reused_metrics[key]
+
+    out = compare_runs(
+        reused, fresh, dataset_dir=tmp_path, output_root=tmp_path / "compare",
+        max_improved=0, max_degraded=0,
+    )
+    comparison = json.loads((out / "comparison.json").read_text())
+    assert comparison["conditions_matched"] is True
+    assert comparison["fixed"]["tp"]["delta"] == 0
+
+
+def test_partial_inference_is_refused_before_evaluation_loads_model(tmp_path, monkeypatch):
+    (tmp_path / "images").mkdir()
+    (tmp_path / "annotations").mkdir()
+    doc = {"images": [{"id": 1}, {"id": 2}]}
+    (tmp_path / "annotations" / "val.json").write_text(json.dumps(doc), encoding="utf-8")
+    with initialize_config_dir(config_dir=str(ROOT / "configs/eval"), version_base=None):
+        cfg = compose(
+            config_name="evaluate",
+            overrides=[
+                "tracking.kind=none",
+                "inference.limit=1",
+                f"dataset_dir={tmp_path}",
+                f"output_root={tmp_path}/runs",
+            ],
+        )
+    load = Mock()
+    monkeypatch.setattr(models, "load", load)
+    with pytest.raises(ValueError, match="inference.limit"):
+        run_evaluation_job(OmegaConf.to_container(cfg, resolve=True), tmp_path)
+    load.assert_not_called()
+    assert not (tmp_path / "runs").exists()

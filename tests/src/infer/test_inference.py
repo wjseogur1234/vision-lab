@@ -189,3 +189,9 @@ def test_invalid_batch_size_preserves_predictions(tmp_path, batch_size):
         run_batch(detector, [], tmp_path, batch_size=batch_size)
     assert output.read_text() == "previous result"
     assert not (tmp_path / "predictions.jsonl.tmp").exists()
+
+
+@pytest.mark.parametrize("row", [{}, {"detections": None}, {"detections": {}}])
+def test_jsonl_requires_an_explicit_detection_list(row):
+    with pytest.raises(TypeError, match="detections"):
+        ImagePrediction.from_dict(row)

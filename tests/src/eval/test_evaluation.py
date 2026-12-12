@@ -1,13 +1,16 @@
 """evaluation 패키지 단위·지표 정확성·스키마·MLflow 테스트 (TASK-02, 04, 06, 07, 08)."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 from PIL import Image
 
-from eval.baseline import check_comparable, compare_metrics, load_registry
+from data.dataset_input import annotations_by_image
+from eval.comparison import check_comparable, compare_metrics
+from eval.inputs import index_predictions, read_run_predictions
 from eval.metrics import (
     compute_coco_metrics,
     compute_fixed_metrics,
@@ -16,12 +19,13 @@ from eval.metrics import (
     match_image,
     safe_prf1,
 )
+from eval.pipeline import parse_sweep, run_evaluation_job
 from eval.qualitative import render_side_by_side_comparisons, select_and_render_cases
-from eval.session import parse_sweep, run_evaluation_job
+from eval.registry import load_registry, prediction_model_fields
 from eval.slices import compute_slices_delta, evaluate_slices
-from infer.schema import Detection, ImagePrediction
+from infer.schema import Detection, ImagePrediction, ModelSpec, write_predictions_jsonl
 from tracking.eval import flatten_evaluation_metrics
-from utils.file_io import read_csv, write_csv
+from utils.file_io import read_csv, sha256_file, write_csv
 
 
 def _sample_coco_and_preds():
@@ -183,7 +187,12 @@ def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
         "max_det": 300,
     }
     run_a = tmp_path / "run-001"
-    m_a, per_a, mat_a = evaluate_predictions(coco, preds, run_a, conditions=cond, model_id="m_a")
+    preds = [replace(pred, model_id="m_a") for pred in preds]
+    with patch("eval.metrics.annotations_by_image", wraps=annotations_by_image) as group:
+        m_a, per_a, mat_a = evaluate_predictions(
+            coco, preds, run_a, conditions=cond, model_id="m_a"
+        )
+    group.assert_called_once_with(coco)
     assert (run_a / "metrics.json").is_file()
     assert (run_a / "confusion_matrix.csv").is_file()
     assert (run_a / "curves" / "pr_curve.png").is_file()
@@ -223,7 +232,7 @@ def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
     # 동일 조건 비교 + slices_delta + side_by_side
     run_b = tmp_path / "run-002"
     preds_b = [
-        preds[0],
+        replace(preds[0], model_id="m_b"),
         ImagePrediction(
             image_id=2,
             file_name="img2.jpg",
@@ -288,3 +297,68 @@ def test_invalid_sweep_preserves_run(tmp_path, step):
         run_evaluation_job(cfg, tmp_path)
     assert json.loads(record.read_text()) == {"status": "predicted"}
     assert not (tmp_path / "execution.log").exists()
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ("missing", "누락"),
+        ("duplicate", "중복"),
+        ("extra", "분할에 없는"),
+        ("filename", "파일명 불일치"),
+        ("mixed", "모델 불일치"),
+    ],
+)
+def test_incomplete_or_inconsistent_predictions_stop_before_metrics(tmp_path, change, message):
+    coco, preds = _sample_coco_and_preds()
+    if change == "missing":
+        preds.pop(1)  # 빈 탐지 목록도 반드시 한 행이 있어야 한다.
+    elif change == "duplicate":
+        preds[1] = preds[0]
+    elif change == "extra":
+        preds.append(replace(preds[0], image_id=4))
+    elif change == "filename":
+        preds[1] = replace(preds[1], file_name="wrong.jpg")
+    else:
+        preds[0] = replace(preds[0], model_id="other")
+
+    out = tmp_path / "evaluation"
+    with pytest.raises(ValueError, match=message):
+        evaluate_predictions(coco, preds, out, conditions={}, model_id="m_test")
+    assert not out.exists()
+
+
+def test_prediction_index_accepts_unordered_empty_rows_and_rejects_duplicate_labels():
+    coco, preds = _sample_coco_and_preds()
+    index = index_predictions(coco, preds[::-1], model_id="m_test")
+    assert index[2].detections == []
+    coco["images"].append(coco["images"][0])
+    with pytest.raises(ValueError, match="COCO.*중복"):
+        index_predictions(coco, preds, model_id="m_test")
+
+
+def test_saved_predictions_verify_hash_when_recorded(tmp_path):
+    _, preds = _sample_coco_and_preds()
+    path = tmp_path / "predictions.jsonl"
+    write_predictions_jsonl(path, preds)
+    record = {"predictions_sha256": sha256_file(path, 12)}
+    assert read_run_predictions(tmp_path, record) == preds
+    write_predictions_jsonl(path, preds[:-1])
+    with pytest.raises(ValueError, match="해시 불일치"):
+        read_run_predictions(tmp_path, record)
+    assert read_run_predictions(tmp_path, {}) == preds[:-1]
+
+
+def test_registry_reads_training_record_once_and_prefers_registered_model_id(tmp_path):
+    spec = ModelSpec(
+        model_id="model.ft", model="model", role="finetuned", weights=Path("best.pt"),
+        weights_sha256="abc", class_map={0: 1}, train_run_dir=tmp_path,
+    )
+    training = {"mlflow_run_id": "run", "logged_model_id": "trained"}
+    with patch("eval.registry.read_record", return_value=training) as read:
+        fields = prediction_model_fields(spec)
+        read.assert_called_once_with(tmp_path)
+        assert fields["train_mlflow_run_id"] == "run"
+        assert fields["logged_model_id"] == "trained"
+        registered = replace(spec, logged_model_id="registered")
+        assert prediction_model_fields(registered)["logged_model_id"] == "registered"

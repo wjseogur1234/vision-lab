@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from data.dataset_input import read_dataset_inputs
 from data.metadata import build_metadata, verify_metadata_inputs
+from utils.file_io import sha256_file
 
 
 def _make_dataset(root: Path) -> Path:
@@ -134,3 +136,20 @@ def test_build_metadata_and_hash_verification(tmp_path: Path):
     (ds / "manifest.csv").write_text("tampered\n", encoding="utf-8")
     with pytest.raises(ValueError, match="해시 불일치"):
         verify_metadata_inputs(out, ds)
+
+
+def test_dataset_inputs_preserve_duplicate_manifest_rows_and_optional_hash(tmp_path):
+    ds = tmp_path / "dataset"
+    (ds / "annotations").mkdir(parents=True)
+    annotation = ds / "annotations/train.json"
+    annotation.write_text('{"images": []}', encoding="utf-8")
+    documents, rows, hashes = read_dataset_inputs(ds, ["train"])
+    assert documents == {"train": {"images": []}}
+    assert rows == []
+    assert hashes == {"annotations/train.json": sha256_file(annotation, 12)}
+
+    manifest = ds / "manifest.csv"
+    manifest.write_text("split,file_name\ntrain,a.jpg\ntrain,a.jpg\n", encoding="utf-8")
+    _, rows, hashes = read_dataset_inputs(ds, ["train"])
+    assert rows == [{"split": "train", "file_name": "a.jpg"}] * 2
+    assert hashes["manifest.csv"] == sha256_file(manifest, 12)

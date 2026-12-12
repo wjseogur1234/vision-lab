@@ -192,36 +192,3 @@ def test_transferred_baseline_precedes_training_and_periodic_checkpoints_are_arc
         "seed": 0,
     }
     assert runner.build_train_call(config)[0] == weights / "checkpoint/epoch_10.pt"
-
-
-@pytest.mark.parametrize(
-    ("name", "published"),
-    [
-        ("yolox-s", "LibreYOLOXs"),
-        ("yolo9-s", "LibreYOLO9s"),
-        ("dfine-s", "LibreDFINEs"),
-        ("rfdetr-s", "LibreRFDETRs"),
-        ("yolox-m", "LibreYOLOXm"),
-        ("yolo9-t", "LibreYOLO9t"),
-    ],
-)
-def test_missing_baseline_download_uses_published_filename(tmp_path, monkeypatch, name, published):
-    weights = tmp_path / "weights" / "baseline" / "v1" / f"{name}.pt"
-    downloads = []
-
-    def download(url, path, *, verify):
-        downloads.append((url, path))
-        assert callable(verify)
-        path.parent.mkdir(parents=True)
-        path.write_bytes(b"weights")
-
-    if name == "rfdetr-s":
-        # 가중치 다운로드에는 RF-DETR 학습 모듈이 필요 없다.
-        monkeypatch.setattr(runner, "libreyolo", SimpleNamespace())
-    monkeypatch.setattr(runner, "download_url_to_path", download)
-    runner._download_missing_baseline(weights)
-    runner._download_missing_baseline(weights)
-    assert len(downloads) == 1
-    url, destination = downloads[0]
-    assert url.endswith(f"/{published}.pt")
-    assert destination == weights

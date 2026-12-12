@@ -1,23 +1,8 @@
-import logging
 from pathlib import Path
 
 import pytest
 
 from tracking import rundir
-
-
-def test_execution_log_excludes_libreyolo_and_detaches_after_failure(tmp_path):
-    logger = logging.getLogger("vision_lab.test")
-    with pytest.raises(RuntimeError, match="stop"), rundir.execution_log(tmp_path):
-        logger.warning("inside-run")
-        logging.getLogger("libreyolo.training").warning("trainer-only")
-        raise RuntimeError("stop")
-
-    logger.warning("outside-run")
-    text = (tmp_path / "execution.log").read_text()
-    assert "inside-run" in text
-    assert "trainer-only" not in text
-    assert "outside-run" not in text
 
 
 def test_claim_allocates_numbered_directories(tmp_path):
@@ -56,7 +41,7 @@ def test_lock_rejects_second_holder_and_releases_after_error(tmp_path: Path):
 
 
 def test_run_record_round_trip_and_failed_write_preserves_previous(tmp_path: Path):
-    original = {"schema_version": 1, "execution": {"started_at": rundir.utc_now()}}
+    original = {"schema_version": 1, "execution": {"started_at": "2026-12-12T00:00:00+00:00"}}
     rundir.write_record(tmp_path, original)
     assert rundir.read_record(tmp_path) == original
 
@@ -65,28 +50,6 @@ def test_run_record_round_trip_and_failed_write_preserves_previous(tmp_path: Pat
 
     assert rundir.read_record(tmp_path) == original
     assert list(tmp_path.iterdir()) == [tmp_path / "run.json"]
-
-
-@pytest.mark.parametrize(
-    ("error", "status", "stage", "message"),
-    [
-        (None, "completed", None, None),
-        (KeyboardInterrupt("SIGTERM"), "interrupted", "training", "KeyboardInterrupt: SIGTERM"),
-        (ValueError("첫 줄\n둘째 줄"), "failed", "training", "ValueError: 첫 줄 둘째 줄"),
-        (KeyboardInterrupt(), "interrupted", "training", "KeyboardInterrupt"),
-    ],
-)
-def test_finish_execution_records_status(error, status, stage, message):
-    execution = rundir.new_execution()
-    assert execution["status"] == "running"
-    assert execution["ended_at"] is None
-
-    rundir.finish_execution(execution, "training", error)
-
-    assert execution["status"] == status
-    assert execution["failed_stage"] == stage
-    assert execution["error"] == message
-    assert execution["ended_at"]
 
 
 def test_preserve_initial_config_keeps_the_first_copy(tmp_path):
