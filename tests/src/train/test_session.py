@@ -69,7 +69,9 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
     monkeypatch.setattr(session.checks, "check_dataset", lambda *args: tmp_path)
     monkeypatch.setattr(session.runner, "train", train)
 
-    session.run_new(config, ["name=baseline"], tmp_path, sweep_id="sweep-test", hydra_job_num=1)
+    session.run_training(
+        config, ["name=baseline"], tmp_path, sweep_id="sweep-test", hydra_job_num=1
+    )
 
     record = session.rundir.read_record(run_dir)
     assert record["execution"]["status"] == "completed"
@@ -194,7 +196,7 @@ def test_resume_uses_saved_batch_exact_folder_and_same_run(saved_run, tmp_path, 
     before = (saved_run / "config.yaml").read_bytes()
 
     folder = str(saved_run.relative_to(tmp_path))
-    session.run_resume(folder, [f"resume={folder}"], tmp_path)
+    session.run_training({"resume": folder}, [f"resume={folder}"], tmp_path)
 
     assert (saved_run / "config.yaml").read_bytes() == before
     record = session.rundir.read_record(saved_run)

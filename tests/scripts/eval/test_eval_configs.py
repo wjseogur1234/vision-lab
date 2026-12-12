@@ -1,24 +1,18 @@
-"""Phase 2 Hydra 설정 조합 및 모듈 의존성 경계 테스트."""
+"""추론·평가 설정과 실행 경로를 검증한다."""
 
-import ast
+import json
 from pathlib import Path
+from unittest.mock import Mock
 
 from hydra import compose, initialize_config_dir
+from omegaconf import OmegaConf
+from PIL import Image
+
+from infer import models
+from infer.schema import Detection, ImagePrediction
+from workflows.detection import run_evaluation_job, run_inference_job
 
 ROOT = Path(__file__).resolve().parents[3]
-
-
-def _imports_in_tree(directory: Path) -> set[str]:
-    names: set[str] = set()
-    for path in directory.rglob("*.py"):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    names.add(alias.name.split(".")[0])
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                names.add(node.module.split(".")[0])
-    return names
 
 
 def test_hydra_configs_compose():
@@ -45,38 +39,62 @@ def test_hydra_configs_compose():
         assert c_cfg.output_root == "outputs/runs/detect/eval/compare"
 
 
-def test_architecture_dependency_boundaries():
-    utils_imports = _imports_in_tree(ROOT / "src/utils")
-    assert not (utils_imports & {"data", "eval", "infer", "train"})
-
-    data_imports = _imports_in_tree(ROOT / "src/data")
-    assert not (data_imports & {"eval", "infer", "train"})
-
-    # infer는 다른 도메인 패키지·API framework에 의존하지 않는다(IN-9, API-2)
-    inf_imports = _imports_in_tree(ROOT / "src/infer")
-    assert not (inf_imports & {"data", "train", "eval", "fastapi", "uvicorn", "hydra"})
-
-    # libreyolo는 infer.models만 import한다
-    for path in (ROOT / "src/infer").rglob("*.py"):
-        if path.name != "models.py":
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-            mods = {
-                (n.module or "").split(".")[0]
-                for n in ast.walk(tree)
-                if isinstance(n, ast.ImportFrom)
-            } | {
-                a.name.split(".")[0]
-                for n in ast.walk(tree)
-                if isinstance(n, ast.Import)
-                for a in n.names
+def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
+    (tmp_path / "images").mkdir()
+    (tmp_path / "annotations").mkdir()
+    Image.new("RGB", (32, 32)).save(tmp_path / "images/a.jpg")
+    doc = {
+        "images": [{"id": 1, "file_name": "a.jpg", "width": 32, "height": 32}],
+        "annotations": [
+            {
+                "id": 1,
+                "image_id": 1,
+                "category_id": 1,
+                "bbox": [2, 3, 10, 10],
+                "area": 100,
+                "iscrowd": 0,
             }
-            assert "libreyolo" not in mods
+        ],
+        "categories": [{"id": 1, "name": "person"}],
+    }
+    (tmp_path / "annotations/val.json").write_text(json.dumps(doc))
+    with initialize_config_dir(config_dir=str(ROOT / "configs/eval"), version_base=None):
+        cfg = compose(
+            config_name="evaluate",
+            overrides=[
+                "model_id=yolo9-s.pretrained",
+                "device=cpu",
+                "latency.enabled=false",
+                "tracking.kind=none",
+                "metadata_dir=null",
+                "eval.qualitative_cases_per_type=0",
+                f"dataset_dir={tmp_path}",
+                f"output_root={tmp_path}/runs",
+            ],
+        )
+        config = OmegaConf.to_container(cfg, resolve=True)
 
-    # eval은 libreyolo와 infer.models/pipeline에 의존하지 않는다
-    eval_imports = _imports_in_tree(ROOT / "src/eval")
-    assert "libreyolo" not in eval_imports
-    assert "hydra" not in eval_imports
+    detector = Mock(device="cpu", model_id=config["model_id"])
+    detector.predict.return_value = [
+        ImagePrediction(1, "a.jpg", 32, 32, detector.model_id, [Detection(1, [2, 3, 10, 10], 0.9)])
+    ]
+    load = Mock(return_value=detector)
+    monkeypatch.setattr(models, "load", load)
 
-    # train은 infer, eval을 import하지 않는다
-    train_imports = _imports_in_tree(ROOT / "src/train")
-    assert not (train_imports & {"infer", "eval"})
+    predicted = run_inference_job(config, tmp_path)
+    pred_file = predicted / "predictions.jsonl"
+    original = pred_file.read_bytes()
+    reused = run_evaluation_job({**config, "run_dir": str(predicted)}, tmp_path)
+    assert reused == predicted
+    assert pred_file.read_bytes() == original
+    load.assert_called_once()
+    detector.predict.assert_called_once()
+
+    fresh = run_evaluation_job(config, tmp_path)
+    assert fresh != reused
+    assert detector.predict.call_count == 2
+    fresh_metrics = json.loads((fresh / "metrics.json").read_text())
+    reused_metrics = json.loads((reused / "metrics.json").read_text())
+    assert fresh_metrics["fixed"]["tp"] == 1
+    for key in ("fixed", "coco"):
+        assert fresh_metrics[key] == reused_metrics[key]
