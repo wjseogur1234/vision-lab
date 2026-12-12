@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from utils.config_diff import (
+from tracking.config_diff import (
     compute_config_diff,
     diff_tags,
     flatten_config,
     write_config_diff,
 )
-from utils.tracking_schema import (
+from tracking.schema import (
     ALLOWED_CHANGE_TARGETS,
     format_eval_run_name,
     format_infer_run_name,

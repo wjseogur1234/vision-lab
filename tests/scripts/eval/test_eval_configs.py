@@ -8,6 +8,7 @@ from hydra import compose, initialize_config_dir
 from omegaconf import OmegaConf
 from PIL import Image
 
+from eval import qualitative
 from infer import models
 from infer.schema import Detection, ImagePrediction
 from utils.file_io import read_yaml
@@ -87,13 +88,21 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     predicted = run_inference_job(config, tmp_path)
     pred_file = predicted / "predictions.jsonl"
     original = pred_file.read_bytes()
-    reused = run_evaluation_job({**config, "run_dir": str(predicted)}, tmp_path)
+    render = Mock()
+    monkeypatch.setattr(qualitative, "select_and_render_cases", render)
+    review = {**config["eval"], "qualitative_cases_per_type": 1}
+    reused = run_evaluation_job({**config, "run_dir": str(predicted), "eval": review}, tmp_path)
+    render.assert_called_once()
+    labels, predictions, rows, matches = render.call_args.args[:4]
+    assert labels["images"][0]["file_name"] == "a.jpg"
+    assert predictions[0].image_id == rows[0]["image_id"] == matches[0]["image_id"] == 1
     assert reused == predicted
     assert pred_file.read_bytes() == original
     load.assert_called_once()
     detector.predict.assert_called_once()
 
     fresh = run_evaluation_job(config, tmp_path)
+    render.assert_called_once()
     assert fresh != reused
     assert detector.predict.call_count == 2
     fresh_metrics = json.loads((fresh / "metrics.json").read_text())

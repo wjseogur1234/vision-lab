@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from train.provenance import collect, file_sha256, libreyolo_version, source_run_id
+from tracking.provenance import collect, file_sha256, libreyolo_version, source_run_id
 
 
 def _init_git_repo(repo_dir: Path) -> None:

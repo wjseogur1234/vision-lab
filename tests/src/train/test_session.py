@@ -64,8 +64,8 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
         assert session.rundir.read_record(run_dir)["mlflow_run_id"] == "tracking-id"
         return {"save_dir": str(run_dir)}
 
-    monkeypatch.setattr(session.tracking, "check_server", calls.append)
-    monkeypatch.setattr(session.tracking, "make_loggers", make_loggers)
+    monkeypatch.setattr(session.common, "check_server", calls.append)
+    monkeypatch.setattr(session.train_tracking, "make_loggers", make_loggers)
     monkeypatch.setattr(session.checks, "check_dataset", lambda *args: tmp_path)
     monkeypatch.setattr(session.runner, "train", train)
 
@@ -112,7 +112,7 @@ def test_failure_before_data_check_is_recorded_as_setup(config, tmp_path, monkey
     def attach(path, **kwargs):
         raise OSError("로그 파일을 열 수 없습니다.")
 
-    monkeypatch.setattr(session, "attach_file_handler", attach)
+    monkeypatch.setattr(session.rundir, "attach_file_handler", attach)
 
     with pytest.raises(OSError, match="로그 파일"):
         session.run_new(config, [], tmp_path)
@@ -129,7 +129,7 @@ def test_mlflow_unavailable_does_not_consume_an_output_name(config, tmp_path, mo
     def check_server(uri):
         raise ConnectionError("서버를 확인할 수 없습니다.")
 
-    monkeypatch.setattr(session.tracking, "check_server", check_server)
+    monkeypatch.setattr(session.common, "check_server", check_server)
     with pytest.raises(ConnectionError):
         session.run_new(config, [], tmp_path)
 
@@ -189,8 +189,8 @@ def test_resume_uses_saved_batch_exact_folder_and_same_run(saved_run, tmp_path, 
         on_start(2)
         return {"save_dir": str(saved_run)}
 
-    monkeypatch.setattr(session.tracking, "check_run", lambda *args: calls.append(args))
-    monkeypatch.setattr(session.tracking, "make_loggers", make_loggers)
+    monkeypatch.setattr(session.common, "check_run", lambda *args: calls.append(args))
+    monkeypatch.setattr(session.train_tracking, "make_loggers", make_loggers)
     monkeypatch.setattr(session.checks, "check_dataset", lambda *args: tmp_path)
     monkeypatch.setattr(session.runner, "train", train)
     before = (saved_run / "config.yaml").read_bytes()
@@ -214,7 +214,7 @@ def test_resume_refuses_unavailable_mlflow_without_changing_saved_run(
     def check_run(*args):
         raise ConnectionError("MLflow 서버를 확인할 수 없습니다.")
 
-    monkeypatch.setattr(session.tracking, "check_run", check_run)
+    monkeypatch.setattr(session.common, "check_run", check_run)
     record_path = saved_run / "run.json"
     before = record_path.read_bytes()
     checkpoint = saved_run / "weights" / "last.pt"
@@ -255,7 +255,7 @@ def test_resume_records_trainer_failure_and_uses_local_tracking_without_run_id(
     def broken_checkpoint(*args, **kwargs):
         raise RuntimeError("체크포인트 손상")
 
-    monkeypatch.setattr(session.tracking, "make_loggers", make_loggers)
+    monkeypatch.setattr(session.train_tracking, "make_loggers", make_loggers)
     monkeypatch.setattr(session.checks, "check_dataset", lambda *args: tmp_path)
     monkeypatch.setattr(session.runner, "train", broken_checkpoint)
 
@@ -266,6 +266,22 @@ def test_resume_records_trainer_failure_and_uses_local_tracking_without_run_id(
     assert attempt["execution"]["status"] == "failed"
     assert attempt["execution"]["failed_stage"] == "trainer_init"
     assert attempt["start_epoch"] is None
+
+
+def test_local_training_ignores_extended_tracking_options(config, tmp_path, monkeypatch):
+    config["tracking"] = {"kind": "none", "extended_tags": True}
+
+    def train(weights, data_yaml, options, loggers, **kwargs):
+        assert loggers == []
+        return {}
+
+    monkeypatch.setattr(session.checks, "check_dataset", lambda *args: tmp_path)
+    monkeypatch.setattr(session.runner, "train", train)
+    session.run_new(config, [], tmp_path)
+
+    run_dir = Path(config["project"]) / "baseline"
+    assert session.rundir.read_record(run_dir)["execution"]["status"] == "completed"
+    assert not (run_dir / "config_diff.json").exists()
 
 
 def test_smoke_forbids_mlflow_tracking(config, tmp_path):

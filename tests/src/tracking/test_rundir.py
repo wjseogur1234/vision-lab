@@ -1,8 +1,23 @@
+import logging
 from pathlib import Path
 
 import pytest
 
-from train import rundir
+from tracking import rundir
+
+
+def test_execution_log_excludes_libreyolo_and_detaches_after_failure(tmp_path):
+    logger = logging.getLogger("vision_lab.test")
+    with pytest.raises(RuntimeError, match="stop"), rundir.execution_log(tmp_path):
+        logger.warning("inside-run")
+        logging.getLogger("libreyolo.training").warning("trainer-only")
+        raise RuntimeError("stop")
+
+    logger.warning("outside-run")
+    text = (tmp_path / "execution.log").read_text()
+    assert "inside-run" in text
+    assert "trainer-only" not in text
+    assert "outside-run" not in text
 
 
 def test_claim_allocates_numbered_directories(tmp_path):

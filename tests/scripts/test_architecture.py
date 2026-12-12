@@ -35,10 +35,11 @@ def test_entry_points_do_not_import_other_entry_points():
 
 def test_architecture_dependency_boundaries():
     forbidden = {
-        "utils": {"data", "eval", "infer", "train"},
-        "data": {"eval", "infer", "train"},
-        "infer": {"data", "train", "eval", "fastapi", "uvicorn"},
-        "eval": {"libreyolo"},
+        "utils": {"data", "eval", "infer", "tracking", "train"},
+        "data": {"eval", "infer", "tracking", "train"},
+        "infer": {"data", "train", "eval", "tracking", "fastapi", "uvicorn"},
+        "tracking": {"data", "eval", "infer", "train"},
+        "eval": {"libreyolo", "train"},
         "train": {"data", "infer", "eval"},
     }
     for path in (ROOT / "src").rglob("*.py"):
@@ -49,6 +50,12 @@ def test_architecture_dependency_boundaries():
         if package != "workflows":
             assert "workflows" not in roots, path
         assert not roots & forbidden.get(package, set()), path
+        if package == "tracking" and path.name != "train.py":
+            assert "libreyolo" not in roots, path
+        if package in {"tracking", "eval"}:
+            assert not any(
+                name == "tracking.train" or name.startswith("tracking.train.") for name in imports
+            ), path
         if package == "infer" and path.name != "models.py":
             assert "libreyolo" not in roots, path
         if package == "eval":
