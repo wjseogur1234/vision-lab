@@ -1,0 +1,182 @@
+---
+type: concept
+version: "0.0.0-draft.2"
+tags: [phase-2, qualitative-evaluation, visualization, error-analysis, person-detection]
+sources:
+  - GLOSSARY.md
+  - wiki/requirements/evaluation-spec.md
+  - wiki/requirements/mlflow-tracking-spec.md
+  - wiki/phase_2/concepts/evaluation-protocol.md
+  - wiki/phase_2/concepts/quantitative-evaluation.md
+  - wiki/phase_2/concepts/metadata-schema.md
+  - wiki/phase_2/analyses/eval-inference-architecture.md
+  - wiki/phase_2/analyses/baseline-evaluation-report.md
+  - wiki/phase_2/analyses/error-analysis-strategy.md
+created: 2026-12-12
+updated: 2026-12-12
+---
+
+# 정성적 평가 방법
+
+정성적 평가(Qualitative Evaluation)는 실제 장면에서 모델의 동작을 살핀다.
+사람이 정답과 예측을 대조해 실패 원인에 대한 가설을 세운다.
+검토할 이미지 선별과 상자 그리기는 자동화할 수 있다.
+[정성 평가 요구사항](../../requirements/evaluation-spec.md#26-정성-평가-task-07)
+
+## 1. 확인할 질문을 정한다
+
+[정량 평가 예시](quantitative-evaluation.md#yolo9-p2-s-검증-사례)에서 군중 장면의 재현율이 낮았다.
+검토 질문을 “군중 속에서 어떤 보행자를 놓치는가?”로 정한다.
+같은 장면에서 찾은 사람과 놓친 사람의 크기와 겹침을 비교한다.
+
+| 수치에서 발견한 문제 | 먼저 고를 사례 | 이미지에서 확인할 질문 |
+|---|---|---|
+| 군중 장면에서 미검출이 많다 | `density=crowd`, `fn > 0` | 가까이 선 두 사람을 상자 하나로 묶었는가? |
+| 배경 이미지에서 오검출이 늘었다 | `is_negative=true`, `fp > 0` | 기둥을 사람으로 봤는가? 실제 사람의 라벨이 빠졌는가? |
+| AP50에 비해 AP75가 낮다 | 짝짓기 IoU가 낮은 정검출 | 머리나 발이 상자 밖에 있는가? 정답 경계는 적절한가? |
+| 신뢰도 기준값을 조금 높이면 재현율이 떨어진다 | 신뢰도가 낮은 정검출 | 어떤 크기나 배경의 보행자부터 제외되는가? |
+
+오류 분석과 사례 선택에는 검증 분할(`val`)을 쓴다.
+초기 데이터 검증 때도 표본 이미지에서 라벨과 좌표를 확인한다.
+[분할 사용 규칙](evaluation-protocol.md#4-val과-test) · [데이터 품질 검증](../../requirements/evaluation-spec.md#21-데이터-품질-검증-task-01)
+
+## 2. 검토할 이미지를 고른다
+
+검증 분할의 메타데이터와 이미지별 지표를 `file_name`으로 연결한다.
+원본 이미지는 데이터셋에 둔다. 조건에 맞는 행에서 이미지 경로를 찾는다.
+같은 분할의 정답과 예측은 `image_id`로 찾는다.
+[메타데이터 저장 방식](metadata-schema.md#2-저장-위치와-파일)
+
+아래 예시는 YOLO9-P2-S의 검증 결과를 읽는다.
+프로젝트 루트에서 실행한다.
+미검출이 많은 군중 장면 5장의 ID와 검출 수를 출력한다.
+
+```bash
+docker compose run --rm -T lab python - <<'PY'
+from pathlib import Path
+import pandas as pd
+
+run = Path("outputs/runs/detect/eval/run-002__yolo9_p2-s-run003__val__ft__p2_head")
+images = pd.read_csv("data/processed/metadata/detect-person-all-640/images.csv")
+metrics = pd.read_csv(run / "per_image.csv")
+val = images.loc[images["split"] == "val", ["file_name", "density"]]
+rows = metrics.merge(val, on="file_name", how="left", validate="one_to_one")
+assert rows["density"].notna().all()
+crowd = rows.loc[(rows["density"] == "crowd") & (rows["fn"] > 0)]
+ranked = crowd.sort_values(["fn", "file_name"], ascending=[False, True])
+print(ranked[["image_id", "gt", "tp", "fp", "fn"]].head(5).to_string(index=False))
+PY
+```
+
+첫 행은 이미지 `5748`이다. 정답 108개 중 85개를 놓쳤다.
+`qualitative/cases.csv`에서 `image_id`로 검색한다.
+`image_path`는 해당 실행의 `qualitative/`를 기준으로 읽는다.
+
+### 자동 선별 기준
+
+| `case_type` | 선별 방식 |
+|---|---|
+| `fn_heavy`, `fp_heavy` | 각각 미검출 수, 오검출 수가 많은 순서 |
+| `negative_fp` | 배경 이미지 중 오검출 수가 많은 순서 |
+| `low_iou_tp`, `low_conf_tp` | 이미지별 정검출 중 최저 IoU 또는 최저 신뢰도가 낮은 순서 |
+| `tp_sample` | 오류가 없는 정검출 이미지에서 무작위 추출. 부족하면 정검출이 있는 전체 이미지에서 추출 |
+
+기본값은 유형별 최대 20장, 난수 시드 0이다.
+같은 이미지가 여러 유형에 속할 수 있다.
+새 검증 실행에서 군중 장면만 그리려면 두 옵션을 함께 지정한다.
+
+```text
+eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
+```
+
+필터는 메타데이터가 있을 때 사례 선별에만 적용된다.
+선별은 그리기와 따로 실행된다. `select_cases`는 이미지 파일 없이 선별 결과만 돌려준다.
+선별 기준을 바꾸면 이 함수의 결과로 먼저 확인한다.
+[평가 설정](../../../../configs/eval/evaluate.yaml) · [선별 코드](../../../../src/eval/qualitative.py) · [사례 파일 구조](../analyses/eval-inference-architecture.md#53-평가-실행-폴더)
+
+오류가 많은 장면과 함께 비슷한 조건의 성공 사례도 고른다.
+같은 카메라의 연속 프레임에 결과가 몰리면 다른 장소도 확인한다.
+오류 유형의 발생 비율은 전체 검증 분할에서 계산한다.
+
+## 3. 정답과 예측을 대조한다
+
+1. 상자를 그리기 전 이미지에서 사람의 위치와 수를 확인한다.
+2. 정답 상자가 빠졌거나 어긋난 곳을 찾는다.
+3. 표시한 상자와 신뢰도를 보고 모델이 찾은 사람을 확인한다.
+4. 같은 프레임에서 파인튜닝 전후의 변화와 남은 오류를 적는다.
+
+| 상자 색 | 의미 |
+|---|---|
+| 초록 | 예측과 짝이 된 정답 |
+| 노랑 | 짝을 찾지 못한 정답(FN) |
+| 하늘색 | 정답과 짝이 된 예측(TP) |
+| 주황 | 짝을 찾지 못한 예측(FP) |
+
+기본 그림은 신뢰도 0.25, 짝짓기 IoU 0.50을 쓴다.
+[정량 평가](quantitative-evaluation.md#3-전체-성능을-측정한다)와 같은 기준이다.
+`matches.jsonl`의 `missed`에서 놓친 정답의 `ann_id`를 찾는다.
+`best_iou`는 신뢰도 기준을 통과한 예측과의 최대 IoU다.
+신뢰도 0.25 미만의 예측은 `predictions.jsonl`에서 확인한다.
+이 파일에는 추론 하한 0.001을 통과한 예측이 남는다.
+[상자 색상](../../../../src/utils/visualizer.py) · [짝짓기 코드](../../../../src/eval/metrics.py)
+
+## 4. 같은 장면에서 파인튜닝 전후를 비교한다
+
+[정량 평가 예시 명령](quantitative-evaluation.md#yolo9-p2-s-검증-사례)에서 마지막 두 옵션을 바꾼다.
+`max_improved=10 max_degraded=10`으로 실행하면 비교 그림도 저장한다.
+왼쪽은 기준 가중치 A, 오른쪽은 학습 가중치 B의 결과다.
+비교 도구는 이미지마다 FP와 FN을 더한다.
+학습 후 합계에서 학습 전 합계를 뺀다.
+음수는 개선, 양수는 저하로 분류한다. 기본값은 각 최대 10장이다.
+합계가 같아도 놓친 사람과 새로 찾은 사람이 다를 수 있다.
+[비교 폴더](../analyses/eval-inference-architecture.md#56-비교-폴더) · [비교 설정](../../../../configs/eval/compare.yaml)
+
+### YOLO9-P2-S 검증 사례
+
+평가 `run-020`과 `run-002`의 비교 그림은
+`outputs/runs/compare/yolo9_p2-s/val/side_by_side/`에 있다.
+단일 실행의 사례는 2절의 `run` 폴더에서 찾는다.
+
+| 이미지와 파일 | 공통 기준의 집계 | 육안 관찰과 해석 |
+|---|---|---|
+| `4900` · `improved_01_id4900.jpg` | FN 67 → 32, FP 0 → 5 | 양쪽 인도에서 새로 찾은 사람이 보인다. 여전히 노란 상자가 남는다. |
+| `5114` · `degraded_01_id5114.jpg` | 정답 0개, FP 0 → 17 | 인도에 사람이 보인다. 라벨 누락을 먼저 검토한다. |
+| `5748` · 학습 가중치의 `qualitative/fn_heavy/01_id5748.jpg` | TP 23, FP 2, FN 85 | 먼 횡단보도에 작은 노란 상자가 몰려 있다. 상자 크기와 사람 간 겹침을 따로 살핀다. |
+
+세 장은 모두 역곡남부역사거리에서 촬영했다.
+`5748`은 야간처럼 보인다. 기록된 시간대는 `afternoon`이다.
+메타데이터와 관찰이 다르면 두 값을 검토 기록에 남긴다.
+[기존 관찰 기록](../analyses/error-analysis-strategy.md#11-확인한-대표-실패비교-사례) · [P2 비교 쌍](../analyses/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
+
+## 5. 원인 가설을 기록하고 검증한다
+
+`cases.csv`의 `reason`은 자동 선별 근거다.
+검토자가 `review_cause`와 `review_note`를 채운다.
+원인이 불분명하면 관찰한 사실과 추가 확인 사항을 메모한다.
+아래는 이미지 `5748`의 검토 기록 예시다.
+
+| 항목 | 기록 예시 |
+|---|---|
+| `reason` | `fn=85,gt=108,tp=23` |
+| `review_cause` | `small_object` |
+| `review_note` | 원거리 횡단보도에서 작은 상자가 겹친다. 비슷한 크기에서 겹침이 적은 장면도 확인한다. |
+
+같은 실행 폴더에서 사례를 다시 선별하면 목록을 덮어쓴다.
+검토 결과는 실행 ID와 이미지 ID를 붙여 분석 보고서에 남긴다.
+MLflow에서 파일 기록을 켜면 평가 시점의 사례 목록이 올라간다.
+이미지와 이후 검토 메모는 로컬에서 관리한다.
+[검토 항목과 원인 코드](../analyses/eval-inference-architecture.md#53-평가-실행-폴더) · [저장 범위](../../requirements/mlflow-tracking-spec.md#77-artifacts)
+
+후속 실험에서는 검토한 장면을 포함한 전체 `val`로 가설을 검증한다.
+아래는 원거리 보행자에 대한 실험 설계 예시다.
+
+| 단계 | 내용 |
+|---|---|
+| 원인 가설 | 영상 축소로 작은 보행자의 윤곽이 사라져 미검출이 늘어난다. |
+| 변경 | 같은 원본에서 긴 변이 640 px, 960 px인 입력을 각각 만든다. 분할과 가중치를 고정한다. |
+| 평가 | 예측을 같은 평가 좌표계로 복원한다. 같은 정답과 크기 구간으로 군중 재현율과 소형 AP를 비교한다. |
+| 판정 | 목표 예시는 군중 재현율 +8%p 이상, 소형 AP +0.040 이상이다. 전체 정밀도, 배경 오검출, 처리 지연도 함께 확인한다. |
+
+입력 크기를 바꾸면 기본 비교 도구의 고정 조건과 달라진다.
+해상도 실험은 변경한 조건과 측정 결과를 별도 표에 기록한다.
+[비교 조건](evaluation-protocol.md#10-비교-규칙) · [후속 실험 설계](../analyses/error-analysis-strategy.md#2-개선-전략-및-실험-설계)

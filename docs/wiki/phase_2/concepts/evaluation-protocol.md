@@ -1,0 +1,223 @@
+---
+type: concept
+version: "0.0.0-draft.8"
+tags: [evaluation, protocol, metrics, baseline, object-detection]
+sources: ["wiki/requirements/baseline-spec.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_2/analyses/phase2-plan.md", "GLOSSARY.md"]
+created: 2026-12-11
+updated: 2026-12-12
+---
+
+# 평가 프로토콜
+
+모델을 같은 조건으로 비교하는 규칙이다.
+모든 평가 Run은 이 규칙을 따른다.
+조건이 다른 두 결과는 비교하지 않는다.
+
+- 무엇을 만족해야 하는지: [evaluation-spec](../../requirements/evaluation-spec.md)
+- 기준 모델과 합격 기준: [baseline-spec](../../requirements/baseline-spec.md)
+- 코드 구조: [eval-inference-architecture](../analyses/eval-inference-architecture.md)
+
+## 1. 지표 이름
+
+[평가 지표](../../../GLOSSARY.md#평가-지표)와 [짝짓기](../../../GLOSSARY.md#추론과-짝짓기)의 정의를 따른다.
+`person` 한 클래스만 평가한다. 같은 조건에서 AP와 mAP는 같다.
+평가 결과에는 AP를 쓴다.
+
+| 이름 | 뜻 | 계산 |
+|---|---|---|
+| `AP50-95` | IoU 0.50~0.95(0.05 간격) AP의 평균 | COCO 평가 |
+| `AP50` | IoU 0.50 AP | COCO 평가 |
+| `AP75` | IoU 0.75 AP | COCO 평가 |
+| `AP_small`, `AP_medium` | 크기 구간별 `AP50-95` | COCO 평가 |
+| `AR100` | 이미지당 예측 100개까지의 평균 재현율 | COCO 평가 |
+| `precision`, `recall`, `F1` | 고정 기준값에서 센 TP·FP·FN으로 계산 | 6절 |
+| `TP`, `FP`, `FN` | 고정 기준값의 짝짓기 결과 | 6절 |
+
+- 학습 기록의 `val/mAP50-95`와 평가의 `AP50-95`는 같은 정의다.
+- [LibreYOLO 학습 로그](../../phase_1/concepts/libreyolo-metrics.md)의 `metrics/precision`은 `mAP50-95`다.
+  `metrics/recall`은 `AR100`이다. 두 별칭은 고정 기준 지표에서 제외한다.
+- AP 계산과 고정 기준값 계산은 따로 한다. 같은 예측 파일을 쓰지만 걸러 쓰는 기준이 다르다.
+
+## 2. 모델 역할
+
+| 역할 (`model.role`) | 뜻 | 바뀌는가 |
+|---|---|---|
+| `initial_baseline` | 프로젝트 데이터로 학습하기 전의 기준 가중치 | 바꾸지 않는다 |
+| `finetuned` | Phase 1에서 50에폭 학습한 가중치 | 바꾸지 않는다 |
+| `current_best` | 비교 후 사용자가 지정한 [기준 모델](../../requirements/baseline-spec.md) | 사용자가 새 기준 모델을 정하면 바꾼다 |
+| `candidate` | 이후 개선 실험의 모델 | 실험마다 새로 생긴다 |
+
+- 역할은 모델 레지스트리(`configs/eval/models.yaml`)에 적는다. 레지스트리가 기준이다.
+- 평가 Run의 `model.role` tag는 평가 시점의 역할이다. 나중에 역할이 바뀌어도 tag는 그대로 둔다.
+- 기준 모델은 한 번에 1개만 지정한다. 현재 `current_best: null`이다.
+- `current_best`를 바꾸면 레지스트리를 고치고 커밋한다. 이력은 git에 남는다.
+
+## 3. 평가 대상
+
+같은 구조의 기준 가중치와 학습 가중치를 1쌍으로 묶는다.
+5쌍의 경로와 해시는 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 확인한다.
+
+| 모델 ID | 역할 | 가중치 | 비교할 기준 가중치 |
+|---|---|---|---|
+| `yolox-s.pretrained` | `initial_baseline` | `weights/baseline/v1/yolox-s.pt` | — |
+| `yolo9-s.pretrained` | `initial_baseline` | `weights/baseline/v1/yolo9-s.pt` | — |
+| `yolo9_p2-s.init` | `initial_baseline` | `weights/baseline/v1/yolo9_p2-s.pt` | — |
+| `dfine-s.pretrained` | `initial_baseline` | `weights/baseline/v1/dfine-s.pt` | — |
+| `rfdetr-s.pretrained` | `initial_baseline` | `weights/baseline/v1/rfdetr-s.pt` | — |
+| `yolox-s.run-002.best` | `finetuned` | `outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `yolox-s.pretrained` |
+| `yolo9_p2-s.run-003.best` | `finetuned` | `outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/best.pt` | `yolo9_p2-s.init` |
+| `yolo9-s.run-004.best` | `finetuned` | `outputs/runs/detect/train/run-004__yolo9-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `yolo9-s.pretrained` |
+| `dfine-s.run-005.best` | `finetuned` | `outputs/runs/detect/train/run-005__dfine-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `dfine-s.pretrained` |
+| `rfdetr-s.run-007.best` | `finetuned` | `outputs/runs/detect/train/run-007__rfdetr-s__finetuning-vanilla_finetune__all640/weights/best.pt` | `rfdetr-s.pretrained` |
+
+- 기준 가중치 ID는 `<모델>.pretrained` 또는 `yolo9_p2-s.init`이다.
+- 학습 가중치 ID는 `<모델>.<학습 실행 번호>.best`다.
+- `<모델>`은 `configs/train/model/`의 이름과 같다.
+- `yolo9_p2-s`는 공개된 사전 학습 가중치가 없다. 학습은 `yolo9-s` 가중치를 옮겨 받아 시작했다.
+  학습 `run-003`의 초기 상태는 저장되지 않았다.
+  비교에는 학습 `run-008`에서 별도로 만든 0에폭 가중치를 쓴다.
+  새 P2 학습의 초기 상태는 각 실행의 `provenance.baseline_weights`에서 확인한다.
+  [P2 가중치 준비](../../phase_1/analyses/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
+- 학습 가중치는 검증 `mAP50-95`가 가장 높은 [최고 체크포인트](../../requirements/baseline-spec.md#3-학습-조건-제안)를 쓴다.
+
+### 3.1 class 대응
+
+| 모델 | 모델 class | 평가 category |
+|---|---|---|
+| 사전 학습 4종 | COCO 80개. `person`은 index 0 | index 0만 남긴다. `category_id` 1로 바꾼다 |
+| P2 초기 가중치와 학습 가중치 5개 | 1개. `person`은 index 0 | `category_id` 1로 바꾼다 |
+
+- 기존 가중치 9개의 `names`는 2026-12-11에 `lab`에서 읽었다. P2 초기 가중치의 대응은 레지스트리에서 확인한다.
+- 평가 데이터의 `categories`는 `[{"id": 1, "name": "person"}]`이다.
+- 사전 학습 모델은 추론할 때 `classes=[0]`으로 거른다. 나머지 class의 예측은 버린다.
+- class 대응은 레지스트리의 `class_map`에 적는다. 예: `{0: 1}`.
+
+## 4. val과 test
+
+| 분할 | 쓰는 곳 | 횟수 |
+|---|---|---|
+| val | 파이프라인 개발, 기준값 분석, 슬라이스 평가, 정성 분석, 개선 전략 | 제한 없음 |
+| test (`test.json`, `test-101.json`, `test-110.json`) | 확정한 조건으로 최종 비교 | 모델마다 1회 |
+
+- test 평가 전에 5절 조건과 6절 기준값을 확정한다. 확정 뒤에는 바꾸지 않는다.
+- test 결과를 보고 조건이나 기준값을 다시 고르지 않는다.
+- test를 다시 돌려야 하면 이유를 MLflow Description에 쓴다. 이전 Run은 지우지 않는다.
+- 출처별 test(`test-101`, `test-110`)는 `test.json`을 나눈 것이다. 같은 예측으로 함께 계산한다.
+
+## 5. 고정 평가 조건
+
+모든 모델에 같은 값을 쓴다.
+
+| 항목 | 값 | 비고 |
+|---|---|---|
+| 데이터셋 | `detect-person-all-640` | `dataset_hash`를 함께 기록한다 |
+| 분할 | val(개발), test(최종) | 4절 |
+| 이미지 | 640×360 축소본 | [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md) |
+| 입력 크기 (`imgsz`) | 640 | `rfdetr-s` 기본값 512를 쓰지 않는다 |
+| 예측 신뢰도 하한 (`conf`) | 0.001 | AP 계산용. 고정 기준값 지표는 이 예측을 다시 거른다 |
+| NMS IoU (`iou`) | 0.6 | LibreYOLO `val` 기본값과 같다. 학습 중 val과 맞춘다 |
+| 이미지당 최대 예측 (`max_det`) | 300 | LibreYOLO 기본값 |
+| COCO `maxDets` | 1, 10, 100 | COCO 기본값. 학습 중 val과 같다 |
+| 크기 구간 | 소형 `area` < 32², 중형 32² ≤ `area` < 96², 대형 `area` ≥ 96² | 640×360 좌표 기준 |
+| 배치 (정확도 추론) | 16 | 결과에 영향이 없어야 한다. 9절 |
+| 장비 | RTX 5070 Ti 16 GB 1장 | 지연 시간은 이 장비 기준이다 |
+
+- D-FINE과 RF-DETR은 NMS를 쓰지 않는다. `iou` 값의 영향이 없는지 구현에서 확인한다.
+- LibreYOLO `predict`의 기본 `iou`는 0.45, `val`의 기본 `iou`는 0.6이다. 평가는 0.6으로 고정한다.
+- val에서 GT가 100개를 넘는 이미지가 2장 있다(최대 112개). COCO `maxDets` 100에서 일부를 놓칠 수 있다. 영향은 작다고 보고 학습 중 val과 같게 둔다.
+- large 상자는 val 5개, test 2개다. `AP_large`는 기록만 하고 비교에 쓰지 않는다.
+
+## 6. 고정 기준값 지표
+
+### 6.1 짝짓기
+
+1. 예측 중 `score` ≥ `conf_fixed`인 것만 남긴다.
+2. 이미지마다 예측을 `score` 내림차순으로 정렬한다.
+3. 예측마다 아직 짝이 없는 GT 중 IoU가 가장 큰 것을 고른다.
+4. 그 IoU가 `iou_match` 이상이면 TP다. 그 GT는 짝이 생긴다.
+5. 아니면 FP다.
+6. 짝이 없는 GT는 FN이다.
+
+- `precision = TP / (TP + FP)`, `recall = TP / (TP + FN)`, `F1 = 2PR / (P + R)`.
+- 분모가 0이면 값은 `null`이다. 0으로 쓰지 않는다.
+- IoU는 COCO `bbox` `[x, y, w, h]`를 그대로 쓴다.
+
+### 6.2 기준값
+
+| 항목 | 값 |
+|---|---|
+| 공통 고정 기준 | `iou_match` 0.50, `conf_fixed` 0.25 |
+| 신뢰도 스윕 | `conf` 0.10~0.90, 0.05 간격 (17개). `iou_match` 0.50 |
+| IoU 스윕 | `iou_match` 0.50~0.95, 0.05 간격 (10개). `conf_fixed` 0.25 |
+| 모델별 `best_conf` | val 신뢰도 스윕에서 F1이 가장 큰 `conf`. 같으면 낮은 값 |
+
+- 공통 기준(0.25)으로 모든 모델을 먼저 비교한다.
+- `best_conf` 지표는 따로 적는다. 공통 기준 지표를 대신하지 않는다.
+- 최종 평가 때 `eval.override_best_conf`에 검증에서 정한 값을 넣는다.
+  [평가 코드](../../../../src/eval/pipeline.py)는 값이 없어도 경고 후 계속한다.
+  최종 평가에 쓰기 전에 검증 기준값이 적용됐는지 확인한다.
+- LibreYOLO 학습 기록의 `best_conf`와 이 `best_conf`는 계산 방법이 다르다. 섞어 쓰지 않는다.
+
+### 6.3 confusion matrix
+
+class가 1개라서 2×2 표로 적는다.
+
+| GT \ 예측 | `person` | 배경 |
+|---|---|---|
+| `person` | TP | FN |
+| 배경 | FP | — |
+
+- 배경-배경(TN)은 검출에서 정의하지 않는다.
+
+## 7. 크기별·배경 이미지 분석
+
+- 크기별: COCO `AP_small`, `AP_medium`과 고정 기준값의 크기별 `recall`을 적는다.
+  크기별 `recall`은 GT의 크기 구간으로 나눈다.
+- [배경 이미지](../../../GLOSSARY.md#검출-대상과-라벨)는 유효한 사람 정답 상자가 0개인 이미지다.
+  검증 분할은 1,387장, 최종 평가 분할은 1,384장이다.
+  오검출이 발생한 이미지 수와 오검출 수를 따로 적는다.
+  라벨이 누락된 사람을 검출해도 오검출로 집계된다.
+
+## 8. 보행자 안전 우선 지표
+
+보행자를 놓치는 것(FN)이 잘못 찾는 것(FP)보다 위험하다.
+
+- 모델을 비교할 때 `AP50-95`와 함께 `recall`과 `FN`을 반드시 적는다.
+- `AP50-95`가 높아도 `recall`이 낮아지면 보고서에 따로 적는다.
+- 슬라이스 평가도 `recall`과 `FN`을 먼저 본다.
+
+## 9. 지연 시간
+
+| 항목 | 값 |
+|---|---|
+| 장비 | RTX 5070 Ti (`lab` 컨테이너). Orin Nano가 아니다 |
+| 배치 | 1 |
+| warmup | 20장 |
+| 측정 | val 앞 200장(파일 이름 순) |
+| 범위 | 모델 호출 1회(전처리·추론·후처리 포함). 이미지 파일 읽기는 뺀다 |
+| 통계 | 평균, p50, p95 (ms) |
+
+- LibreYOLO 결과의 `speed`는 비어 있다. 지연 시간은 프로젝트 코드가 잰다.
+- GPU 시간은 CUDA 동기화 뒤에 잰다.
+- 정확도 추론(배치 16)의 지연 값은 참고만 한다. 비교에는 9절 값을 쓴다.
+- Orin Nano 속도 기준(30 fps)은 Phase 2 범위 밖이다. [baseline-spec 4.2절](../../requirements/baseline-spec.md#42-속도-orin-nano)
+
+## 10. 비교 규칙
+
+- 두 평가 Run의 5절 조건이 모두 같을 때만 비교한다.
+  비교 도구는 조건이 다르면 멈춘다.
+- 같은 데이터셋 이름이라도 `dataset_hash`나 `split_hash`가 다르면 비교하지 않는다.
+- `experiment.status`가 `valid`인 Run만 비교한다. [mlflow-tracking-spec 7.3절](../../requirements/mlflow-tracking-spec.md#73-확장-tags)
+- 학습 가중치와 구조가 같은 기준 가중치를 비교한다. 변화량(Δ)을 적는다.
+
+### 10.1 회귀 확인
+
+평가 코드가 학습 중 val과 같은 값을 내는지 확인한다.
+
+- 대상: 학습 가중치 5개의 val `AP50-95`
+- 기대값: 각 run의 최고 epoch val `mAP50-95` ([baseline-comparison-e50 1절](../../phase_1/analyses/baseline-comparison-e50.md#1-요약))
+- 허용 차이: 0.005 (제안 값). 넘으면 원인을 찾은 뒤 다음 단계로 간다.
+
+> [!question] 허용 차이 0.005
+> 학습 중 val과 평가는 추론 경로가 다를 수 있다. 예: 배치 구성, letterbox 처리.
+> 0.005는 첫 실행 결과를 보고 다시 정한다.

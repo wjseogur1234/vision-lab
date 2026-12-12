@@ -1,0 +1,11 @@
+# python scripts/infer/run_inference.py model_id=yolo9_p2-s.run-003.best split=val
+defaults:
+  - /../common@_here_
+  - /../detection@_here_
+  - _self_
+
+output_root: outputs/runs/detect/infer
+
+visualize:
+  count: 0
+  conf: 0.25

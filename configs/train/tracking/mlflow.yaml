@@ -1,7 +1,19 @@
 kind: mlflow
 uri: http://mlflow:5000
-experiment: person-detection
+experiment: person-detection/train
 log_artifacts: true
 log_config: true
 log_checkpoints: true
 log_system_metrics: true
+# ADR-0009: 신규 학습 Run 분류·계보·네이티브 Dataset/Model 기록 (기존 Run은 보존)
+extended_tags: true
+experiment_objective: baseline_train
+change_target: finetuning
+change_method: vanilla_finetune
+change_scope: single
+change_secondary_targets: none
+model_role: candidate
+baseline_run_id: none
+current_best_run_id: none
+register_model: false
+description: null

@@ -2,6 +2,6 @@ id: yolo9_p2-s
 # LibreYOLO 1.8.0에는 공개 P2 COCO 가중치가 없다(LibreYOLO9P2s.pt, HTTP 401).
 # 빈 P2 모델을 만들고 yolo9-s COCO 가중치를 옮겨 받는다(pretrained).
 # P3~P5 검출 층은 yolo9-s 값을 받는다. P2 검출 층은 새로 학습한다.
-weights: weights/LibreYOLO9s.pt
+weights: weights/baseline/v1/yolo9-s.pt
 model_class: LibreYOLO9P2
 size: s

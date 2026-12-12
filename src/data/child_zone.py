@@ -5,12 +5,20 @@ from collections import defaultdict
 from pathlib import Path
 from xml.etree import ElementTree
 
+CAPTURE_GROUP = re.compile(r"^(\d{4}_\d{2}_\d{2}_\d{2}_\d{2})_")
 
-def capture_group(video_id):
-    match = re.match(r"^(\d{4}_\d{2}_\d{2}_\d{2}_\d{2})_", video_id)
-    if not match:
+
+def capture_group(video_id, strict=True):
+    """영상 이름 앞의 촬영 시각 `YYYY_MM_DD_HH_MM`을 돌려준다.
+
+    형식이 다르면 `strict`일 때 멈추고, 아니면 영상 이름을 그대로 돌려준다.
+    """
+    match = CAPTURE_GROUP.match(video_id)
+    if match:
+        return match[1]
+    if strict:
         raise ValueError(f"촬영 시각을 읽을 수 없습니다: {video_id}")
-    return match[1]
+    return video_id
 
 
 def sample_frames(rows, frames_per_video):
@@ -37,14 +45,15 @@ def sample_frames(rows, frames_per_video):
             yield frames[numbers[i * len(numbers) // count]]
 
 
-def voc_person_boxes(label_path):
-    boxes = []
+def voc_person_objects(label_path):
     for obj in ElementTree.parse(label_path).getroot().findall("object"):
         if obj.findtext("name", "").strip().casefold() == "person":
-            boxes.append(
-                [
-                    float(obj.findtext(f"bndbox/{key}", ""))
-                    for key in ("xmin", "ymin", "xmax", "ymax")
-                ]
-            )
-    return boxes
+            yield obj
+
+
+def voc_person_boxes(label_path):
+    keys = ("xmin", "ymin", "xmax", "ymax")
+    return [
+        [float(obj.findtext(f"bndbox/{key}", "")) for key in keys]
+        for obj in voc_person_objects(label_path)
+    ]

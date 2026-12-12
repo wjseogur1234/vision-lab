@@ -1,29 +1,32 @@
 ---
 type: analysis
-version: "0.2.0-draft.1"
+version: "0.2.0-draft.2"
 tags: [dataset, manifest, preprocessing]
-sources: ["wiki/phase_0/entities/aihub-095-accident.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md"]
+sources: ["wiki/phase_0/entities/aihub-095-accident.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "GLOSSARY.md"]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-12
 ---
 
-# 원본 manifest — AI Hub 095·101·110
+# 원본 대응표 (raw manifest) — AI Hub 095·101·110
 
-`data/raw/`의 원본 파일과 라벨을 연결한다.
+[원본 대응표](../../../GLOSSARY.md#데이터-분할)는 원본과 라벨의 연결 상태를 담는다.
 AI Hub의 원본 분할을 `source_split`에 기록한다.
-학습용으로 나눈 결과는 [분할 계획 5.4절](dataset-split-plan.md#54-결과-구조)을 참고한다.
+`matched`는 원본과 라벨이 1대1로 연결됐다는 뜻이다.
+사람 상자의 유무는 별도로 확인한다.
+`missing_label`인 이미지는 [배경 이미지](../../../GLOSSARY.md#검출-대상과-라벨)로 세지 않는다.
+가공 후의 분할과 상자 수는 [분할 계획 5.4절](dataset-split-plan.md#54-결과-구조)을 본다.
 
 ## 생성
 
 프로젝트 루트에서 실행한다.
 
 ```bash
-docker compose run --rm lab python scripts/build_raw_manifest.py
+docker compose run --rm lab python scripts/data/build_raw_manifest.py
 ```
 
 결과는 `data/interim/raw-manifests/<번호>/manifest.csv`에 저장한다.
 `dataset=[101]`을 붙이면 101만 처리한다.
-입력 경로와 매칭 규칙은 [생성 코드](../../../../src/data/raw_manifest.py)와 [실행 스크립트](../../../../scripts/build_raw_manifest.py)에 있다.
+입력 경로와 매칭 규칙은 [생성 코드](../../../../src/data/raw_manifest.py)와 [실행 스크립트](../../../../scripts/data/build_raw_manifest.py)에 있다.
 
 | 데이터셋 | 대상 | 매칭 기준 |
 |---|---|---|
@@ -88,7 +91,7 @@ docker compose run --rm lab python scripts/build_raw_manifest.py
 ## 2026-12-07 110 재생성 결과
 
 > [!note] 갱신됨 (2026-12-07)
-> 110 매칭 규칙을 보완하고 110 manifest를 다시 만들었다.
+> 110의 연결 규칙을 보완하고 원본 대응표를 다시 만들었다.
 > 101 결과는 바뀌지 않았다.
 
 보완한 규칙은 다음과 같다.

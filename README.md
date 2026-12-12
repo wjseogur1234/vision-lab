@@ -6,15 +6,53 @@
 cp .env.example .env            # RAW_DATA_DIR에 원본 데이터 경로를 적는다
 ln -s "<RAW_DATA_DIR>/<데이터셋 폴더>" data/raw/
 docker compose build
+git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 훅
 ```
 
 호스트에 NVIDIA 드라이버와 NVIDIA Container Toolkit이 필요하다.
 `data/raw/` 아래 항목은 직접 마운트하지 않고 `.env`의 `RAW_DATA_DIR` 경로를 가리키는 심볼릭 링크로 둔다.
 
+## 커밋 전 검사
+
+커밋할 때 [Git 훅](.githooks/pre-commit)이 한 컨테이너에서 pytest와 Ruff를 실행한다.
+코드와 테스트를 나눠 커밋할 때는 먼저 두 작업을 모두 마친다.
+코드와 문서만 스테이징해도 작업 폴더의 테스트까지 검사한다.
+바로 다음 커밋에 같은 테스트 변경을 모두 담으면 직전 통과 결과를 재사용한다.
+검사한 파일을 수정하거나 일부만 스테이징하면 다시 검사한다.
+
+## 코드 배치
+
+- `configs/`에 실행 설정을 둔다.
+- `scripts/`에서 명령 인자와 설정을 읽는다. 로그와 프로세스도 여기서 설정한다.
+- `src/`에 처리 로직을 둔다. 함수는 일반 Python 값을 받는다.
+- [`src/tracking/`](src/tracking/)에서 실행 폴더와 출처, MLflow 기록을 관리한다.
+  [tracking.session](src/tracking/session.py)이 실행 상태와 `execution.log`를 관리한다.
+  MLflow 기록에는 `tracking.train`과 `tracking.eval`을 쓴다.
+  서버 연결과 모델 등록은 `tracking.common`을 공유한다.
+- `tests/src/`에서 처리 결과를 검사한다. `tests/scripts/`에서 명령과 설정을 검사한다.
+
+여러 모듈이 필요한 작업은 아래 함수로 실행한다.
+다른 실행 파일의 `main()`을 호출하지 않는다.
+
+| 작업 | 호출할 함수 |
+|---|---|
+| 전처리 | [workflows.preparation](src/workflows/preparation.py)의 단계별 함수 |
+| 학습 시작과 재개 | [train.pipeline.run_training](src/train/pipeline.py) |
+| 단독 추론과 평가 | [workflows.detection](src/workflows/detection.py)의 `run_inference_job`, `run_evaluation_job` |
+| 평가 결과 비교 | [eval.comparison.compare_runs](src/eval/comparison.py) |
+
+[학습 재개](src/train/resume.py)는 저장된 설정과 체크포인트를 확인한다.
+[가중치 관리](src/train/weights.py)는 이전 경로를 해석하고 기준 가중치를 보존한다.
+
+전체 평가에는 분할의 모든 이미지가 필요하다.
+일부 이미지만 추론하려면 단독 추론에서 `inference.limit`을 지정한다.
+[평가 입력 검사](src/eval/inputs.py)는 이미지마다 예측 한 행을 요구한다.
+탐지한 객체가 없어도 `"detections": []`를 기록한다.
+
 ## 데이터셋 만들기
 
 ```bash
-docker compose run --rm lab python scripts/<파일명>.py [키=값 ...]
+docker compose run --rm lab python scripts/data/<파일명>.py [키=값 ...]
 ```
 
 `<파일명>`은 아래 순서로 실행한다.
@@ -25,16 +63,27 @@ docker compose run --rm lab python scripts/<파일명>.py [키=값 ...]
 
 ```bash
 # 예
-docker compose run --rm lab python scripts/build_raw_manifest.py dataset=[101]
-docker compose run --rm lab python scripts/propose_splits.py
-docker compose run --rm lab python scripts/build_coco.py name=person data@split_plan=aihub101-ped-v2.splits
-docker compose run --rm lab python scripts/build_coco.py name=person-mini fraction=0.065
+docker compose run --rm lab python scripts/data/build_raw_manifest.py dataset=[101]
+docker compose run --rm lab python scripts/data/propose_splits.py
+docker compose run --rm lab python scripts/data/build_coco.py name=person splits@split_plan=aihub101-ped-v2.splits
+docker compose run --rm lab python scripts/data/build_coco.py name=person-mini fraction=0.065
 ```
 
 설정은 `configs/prep/<파일명>.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
 첫 생성에는 요청한 이름을 쓴다. 같은 폴더나 학습용 YAML이 있으면 `-v2`, `-v3` 순으로 붙인다.
 예를 들어 `person-mini`가 있으면 다음 축소본은 `person-mini-v2`다.
 원본 출처는 `metadata.yaml`에 남는다. [이름 규칙](docs/adr/adr-0005-processed-dataset-names.md)
+
+| 경로 | 내용 |
+|---|---|
+| `configs/common.yaml` | 공통 Hydra와 로그 설정 |
+| [`configs/detection.yaml`](configs/detection.yaml) | 추론과 평가의 공통 모델, 데이터셋, 추론·지연 측정 설정 |
+| `configs/infer/`, `configs/eval/` | 단독 추론, 평가, 비교 설정과 모델 목록 |
+| `configs/prep/` | 전처리 단계별 실행 설정 |
+| `configs/prep/sources/` | 소스별 분할 생성 설정 |
+| `configs/prep/splits/` | 검토한 데이터셋 분할 계획 |
+| `configs/data/` | 학습용 LibreYOLO 데이터셋 YAML |
+| `configs/train/` | 학습, 모델, 실험, 추적 설정 |
 
 ## 학습
 
@@ -48,25 +97,43 @@ docker compose up -d mlflow
 학습을 실행한다.
 
 ```bash
-docker compose run --rm lab python scripts/train.py [키=값 ...]
+docker compose run --rm lab python scripts/train/run_training.py [키=값 ...]
 ```
 
 ```bash
 # 예: mini 데이터셋 1 epoch 확인 학습
-docker compose run --rm lab python scripts/train.py experiment=smoke
+docker compose run --rm lab python scripts/train/run_training.py experiment=smoke
 
 # 예: person 기준 모델 학습 (yolox-s, 100 epoch)
-docker compose run --rm lab python scripts/train.py experiment=baseline
+docker compose run --rm lab python scripts/train/run_training.py experiment=baseline
 
 # 예: 후보 모델로 학습 (yolox-m, yolo9-t, yolo9-s, yolo9_p2-s, dfine-s)
-docker compose run --rm lab python scripts/train.py experiment=baseline model=yolo9_p2-s
+docker compose run --rm lab python scripts/train/run_training.py experiment=baseline model=yolo9_p2-s
 
 # 스모크 학습에서 MLflow 연동도 확인
-docker compose run --rm lab python scripts/train.py experiment=smoke tracking=mlflow
+docker compose run --rm lab python scripts/train/run_training.py experiment=smoke tracking=mlflow
 ```
 
 설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
-`weights/`에 가중치 파일이 없으면 LibreYOLO가 공식 가중치를 자동으로 내려받는다.
+공식 사전 학습 가중치는 `weights/baseline/v1/<모델 ID>.pt`에 둔다.
+새 P2 학습은 가중치 전이 후 첫 epoch 직전에 기준 가중치를 저장한다.
+경로는 `weights/baseline/v1/<run_id>/yolo9_p2-s.pt`다.
+실행의 `run.json`에 기준 가중치 경로와 SHA-256을 기록한다.
+
+P2 기준 가중치만 만들 때는 다음 명령을 쓴다.
+결과는 `weights/baseline/v1/yolo9_p2-s.pt`에 저장한다.
+가중치 전이 후 0에폭에서 종료한다. [P2 기준 가중치 기록](weights/baseline/v1/yolo9_p2-s.pt.dvc)
+
+```bash
+docker compose run --rm lab python scripts/train/run_training.py experiment=p2_baseline
+```
+
+| 실행 폴더 안의 파일 | 용도 |
+|---|---|
+| `weights/best.pt` | 최고 검증 성능 평가 |
+| `weights/last.pt` | 마지막 epoch부터 학습 재개 |
+| `weights/checkpoint/epoch_<N>.pt` | 지정한 epoch의 중간 가중치 |
+
 `cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
 MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
 MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
@@ -93,16 +160,18 @@ MLflow는 실행 중 받은 지표와 파일을 기록한다. 과거에 로컬�
 
 ## DVC 데이터 관리
 
-DVC는 `person`과 `aihub101-ped`의 가공 데이터와 학습용 YAML을 추적한다.
-`yolox-s` 초기 가중치도 추적한다.
+DVC는 가공 데이터, 학습용 YAML, 기준 모델 가중치를 추적한다.
 원본 이미지는 `RAW_DATA_DIR`에 연결한다.
-파일이 바뀌면 해당 경로에 `dvc add`를 다시 실행한다.
+
+포인터는 추적 대상 옆에 둔다.
+추적 파일이 바뀌면 해당 경로에 `dvc add`를 다시 실행한다.
 
 ```bash
 docker compose run --rm lab dvc status
-docker compose run --rm lab dvc add weights/LibreYOLOXs.pt
+docker compose run --rm lab dvc add weights/baseline/v1/yolox-s.pt
 ```
 
 Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
 팀 저장소를 DVC 원격으로 설정한 뒤 `dvc push`로 업로드한다.
 다른 환경에서는 같은 Git 버전에서 `dvc pull`로 복원한다.
+새 포인터를 등록하려면 [DVC 명령](docs/wiki/phase_0/entities/dvc-tracking.md#2-명령)을 따른다.

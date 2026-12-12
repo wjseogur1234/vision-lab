@@ -1,0 +1,19 @@
+outs:
+- md5: 7315b49ad316860f70cdc67f148f7036
+  size: 72083203
+  hash: md5
+  path: yolox-s.pt
+
+desc: 보행자 탐지 파인튜닝 전 비교에 쓰는 기준 가중치
+meta:
+  model_id: yolox-s.pretrained
+  architecture: yolox-s
+  role: initial_baseline
+  source:
+    provider: LibreYOLO
+    filename: LibreYOLOXs.pt
+    dataset: COCO
+    checkpoint_metadata:
+      start_epoch: 295
+  pretraining_epochs: null
+  finetuning_epochs: 0

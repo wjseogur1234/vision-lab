@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.16"
 tags: [dvc, data-versioning, dataset, weights]
-sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md"]
+sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-08
+updated: 2026-12-12
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -18,8 +18,22 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 > 2026-12-06에 `person-v3` 포인터 두 개를 등록했다.
 > 2026-12-04에 DVC를 도입했다.
 > 2026-12-07에 `detect-person-all` 관련 포인터 3개를 등록했다.
+> 2026-12-10에 `detect-person-all-640` 포인터 2개(`data/processed/`, `configs/data/`)를 확인해 반영했다.
 
 ## 1. 추적 대상
+
+[`-mini` 표본과 `-640` 해상도 축소본](../../../GLOSSARY.md#가공-데이터셋)을 구분한다.
+표본은 이미지 수를 줄인다. 해상도 축소본은 모든 이미지를 유지한다.
+
+기준 가중치의 파일 크기는 각 포인터의 `outs.size`에서 확인한다. 단위는 바이트다.
+
+| 가중치 포인터 | 대상 |
+|---|---|
+| [yolox-s.pt.dvc](../../../../weights/baseline/v1/yolox-s.pt.dvc) | `yolox-s` 기준 가중치 |
+| [yolo9-s.pt.dvc](../../../../weights/baseline/v1/yolo9-s.pt.dvc) | `yolo9-s` 기준 가중치. `yolo9_p2-s`가 옮겨 받는다 |
+| [yolo9_p2-s.pt.dvc](../../../../weights/baseline/v1/yolo9_p2-s.pt.dvc) | `yolo9_p2-s` 전이 직후의 0에폭 가중치 |
+| [dfine-s.pt.dvc](../../../../weights/baseline/v1/dfine-s.pt.dvc) | `dfine-s` 기준 가중치 |
+| [rfdetr-s.pt.dvc](../../../../weights/baseline/v1/rfdetr-s.pt.dvc) | `rfdetr-s` 기준 가중치 |
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
@@ -27,21 +41,29 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 | `configs/data/person.yaml.dvc` | 기준 데이터셋 YAML | 284 B |
 | `data/processed/aihub101-ped.dvc` | AI Hub 101 가공 데이터. 파일 6개 | 99,248,980 B |
 | `configs/data/aihub101-ped.yaml.dvc` | AI Hub 101 데이터셋 YAML | 290 B |
-| `weights/LibreYOLOXs.pt.dvc` | `yolox-s` 초기 가중치 | 72,083,203 B (약 69 MiB) |
-| `weights/LibreYOLO9s.pt.dvc` | `yolo9-s` 초기 가중치. `yolo9_p2-s`가 옮겨 받는다 | 29,471,532 B (약 28 MiB) |
 | `data/processed/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,863 B |
 | `configs/data/detect-person-all.yaml.dvc` | 혼합 데이터셋 YAML | 388 B |
 | `data/processed/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
+| `data/processed/detect-person-all-640.dvc` | SSD 640 해상도 축소본. 파일 100,287개 ([ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,425 B (약 10.5 GiB) |
+| `configs/data/detect-person-all-640.yaml.dvc` | 640 해상도 축소본 YAML | 408 B |
 
 - 각 가공 폴더의 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
 - `detect-person-all`은 출처별 test JSON 2개가 더 있어 8개다.
-- 원본 이미지(`RAW_DATA_DIR`)는 추적하지 않는다. 읽기 전용 원본이다.
-- `mini` 데이터셋은 추적하지 않는다.
-- 나머지 가중치 3개(`LibreYOLOXm.pt`, `LibreYOLO9t.pt`, `LibreDFINEs.pt`)는 추적하지 않는다. 없으면 LibreYOLO가 내려받는다.
+- `detect-person-all-640`은 위 8개에 축소 이미지 100,279장을 더해 100,287개다.
 
-- `detect-person-all-mini`는 추적하지 않는다. 다른 `mini`와 같다.
+추적 여부 기준은 다음과 같다.
+
+| 구분 | 추적 여부 | 이유 |
+|---|---|---|
+| 전체 가공 데이터셋·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
+| 위 표의 기준 가중치 5개 | 추적한다 | 기준선 학습과 비교 평가에 쓴다 |
+| 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
+| 표본 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
+| 나머지 후보 가중치 2개(`yolox-m.pt`, `yolo9-t.pt`) | 제외한다 | 없으면 LibreYOLO가 공식 가중치를 자동 내려받는다 |
+
 - 캐시는 복사 방식이다. ext4라 reflink를 쓰지 못한다.
   추출 프레임을 등록하자 `.dvc/cache`가 164 MB에서 7.5 GB로 늘었다.
+  `detect-person-all-640`까지 포함하면 캐시 용량이 더 커진다.
 
 ### 1.1 폴더 링크 처리 (2026-12-07 확인)
 
@@ -66,7 +88,7 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 
 ```bash
 docker compose run --rm lab dvc status                      # 작업 폴더와 포인터 비교
-docker compose run --rm lab dvc add weights/LibreYOLOXs.pt  # 파일을 바꾼 뒤 포인터 갱신
+docker compose run --rm lab dvc add weights/baseline/v1/yolox-s.pt  # 파일을 바꾼 뒤 포인터 갱신
 ```
 
 - 추적 파일을 바꾸면 `dvc add`를 다시 실행한다.
@@ -88,6 +110,7 @@ docker compose run --rm lab dvc add weights/LibreYOLOXs.pt  # 파일을 바꾼 �
 - 포인터가 없으면 값은 `unknown`이다. 학습은 계속한다.
 - `person`의 태그는 `a46ccda46855`다. `person-mini`는 `unknown`이다.
 - `detect-person-all`의 태그는 `b7dd7637b8be`다. `detect-person-all-mini`는 `unknown`이다.
+- `detect-person-all-640`의 태그는 `8ed478d6be04`다.
   폴더 이름을 바꾸면서 `metadata.yaml`의 `name`을 갱신했다. 이전 실행에는 당시 해시가 남는다.
   [필수 태그](../../requirements/mlflow-tracking-spec.md#52-필수-tags)
 
@@ -98,7 +121,7 @@ DVC 입력이 일치하지 않아도 학습은 계속한다.
 ## 5. 정해야 할 것
 
 - [ ] DVC 원격 저장소의 위치.
-- [ ] `mini` 데이터셋과 다른 모델 가중치를 추적할지.
+- [ ] 현재 제외한 표본 데이터셋과 나머지 후보 가중치 2개를 추적할지.
 - [x] `detect-person-all/images/` 링크 처리. DVC는 링크를 따라가지 않는다(1.1절).
 - [ ] DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법.
 

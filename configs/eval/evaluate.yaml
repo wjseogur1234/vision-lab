@@ -1,0 +1,46 @@
+# python scripts/eval/evaluate.py run_dir=outputs/runs/detect/eval/run-001__... ...
+# run_dir=null이면 추론부터 실행한다.
+defaults:
+  - /../common@_here_
+  - /../detection@_here_
+  - _self_
+
+run_dir: null
+metadata_dir: data/processed/metadata/${dataset}
+output_root: outputs/runs/detect/eval
+
+eval:
+  conf_fixed: 0.25
+  iou_match: 0.50
+  conf_sweep_start: 0.10
+  conf_sweep_end: 0.90
+  conf_sweep_step: 0.05
+  iou_sweep_start: 0.50
+  iou_sweep_end: 0.95
+  iou_sweep_step: 0.05
+  # test 평가 시 val에서 고른 best_conf를 넘긴다. null이면 스윕 최대 F1을 고른다.
+  override_best_conf: null
+  low_sample_threshold: 50
+  qualitative_cases_per_type: 20
+  qualitative_seed: 0
+  qualitative_filter_key: null
+  qualitative_filter_value: null
+
+tracking:
+  kind: mlflow
+  uri: http://mlflow:5000
+  experiment: person-detection/eval
+  log_artifacts: true
+  experiment_objective: baseline_eval
+  change_target: none
+  change_method: pretrained
+  change_scope: single
+  change_secondary_targets: none
+  baseline_run_id: none
+  current_best_run_id: none
+  register_model: false
+  description:
+    objective: ""
+    hypothesis: "없음"
+    changes: "없음"
+    baseline_ref: "없음"

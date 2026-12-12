@@ -54,7 +54,7 @@ updated: 2026-12-07
 - 추출 위치는 `data/processed/aihub110-frames/`다.
   - 경로는 `<행동>/<영상>/<영상>_<XML 번호>.jpg`다.
   - 파일 이름은 XML 이름과 같은 규칙이다.
-- 추출은 `scripts/extract_child_frames.py`가 한다.
+- 추출은 `scripts/data/extract_child_frames.py`가 한다.
   분할 안의 `child_zone`에서 K와 폴더 이름을 읽는다.
 - 여러 출처를 합친 데이터셋은 `data/processed/<이름>/images/`를 루트로 쓴다.
   - 루트에는 폴더 링크만 둔다.

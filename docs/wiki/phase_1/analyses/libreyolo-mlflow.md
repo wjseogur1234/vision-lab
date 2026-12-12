@@ -1,16 +1,17 @@
 ---
 type: analysis
-version: "0.1.5"
+version: "0.2.0"
 tags: [libreyolo, mlflow, experiment-tracking]
-sources: ["wiki/phase_1/sources/libreyolo-model-reference.md", "adr/adr-0006-mlflow-experiment-names.md"]
+sources: ["wiki/phase_1/sources/libreyolo-model-reference.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-12
 ---
 
 # LibreYOLO MLflow 연동
 
 LibreYOLO의 MLflow 지원 여부와 도입 방법을 조사했다.
-확정한 기록 규격은 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)에 적는다.
+이 페이지에는 도입 당시의 조사 결과를 남긴다.
+[실험과 실행](../../../GLOSSARY.md#학습과-실험-기록)의 현행 규칙은 [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)을 따른다.
 
 > [!note] 근거 (2026-11-24)
 > 설치된 `libreyolo==1.8.0` 코드와 [Experiment loggers 문서](https://www.libreyolo.com/docs/train/loggers)를 확인했다.
@@ -100,7 +101,13 @@ model.train(
 3. tracking 저장소와 artifact 위치를 정한다.
 4. UI를 쓰려면 `compose.yaml`에 포트를 연다.
 
-## 6. 정해야 할 것
+## 6. 결정 이력
+
+> [!note] 갱신됨 (2026-12-12)
+> 학습은 `person-detection/train`에 기록한다.
+> 평가는 `person-detection/eval`에 기록한다.
+> 실행 폴더 이름을 MLflow 표시 이름으로 쓴다.
+> 스모크 학습은 로컬에만 기록한다. [ADR-0011](../../../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)
 
 - [x] tracking 저장소: compose `mlflow` 서비스 + SQLite. ([training-architecture 10.2절](training-architecture.md#102-mlflow-서버-구성))
 - [x] artifact 위치: `outputs/mlflow/artifacts/`.

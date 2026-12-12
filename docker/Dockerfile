@@ -9,8 +9,9 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
 WORKDIR /app
 
 # libgl1, libglib2.0-0: opencv-python(LibreYOLO 의존성)용. git: 학습 run에 코드 출처를 남긴다
+# gcc, libc6-dev: torch-hungarian(RF-DETR matcher)이 Triton으로 GPU 코드를 컴파일할 때 쓴다
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 git \
+    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 git gcc libc6-dev \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml uv.lock ./

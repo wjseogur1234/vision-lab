@@ -1,19 +1,19 @@
-import csv
 import json
 import logging
 import os
 import random
 import re
-import shutil
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
 from tqdm import tqdm
+
+from utils.file_io import read_csv, read_json, write_csv, write_yaml
 
 from .child_frames import frame_path, mp4_index
 from .child_zone import capture_group, sample_frames, voc_person_boxes
+from .dataset_output import finalize_dataset, prepare_output_directory, write_annotations
 
 logger = logging.getLogger(__name__)
 
@@ -33,11 +33,6 @@ def free_name(name, output_dir, config_dir):
     return candidate
 
 
-def read_manifest(path):
-    with path.open(encoding="utf-8", newline="") as stream:
-        return list(csv.DictReader(stream))
-
-
 def load_splits(split_plan):
     split_names = list(split_plan["splits"])
     split_of = {}
@@ -53,8 +48,7 @@ def person_boxes(dataset_root, label_file, category_id, cache):
     if label_file not in cache:
         cache.clear()
         logger.debug("라벨 읽기: %s", label_file)
-        with (dataset_root / label_file).open(encoding="utf-8-sig") as stream:
-            data = json.load(stream)
+        data = read_json(dataset_root / label_file, encoding="utf-8-sig")
         boxes = defaultdict(list)
         for annotation in data["annotations"]:
             for bbox, category in zip(annotation["bbox"], annotation["category_id"]):
@@ -88,7 +82,7 @@ def _add_image(items, issues, row, file_name, split, raw_boxes):
 
 def collect(manifest, dataset_root, dataset_folder, split_names, split_of, source_category):
     issues = []
-    rows = sorted(read_manifest(manifest), key=lambda row: row.get("label_file") or "")
+    rows = sorted(read_csv(manifest), key=lambda row: row.get("label_file") or "")
     logger.info("manifest: %s (%d행)", manifest, len(rows))
     cache = {}
     items = {split: {"person": [], "background": []} for split in split_names}
@@ -117,7 +111,7 @@ def collect(manifest, dataset_root, dataset_folder, split_names, split_of, sourc
 def collect_child_zone(manifest, raw_dir, dataset_folder, split_names, split_of, frames_per_video,
                        frames_dir=None):
     items = {split: {"person": [], "background": []} for split in split_names}
-    rows = read_manifest(manifest)
+    rows = read_csv(manifest)
     issues = [
         (f"{dataset_folder}/{row['file_name'] or row['label_file']}", row["match_status"], "")
         for row in rows if row["match_status"] != "matched"
@@ -186,6 +180,91 @@ def select_sources(candidates, split_names, background_ratio, fraction, seed):
     return selected, summaries
 
 
+def prepare(
+    split_plan,
+    split_names,
+    split_of,
+    manifest,
+    raw_dir,
+    dataset_folder,
+    source_category,
+    background_ratio,
+    fraction,
+    seed,
+    *,
+    frames_root=None,
+):
+    manifest = Path(manifest)
+    raw_dir = Path(raw_dir)
+    child = split_plan.get("child_zone")
+    if child and Path(split_plan["source_manifest"]) != manifest:
+        raise ValueError("101 manifest가 통합 분할 안과 다릅니다.")
+    items, issues = collect(
+        manifest, raw_dir / dataset_folder, dataset_folder,
+        split_names, split_of, source_category,
+    )
+    if not child:
+        selected = select(items, split_names, background_ratio, fraction, seed)
+        return selected, issues, {
+            "dataset_folder": dataset_folder,
+            "source_manifest": str(manifest),
+            "source_category": source_category,
+        }
+
+    child_splits, capture_split = load_splits(child)
+    if set(child_splits) != set(split_names):
+        raise ValueError("101과 110의 분할 이름이 다릅니다.")
+    frames_folder = child.get("frames_folder")
+    if frames_folder and frames_root is None:
+        raise ValueError("110 추출 프레임 기준 폴더(frames_root)를 지정하세요.")
+    frames_dir = Path(frames_root) / frames_folder if frames_folder else None
+    child_items, child_issues = collect_child_zone(
+        Path(child["source_manifest"]), raw_dir, child["dataset_folder"],
+        split_names, capture_split, child["frames_per_video"], frames_dir,
+    )
+    selected, summary = select_sources(
+        {"101": items, "110": child_items}, split_names, background_ratio,
+        fraction, seed,
+    )
+    source_issues = {"101": issues, "110": child_issues}
+    provenance = {
+        "dataset_folder": [dataset_folder, child["dataset_folder"]],
+        "source_manifest": {"101": str(manifest), "110": child["source_manifest"]},
+        "source_category": {"101": source_category, "110": "person"},
+        "frames_per_video": child["frames_per_video"],
+        "source_summary": summary,
+        "source_issues": {
+            source: dict(Counter(row[1] for row in rows))
+            for source, rows in source_issues.items()
+        },
+    }
+    if any(item["row"].get("media_type") == "video_frame"
+           for split in child_items.values() for bucket in split.values() for item in bucket):
+        provenance["frames_folder"] = frames_folder
+    issues = [(*row, source) for source, rows in source_issues.items() for row in rows]
+    return selected, issues, provenance
+
+
+def dataset_layout(split_plan, provenance, raw_dir, frames_root, destination,
+                   manifest_fields, issue_fields):
+    """출처 구성에 맞춰 CSV 열, 링크할 이미지 폴더, 이미지 루트를 정한다.
+
+    110 추출 프레임을 쓰면 원본 폴더와 프레임 폴더를 `images/` 아래에 링크한다.
+    그때 이미지 루트는 `destination/images`다. 아니면 `raw_dir`이다.
+    """
+    combined = "child_zone" in split_plan
+    manifest_fields = [*manifest_fields, *(["source", "video_id"] if combined else [])]
+    issue_fields = [*issue_fields, *(["source"] if combined else [])]
+    image_sources = []
+    image_root = Path(raw_dir)
+    if "frames_folder" in provenance:
+        image_sources = [Path(raw_dir) / name for name in provenance["dataset_folder"]]
+        image_sources.append(Path(frames_root) / provenance["frames_folder"])
+        image_root = Path(destination) / "images"
+        manifest_fields.extend(["media_type", "source_clip", "mp4_index"])
+    return manifest_fields, issue_fields, image_sources, image_root
+
+
 def coco_document(items, class_name):
     images, annotations = [], []
     for image_id, item in enumerate(items, start=1):
@@ -212,13 +291,6 @@ def coco_document(items, class_name):
     }
 
 
-def write_csv(path, fields, rows):
-    with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def write_test_subsets(directory, document, items, sources):
     for source in sources:
         images = [image for image, item in zip(document["images"], items)
@@ -226,8 +298,19 @@ def write_test_subsets(directory, document, items, sources):
         image_ids = {image["id"] for image in images}
         annotations = [a for a in document["annotations"] if a["image_id"] in image_ids]
         subset = dict(document, images=images, annotations=annotations)
-        with (directory / f"test-{source}.json").open("w", encoding="utf-8") as stream:
-            json.dump(subset, stream, ensure_ascii=False)
+        write_annotations(directory / f"test-{source}.json", subset)
+
+
+def _write_split_annotations(directory, split, items, class_name, provenance):
+    document = coco_document(items, class_name)
+    write_annotations(directory / f"{split}.json", document)
+    if split == "test" and "source_summary" in provenance:
+        write_test_subsets(directory, document, items, provenance["source_summary"])
+    return {
+        "images": len(document["images"]),
+        "background_images": sum(not item["boxes"] for item in items),
+        "boxes": len(document["annotations"]),
+    }
 
 
 def write_dataset(
@@ -236,9 +319,9 @@ def write_dataset(
 ):
     if destination.exists() and not overwrite:
         raise FileExistsError(f"이미 있습니다: {destination}. 버전을 올리거나 overwrite=true를 쓴다.")
-    temporary = destination.with_name(destination.name + ".tmp")
-    shutil.rmtree(temporary, ignore_errors=True)
-    (temporary / "annotations").mkdir(parents=True)
+    temporary = prepare_output_directory(destination)
+    annotations_dir = temporary / "annotations"
+    annotations_dir.mkdir(parents=True)
     if image_sources:
         # 루트 아래에는 링크만 둔다. COCO의 원본 상대 경로를 그대로 읽는다.
         images = temporary / "images"
@@ -251,18 +334,9 @@ def write_dataset(
     summary = {}
     manifest_rows = []
     for split in tqdm(split_names, desc="COCO 쓰기", unit="분할"):
-        document = coco_document(selected[split], class_name)
-        with (temporary / "annotations" / f"{split}.json").open("w", encoding="utf-8") as stream:
-            json.dump(document, stream, ensure_ascii=False)
-        if split == "test" and "source_summary" in provenance:
-            write_test_subsets(temporary / "annotations", document, selected[split],
-                               provenance["source_summary"])
-        summary[split] = {
-            "images": len(document["images"]),
-            "background_images": sum(not item["boxes"] for item in selected[split]),
-            "boxes": len(document["annotations"]),
-        }
-        for item in selected[split]:
+        items = selected[split]
+        summary[split] = _write_split_annotations(annotations_dir, split, items, class_name, provenance)
+        for item in items:
             manifest_rows.append(
                 item["row"] | {
                     "file_name": item["file_name"],
@@ -270,9 +344,9 @@ def write_dataset(
                     "num_persons": len(item["boxes"]),
                 }
             )
-    write_csv(temporary / "manifest.csv", manifest_fields, manifest_rows)
+    write_csv(temporary / "manifest.csv", manifest_fields, manifest_rows, extrasaction="ignore")
     issue_rows = [dict(zip(issue_fields, issue)) for issue in issues]
-    write_csv(temporary / "issues.csv", issue_fields, issue_rows)
+    write_csv(temporary / "issues.csv", issue_fields, issue_rows, extrasaction="ignore")
 
     metadata = {
         "name": destination.name,
@@ -281,25 +355,17 @@ def write_dataset(
         "summary": summary,
         "issues": dict(Counter(issue[1] for issue in issues)),
     }
-    with (temporary / "metadata.yaml").open("w", encoding="utf-8") as stream:
-        yaml.safe_dump(metadata, stream, allow_unicode=True, sort_keys=False)
-
-    if destination.exists():
-        shutil.rmtree(destination)
-    temporary.rename(destination)
+    finalize_dataset(temporary, destination, metadata)
     logger.info("데이터셋 저장: %s", destination)
     return metadata
 
 
 def write_config(path, dataset_dir, image_root, split_names, class_name,
-                 generator="scripts/build_coco.py"):
+                 generator="scripts/data/build_coco.py"):
     image_root = image_root.absolute().as_posix()
     config = {"path": dataset_dir.absolute().as_posix()}
     config |= {split: image_root for split in split_names}
     config["annotations"] = {split: f"annotations/{split}.json" for split in split_names}
     config["names"] = {0: class_name}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as stream:
-        stream.write(f"# {generator}가 만든다. 손으로 고치지 않는다.\n")
-        yaml.safe_dump(config, stream, allow_unicode=True, sort_keys=False)
+    write_yaml(path, config, header=f"{generator}가 만든다. 손으로 고치지 않는다.")
     logger.info("LibreYOLO YAML 저장: %s", path)

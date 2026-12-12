@@ -55,7 +55,8 @@ def test_resize_dataset_writes_new_dataset_and_keeps_source(tmp_path):
         assert image.size == (640, 360)
     train = json.loads((dest / "annotations" / "train.json").read_text())
     assert train["annotations"][0]["bbox"] == [10.0, 10.0, 100.0, 200.0]
-    rows = list(csv.DictReader((dest / "manifest.csv").open()))
+    with (dest / "manifest.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
     assert (rows[0]["width"], rows[0]["height"]) == ("640", "360")
     saved = yaml.safe_load((dest / "metadata.yaml").read_text())
     assert saved["name"] == "dst" and saved["resized_from"]["name"] == "src"
@@ -64,3 +65,21 @@ def test_resize_dataset_writes_new_dataset_and_keeps_source(tmp_path):
     assert not (tmp_path / "dst.tmp").exists()
     with pytest.raises(FileExistsError):
         resize_dataset(source, dest, 640, 90, workers=1)
+
+
+@pytest.mark.parametrize("target", ["source", "source/nested", ".", "alias"])
+def test_resize_rejects_overlapping_paths_before_writing(tmp_path, target):
+    source = tmp_path / "source"
+    source.mkdir()
+    (tmp_path / "alias").symlink_to(source, target_is_directory=True)
+    with pytest.raises(ValueError, match="원본과 출력"):
+        resize_dataset(source, tmp_path / target, 640, 90, workers=1, overwrite=True)
+    assert list(source.iterdir()) == []
+
+
+def test_resize_rejects_source_as_temporary_directory(tmp_path):
+    source = tmp_path / "output.tmp"
+    source.mkdir()
+    with pytest.raises(ValueError, match="원본과 출력"):
+        resize_dataset(source, tmp_path / "output", 640, 90, workers=1)
+    assert source.is_dir()

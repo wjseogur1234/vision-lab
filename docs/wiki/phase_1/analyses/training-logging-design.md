@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.1"
+version: "0.3.0-draft.6"
 tags: [training, logging, hydra, mlflow, dvc]
-sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md"]
+sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
 created: 2026-12-04
-updated: 2026-12-07
+updated: 2026-12-12
 ---
 
 # 학습 실행 기록 설계
@@ -21,51 +21,49 @@ MLflow는 현재 SQLite 구성을 사용한다.
 1차 규격 `0.1.0`은 W9 검증 후 발행했다.
 2차 규격 `0.2.0`은 2026-12-06에 발행했다.
 `0.3.0-draft.1`은 스모크 결과 루트를 반영한 초안이다.
-[W9 검증 결과](training-logging-plan.md#54-실행-결과-2026-12-05) · [2차 검증 결과](#2차-검증-결과) · [MLflow 기록 규격 0.3.0](../../requirements/mlflow-tracking-spec.md)
+[W9 검증 결과](training-logging-plan.md#54-실행-결과-2026-12-05) · [2차 검증 결과](#2차-검증-결과) · [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
+
+> [!note] 갱신됨 (2026-12-12)
+> [실행과 시도](../../../GLOSSARY.md#학습과-실험-기록)를 구분한다.
+> 재개하면 실행 ID는 유지하고 시도 기록만 추가한다.
+> 호환성 표와 1·2차 검증 기록은 각 시점의 이름을 유지한다.
 
 > [!note] 2차 구현
 > 실행 폴더 이름과 데이터셋 태그 규칙을 바꿨다. [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)
 > 이전 규격과의 차이는 [호환성 기준](#호환성-기준)의 2차 표에 있다.
 
-> [!note] 갱신됨 (2026-12-07)
-> 스모크는 별도 결과 루트 `outputs/smoke/`를 쓴다. [학습 결과 폴더 이름](#학습-결과-폴더-이름)
-> 신규 MLflow Run의 Experiment는 `person-detection`이다. [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md)
-> 2차 검증 기준과 결과의 `person`은 당시 Experiment 이름이다.
-> 변경 항목은 [호환성 기준](#호환성-기준)의 2026-12-07 표에 있다.
+> [!note] 경로 변경 이력
+> 2026-12-07에는 학습과 스모크 결과 루트를 분리했다.
+> 2026-12-11에는 [ADR-0011](../../../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)에 따라 실행 유형별로 모았다.
 
 ## 학습 결과 폴더 이름
 
-기본 경로는 `outputs/runs/detect/run-<번호 3자리>/`다.
-스모크(`experiment=smoke`)는 `outputs/smoke/run-<번호 3자리>/`에 쓴다.
-번호는 결과 루트의 `run-<번호>` 중 가장 큰 값에 1을 더한다.
-두 결과 루트는 번호를 따로 매긴다.
-999를 넘으면 자릿수를 늘린다. 예: `run-1000`.
-[ADR-0004 짧은 실행·데이터셋 이름과 출처 태그](../../../adr/adr-0004-short-run-dataset-names.md)
+기본 결과 루트는 `outputs/runs/detect/train/`이다.
+스모크 학습은 `outputs/runs/detect/smoke/`에 기록한다.
+번호는 결과 루트마다 따로 매긴다. 999 다음은 1000이다.
+[실행 이름 규칙](../../requirements/mlflow-tracking-spec.md#4-run-이름-규칙)
 
 ```text
-outputs/
-├── runs/detect/               # 기본 학습, experiment=baseline
-│   ├── run-001/               # 첫 학습
-│   │   ├── run.json            # 실행 ID, 시도 상태, MLflow 연결
-│   │   ├── execution.log       # 데이터 검사, 초기화, 예외, 종료
-│   │   ├── train.log           # LibreYOLO 학습 로그
-│   │   ├── config.yaml         # 최초 학습의 설정
-│   │   ├── overrides.yaml      # 최초 학습의 CLI 변경 내역
-│   │   ├── train_config.initial.yaml  # 최초 학습에 적용된 설정
-│   │   ├── train_config.yaml   # LibreYOLO가 쓴 학습 설정
-│   │   ├── metrics.jsonl       # 에폭별 지표
-│   │   ├── status.json         # LibreYOLO 학습 상태
-│   │   └── weights/
-│   │       ├── best.pt
-│   │       └── last.pt
-│   ├── run-002/               # 두 번째 학습
-│   └── run-003/               # 세 번째 학습
-└── smoke/                     # experiment=smoke
-    ├── run-001/               # 첫 스모크. 파일 구성은 위와 같다
-    └── run-002/               # 두 번째 스모크
+outputs/runs/detect/
+├── train/
+│   └── run-002__yolox-s__finetuning-vanilla_finetune__all640/
+│       ├── run.json            # 실행 ID, 시도 상태, MLflow 연결
+│       ├── execution.log       # 데이터 검사, 초기화, 예외, 종료
+│       ├── train.log           # LibreYOLO 학습 로그
+│       ├── config.yaml         # 최초 학습의 설정
+│       ├── overrides.yaml      # 최초 학습의 CLI 변경 내역
+│       ├── train_config.initial.yaml  # 최초 학습에 적용된 설정
+│       ├── train_config.yaml   # LibreYOLO가 쓴 학습 설정
+│       ├── metrics.jsonl       # 에폭별 지표
+│       ├── status.json         # LibreYOLO 학습 상태
+│       └── weights/
+│           ├── best.pt
+│           └── last.pt
+└── smoke/
+    └── run-001__yolox-s__smoke/
 ```
 
-- `name=baseline`이면 `detect/baseline/`에 쓴다.
+- `name=baseline`이면 기본 학습은 `outputs/runs/detect/train/baseline/`에 쓴다.
 - `baseline/`이 있으면 `baseline_2/`에 쓴다.
 - 재개는 사용자가 지정한 기존 실행 폴더에 이어서 쓴다.
 
@@ -73,15 +71,15 @@ outputs/
 
 ```yaml
 task: detect
-project: outputs/runs/${task}
+project: outputs/runs/${task}/train
 ```
 
-- `experiment=smoke`는 `project: outputs/smoke`로 바꾼다. [스모크 설정](../../../../configs/train/experiment/smoke.yaml)
+- [스모크 설정](../../../../configs/train/experiment/smoke.yaml)은 `project`를 `outputs/runs/${task}/smoke`로 바꾼다.
 - `project`를 직접 지정하면 그 값을 결과 루트로 쓴다.
   `task` 폴더를 덧붙이지 않는다.
 - 빈 이름은 결과 루트 안에서 찾는다.
 
-실행 폴더 이름에는 모델과 데이터셋이 없다. 아래 기록에서 확인한다.
+자동 실행명에는 모델 이름이 들어간다. 원래 설정값은 아래 파일에서 확인한다.
 
 | 파일 | 확인할 값 |
 |---|---|
@@ -90,7 +88,7 @@ project: outputs/runs/${task}
 | `status.json` | `model_family`, `model_size` |
 | `run.json`, MLflow 태그 | `model`, `dataset`, `dataset_source` |
 
-`status.json`과 `train_config.yaml`의 값은 현행 실행 폴더에서 확인했다(2026-12-05).
+`status.json`과 `train_config.yaml`의 값은 2026-12-05 당시 실행 폴더에서 확인했다.
 
 ## 실행 식별
 
@@ -189,8 +187,8 @@ LibreYOLO 로그는 프로젝트의 파일 핸들러에서 제외한다.
 `resume`의 기본값은 `null`이다.
 
 ```bash
-docker compose run --rm lab python scripts/train.py \
-  resume=outputs/runs/detect/run-001
+docker compose run --rm lab python scripts/train/run_training.py \
+  resume="outputs/runs/detect/train/<중단된 실행의 폴더명>"
 ```
 
 재개는 선택한 폴더의 `weights/last.pt`를 사용한다.
@@ -257,11 +255,12 @@ LibreYOLO 버전을 검사하는 이유는 모델별 기본값 때문이다.
 | 이전 가중치로 새 학습 | `model.weights=<폴더>/weights/last.pt`로 실행한다. | 가중치만 이어받는다. 에폭과 옵티마이저 상태는 처음부터 시작한다. |
 
 ```bash
-docker compose run --rm lab python scripts/train.py \
-  model.weights=outputs/runs/smoke-v2/weights/last.pt
+docker compose run --rm lab python scripts/train/run_training.py \
+  model.weights="outputs/runs/detect/train/<이전 실행의 폴더명>/weights/last.pt"
 ```
 
-두 번째 대안은 재개가 아니다.
+두 번째 명령은 이전 가중치로 새 실행을 시작한다.
+이전 실행과 같은 모델 구조를 선택한다.
 `provenance`에 시작 가중치의 경로와 SHA-256을 기록한다.
 `run.json`이 없는 기존 형식 폴더의 가중치도 이 방법으로 쓴다.
 LibreYOLO는 학습 체크포인트를 모델 가중치로 읽을 수 있다.
@@ -296,7 +295,7 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 | 출력 폴더와 작업 경로 | 프로젝트가 실행별 폴더를 확보한다. `hydra.job.chdir: false`를 유지한다. `data/raw/`는 기존 작업 경로를 기준으로 읽는다. [공통 설정](../../../../configs/common.yaml) · [Hydra 작업 경로](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
 | 설정 스냅샷 | `.hydra/` 자동 저장을 끈다. 프로젝트가 `config.yaml`과 `overrides.yaml`을 쓴다. Hydra 내부 설정을 담는 `hydra.yaml`은 생략한다. [Hydra 스냅샷](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
 | 자동 로깅 | Hydra의 `job_logging`과 `hydra_logging`을 끈다. 실행 폴더의 [로그 보존과 기록 범위](#로그-보존과-기록-범위)를 따른다. [Hydra 로깅 설정](https://hydra.cc/docs/1.3/configure_hydra/logging/) |
-| 설정 기반 객체 생성 | 출력 설정과 독립된 기능이다. 현재 로거는 `make_loggers()`로 생성한다. `_target_`을 쓰려면 `instantiate()`를 연결한다. [학습 코드](../../../../scripts/train.py) · [Hydra 객체 생성](https://hydra.cc/docs/1.3/advanced/instantiate_objects/overview/) |
+| 설정 기반 객체 생성 | 출력 설정과 독립된 기능이다. 현재 로거는 `make_loggers()`로 생성한다. `_target_`을 쓰려면 `instantiate()`를 연결한다. [로거 생성 함수](../../../../src/tracking/train.py) · [Hydra 객체 생성](https://hydra.cc/docs/1.3/advanced/instantiate_objects/overview/) |
 
 ### CLI 변경 이력
 
@@ -314,7 +313,7 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 기본 Sweeper는 스윕 폴더에 `multirun.yaml`을 쓴다.
 [Hydra 출력 경로](https://hydra.cc/docs/1.3/configure_hydra/workdir/) · [기본 Sweeper 구현](https://github.com/hydra-ecosystem/hydra/blob/v1.3.8/hydra/_internal/core_plugins/basic_sweeper.py#L149-L152)
 
-학습 설정의 `hydra.sweep.dir`은 `outputs/sweeps/<스윕 ID>/`로 지정한다.
+학습 설정의 `hydra.sweep.dir`은 `outputs/runs/detect/sweeps/<스윕 ID>/`다.
 스윕 ID는 마이크로초를 포함한 실행 시각이다.
 기본 런처에서는 `hydra.sweep.subdir`을 빈 문자열로 지정한다.
 Hydra는 각 작업의 출력 경로로 같은 스윕 폴더를 사용한다.
@@ -328,15 +327,15 @@ MLflow에는 개별 학습의 실행명과 폴더 경로를 기록한다.
 빈 출력 폴더에서 `-m train.batch=16,32`를 실행할 때의 구조다.
 
 ```text
-outputs/
+outputs/runs/detect/
 ├── sweeps/<스윕 ID>/
-│   └── multirun.yaml        # 스윕 전체 설정
-└── runs/detect/
-    ├── run-001/      # batch=16
-    └── run-002/      # batch=32
+│   └── multirun.yaml
+└── train/
+    ├── run-001__yolox-s__finetuning-vanilla_finetune__person/  # batch=16
+    └── run-002__yolox-s__finetuning-vanilla_finetune__person/  # batch=32
 ```
 
-스모크 스윕의 작업 폴더는 `outputs/smoke/` 아래에 생긴다.
+스모크 학습 스윕은 `outputs/runs/detect/smoke/`에 기록한다.
 각 학습 폴더에 해당 작업의 로그를 보존한다.
 각 학습의 `overrides.yaml`에는 해당 학습에 적용한 값을 쓴다.
 각 학습의 `run.json`에 스윕 ID와 작업 번호를 쓴다.
@@ -357,7 +356,7 @@ Hydra 설정 조합 실패나 사용자 중단은 스윕을 종료할 수 있다
 MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
 재개 시 `mlflow_run_id`로 같은 MLflow Run을 다시 연다.
 `run.json`에서 각 재개의 시작 에폭과 결과를 확인한다.
-일반 스모크는 `tracking=none`이다. MLflow Run을 열지 않는다.
+스모크 학습은 로컬 전용이다. `tracking=mlflow`를 지정하면 중단한다.
 [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
 
 ### 신규 학습의 서버 확인
@@ -465,6 +464,8 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 
 ## 호환성 기준
 
+아래 표는 각 규격을 도입할 당시의 동작이다. 현재 경로는 [학습 결과 폴더 이름](#학습-결과-폴더-이름)을 따른다.
+
 아래 표는 이전 규격에서 1차 규격으로 바뀐 항목이다.
 명령과 기록 방식은 관련 문서에도 적용했다.
 [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md) · [학습 구조](training-architecture.md)
@@ -505,6 +506,9 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 
 ## 구현 순서
 
+아래는 1·2차 구현 당시의 파일 이름과 작업 순서다.
+현재 진입점은 [`scripts/train/run_training.py`](../../../../scripts/train/run_training.py)다.
+
 1. 실행 폴더 확보, `flock`, `run.json` 기록을 구현한다.
 2. 최초 설정 저장, 실행 로그 보존, 신규 학습의 서버 확인을 구현한다.
 3. 재개 전 검사, 기존 설정 복원, 같은 MLflow Run으로 재개를 구현한다.
@@ -513,11 +517,12 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 
 작업 단위, 바꿀 파일, 진행 현황은 [구현 계획](training-logging-plan.md)에 적는다.
 
-`scripts/train.py`는 실행 순서를 조립한다.
+[train.pipeline](../../../../src/train/pipeline.py)이 학습 순서를 제어한다.
 학습 호출, MLflow 연결, 출처 수집은 기존 모듈에서 담당한다.
-`rundir`는 폴더 확보와 잠금, 실행 기록을 관리한다.
-`runlog`는 실행 로그의 파일 핸들러를 관리한다.
-`resume`은 재개 입력을 검사하고 설정을 비교한다.
+`tracking.rundir`는 폴더를 잠그고 `run.json`을 읽고 쓴다.
+[tracking.session](../../../../src/tracking/session.py)은 시도 상태와 실행 로그를 관리한다.
+[train.resume](../../../../src/train/resume.py)은 잠금을 유지하며 재개 조건을 확인한다.
+[tracking.config_diff](../../../../src/tracking/config_diff.py)의 `differing_keys`로 설정의 변경 키를 찾는다.
 
 ### 2차 구현 범위
 

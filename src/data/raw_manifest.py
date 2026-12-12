@@ -1,9 +1,7 @@
 import csv
-import json
 import logging
 import os
 import re
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -11,6 +9,10 @@ from typing import NamedTuple
 
 from PIL import Image
 from tqdm import tqdm
+
+from utils.file_io import read_json
+
+from .child_zone import voc_person_objects
 
 logger = logging.getLogger(__name__)
 
@@ -34,13 +36,8 @@ def source_files(root):
                 yield split.name, Path(folder) / name
 
 
-def load_json(path):
-    with path.open(encoding="utf-8-sig") as stream:
-        return json.load(stream)
-
-
 def bbox_labels(path, time_of_day):
-    data = load_json(path)
+    data = read_json(path, encoding="utf-8-sig")
     meta_by_id = {meta["id"]: meta for meta in data["meta"]}
     counts = Counter()
     for annotation in data["annotations"]:
@@ -72,16 +69,12 @@ def bbox_labels(path, time_of_day):
 
 
 def voc_label(path):
-    annotation = ET.parse(path).getroot()
     return Label(
         path,
         {
             "action": path.parent.parent.name,
             "video_id": path.parent.name,
-            "num_persons": sum(
-                obj.findtext("name", "").strip().casefold() == "person"
-                for obj in annotation.findall("object")
-            ),
+            "num_persons": sum(1 for _ in voc_person_objects(path)),
         },
     )
 
@@ -188,6 +181,21 @@ def recover_child_media(media, labels, clips):
     return recovered, ambiguous
 
 
+def _match_files(files, annotations, ambiguous_video):
+    if len(files) > 1 or len(annotations) > 1:
+        for path in files:
+            yield path, None, "ambiguous"
+        for label in annotations:
+            yield None, label, "ambiguous"
+    elif files and annotations:
+        yield files[0], annotations[0], "matched"
+    elif files:
+        yield files[0], None, "missing_label"
+    else:
+        status = "ambiguous_video" if ambiguous_video else "missing_media"
+        yield None, annotations[0], status
+
+
 def manifest_rows(root, dataset, image_suffixes, time_of_day):
     media, labels, clips = index_dataset(root, dataset, image_suffixes, time_of_day)
     recovered, ambiguous = recover_child_media(media, labels, clips) if dataset == "110" else ({}, set())
@@ -211,18 +219,7 @@ def manifest_rows(root, dataset, image_suffixes, time_of_day):
                 "match_status": "matched",
             }
             continue
-        if len(files) > 1 or len(annotations) > 1:
-            pairs = [(path, None, "ambiguous") for path in files]
-            pairs += [(None, label, "ambiguous") for label in annotations]
-        elif files and annotations:
-            pairs = [(files[0], annotations[0], "matched")]
-        elif files:
-            pairs = [(files[0], None, "missing_label")]
-        else:
-            status = "ambiguous_video" if key[-2] in ambiguous else "missing_media"
-            pairs = [(None, annotations[0], status)]
-
-        for path, label, status in pairs:
+        for path, label, status in _match_files(files, annotations, key[-2] in ambiguous):
             row = standard_row(root, dataset, path, label)
             yield base | row | {"match_status": status}
 

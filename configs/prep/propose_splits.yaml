@@ -1,15 +1,11 @@
-# python scripts/propose_splits.py
+# python scripts/data/propose_splits.py
 defaults:
-  - /common@_here_
+  - /../common@_here_
   - _self_
   - optional sources: null
 
-hydra:
-  searchpath:
-    - file://configs
-
 manifest: data/interim/raw-manifests/101/manifest.csv
-output: configs/data/aihub101-ped-v2.splits.yaml
+output: configs/prep/splits/aihub101-ped-v2.splits.yaml
 # 분할별 목표 비율. 키 순서가 분할 순서다. 첫 분할이 train이다.
 ratios:
   train: 0.7

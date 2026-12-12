@@ -1,40 +1,43 @@
-__pycache__/
-*.py[cod]
-*.egg-info/
+# 로컬 환경과 편집기
+.env
 .venv/
+.vscode/
+
+# 에이전트 설정
+.agents
+.claude
+.codex
+skills-lock.json
+
+# Python 빌드 결과와 캐시
+*.egg-info/
+*.py[cod]
+__pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# 데이터와 학습 설정
 data/raw/*
-data/interim/*
-data/processed/*
 !data/raw/.gitkeep
+data/interim/*
 !data/interim/.gitkeep
-!data/processed/.gitkeep
+data/processed/*
 !data/processed/*.dvc
-
-# build_coco가 만드는 LibreYOLO 설정. 다시 만들 수 있다.
-# 분할 안(*.splits.yaml)은 검토 대상이라 커밋한다.
 configs/data/*.yaml
-!configs/data/*.splits.yaml
 
-# 내려받은 가중치
+# 모델 가중치
 weights/*
+weights/baseline/**
 !weights/*.dvc
 
-# 실험 결과. MLflow 규격을 정할 때까지 임시로 쓴다.
+# 하위 DVC 파일을 추적하려면 상위 폴더도 포함해야 한다.
+!weights/baseline/
+!weights/baseline/**/
+!weights/baseline/**/*.dvc
+!weights/baseline/AGENTS.md
+
+# 실험 결과와 MLflow 로컬 저장소
 outputs/*
 !outputs/.gitkeep
-
-.env
-
-.vscode/
-.claude/
-
-# 에이전트 임시 작업 파일. 지워도 된다.
-.agent/tmp/*
-!.agent/tmp/.gitkeep
-
-# MLflow 기본 저장 위치. tracking URI 없이 실행하면 루트에 생긴다.
 mlruns/
 mlflow.db

@@ -4,16 +4,19 @@
 """
 
 import csv
-import json
 import logging
 import shutil
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
+from multiprocessing import get_context
 from pathlib import Path
 
-import yaml
 from PIL import Image
 from tqdm import tqdm
+
+from utils.file_io import read_json, read_yaml, write_csv
+
+from .dataset_output import finalize_dataset, write_annotations
 
 logger = logging.getLogger(__name__)
 
@@ -60,46 +63,59 @@ def scale_document(document, sizes):
     return dict(document, images=images, annotations=annotations)
 
 
-def resize_dataset(source_dir, destination, max_side, quality, workers, overwrite=False,
-                   command=""):
-    source_dir, destination = Path(source_dir), Path(destination)
-    if destination.exists() and not overwrite:
-        raise FileExistsError(f"이미 있습니다: {destination}")
-    metadata = yaml.safe_load((source_dir / "metadata.yaml").read_text(encoding="utf-8"))
-    documents = {
-        path.name: json.loads(path.read_text(encoding="utf-8"))
-        for path in sorted((source_dir / "annotations").glob("*.json"))
-    }
-    names = sorted({image["file_name"] for doc in documents.values() for image in doc["images"]})
-
-    # 중단 후 다시 실행하면 .tmp에 이미 쓴 이미지는 건너뛴다.
-    temporary = destination.with_name(destination.name + ".tmp")
-    images_dir = temporary / "images"
-    tasks = [(str(source_dir / "images" / name), str(images_dir / name), max_side, quality)
-             for name in names]
+def _resize_images(names, source_dir, destination, max_side, quality, workers):
+    tasks = [
+        (str(source_dir / name), str(destination / name), max_side, quality)
+        for name in names
+    ]
     sizes = {}
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn")) as pool:
         results = pool.map(resize_image, tasks, chunksize=32)
-        for name, (_, original, size) in tqdm(zip(names, results), total=len(names),
-                                               desc="이미지 줄이기", unit="장"):
-            sizes[name] = (tuple(original), tuple(size))
+        for name, (_, original, size) in tqdm(
+            zip(names, results), total=len(names), desc="이미지 줄이기", unit="장",
+        ):
+            sizes[name] = (original, size)
+    return sizes
 
-    annotations_dir = temporary / "annotations"
-    annotations_dir.mkdir(parents=True, exist_ok=True)
-    for filename, document in documents.items():
-        with (annotations_dir / filename).open("w", encoding="utf-8") as stream:
-            json.dump(scale_document(document, sizes), stream, ensure_ascii=False)
 
-    with (source_dir / "manifest.csv").open(encoding="utf-8", newline="") as stream:
+def _write_resized_manifest(source, destination, sizes):
+    with source.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
         fields, rows = reader.fieldnames, list(reader)
     for row in rows:
         new_width, new_height = sizes[row["file_name"]][1]
         row["width"], row["height"] = new_width, new_height
-    with (temporary / "manifest.csv").open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
+    write_csv(destination, fields, rows)
+
+
+def resize_dataset(source_dir, destination, max_side, quality, workers, overwrite=False,
+                   command=""):
+    source_dir, destination = Path(source_dir), Path(destination)
+    if destination.exists() and not overwrite:
+        raise FileExistsError(f"이미 있습니다: {destination}")
+    temporary = destination.with_name(destination.name + ".tmp")
+    source = source_dir.resolve()
+    for output in (destination, temporary):
+        resolved = output.resolve()
+        if resolved.is_relative_to(source) or source.is_relative_to(resolved):
+            raise ValueError(f"원본과 출력 경로가 겹칩니다: {source_dir}, {output}")
+    if max_side < 1:
+        raise ValueError("max_side는 1 이상이어야 합니다.")
+    metadata = read_yaml(source_dir / "metadata.yaml")
+    documents = {
+        path.name: read_json(path)
+        for path in sorted((source_dir / "annotations").glob("*.json"))
+    }
+    names = sorted({image["file_name"] for doc in documents.values() for image in doc["images"]})
+
+    sizes = _resize_images(names, source_dir / "images", temporary / "images", max_side, quality, workers)
+
+    annotations_dir = temporary / "annotations"
+    annotations_dir.mkdir(parents=True, exist_ok=True)
+    for filename, document in documents.items():
+        write_annotations(annotations_dir / filename, scale_document(document, sizes))
+
+    _write_resized_manifest(source_dir / "manifest.csv", temporary / "manifest.csv", sizes)
     shutil.copyfile(source_dir / "issues.csv", temporary / "issues.csv")
 
     metadata = {
@@ -117,11 +133,6 @@ def resize_dataset(source_dir, destination, max_side, quality, workers, overwrit
             "images": len(names),
         },
     }
-    with (temporary / "metadata.yaml").open("w", encoding="utf-8") as stream:
-        yaml.safe_dump(metadata, stream, allow_unicode=True, sort_keys=False)
-
-    if destination.exists():
-        shutil.rmtree(destination)
-    temporary.rename(destination)
+    finalize_dataset(temporary, destination, metadata)
     logger.info("데이터셋 저장: %s (%d장)", destination, len(names))
     return metadata

@@ -34,7 +34,7 @@ updated: 2026-12-08
 
 ## 결정
 
-- 선택지 C를 쓴다. `scripts/build_raw_manifest.py`, `scripts/propose_splits.py`, `scripts/build_coco.py`.
+- 선택지 C를 쓴다. `scripts/data/build_raw_manifest.py`, `scripts/data/propose_splits.py`, `scripts/data/build_coco.py`.
 - Hydra와 OmegaConf는 `scripts/`에서만 쓴다. `src/data/` 함수는 값을 인자로 받는다.
 - 세 단계를 묶는 스크립트는 만들지 않는다.
 

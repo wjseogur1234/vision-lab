@@ -41,7 +41,7 @@ updated: 2026-12-09
 
 - 선택지 A를 쓴다. 사용자가 정했다(2026-12-07).
 - HDD 원본은 바꾸지 않는다. 읽기만 한다.
-- `scripts/resize_dataset.py`가 가공 데이터셋 1개를 읽고 축소 복사본을 만든다.
+- `scripts/data/resize_dataset.py`가 가공 데이터셋 1개를 읽고 축소 복사본을 만든다.
   - 입력: `data/processed/<원본 데이터셋>/`. 이미지는 그 링크를 따라 읽는다.
   - 출력: `data/processed/<새 이름>/`과 `configs/data/<새 이름>.yaml`
   - 긴 변을 `--max-side`(기본 640)로 줄인다. JPEG 품질은 `--quality`(기본 95)다.

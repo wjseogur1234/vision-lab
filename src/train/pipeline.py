@@ -1,0 +1,223 @@
+"""학습 실행 한 번의 흐름. 신규 학습과 재개를 맡는다.
+
+실행 폴더 확보, 실행 기록, 데이터 검사, 출처 수집, MLflow 연결, LibreYOLO 호출을 묶는다.
+run_training은 설정의 resume 값으로 신규 학습과 재개를 구분한다.
+"""
+
+import logging
+from pathlib import Path
+
+from tracking import common, provenance, rundir, session
+from tracking import train as train_tracking
+from tracking.schema import format_smoke_run_name, format_train_run_name
+from train import checks, resume, runner
+from train.weights import transferred_baseline_path
+from utils.file_io import write_yaml
+
+logger = logging.getLogger(__name__)
+
+
+def _attempt_provenance(
+    config: dict, repo_dir: Path, dataset_dir: Path, weights: Path, checkpoint: dict | None
+) -> tuple[dict[str, str], dict]:
+    """데이터·코드 출처 태그와 시작 가중치의 경로·해시를 모은다."""
+    tags = provenance.collect(dataset_dir, repo_dir)
+    tags["model"] = str(config["model"]["id"])
+    tags["purpose"] = str(config["purpose"])
+    if checkpoint is not None:
+        return tags, checkpoint
+    weights_info = {
+        "path": rundir.relative_path(weights, repo_dir),
+        "sha256": provenance.file_sha256(weights),
+    }
+    return tags, weights_info
+
+
+def _baseline_path(
+    config: dict, repo_dir: Path, record: dict, checkpoint: dict | None
+) -> Path | None:
+    """새 학습에서 빈 모델에 가중치를 옮겨 받을 때만 기준 가중치 경로를 정한다."""
+    model_options = config["model"]
+    if checkpoint is not None or not model_options.get("model_class"):
+        return None
+    return transferred_baseline_path(
+        repo_dir, model_options["id"], config["purpose"], record["run_id"]
+    )
+
+
+def _baseline_weights(
+    repo_dir: Path, weights: Path, weights_info: dict, baseline_path: Path | None
+) -> dict:
+    """첫 에폭 직전의 기준 가중치 기록이다.
+
+    시작 가중치를 학습 중에 내려받았으면 이때 해시를 채운다.
+    옮겨 받은 가중치를 저장했으면 그 파일을 가리킨다.
+    """
+    if weights_info["sha256"] is None:
+        weights_info["sha256"] = provenance.file_sha256(weights)
+    if baseline_path is None:
+        return weights_info
+    return {
+        "path": rundir.relative_path(baseline_path, repo_dir),
+        "sha256": provenance.file_sha256(baseline_path),
+    }
+
+
+def _run_attempt(
+    config: dict,
+    repo_dir: Path,
+    run_dir: Path,
+    record: dict,
+    attempt: dict,
+    *,
+    overrides: list[str] | None = None,
+) -> dict:
+    checkpoint = attempt.get("checkpoint")
+    with session.training_attempt(run_dir, record, attempt) as progress:
+        if checkpoint is None:
+            logger.info("실행 시작: %s", record["run_dir"])
+            write_yaml(run_dir / "config.yaml", config, sort_keys=True)
+            write_yaml(run_dir / "overrides.yaml", overrides, sort_keys=True)
+        else:
+            logger.info("재개 %d 시작: %s", attempt["number"], record["run_dir"])
+        weights, data_yaml, options = runner.build_train_call(
+            config, checkpoint=repo_dir / checkpoint["path"] if checkpoint is not None else None
+        )
+        progress.stage = "data_check"
+        logger.info("데이터 검사: %s", data_yaml)
+        dataset_dir = checks.check_dataset(data_yaml, Path(config["raw_dir"]))
+        progress.stage = "trainer_init"
+        tags, weights_info = _attempt_provenance(
+            config, repo_dir, dataset_dir, weights, checkpoint
+        )
+        attempt["provenance"] = {
+            **tags,
+            "libreyolo_version": provenance.libreyolo_version(),
+            "weights": weights_info,
+        }
+        if checkpoint is None and (source_id := provenance.source_run_id(weights)):
+            record["source_run_id"] = source_id
+        rundir.write_record(run_dir, record)
+
+        model_options = config["model"]
+        baseline_path = _baseline_path(config, repo_dir, record, checkpoint)
+
+        def mark_training(start_epoch: int) -> None:
+            progress.stage = "training"
+            if checkpoint is not None:
+                attempt["start_epoch"] = start_epoch
+            else:
+                record["provenance"]["baseline_weights"] = _baseline_weights(
+                    repo_dir, weights, weights_info, baseline_path
+                )
+            rundir.write_record(run_dir, record)
+
+        loggers = train_tracking.make_run_loggers(
+            config,
+            repo_dir=repo_dir,
+            run_dir=run_dir,
+            dataset_dir=dataset_dir,
+            record=record,
+            tags=tags,
+            resuming=checkpoint is not None,
+        )
+        progress.attach_loggers(loggers)
+        options.update(
+            project=str(run_dir.parent),
+            name=run_dir.name,
+            resume=str(weights) if checkpoint is not None else False,
+            exist_ok=True,
+        )
+        logger.info("학습 시작: %s", record["run_name"])
+        result = runner.train(
+            weights,
+            data_yaml,
+            options,
+            loggers,
+            on_start=mark_training,
+            # 재개는 체크포인트에서 모델을 읽는다. 옮겨 받기는 새 학습에만 쓴다.
+            model_class=model_options.get("model_class") if checkpoint is None else None,
+            size=model_options.get("size"),
+            baseline_path=baseline_path,
+        )
+        progress.stage = "finalize"
+        if checkpoint is None:
+            rundir.preserve_initial_config(run_dir)
+        else:
+            resume.warn_on_changed_config(run_dir)
+        return result
+
+
+def run_training(
+    config: dict,
+    overrides: list[str],
+    repo_dir: Path,
+    *,
+    sweep_id: str | None = None,
+    hydra_job_num: int | None = None,
+) -> dict:
+    """재개할 때는 기존 실행 폴더에서 학습 설정을 읽는다."""
+    if config.get("resume") is not None:
+        return run_resume(config["resume"], overrides, repo_dir)
+    return run_new(config, overrides, repo_dir, sweep_id=sweep_id, hydra_job_num=hydra_job_num)
+
+
+def run_new(
+    config: dict,
+    overrides: list[str],
+    repo_dir: Path,
+    *,
+    sweep_id: str | None = None,
+    hydra_job_num: int | None = None,
+) -> dict:
+    tracking_options = config["tracking"]
+    purpose = str(config.get("purpose") or "manual")
+    if purpose == "smoke" and tracking_options["kind"] == "mlflow":
+        raise ValueError("smoke 실행은 로컬 전용입니다(ADR-0009 1B). tracking=none으로 실행하세요.")
+    if tracking_options["kind"] == "mlflow":
+        try:
+            common.check_server(tracking_options["uri"])
+        except ConnectionError:
+            logger.error(
+                "MLflow를 시작하세요: docker compose up -d mlflow. "
+                "로컬에만 기록하려면 tracking=none으로 새 학습을 시작하세요."
+            )
+            raise
+
+    prefix = "run"
+    model_id_cfg = str(config["model"]["id"])
+    change_target = str(tracking_options.get("change_target") or "finetuning")
+    change_method = str(tracking_options.get("change_method") or "vanilla_finetune")
+    dataset_cfg = str(config.get("data") or "unknown")
+
+    def build_name(seq: str) -> str:
+        if purpose == "smoke":
+            return format_smoke_run_name(seq, model_id_cfg)
+        return format_train_run_name(seq, model_id_cfg, change_target, change_method, dataset_cfg)
+
+    run_dir = rundir.claim(
+        Path(config["project"]),
+        config["name"],
+        prefix=prefix,
+        name_builder=build_name,
+    )
+    with rundir.lock(run_dir):
+        record = session.new_training_record(
+            run_dir,
+            repo_dir,
+            task=config["task"],
+            sweep_id=sweep_id,
+            hydra_job_num=hydra_job_num,
+        )
+        return _run_attempt(config, repo_dir, run_dir, record, record, overrides=overrides)
+
+
+def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
+    with resume.prepare(folder, overrides, repo_dir) as state:
+        rundir.preserve_initial_config(state.run_dir)
+        attempt = session.add_resume(
+            state.record,
+            checkpoint=rundir.relative_path(state.checkpoint, repo_dir),
+            sha256=state.sha256,
+        )
+        return _run_attempt(state.config, repo_dir, state.run_dir, state.record, attempt)

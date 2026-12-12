@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+receipt=$(git rev-parse --git-path vision-lab-checked-tests)
+
+# 코드 커밋에서 함께 검사한 tests/의 경로와 내용을 비교한다.
+test_snapshot() {
+    git ls-files -z --cached --others --exclude-standard -- tests/ |
+        LC_ALL=C sort -zu |
+        while IFS= read -r -d '' path; do
+            if [[ -f "$path" ]]; then
+                printf '%s\0' "$path"
+            fi
+        done |
+        xargs -0 -r sha256sum --zero -- |
+        sha256sum
+}
+
+# 직전 코드 커밋과 다음 테스트 커밋 사이에서만 결과를 공유한다.
+previous=
+if [[ -f "$receipt" ]]; then
+    previous=$(cat "$receipt")
+    rm -f -- "$receipt"
+fi
+
+pending=
+if [[ -n $(git status --porcelain -- tests/) ]] &&
+    git diff --quiet -- . ':(exclude)tests/' &&
+    [[ -z $(git ls-files --others --exclude-standard -- . ':(exclude)tests/') ]]; then
+    if git diff --cached --quiet -- tests/; then
+        pending="$(git write-tree) $(test_snapshot)"
+    elif [[ -n "$previous" ]] && git diff --quiet -- tests/ &&
+        git diff --cached --quiet -- . ':(exclude)tests/' &&
+        [[ -z $(git ls-files --others --exclude-standard -- tests/) ]] &&
+        [[ "$previous" == "$(git rev-parse HEAD^{tree}) $(test_snapshot)" ]]; then
+        echo '직전 코드 커밋에서 같은 테스트로 pytest와 Ruff를 통과했습니다.'
+        exit 0
+    fi
+fi
+
+# 두 검사를 같은 컨테이너에서 실행한다. 하나가 실패해도 나머지 결과를 표시한다.
+runner=()
+if [[ "$root" != /app || "${UV_PROJECT_ENVIRONMENT:-}" != /opt/venv ]]; then
+    runner=(docker compose run --rm -T lab)
+fi
+"${runner[@]}" sh -eu -c '
+    pytest_status=0
+    ruff_status=0
+    python -m pytest -q tests || pytest_status=$?
+    ruff check scripts src tests || ruff_status=$?
+    printf "\npytest exit=%s, Ruff exit=%s\n" "$pytest_status" "$ruff_status"
+    [ "$pytest_status" -eq 0 ] && [ "$ruff_status" -eq 0 ]
+'
+
+if [[ -n "$pending" ]]; then
+    printf '%s\n' "$pending" > "$receipt"
+fi

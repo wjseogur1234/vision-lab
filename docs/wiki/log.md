@@ -1,10 +1,324 @@
 ---
-version: "0.15.0-draft.16"
+type: overview
+version: "0.15.0-draft.62"
+tags: [wiki, log]
+sources: ["AGENTS.md", "GLOSSARY.md"]
+created: 2026-11-16
+updated: 2026-12-12
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 평가 Run의 torch 버전을 추론 기록에서 읽기
+
+- 갱신: [MLflow 기록 규격](requirements/mlflow-tracking-spec.md) 7.5절
+  - `env.*`는 추론 실행 환경이다. 평가 `run.json`에서 읽는다.
+- 갱신: [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)
+  - `run.json` 키에 `libreyolo_version`, `torch_version`을 넣었다.
+  - `tracking`과 `eval`은 `torch`를 불러오지 않는다.
+- 기존 평가 기록에는 `torch_version`이 없다. 다시 평가하면 `env.torch`는 `unknown`이다.
+
+## [2026-12-12] query | 단계 함수 분리를 학습·로그·정성 평가 문서에 반영
+
+- 갱신: [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)
+  - 4절: 평가 중 추론은 `workflows.detection.run_inference_job`이 맡는다.
+  - 5.3절: `select_cases`가 선별을 맡고 파일은 쓰지 않는다.
+  - 5.5절: `data.validate`의 검사 단계와 `issues.csv` 행 순서를 적었다. 누출 검사에 카메라를 넣었다.
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md)에 `_run_attempt`의 보조 함수 3개를 적었다.
+- 갱신: [로그 계층](phase_2/analyses/experiment-classification-log-design.md)의 생성 모듈에 `workflows.detection`을 넣었다.
+- 갱신: [정성 평가](phase_2/concepts/qualitative-evaluation.md)에 선별과 그리기의 분리를 적었다.
+
+## [2026-12-12] query | 추론 실행 흐름 이동과 긴 함수 분리
+
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 바뀐 모듈 경계를 반영했다.
+  - 추론 실행은 `workflows.detection`이 맡는다. `eval.pipeline`은 평가만 제어한다.
+  - 이미지 루트 해석은 `data.dataset_input`, 추론 조건 변환은 `infer.schema`로 옮겼다.
+  - 곡선 그리기를 `eval.plots`로 나눴다.
+- 출력 파일과 `run.json` 형식은 바뀌지 않았다.
+
+## [2026-12-12] query | 학습 재개와 가중치 관리, 평가 입력과 비교 분리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)와 [학습 실행 기록 설계](phase_1/analyses/training-logging-design.md)에 재개 잠금과 설정 비교를 반영했다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)와 [로그 계층](phase_2/analyses/experiment-classification-log-design.md)에 레지스트리, 평가 입력과 비교 모듈을 반영했다.
+- [정량 평가](phase_2/concepts/quantitative-evaluation.md)에 예측 행의 검증 기준을 정리했다.
+
+## [2026-12-12] query | 실행 흐름과 실행 기록 분리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)와 [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 `pipeline.py` 경로를 반영했다.
+- [학습 실행 기록 설계](phase_1/analyses/training-logging-design.md)에 `tracking.session`의 역할을 적었다.
+- [로그 계층](phase_2/analyses/experiment-classification-log-design.md), [평가 절차](phase_2/concepts/evaluation-protocol.md), [MLflow 기록 규격](requirements/mlflow-tracking-spec.md)의 모듈 참조를 고쳤다.
+
+## [2026-12-12] query | 학습과 평가의 실행 기록 정리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)에 로거 생성 조건과 로컬 실행 방식을 반영했다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 공통 로그 처리와 평가 입력 공유 방식을 반영했다.
+
+## [2026-12-12] query | 실험 기록 패키지 분리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)와 [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 `src/tracking/`을 반영했다.
+- [MLflow 기록 규격](requirements/mlflow-tracking-spec.md)의 코드 링크를 갱신했다.
+- 실행 경로와 MLflow 태그, 지표 이름은 유지했다.
+
+## [2026-12-12] query | 추론과 평가의 공통 처리 정리
+
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 공통 설정과 데이터 입출력 모듈을 반영했다.
+- 지표 정의와 기준 실행의 설정 차이를 기록하는 위치를 명시했다.
+
+## [2026-12-12] query | 실행 진입점과 처리 절차 분리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)에 전처리 단계와 학습 시작·재개 경로를 반영했다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 추론 함수의 공유 방식과 기존 예측의 재사용 경로를 반영했다.
+
+## [2026-12-12] query | 보행자 검출 평가 방법
+
+- [정량 평가 방법](phase_2/concepts/quantitative-evaluation.md)에 파인튜닝 전후의 전체·환경별 비교 절차를 적었다.
+- [정성 평가 방법](phase_2/concepts/qualitative-evaluation.md)에 검토할 장면을 고르고 원인 가설을 검증하는 절차를 적었다.
+- YOLO9-P2-S 검증 결과와 이미지 4900, 5114, 5748을 예로 들었다.
+- [용어집](../GLOSSARY.md#평가-방법), [목차](index.md#평가-방법), [읽는 순서](overview.md#9-읽는-순서)에 두 문서를 연결했다.
+
+## [2026-12-12] query | 보행자 검출의 정량적 평가와 정성적 평가
+
+- [용어집](../GLOSSARY.md#평가-방법)에 멘토링에서 다룬 두 평가 방법을 추가했다.
+- 군중 장면의 재현율 비교와 미검출 사례 검토를 예로 들었다.
+- [목차](index.md#종합)의 용어 수를 67개로 갱신했다.
+
+## [2026-12-12] query | 용어집에 맞춰 데이터·학습·평가 문서 정리
+
+- [목차](index.md)와 [개요](overview.md)에서 현재 실행 방법과 이전 검증 기록을 구분했다.
+- [분할 계획](phase_0/analyses/dataset-split-plan.md)에 101과 110의 분할 단위를 구분해 적었다.
+- [실행 조회](phase_1/analyses/training-naming-plan.md)와 [MLflow 규격](requirements/mlflow-tracking-spec.md)에 실행 유형별 경로를 반영했다.
+- [기준선 정의](requirements/baseline-spec.md)와 [평가 규칙](phase_2/concepts/evaluation-protocol.md)에서 기준 모델과 기준 가중치를 구분했다.
+- [평가 보고서](phase_2/analyses/baseline-evaluation-report.md)에서 최초 비교와 P2 보완 비교를 구분했다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 검증 경로가 ADR-0011과 다른 점을 기록했다.
+- [오류 분석](phase_2/analyses/error-analysis-strategy.md)에서 라벨 누락과 미검출을 구분했다.
+- 후속 실험의 변경 대상 태그를 [허용 목록](../../src/tracking/schema.py)에 맞췄다.
+- 가공 데이터셋 5개의 이미지 수를 `metadata.yaml`과 대조했다.
+- 평가 보고서 6절의 검증·최종 평가 10행을 `outputs/runs/compare/finetuning-gains.csv`와 대조했다.
+
+## [2026-12-12] query | 보행자 검출 용어집
+
+- 생성: [GLOSSARY](../GLOSSARY.md)
+- 갱신: [개요 8절](overview.md#8-용어), [공통 목차](index.md#종합)
+- 기존 용어 15개를 옮기고 Phase 0~2의 용어를 추가했다.
+- 배경 이미지의 기준을 유효한 사람 정답 상자 수로 명시했다.
+
+## [2026-12-12] query | 모델 5종의 파인튜닝 전후 성능
+
+- P2 0에폭 가중치를 검증·테스트 분할에서 새로 평가했다.
+- 두 COCO 평가기로 P2의 테스트 기준 AP50-95가 0임을 확인했다. [P2 기준값 재검증](phase_2/analyses/baseline-evaluation-report.md#p2-0에폭-기준값-재검증)
+- 모델별 기준 가중치와 학습 가중치를 짝지었다. [파인튜닝 전후 비교](phase_2/analyses/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
+
+## [2026-12-12] lint | 평가 가중치 경로와 실행 안내 정정
+
+- 학습된 모델 5개의 경로를 레지스트리와 맞췄다. [평가 대상](phase_2/concepts/evaluation-protocol.md#3-평가-대상)
+- Phase 2 평가 결과와 스모크 실행 조건을 반영했다. [프로젝트 개요](overview.md)
+- 학습 로거 링크, MLflow 규격 버전, ADR 승인 상태와 문서 출처 정보를 고쳤다.
+
+## [2026-12-12] query | 기준 가중치 v1 경로
+
+- 기준 가중치 5개와 DVC 포인터를 `weights/baseline/v1/`로 옮겼다.
+- 갱신: [기준 가중치 포인터](phase_0/entities/dvc-tracking.md)
+
+## [2026-12-11] query | 기준 가중치 4종 DVC 추적
+
+- `dfine-s.pt`와 `rfdetr-s.pt`를 DVC에 등록했다. 기준 가중치 포인터 4개에 출처와 epoch 정보를 기록했다.
+- 갱신: [DVC 추적 대상](phase_0/entities/dvc-tracking.md), [모델별 가중치](phase_1/analyses/libreyolo-models.md)
+
+## [2026-12-11] query | 데이터 검증 결과 저장 경로
+
+- 데이터 검증 결과는 `outputs/runs/detect/eval/data/<데이터셋>/`에 저장한다.
+- 갱신: [데이터 검증 폴더](phase_2/analyses/eval-inference-architecture.md), [기준 평가 결과](phase_2/analyses/baseline-evaluation-report.md)
+
+## [2026-12-11] query | 기준 가중치의 모델 ID 파일명
+
+- 기준 가중치의 파일명은 `<모델 ID>.pt`다. 실행별 P2 기준 가중치는 실행 ID 폴더에 저장한다.
+- 갱신: [초기 가중치](phase_1/analyses/libreyolo-models.md), [DVC 포인터](phase_0/entities/dvc-tracking.md), [평가 대상](phase_2/concepts/evaluation-protocol.md)
+
+## [2026-12-11] query | 기준 가중치와 중간 체크포인트 저장 경로
+
+- 갱신: [기준 가중치](phase_0/entities/dvc-tracking.md), [학습 모델](phase_1/analyses/libreyolo-models.md), [학습 구조](phase_1/analyses/training-architecture.md), [평가 대상](phase_2/concepts/evaluation-protocol.md), [추론 구조](phase_2/analyses/eval-inference-architecture.md)
+- 기준 가중치 4개를 `weights/baseline/`으로 옮겼다. 학습 5회의 중간 체크포인트 25개를 각 실행의 `weights/checkpoint/`로 옮겼다.
+- 새 P2 학습은 가중치 전이 직후의 모델을 저장한다. 파일 경로와 SHA-256은 실행의 `run.json`에 기록한다.
+
+## [2026-12-11] query | detect 실행 결과 폴더 통합 및 run 접두사·모델 우선 명명 (ADR-0011)
+
+- 생성: [adr-0011-detect-output-hierarchy-and-run-naming](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md) `0.1.0` (`승인`)
+- 대체됨: [adr-0010-local-folder-matches-mlflow-run-name](../adr/adr-0010-local-folder-matches-mlflow-run-name.md) → `superseded_by: adr-0011`
+- 갱신: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.3.0`, [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.5.0-draft.3`, [index](index.md) `0.7.0-draft.25`
+- 코드·데이터 이관: `outputs/mlflow/`를 제외한 `train`, `eval`(`compare`), `infer`, `smoke`, `valid`, `sweeps` 경로를 `outputs/runs/detect/` 아래로 통합. 접두사를 `run-NNN`으로 통일하고 `eval`·`infer`에서 `<model_short>`를 `<split>` 앞에 배치함. 기존 학습 5개·평가 19개·검증 1개 폴더, `run.json`, `configs/eval/models.yaml`, MLflow 실험 ID `2`·`3` Run Name·태그를 일괄 동기화함
+
+## [2026-12-11] query | 로컬 실행 폴더명과 MLflow Run Name 1:1 일치 (ADR-0010)
+
+- 생성: [adr-0010-local-folder-matches-mlflow-run-name](../adr/adr-0010-local-folder-matches-mlflow-run-name.md) `0.1.0` (`승인`)
+- 갱신: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.2.0`, [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.5.0-draft.2`, [index](index.md) `0.7.0-draft.24`
+- 코드·데이터 동기화: 신규 실행 폴더가 MLflow Run Name과 동일한 이름으로 생성되도록 `rundir.claim(name_builder=...)` 추가. 기존 학습 5개·평가 19개 로컬 폴더, `run.json`, `configs/eval/models.yaml`, MLflow `local.run_dir` 태그를 1:1 동기화함
+
+## [2026-12-11] query | ADR-0009 승인(1B·2A·3A·4A·5A·6A) 및 MLflow 기록 규격 갱신
+
+- 승인: [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) `0.1.0`, [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.1.0`
+- 대체됨: [adr-0006-mlflow-experiment-names](../adr/adr-0006-mlflow-experiment-names.md) → `superseded_by: adr-0009`
+- 갱신: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.5.0-draft.1`, [index](index.md) `0.7.0-draft.23`
+- 확정 결정: `1B`(`person-detection/train`, `person-detection/eval` 2개, `smoke` MLflow 금지), `2A`(기존 루트 + `tr-`/`ev-`/`inf-`/`sm-`), `3A`(구조화 Run Name), `4A`(평가 아티팩트 경량화), `5A`(Dataset `MetaDataset`+`log_input`), `6A`(External `LoggedModel`+Model Registry `@champion`/`@challenger`/`@baseline-*`)
+
+## [2026-12-11] query | MLflow 3.18.0 공식 패턴 실증 반영 (experimentKind · External LoggedModel · Alias)
+
+- 갱신: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.0.0-draft.3`, [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) `0.0.0-draft.3`, [index](index.md) `0.7.0-draft.22`
+- 반영: `mlflow.experimentKind=custom_model_development`, `mlflow.source.git.*`, `mlflow.create_external_model()`(이름 점 `.` 금지 규칙), 교차 Experiment `log_metrics(model_id, dataset)`, `register_model("models:/<id>", "person-detector")` + 표준 Alias(`@champion`, `@challenger`, `@baseline-*`)
+- 근거: `mlflow-onboarding`·`mlflow-docs` 스킬 및 `lab` MLflow 3.18.0 임시 SQLite 실증 실행 통과
+
+## [2026-12-11] query | 실험 분류·로그 분리 설계에 MLflow 네이티브 Dataset·Model 규격 추가
+
+- 갱신: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.0.0-draft.2` — 6절 MLflow 3.18.0 네이티브 Dataset(`MetaDataset`+`log_input`)·Model(`LoggedModel`+Model Registry `person-detector` Alias) 규격 및 결정 5A/6A 추가
+- 갱신: [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) `0.0.0-draft.2`, [index](index.md) `0.7.0-draft.21`
+- 근거: `outputs/mlflow/mlflow.db` 조회(`datasets=0`, `inputs=0`, `logged_models=0`, `registered_models=0`) 및 `lab` 컨테이너 MLflow 3.18.0 API 시그니처 확인
+
+## [2026-12-11] query | 실험 분류 기준과 학습·평가 로그 계층 분리 설계 문서
+
+- 생성: [experiment-classification-log-design](phase_2/analyses/experiment-classification-log-design.md) `0.0.0-draft.1`, [adr-0009-experiment-classification-and-log-separation](../adr/adr-0009-experiment-classification-and-log-separation.md) `0.0.0-draft.1` (`제안`)
+- 갱신: [index](index.md) `0.7.0-draft.20` — Phase 2 설계·결정 항목 추가
+- 근거: `outputs/mlflow/mlflow.db` 26개 Run(`person-detection` 내 학습 7건·평가 19건 혼재 및 `run-001`~`run-007` 이름 충돌), 현재 코드 구조(`src/{data,train,infer,eval,utils}`, `configs/infer/`)
+- 미확정: 결정 4건(1A/1B Experiment 구성, 2A/2B 로컬 폴더 루트, 3A/3B Run Name 상세도, 4A/4B 평가 아티팩트 경량화). 승인 전 기존 ADR-0006과 코드는 변경하지 않음
+
+## [2026-12-11] query | 추론 설정 폴더 이름 변경
+
+- 추론 설정을 `configs/infer/inference.yaml`로 옮겼다. [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)
+
+## [2026-12-11] query | 데이터셋 검증 결과 폴더 이름 변경
+
+- 검증 결과 폴더를 `outputs/validation/`에서 `outputs/valid/`로 옮겼다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 새 경로를 반영했다.
+
+## [2026-12-11] query | 실행 스크립트 폴더 이름 변경
+
+- 평가·추론·학습 스크립트를 `scripts/eval`, `scripts/infer`, `scripts/train`으로 옮겼다. 테스트 폴더도 같은 규칙을 따른다.
+- 분할 계획을 읽는 두 스크립트에서 `utils.file_io.read_yaml`을 쓴다.
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md), [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md), [Phase 2 계획](phase_2/analyses/phase2-plan.md), [개요](overview.md), [MLflow 기록 규격](requirements/mlflow-tracking-spec.md), [기준선 정의](requirements/baseline-spec.md)
+
+## [2026-12-11] query | src/utils 공용 함수와 의존 방향 정리
+
+- 파일 입출력은 `utils.file_io`에 모았다. 상자 변환과 IoU는 `utils.boxes`에 둔다.
+- 검증·추론·평가는 `utils.visualizer`로 상자를 그린다. 학습·평가는 `utils.logger`로 실행 로그를 남긴다.
+- 갱신: [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) `0.0.0-draft.5`, [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.22`
+- 검증: 테스트 153개 통과. `utils`와 `data`의 의존 방향을 검사했다. 스크립트 모듈 12개와 학습 설정 출력을 확인했다.
+
+## [2026-12-11] query | src 패키지 폴더 이름 줄이기
+
+- 이름 변경: `src/evaluation` → `src/eval`, `src/inference` → `src/infer`, `src/training` → `src/train`. `data`, `utils`는 그대로 둠
+- 이름 변경: `tests/src/`의 같은 폴더도 같은 이름으로 바꿈
+- 이름 변경: `scripts/training/train.py` → `scripts/training/run_training.py`. 파일로 실행하면 스크립트 폴더가 `sys.path` 맨 앞에 들어가 `train` 패키지를 가림
+- 갱신: [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) `0.0.0-draft.4` — 2절 이전 이름 대응, 3절 스크립트 이름 규칙
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.21`, [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.4.0-draft.10`, [inference-api-spec](phase_2/analyses/inference-api-spec.md) `0.0.0-draft.2`, [phase2-plan](phase_2/analyses/phase2-plan.md) `0.0.0-draft.2`, [overview](overview.md) `0.6.0-draft.16`, `README.md`
+- 유지: ADR, 이전 날짜의 계획·보고 문서, 이 log의 이전 항목은 이전 이름을 씀
+- 근거: 테스트 145개 통과. `src/`의 패키지 5개가 `/app/src`에서 찾아짐. 스크립트 모듈 12개 import, `run_training.py --cfg job` 실행 확인
+
+## [2026-12-11] query | src 중복 함수 정리와 utils 패키지 추가
+
+- 추가: `src/utils/files.py` — 파일 SHA-256, CSV 쓰기·읽기, JSONL 읽기. 프로젝트 패키지를 import하지 않는다
+- 통합: 파일 해시 4벌(`data.validate`, `data.metadata`, `inference.models`, `training.provenance`) → `utils.files.sha256_file`. `provenance.file_sha256`은 감싸는 함수로 남김
+- 통합: CSV 쓰기 8곳(복사된 함수 4개, 직접 쓰기 4곳), CSV·JSONL 읽기 7곳 → `utils.files`
+- 통합: 크기 구간 상수·함수 3벌 → `data.metadata.size_bucket`. 촬영 묶음 정규식 3벌 → `data.child_zone.capture_group`(`strict` 인자)
+- 통합: 메타데이터 `build.json` 검사 2벌 → `data.metadata.verify_metadata_inputs`. 확장 tag 8개 2벌 → `training.tracking.extended_tags`. CUDA 동기화 → `inference.models.sync_if_cuda`
+- 갱신: [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) `0.0.0-draft.3` — 2절 모듈 표(`evaluation.session`, `utils.files`), 3절 실제 의존 그림, 의존 규칙, 한 곳에만 정의하는 것, 패키지 이름 가림 경고
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.20` — 4절 `src/` 트리, 5절 `extended_tags`, 6절 `training → utils`
+- 근거: 테스트 145개 통과. ruff 신규 문제 없음(기존 I001 4건, TRY004 1건 유지)
+
+## [2026-12-11] query | Phase 2 평가·추론 구현 및 기준 평가·오류 분석 보고
+
+- 생성: [baseline-evaluation-report](phase_2/analyses/baseline-evaluation-report.md), [error-analysis-strategy](phase_2/analyses/error-analysis-strategy.md) — 각 `0.0.0-draft.1`
+- 갱신: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.4.0-draft.9` — 7.3절 신규 학습 Run 확장 tag(09b) 반영
+- 갱신: [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md) `0.0.0-draft.2` — 구현 완료, `LibreDFINE` `eval()` 강제, `override_best_conf`·`invalid` Run 차단 반영
+- 갱신: [index](index.md) `0.7.0-draft.19` — Phase 2 평가 결과 중분류 추가
+- 실행 결과: 데이터 검증 100,279장(110 동일 바이트 중복 35그룹 발견), 메타데이터 100,279장/330,586객체(`raw_meta=used`), 9개 모델 `val`(`run-001`~`run-010`, `run-008` invalid, 회귀 5종 PASS) 및 최종 1회 `test`(`run-011`~`run-019`) 완료 및 MLflow 기록
+- 주요 발견: `val` 1위는 `yolo9_p2-s.run-003.best`(AP50-95 `0.3448`), `test` 전체 AP50-95 1위는 `dfine-s.run-005.best`(`0.4484`, 110 강세), `test-101`·`AP50`·`AP_small`·`best_conf F1` 1위는 `yolo9_p2-s.run-003.best`(`0.4449`, F1 `0.7434`). `current_best`는 Orin Nano 측정 및 사용자 확정 전 `null` 유지
+
+## [2026-12-11] ingest | 분할 계획 재배치
+
+- 분할 계획 3개를 `configs/prep/splits/`로 옮겼다. `build_coco`에서 `splits@split_plan`으로 고른다.
+- 갱신: [dataset-split-plan](phase_0/analyses/dataset-split-plan.md), [training-architecture](phase_1/analyses/training-architecture.md), [overview](overview.md)
+
+## [2026-12-11] query | Phase 2 계획과 추론·평가 설계 문서
+
+- 생성: [phase2-plan](phase_2/analyses/phase2-plan.md), [eval-inference-architecture](phase_2/analyses/eval-inference-architecture.md), [inference-api-spec](phase_2/analyses/inference-api-spec.md), [evaluation-protocol](phase_2/concepts/evaluation-protocol.md), [metadata-schema](phase_2/concepts/metadata-schema.md), [evaluation-spec](requirements/evaluation-spec.md) — 모두 `0.0.0-draft.1`
+- 갱신: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) `0.4.0-draft.8` — 7절 평가 Run(Experiment·이름, 필수 tag 값, 확장 tag 9개, Description, params, metrics, artifacts, 실패·무효 Run, 학습 Run 연결)
+- 갱신: [baseline-spec](requirements/baseline-spec.md) `0.0.0-draft.4` — 1절 기준 모델 = `current_best` 대응, 4.1절 평가 방법을 Phase 2 평가 코드로, Phase 범위 1~2
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.18` — 4절 `scripts/` 폴더 구조(`data/`, `training/`), 11절 그림에 `session`과 과업별 폴더
+- 갱신: [overview](overview.md) `0.6.0-draft.14` — 2절 Phase 2 상태와 승인 결정, 9절 읽는 순서
+- 갱신: [index](index.md) `0.7.0-draft.18` — Phase 2 계획·설계·평가 기준 분류, 요구사항에 evaluation-spec
+- 결정: 사용자가 Phase 2 결정 1A~7A를 승인했다(w8:pE 경유). 내용은 phase2-plan 2절
+- 근거: LibreYOLO 1.8.0 동작(`lab`에서 확인: `predict` 인자, `boxes.xyxy` 원본 좌표, `boxes.xywh` 중심 좌표, 사전 학습 4종 COCO 80 class `person`=0, `rfdetr-s` 기본 입력 512, `speed` 빈 값), `detect-person-all-640` 메타데이터 값과 이미지당 GT 분포
+- 미작성: `baseline-evaluation-report`, `error-analysis-strategy` (실행 뒤 w8:pE가 작성)
+
+## [2026-12-11] query | 기준선 속도 목표 30 fps의 근거 확정
+
+- 갱신: [baseline-spec](requirements/baseline-spec.md) `0.0.0-draft.3` — 4.2절 배포 조건(Orin Nano 1대당 카메라 1대, 카메라 30 fps), 학습 데이터 원본 fps(101 10 fps, 110 MP4 15 fps), 2.1절 `yolo9_p2-s` 속도 우선 확인, 6절 근거, 7절 출처 항목 완료
+- 근거: 사용자 확인(2026-12-11)
+- 미확정: 4.2절의 측정 세부 조건(기기 종류, 전원 모드, 정밀도, 입력 크기, 측정 범위)은 그대로 미정이다
+
+## [2026-12-11] schema | Phase 2와 Phase 3 통합
+
+- 규칙: Phase 2(추론, API)와 Phase 3(테스트, 평가)를 Phase 2(추론, test 평가, API)로 합친다. Phase 4(vision task 확장)는 Phase 3이 된다. 대분류는 `공통` + Phase 4개다
+- 갱신: [docs/AGENTS.md](../AGENTS.md) — 대분류 수, Wiki 구조, 대분류 표
+- 폴더: `phase_4/`를 지웠다(`.gitkeep`만 있었다). `phase_3/`은 vision task 확장 폴더로 쓴다
+- 갱신: [index](index.md) `0.7.0-draft.17`, [overview](overview.md) `0.6.0-draft.13` — 2절 진행 단계, 4절 Phase 번호
+- 갱신: [baseline-spec](requirements/baseline-spec.md) `0.0.0-draft.2`, [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md) `0.0.0-draft.3`, [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) `0.0.0-draft.4`, [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.16`, [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) `0.3.0-draft.8`, [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) `0.1.1` — Phase 번호
+- 유지: 승인된 [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)의 "Phase 3 test 평가"는 고치지 않는다. 지금 번호로는 Phase 2다. 이 log의 이전 기록도 고치지 않는다
+
+## [2026-12-11] query | 데이터 스크립트의 분할 안·출력 구성 로직을 src/data로 이동
+
+- 갱신: [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) `0.3.0-draft.7` — 4절 분할 안 생성 함수, 6.1절 `capture_plan`과 출처별 난수열, 6.4절 `reuse_locations` 유지 조건과 `dataset_layout`
+- 이동: `scripts/data/build_coco.py`의 CSV 열·이미지 링크·이미지 루트 결정 → `data.build_coco.dataset_layout`
+- 이동: `scripts/data/propose_splits.py`의 `capture_plan`, 분할 안 문서 조립, 기존 101 배정 재사용 검사 → `data.split_locations`(`capture_plan`, `location_plan`, `reuse_location_plan`)
+- 유지: Hydra 설정 해석, 로그 설정, 파일 쓰기 호출, 결과 로그는 `scripts/`에 둔다([ADR-0002](../adr/adr-0002-scripts-by-output-stage.md))
+- 근거: 테스트 121개 통과(단위 테스트 4개 추가). ruff 신규 문제 없음. 기존 I001 4건(`scripts/` import 순서)과 TRY004 1건은 그대로 둠
+
+## [2026-12-11] query | 기준선 정의 초안
+
+- 생성: [baseline-spec](requirements/baseline-spec.md) `0.0.0-draft.1` — 기준 모델 후보(`yolo9_p2-s`, `dfine-s`), 학습 조건(50 epoch, `best.pt`), test 평가 조건과 크기 분포, Orin Nano 30 fps 측정 조건, 합격 기준, 정해야 할 것
+- 갱신: [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md) `0.0.0-draft.2` — 7절에서 baseline-spec 링크
+- 갱신: [overview](overview.md) `0.6.0-draft.12` — 1절 기준 모델 미정, 2절 Phase 1 상태, 7절 열린 질문
+- 갱신: [index](index.md) `0.7.0-draft.16` — 공통 요구사항에 baseline-spec 추가
+- 근거: `detect-person-all-640/annotations/test*.json` 상자 수(2026-12-11), `configs/train/train.yaml`, `configs/train/experiment/baseline.yaml`
+- 미확정: 2~5절 값은 제안이다. 사용자 확인 전이다
+
+## [2026-12-11] query | 학습 흐름을 training.session으로 이동 (2단계)
+
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.15` — 4절 폴더 구조, 5절 모듈 책임, 6절 의존성 규칙(`session`만 다른 training 모듈을 import), 7절 함수 호출 관계
+- 이동: `run_new`·`run_resume`·`_run_attempt` → `src/training/session.py`. `scripts/train.py`는 Hydra 진입점만 남김. 테스트는 `tests/src/training/test_session.py`로 이동
+- 수정: 1단계의 `provenance` → `rundir` import를 없앰. 모듈끼리 import하지 않는 규칙에 맞춤
+
+## [2026-12-11] query | 학습 스크립트 재사용 함수를 src로 이동 (1단계)
+
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.14` — 4절 폴더 구조의 모듈 역할. `scripts/`는 실행 진입점, `src/`는 재사용 코드
+- 이동: 실행 기록 함수 → `rundir`, 설정 읽기·비교 → `resume`, 학습 인자 → `runner`, 가중치 출처 run → `provenance`, SIGTERM·multiprocessing → `scripts/_common.py`
+- 근거: 테스트 117개 통과, 스모크 `outputs/smoke/run-015` 1 epoch 완료
+
+## [2026-12-11] query | 학습 실행 SIGTERM 처리와 검증·저장 간격 고정
+
+- 갱신: [training-logging-plan](phase_1/analyses/training-logging-plan.md) `0.0.0-draft.15` — `failed_stage`에 `setup` 추가, SIGTERM(`docker stop`)도 `interrupted`로 기록
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.13` — `train.yaml`에 `eval_interval: 10`, `save_period: 10` 추가
+- 근거: `scripts/train.py`, `configs/train/train.yaml`, `tests/scripts/test_train.py`(107개 통과), `docker stop` 시험(`outputs/smoke/run-014`, 1초 만에 `interrupted`)
+
+## [2026-12-11] query | 기준선 50 epoch 모델 비교
+
+- 생성: [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md) `0.0.0-draft.1` — 5개 모델(run-002~005, run-007) val 지표, 파라미터, GFLOPs, epoch 50 하락, val 크기 분포
+- 갱신: [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) `0.0.0-draft.3` — 축소본 val 크기 분포(small 93.1%, large 5개)와 `mAP_large` 비교 제외
+- 갱신: [libreyolo-models](phase_1/analyses/libreyolo-models.md) `0.2.0-draft.3` — 기준선 학습을 마친 5개 모델과 비교 페이지 링크
+- 갱신: [overview](overview.md) `0.6.0-draft.11` — Phase 1 상태, 기준선 50 epoch 결과 요약
+- 갱신: [index](index.md) `0.7.0-draft.15` — Phase 1 "실험 결과" 중분류 추가
+- 근거: `outputs/runs/detect/run-00{2,3,4,5,7}/`의 `run.json`·`status.json`·`train_config.yaml`·`metrics.jsonl`, MLflow `val/mAP50-95` 기록, `detect-person-all-640/annotations/val.json`
+- 정리: 중단 run-001·run-006의 로컬 폴더와 MLflow Run을 지웠다(MLflow는 soft delete). run-001 수치는 [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)에 남아 있다.
+
+## [2026-12-10] lint | 최신 모델·DVC 반영과 문서 이해 보강
+
+- 갱신: [libreyolo-models](phase_1/analyses/libreyolo-models.md) `0.2.0-draft.2` — `rfdetr-s` 설정·의존성(`rfdetr-train`, `torch-hungarian`, `gcc`/`libc6-dev`)과 가중치 준비 열 추가
+- 갱신: [training-architecture](phase_1/analyses/training-architecture.md) `0.3.0-draft.12` — 4절·11절의 `rfdetr-s` 설정과 C 컴파일러 반영, 9절 Hydra 설정 우선순위 추가
+- 갱신: [dvc-tracking](phase_0/entities/dvc-tracking.md) `0.0.0-draft.10` — `detect-person-all-640` 포인터 2개(`8ed478d6be04`)와 추적 여부 기준 표 추가, 미추적 가중치에 `LibreRFDETRs.pt` 추가
+- 갱신: [libreyolo-metrics](phase_1/concepts/libreyolo-metrics.md) `0.0.0-draft.2` — 640 축소 복사본의 `mAP_small`·`medium`·`large` 크기 구간 주의, YOLOX 외 계열 손실·학습률 차이 안내 추가
+- 갱신: [overview](overview.md) `0.6.0-draft.10` — 기준일 `2026-12-10`, 진행 사항, 가공 데이터셋 비교 표(4.3절), `rfdetr-s` 모델과 `detect-person-all-640` 학습 예시, 용어 추가
+- 갱신: [index](index.md) `0.7.0-draft.14` — 갱신 페이지 요약 반영과 `mlflow-tracking-spec` 초안 판본 오차(`draft.5` → `draft.7`) 수정
+- 근거: `configs/train/model/rfdetr-s.yaml`, `pyproject.toml`, `docker/Dockerfile`, `data/processed/detect-person-all-640.dvc`, `configs/data/detect-person-all-640.yaml.dvc`, `data/processed/detect-person-all-640/metadata.yaml`
 
 ## [2026-12-09] query | 학습 이미지 경로 HDD·SSD 반영
 
