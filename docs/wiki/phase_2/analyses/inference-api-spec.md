@@ -1,16 +1,17 @@
 ---
 type: analysis
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 tags: [api, inference, design, phase-2]
-sources: ["wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/requirements/evaluation-spec.md", "wiki/requirements/baseline-spec.md"]
+sources: ["wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/requirements/evaluation-spec.md", "wiki/requirements/baseline-spec.md", "GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # 추론 API 설계
 
 외부 시스템이 보행자 검출을 호출하는 인터페이스 설계다(TASK-09).
-이번 Phase는 설계만 한다. 서버를 구현하거나 배포하지 않는다.
+Phase 2에서는 요청과 응답을 설계한다. 서버 구현과 배포는 범위 밖이다.
+[이미지별 예측](../../../GLOSSARY.md#추론과-짝짓기) 1건에는 검출 결과가 0개 이상 들어간다.
 
 - 요구사항: [evaluation-spec 2.8절](../../requirements/evaluation-spec.md#28-추론-api-task-09)
 - 추론 엔진: [eval-inference-architecture](eval-inference-architecture.md)
@@ -38,7 +39,7 @@ flowchart LR
     R[configs/eval/models.yaml] --> A
 ```
 
-- 추론 엔진은 [eval-inference-architecture](eval-inference-architecture.md)의 `inference` 패키지다. 평가와 같은 코드를 쓴다.
+- API와 평가는 같은 [`infer` 패키지](eval-inference-architecture.md#2-모듈)를 쓴다.
 - API 계층은 엔진을 부른다. 엔진은 API 계층을 모른다.
 - API framework는 API 계층에만 둔다. 후보는 FastAPI와 uvicorn이다.
   둘 다 `lab` 이미지에 있다(2026-12-11 확인, MLflow 의존성). 구현할 때 `pyproject.toml`에 직접 의존성으로 적는다.
@@ -94,11 +95,14 @@ flowchart LR
 
 | 필드 | 뜻 |
 |---|---|
-| `bbox` | COCO `[x_min, y_min, w, h]`. 요청 이미지의 px 좌표. 추론 결과 파일과 같다 |
+| `category_id`, `category_name` | 모델의 클래스 번호 0을 COCO 범주 ID 1과 이름 `person`으로 반환 |
+| `bbox` | COCO `[x_min, y_min, w, h]`. 요청 이미지의 왼쪽 위를 원점으로 한 픽셀 좌표 |
+| `score` | 개별 검출 결과의 신뢰도 |
 | `latency_ms.inference` | 모델 호출 시간 |
 | `latency_ms.total` | 요청을 받은 뒤 응답을 만들 때까지의 시간 |
 
-- `detections`는 `score` 내림차순이다.
+- `detections`는 `score` 내림차순으로 정렬한다.
+- 검출 결과가 없으면 `"detections": []`를 반환한다.
 - 모델 입력 크기로 줄이고 다시 원래 좌표로 되돌리는 일은 엔진이 한다.
 
 ## 6. 오류

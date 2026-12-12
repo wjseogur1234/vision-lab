@@ -1,20 +1,20 @@
 ---
 type: requirements
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
-sources: ["wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/phase_0/analyses/dataset-split-plan.md"]
+sources: ["wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # 기준선 정의
 
 보행자 검출의 기준선을 정의한다.
-기준선은 이후 모델을 비교하는 기준점이다.
+기준선은 기준 모델과 학습·평가 조건을 묶은 비교 기준이다.
 이 페이지는 Phase 1~2에 걸친 기준을 적는다.
 
 - 학습 결과의 비교는 [baseline-comparison-e50](../phase_1/analyses/baseline-comparison-e50.md)에 있다.
-- 이 페이지는 비교 결과가 아니라 기준과 합격 조건을 정한다.
+- [최종 평가 보고서](../phase_2/analyses/baseline-evaluation-report.md)에는 후보별 검증·최종 평가 결과가 있다.
 
 > [!warning] 초안
 > 2절~5절의 값은 제안이다. 사용자가 아직 확인하지 않았다.
@@ -23,23 +23,19 @@ updated: 2026-12-11
 
 ## 1. 용어
 
-| 용어 | 뜻 |
-|---|---|
-| 기준선 | 기준 모델 + 학습 조건 + 평가 조건의 묶음. 이후 실험은 이것과 비교한다 |
-| 기준 모델 | 기준선에 쓰는 모델 1개 |
-| `experiment=baseline` | 학습 설정 이름. `purpose: baseline` tag를 붙인다. 기준선 자체와 다르다 |
-| 합격 기준 | 배포 후보가 넘어야 하는 정확도·속도 조건 |
+[모델 비교 용어](../../GLOSSARY.md#모델-비교)와 [평가 역할](../phase_2/concepts/evaluation-protocol.md#2-모델-역할)을 따른다.
 
-- `experiment=baseline`으로 학습한 run이 모두 기준선은 아니다.
-- 기준선 run은 3절의 조건을 모두 따른 run이다.
-- Phase 2의 모델 역할과의 대응: 이 페이지의 기준 모델은 `current_best` 역할이다.
-  사전 학습 모델(`initial_baseline`)과 다르다. [evaluation-protocol 2절](../phase_2/concepts/evaluation-protocol.md#2-모델-역할)
+- 기준 모델은 사용자가 지정한 `current_best`다.
+- 기준 가중치(`initial_baseline`)는 파인튜닝 전후를 비교할 때 쓴다.
+- `experiment=baseline`은 학습 설정이다. 실행에 `purpose=baseline` 태그를 붙인다.
+- 기준선으로 쓸 실행은 3절의 학습 조건을 충족해야 한다.
+- 합격 기준은 배포 후보가 충족해야 하는 정확도와 속도 조건이다.
 
 ## 2. 기준 모델
 
 ### 2.1 후보 (제안)
 
-val 결과로 후보를 2개로 좁힌다.
+학습 중 검증 지표로 후보 2개를 제안한다.
 값의 근거: [baseline-comparison-e50 1절](../phase_1/analyses/baseline-comparison-e50.md#1-요약)
 
 | 후보 | run | val mAP50-95 | 파라미터 | GFLOPs (640) | 장점 |
@@ -52,18 +48,18 @@ val 결과로 후보를 2개로 좁힌다.
   - `yolo9-s`, `yolox-s`는 정확도가 4위, 5위다.
 - 최종 선택은 Orin Nano 속도를 잰 뒤에 한다(4절).
 - `yolo9_p2-s`의 연산량은 `dfine-s`의 약 1.9배다. 30 fps를 넘는지 먼저 잰다.
-- 두 후보가 모두 속도 기준을 넘으면 test mAP50-95가 높은 쪽을 고른다.
+- 두 후보가 모두 속도 기준을 넘으면 test AP50-95가 높은 쪽을 고른다.
 
-> [!note] 갱신됨
-> [overview 1절](../overview.md#1-한눈에-보기)의 기준 모델은 `yolox-s`다(2026-11-29 설정).
-> 이 값은 기본 학습 설정(`configs/train/train.yaml`)에서 왔다.
-> 50 epoch 비교에서 `yolox-s`는 5위였다. 기준 모델을 정하면 overview도 고친다.
+> [!note] 갱신됨 (2026-12-12)
+> `yolox-s`는 [기본 학습 모델](../../../configs/train/train.yaml)이다.
+> 50에폭 검증에서는 5위였다.
+> [모델 레지스트리](../../../configs/eval/models.yaml)의 `current_best`는 아직 `null`이다.
 
 ## 3. 학습 조건 (제안)
 
 | 항목 | 값 | 근거 |
 |---|---|---|
-| 데이터 | `detect-person-all-640` | 101·110 혼합, SSD 축소본 ([ADR-0008](../../adr/adr-0008-resized-ssd-training-copy.md)) |
+| 데이터 | `detect-person-all-640` | 101·110 혼합, SSD 해상도 축소본 ([ADR-0008](../../adr/adr-0008-resized-ssd-training-copy.md)) |
 | epoch | 50 | 5개 모델 모두 epoch 30~40에서 최고점이었다 |
 | checkpoint | `best.pt` | val `mAP50-95`가 가장 높은 epoch ([libreyolo-metrics 6절](../phase_1/concepts/libreyolo-metrics.md#6-학습률과-진행-상태)) |
 | 검증·저장 간격 | 10 epoch | `train.yaml`의 `eval_interval`, `save_period` |
@@ -86,17 +82,17 @@ val 결과로 후보를 2개로 좁힌다.
 ### 4.1 정확도 (test)
 
 test 분할로 평가한다. test는 최종 평가에만 쓴다.
-평가는 Phase 2에서 한다.
+이 절의 지표 이름은 [평가 규칙](../phase_2/concepts/evaluation-protocol.md#1-지표-이름)을 따른다.
 
 | 항목 | 값 |
 |---|---|
 | 데이터 | `detect-person-all-640`의 test 분할 |
 | 방법 | Phase 2 평가 코드(`scripts/eval/evaluate.py`). 조건은 [evaluation-protocol 5절](../phase_2/concepts/evaluation-protocol.md#5-고정-평가-조건)을 따른다. `model.val`은 회귀 확인의 참고값이다 |
 | 입력 크기 | 640 |
-| 주 지표 | `mAP50-95` |
-| 보조 지표 | `mAP50`, `mAP_small`, `mAP_medium`, `AR100`, `AR_small` |
-| 출처별 평가 | `test-101.json`, `test-110.json`을 따로 평가한다 |
-| 제외 지표 | `mAP_large`. test의 large 상자가 2개다 |
+| 주 지표 | `AP50-95` |
+| 보조 지표 | `AP50`, `AP_small`, `AP_medium`, `AR100`, `AR_small` |
+| 출처별 평가 | 같은 `test` 예측을 `test-101.json`과 `test-110.json`으로 나눠 집계한다 |
+| 제외 지표 | `AP_large`. 대형 정답 상자가 2개다 |
 
 test 분할의 크기 분포는 다음과 같다.
 기준: `annotations/test.json`의 `area`, `iscrowd` 0인 상자. 2026-12-11에 셌다.
@@ -104,7 +100,7 @@ test 분할의 크기 분포는 다음과 같다.
 | 크기 구간 (640×360 기준) | 상자 수 | 비율 |
 |---|---:|---:|
 | small (32² 미만) | 28,376 | 91.8% |
-| medium (32²~96²) | 2,522 | 8.2% |
+| medium (32² 이상 96² 미만) | 2,522 | 8.2% |
 | large (96² 이상) | 2 | 0.0% |
 | 합계 | 30,900 | |
 
@@ -114,14 +110,15 @@ test 분할의 크기 분포는 다음과 같다.
 | `test-101.json` | 12,927 | 22,278 |
 | `test-110.json` | 2,128 | 8,622 |
 
-- `mAP50-95`는 사실상 small 성능이다. val과 같다.
-- 지표의 뜻: [libreyolo-metrics](../phase_1/concepts/libreyolo-metrics.md)
+- 소형 정답 상자가 전체의 91.8%다.
+- 전체 `AP50-95`와 소형 구간의 `AP_small`을 구분한다.
 
 ### 4.2 속도 (Orin Nano)
 
 목표는 Orin Nano에서 30 fps 이상이다.
 30 fps는 프레임당 33.3 ms다.
-측정은 Phase 2에서 한다.
+Phase 2에서 지연 시간을 잰 장비는 RTX 5070 Ti다.
+Orin Nano의 속도는 별도로 측정해야 한다.
 
 목표는 배포 조건에서 정했다(2026-12-11 사용자 확인).
 
@@ -157,21 +154,22 @@ test 분할의 크기 분포는 다음과 같다.
 
 배포 후보는 다음 두 조건을 모두 넘어야 한다.
 
-1. test `mAP50-95`가 기준선 이상이다.
+1. test `AP50-95`가 기준선 이상이다.
 2. Orin Nano에서 4.2절 조건으로 30 fps 이상이다.
 
 - 1번은 상대 기준이다. 기준선보다 낮은 모델은 받지 않는다.
-- 절대값 기준(예: test `mAP50-95` 0.30 이상)은 아직 없다. 7절에서 정한다.
+- 절대값 기준(예: test `AP50-95` 0.30 이상)은 아직 없다. 7절에서 정한다.
 - 출처별(`test-101`, `test-110`) 기준을 따로 둘지는 7절에서 정한다.
 - 기준선 자신도 2번을 넘어야 한다. 넘지 못하면 기준 모델을 다시 고른다.
 
-## 6. 현재 상태 (2026-12-11)
+## 6. 현재 상태 (2026-12-12)
 
 | 항목 | 상태 |
 |---|---|
 | 기준선 후보 학습 | 완료. run-003, run-005 (50 epoch) |
-| test 평가 스크립트 | 없다. `scripts/`에 평가 스크립트가 없다 |
-| test 평가 결과 | 없다 |
+| 평가 스크립트 | [`scripts/eval/evaluate.py`](../../../scripts/eval/evaluate.py) |
+| 최종 평가 | 완료. [5개 모델의 파인튜닝 전후 비교](../phase_2/analyses/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) |
+| 기준 모델 | 미지정 |
 | ONNX·TensorRT 변환 | 하지 않았다 |
 | Orin Nano 측정 | 하지 않았다 |
 | "Orin Nano 30 fps" 근거 | 배포 조건. Orin Nano 1대당 카메라 1대, 카메라 30 fps (2026-12-11 사용자 확인, 4.2절) |
@@ -182,7 +180,7 @@ test 분할의 크기 분포는 다음과 같다.
 - [ ] epoch: 50(제안) 또는 100.
 - [ ] checkpoint: `best.pt`(제안) 또는 `last.pt`.
 - [ ] `experiment=baseline` 기본값을 기준선 조건에 맞출지. 지금은 `data: person`, `epochs: 100`이다(3절).
-- [ ] 합격 기준의 절대값. 예: test `mAP50-95`의 최솟값.
+- [ ] 합격 기준의 절대값. 예: test `AP50-95`의 최솟값.
 - [ ] 출처별 합격 기준. `test-101`, `test-110`에 따로 기준을 둘지.
 - [ ] Orin Nano 세부 조건: 기기 종류, 전원 모드, 정밀도, 입력 크기, 측정 범위(4.2절).
 - [x] 30 fps 기준의 출처: 배포 조건(Orin Nano 1대당 카메라 1대, 카메라 30 fps). 요구사항으로 확정했다(2026-12-11).

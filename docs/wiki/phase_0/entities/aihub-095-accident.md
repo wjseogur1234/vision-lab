@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.1.0"
+version: "0.2.0"
 tags: [dataset, aihub, video, accident]
-sources: []
+sources: ["GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-04
+updated: 2026-12-12
 ---
 
 # AI Hub 095 — 교통사고 영상 데이터
@@ -75,7 +75,7 @@ updated: 2026-12-04
 
 ## 5. 이 프로젝트에서의 쓰임
 
-- 보행자 검출 학습에는 쓰지 않는다. 상자 라벨이 없다.
-- 학습한 모델의 추론 결과를 눈으로 확인하는 영상으로 쓸 수 있다(Phase 2).
+- 사고 정보는 영상 단위로 기록된다. 사람의 [정답 상자](../../../GLOSSARY.md#검출-대상과-라벨)는 없다.
+- 검출 결과를 눈으로 확인할 수 있다. 보행자 검출의 학습과 AP 평가에는 쓰지 않는다.
 
 관련 데이터셋: [aihub-101-cctv](aihub-101-cctv.md), [aihub-110-child-zone](aihub-110-child-zone.md)

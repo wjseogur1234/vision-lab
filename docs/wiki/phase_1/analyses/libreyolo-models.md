@@ -1,8 +1,8 @@
 ---
 type: analysis
-version: "0.2.0-draft.7"
+version: "0.2.0-draft.8"
 tags: [libreyolo, object-detection]
-sources: ["wiki/phase_1/sources/libreyolo-model-reference.md"]
+sources: ["wiki/phase_1/sources/libreyolo-model-reference.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "GLOSSARY.md", "wiki/phase_2/concepts/evaluation-protocol.md"]
 created: 2026-11-19
 updated: 2026-12-12
 ---
@@ -10,7 +10,8 @@ updated: 2026-12-12
 # LibreYOLO 모델
 
 이 프로젝트의 첫 과제는 CCTV 보행자 검출이다.
-학습에는 [aihub-101-cctv](../../phase_0/entities/aihub-101-cctv.md) 데이터를 쓴다.
+[101 단독 데이터셋과 혼합 데이터셋](../../../GLOSSARY.md#가공-데이터셋)을 쓴다.
+50에폭 비교에는 혼합 데이터셋의 해상도 축소본을 썼다.
 
 ## 프로젝트 환경
 
@@ -21,10 +22,9 @@ updated: 2026-12-12
 - 의존성은 프로젝트의 `uv.lock`에 잠겨 있다.
 - Docker의 `lab` 서비스에서 학습 환경을 실행한다.
 - `lab`은 호스트와 같은 UID(기본 1000)의 `lab` 계정으로 실행한다. 결과 파일이 root 소유가 되지 않는다.
-- 가중치는 프로젝트 루트의 `weights/`에 내려받는다. 파일이 없으면 LibreYOLO가 자동으로 내려받는다.
+- 모델 설정의 기준 가중치 경로는 `weights/baseline/v1/` 아래에 있다.
 - YOLOX-s(`yolox-s`)로 COCO JSON 학습 1 epoch를 확인했다(2026-11-24). 결과는 [분할 계획 8.2절](../../phase_0/analyses/dataset-split-plan.md#82-학습-확인)에 있다.
-- YOLOv9-P2-s(`yolo9_p2-s`)로 1 epoch 학습을 확인했다(2026-12-08, `outputs/smoke/run-007`). yolo9-s 가중치를 옮겨 받았다. [P2 가중치 옮겨 받기](#yolo9_p2-s-가중치-옮겨-받기)
-- 다른 모델의 학습은 아직 실행하지 않았다.
+- YOLOv9-P2-s(`yolo9_p2-s`)로 1 epoch 학습을 확인했다(2026-12-08 당시 경로 `outputs/smoke/run-007`). yolo9-s 가중치를 옮겨 받았다. [P2 가중치 옮겨 받기](#yolo9_p2-s-가중치-옮겨-받기)
 - 실험 기록 도구 연동은 [libreyolo-mlflow](libreyolo-mlflow.md)에 있다.
 
 ## Phase 1 설정 모델
@@ -33,7 +33,7 @@ updated: 2026-12-12
 
 | 모델 ID | 계열 | 가중치 경로 | 가중치 준비 | 용도 |
 |---|---|---|---|---|
-| `yolox-s` | YOLOX | `weights/baseline/v1/yolox-s.pt` | 자동 내려받기 (DVC 추적) | 첫 기준 모델(기본값) |
+| `yolox-s` | YOLOX | `weights/baseline/v1/yolox-s.pt` | 자동 내려받기 (DVC 추적) | 기본 학습 모델 |
 | `yolox-m` | YOLOX | `weights/baseline/v1/yolox-m.pt` | 자동 내려받기 | YOLOX 계열 상위 크기 비교 |
 | `yolo9-t` | YOLOv9 | `weights/baseline/v1/yolo9-t.pt` | 자동 내려받기 | 경량 후보(공식 기본 예제) |
 | `yolo9-s` | YOLOv9 | `weights/baseline/v1/yolo9-s.pt` | 자동 내려받기 (DVC 추적) | `yolox-s` 동급 크기 비교 |
@@ -47,7 +47,7 @@ updated: 2026-12-12
 
 2026-12-08에 확인했다. LibreYOLO 1.8.0 기준이다.
 
-- `LibreYOLO9P2s.pt`는 공개 가중치가 아니다. 자동 내려받기가 HTTP 401로 실패한다(`outputs/smoke/run-006`).
+- 당시 `LibreYOLO9P2s.pt` 자동 내려받기는 HTTP 401로 실패했다(`outputs/smoke/run-006`).
 - 공개된 P2 가중치는 `LibreYOLO9P2s-visdrone.pt`뿐이다.
   - VisDrone2019-DET 연구용 미리보기다. 항공 영상 10 클래스를 학습했다.
   - 라이선스는 CC BY-NC-SA 3.0이다. 비상업 용도로만 쓸 수 있다. 이 프로젝트는 쓰지 않는다.
@@ -67,7 +67,12 @@ model_class: LibreYOLO9P2
 size: s
 ```
 
-스모크 결과(`detect-person-all-mini`, 1 epoch):
+위 설정의 `yolo9-s.pt`는 가중치를 옮길 때 쓰는 원본이다.
+같은 구조의 파인튜닝 전후 비교에는 `yolo9_p2-s.pt`를 쓴다.
+이 파일은 학습 `run-008`에서 따로 저장한 0에폭 가중치다.
+[평가 대상과 가중치 경로](../../phase_2/concepts/evaluation-protocol.md#3-평가-대상)
+
+아래는 `detect-person-all-mini`로 1에폭 스모크 학습을 한 결과다.
 
 | 항목 | 값 |
 |---|---|
@@ -77,7 +82,7 @@ size: s
 | val mAP50-95 | 0.0723 |
 | `last.pt` 다시 읽기 | `LibreYOLO9P2`, size `s`, 클래스 1개 |
 
-## 보행자 박스 검출 후보
+## 보행자 검출 후보
 
 공식 문서의 1.8.0 지원 범위를 기준으로 정리했다. [libreyolo-model-reference](../sources/libreyolo-model-reference.md)
 
@@ -95,7 +100,7 @@ RF-DETR은 설치 시 `rfdetr` 옵션을 확인한다.
 
 ## 모델별 검출 데이터 형식
 
-이 표는 위 보행자 박스 검출 후보를 다룬다.
+이 표는 위 보행자 검출 후보를 다룬다.
 LibreYOLO 1.8.0 공식 문서를 기준으로 정리했다.
 모델별 학습 예제와 공통 검출 형식을 대조했다.
 표의 형식은 검출 작업에만 적용한다.
@@ -126,9 +131,8 @@ COCO JSON을 쓸 때는 YAML에 `annotations`를 지정한다.
 [데이터셋 학습 문서](https://www.libreyolo.com/docs/train/datasets)
 
 > [!warning] 작업별 라벨 차이
-> 검출 박스는 자세의 관절점 정보를 담지 않는다.
-> 분할에 필요한 실제 윤곽 정보도 담지 않는다.
-> 분할, 자세, 회전 박스 학습은 작업별 형식을 확인한다.
+> 검출용 경계 상자에는 관절점과 윤곽 정보가 없다.
+> 자세 추정, 인스턴스 분할, 회전 상자 검출은 작업별 형식을 확인한다.
 > RF-DETR과 EdgeCrafter는 여러 작업을 지원한다.
 > 같은 계열이라도 가중치와 작업을 함께 확인한다.
 > [데이터 형식](https://www.libreyolo.com/docs/reference/dataset-formats), [RF-DETR](https://www.libreyolo.com/docs/models/rf-detr), [EdgeCrafter](https://www.libreyolo.com/docs/models/edgecrafter)

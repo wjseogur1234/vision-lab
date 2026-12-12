@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [training, mlflow, dvc, hydra]
-sources: ["adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/requirements/mlflow-tracking-spec.md"]
+sources: ["adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
 created: 2026-12-06
-updated: 2026-12-08
+updated: 2026-12-12
 ---
 
 # 학습 이름 규칙 2차 구현과 검증
@@ -12,52 +12,37 @@ updated: 2026-12-08
 이 페이지는 실행 기록의 현재 조회 방법을 먼저 설명한다.
 그 뒤에 2026-12-06의 2차 구현과 검증 기록을 둔다.
 
-> [!note] 갱신됨 (2026-12-07)
-> 현재 조회 예시를 앞으로 옮겼다.
-> 2026-12-06 검증 기록은 당시 이름, 경로, Run ID, 수치를 그대로 둔다.
-> 당시 Experiment는 `person`, 데이터셋은 `person-v3`였다.
-> 현재 Experiment는 `person-detection`이다. [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md)
-> 현재 데이터셋은 `person`과 `person-mini`다. [ADR-0005](../../../adr/adr-0005-processed-dataset-names.md)
+> [!note] 갱신됨 (2026-12-12)
+> 새 실행에는 [ADR-0011](../../../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)을 적용한다.
+> 2026-12-06과 12-07의 검증 기록은 당시 이름과 경로를 쓴다.
+> 용어는 [학습과 실험 기록](../../../GLOSSARY.md#학습과-실험-기록)을 따른다.
 
 ## 실제 실행 기록 확인
 
-실행 목적에 따라 설정과 결과 루트가 다르다(2026-12-07 설정 기준).
-[스모크 설정](../../../../configs/train/experiment/smoke.yaml) · [기준선 설정](../../../../configs/train/experiment/baseline.yaml)
+결과 루트마다 번호를 따로 매긴다. 기준선 학습과 P2 기준 가중치 생성은 같은 루트를 쓴다.
+아래 결과 경로는 `outputs/runs/detect/` 기준이다.
 
-| 실행 목적 | 설정 | 데이터, 에폭 | 결과 루트 | 기본 추적 |
+| 실행 유형 | 기본 설정 | 데이터셋과 에폭 | 결과 경로 | MLflow 실험 |
 |---|---|---|---|---|
-| 학습·로그·체크포인트 동작 확인 | `experiment=smoke` | `person-mini`, 1에폭 | `outputs/smoke/` | `none` |
-| 기준선 모델 성능 평가 | `experiment=baseline` | `person`, 기본 100에폭 | `outputs/runs/detect/` | `mlflow` |
+| 스모크 학습 | [`experiment=smoke`](../../../../configs/train/experiment/smoke.yaml) | `person-mini`, 1에폭 | `smoke/<실행명>/` | 로컬에만 기록 |
+| 기준선 학습 | [`experiment=baseline`](../../../../configs/train/experiment/baseline.yaml) | `person`, 100에폭 | `train/<실행명>/` | `person-detection/train` |
+| P2 기준 가중치 생성 | [`experiment=p2_baseline`](../../../../configs/train/experiment/p2_baseline.yaml) | `detect-person-all-640`, 0에폭 | `train/<실행명>/` | 기본값은 로컬 기록 |
+| 평가 | [`evaluate.yaml`](../../../../configs/eval/evaluate.yaml) | 가중치와 분할별로 실행 | `eval/<실행명>/` | `person-detection/eval` |
 
-- 일반 스모크는 MLflow 서버 없이 실행한다.
-- 스모크에 `tracking=mlflow`를 지정해도 결과 루트는 `outputs/smoke/`다.
-- 두 결과 루트는 실행 번호를 따로 매긴다. 둘 다 `run-001`부터 시작한다.
-
-아래 그림은 두 결과 루트의 예다.
-2026-12-07에 실제로 확인한 실행 폴더는 `outputs/smoke/run-001/`이다.
-
-```text
-outputs/
-├── smoke/                 # experiment=smoke
-│   ├── run-001/           # 2026-12-07 확인. tracking=none
-│   └── run-002/           # 다음 스모크
-├── runs/detect/           # experiment=baseline, 기본 학습
-│   └── run-001/           # 첫 기준선. 스모크 번호와 무관하다
-├── sweeps/<스윕 ID>/      # 스윕 설정
-└── mlflow/                # MLflow 서버의 DB와 파일
-```
+[실행명 규칙](../../requirements/mlflow-tracking-spec.md#4-run-이름-규칙)에 유형별 예시가 있다.
 
 ### 로컬에서 설정과 가중치 확인
 
-프로젝트 루트에서 실행 상태와 마지막 에폭의 지표를 읽는다.
+프로젝트 루트에서 학습 `run-002`의 기록을 확인한다.
+다른 실행을 보려면 `R`에 해당 폴더 경로를 넣는다.
 
 ```bash
-R=outputs/smoke/run-001
+R=outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640
 docker compose run --rm lab cat "$R/run.json"
 docker compose run --rm lab tail -n 1 "$R/metrics.jsonl"
 ```
 
-기준선은 `R=outputs/runs/detect/run-001`처럼 경로만 바꾼다.
+아래 표는 2026-12-07에 확인한 `outputs/smoke/run-001/`의 기록이다.
 
 | 확인할 내용 | 실행 폴더 안의 파일 | 2026-12-07 스모크 `run-001`의 값 |
 |---|---|---|
@@ -73,22 +58,14 @@ docker compose run --rm lab tail -n 1 "$R/metrics.jsonl"
 
 ### MLflow에서 같은 실행 확인
 
-`tracking=mlflow`로 시작한 실행만 MLflow에 기록된다.
-추적한 스모크와 기준선은 `person-detection` Experiment에 모인다.
-표시 이름이 둘 다 `run-001`이어도 서로 다른 Run이다.
-[MLflow 기록 규격 4절](../../requirements/mlflow-tracking-spec.md#4-run-이름-규칙)
+스모크 학습은 로컬에서만 확인한다.
+MLflow로 기록한 학습은 다음 순서로 찾는다.
 
 1. 로컬 `run.json`에서 `run_dir`과 `mlflow_run_id`를 읽는다.
-2. 학습 호스트에서 MLflow를 연다. `person-detection`을 선택한다. [로컬 MLflow](http://127.0.0.1:5000)
-3. 아래 검색식으로 목적과 경로를 거른다.
-4. 찾은 Run의 Run ID가 `mlflow_run_id`와 같은지 대조한다.
-
-| 찾을 Run | 검색식 |
-|---|---|
-| 추적한 스모크 전체 | `tags.purpose = 'smoke'` |
-| 기준선 전체 | `tags.purpose = 'baseline'` |
-| 스모크 한 건 | `tags.run_dir = 'outputs/smoke/run-<번호>'` |
-| 기준선 한 건 | `tags.run_dir = 'outputs/runs/detect/run-<번호>'` |
+2. [로컬 MLflow](http://127.0.0.1:5000)에서 `person-detection/train`을 연다.
+3. 기준선 학습을 찾으려면 `tags.purpose = 'baseline'`으로 거른다.
+4. 실행 한 건을 찾으려면 `tags.run_dir`에 전체 상대 경로를 지정한다.
+5. 찾은 실행의 MLflow Run ID와 `mlflow_run_id`를 대조한다.
 
 | MLflow 화면 | 확인할 값 |
 |---|---|

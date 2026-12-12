@@ -1,17 +1,19 @@
 ---
 type: analysis
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 tags: [training, baseline, comparison, libreyolo, object-detection]
-sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/training-architecture.md", "adr/adr-0008-resized-ssd-training-copy.md"]
+sources: ["wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/training-architecture.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # 기준선 50 epoch 모델 비교
 
 `detect-person-all-640`으로 5개 모델을 50 epoch 학습했다.
 이 페이지는 그 결과를 비교한다.
-모든 값은 val 분할 기준이다. test 평가는 Phase 2에서 한다.
+이 문서의 수치는 검증 분할(`val`)에서 얻었다.
+최종 평가(`test`)는 [파인튜닝 전후 비교](../../phase_2/analyses/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)에 있다.
+각 실행의 [최고 체크포인트](../../../GLOSSARY.md#모델-비교)와 프로젝트 기준 모델을 구분한다.
 
 > [!note] 근거
 > 각 run 폴더의 `run.json`, `status.json`, `train_config.yaml`, `metrics.jsonl`을 2026-12-11에 읽었다.
@@ -39,7 +41,7 @@ updated: 2026-12-11
 
 | 항목 | 값 |
 |---|---|
-| 데이터 | `detect-person-all-640` (640×360 축소 복사본, [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)) |
+| 데이터 | `detect-person-all-640` (640×360 해상도 축소본, [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)) |
 | 분할 | train 70,169장, val 15,055장 |
 | 클래스 | `person` 1개 |
 | 시작 가중치 | 각 모델의 COCO 사전 학습 가중치. `yolo9_p2-s`는 `yolo9-s`에서 옮겨 받음 ([libreyolo-models](libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)) |
@@ -82,7 +84,7 @@ updated: 2026-12-11
 | run-002 | `yolox-s` | 0.5434 | 0.2548 | 0.2524 | 0.6038 | 0.3937 | 0.3742 | 0.5703 | 0.274 |
 
 - `mAP_large`는 표에서 뺐다. val의 large 상자가 5개뿐이다(5.1절).
-- `best_conf`는 모델마다 0.25~0.50으로 다르다. 추론 기준값은 모델마다 따로 정한다.
+- 학습 기록의 `best_conf`는 모델별로 0.25~0.50이다. 별도 평가에는 [평가 기준값](../concepts/libreyolo-metrics.md#4-신뢰도-기준값)을 쓴다.
 - 지표의 뜻: [libreyolo-metrics](../concepts/libreyolo-metrics.md)
 
 ### 3.2 학습 곡선 (val mAP50-95)
@@ -171,11 +173,12 @@ updated: 2026-12-11
 > 아직 검증하지 않았다.
 > 맞다면 `last.pt`에서 이어 학습해도 효과가 작다. 30~40 epoch에서 멈추는 편이 낫다.
 
-### 5.3 P2 층은 작은 보행자에 효과가 있다
+### 5.3 소형 보행자 지표는 P2 모델에서 높았다
 
-- `yolo9_p2-s`와 `yolo9-s`는 같은 가중치와 같은 일정으로 학습했다. 차이는 P2 검출 층뿐이다.
+- 두 모델의 학습 일정은 같다. `yolo9_p2-s`는 `yolo9-s`에서 호환되는 가중치를 옮겼다.
 - 최고 epoch 기준 small은 0.2593 → 0.3211(+0.062), AR_small은 0.3840 → 0.4792(+0.095)다.
-- 대가로 연산량이 26.54 → 47.83 GFLOPs로 늘었다.
+- 연산량은 26.54 → 47.83 GFLOPs로 늘었다.
+- 모델별 학습은 1회다. P2 층만의 효과는 분리할 수 없다.
 
 ### 5.4 `rfdetr-s`는 이 데이터에서 효율이 낮다
 
@@ -192,10 +195,8 @@ updated: 2026-12-11
 
 ## 7. 다음 할 일
 
-- 기준선 정의를 정한다. 기준 모델, epoch 수(50 또는 100), 합격 기준(test mAP, Orin Nano 30 fps)이 필요하다.
-  초안: [baseline-spec](../../requirements/baseline-spec.md)
-- 후보를 좁혀 test로 평가한다. 예: `yolo9_p2-s`, `dfine-s` (Phase 2).
-- 후보를 ONNX·TensorRT로 바꿔 Orin Nano에서 fps를 잰다(Phase 2).
-- 5.2절 가설을 확인한다. 예: 5 epoch마다 검증하는 run.
+- [기준선 규격](../../requirements/baseline-spec.md)에 따라 기준 모델을 정한다.
+- 5.2절의 가설을 확인하려면 검증 간격을 5에폭으로 줄여 비교한다.
+- Orin Nano의 30 fps 충족 여부는 Phase 2 이후에 측정한다.
 
 관련 페이지: [libreyolo-models](libreyolo-models.md), [libreyolo-metrics](../concepts/libreyolo-metrics.md), [training-architecture](training-architecture.md)

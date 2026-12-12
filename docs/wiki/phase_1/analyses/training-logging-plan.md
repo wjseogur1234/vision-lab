@@ -1,17 +1,19 @@
 ---
 type: analysis
-version: "0.0.0-draft.15"
+version: "0.0.0-draft.16"
 tags: [training, logging, implementation-plan, hydra, mlflow]
-sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md"]
+sources: ["wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "wiki/phase_1/analyses/training-naming-plan.md", "GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # 학습 실행 기록 1차 구현 계획 (초안)
 
 이 문서는 학습 기록 1차 구현의 작업 순서와 검증 결과를 보존한다.
 구현은 설계의 `0.1.0-draft.12`를 기준으로 진행했다.
-현행 규격은 [학습 실행 기록 설계](training-logging-design.md)에 있다.
+이 문서의 실행명과 경로는 1차 검증 당시 값이다.
+현재 [실행과 시도](../../../GLOSSARY.md#학습과-실험-기록)의 기록 방식은 [학습 실행 기록 설계](training-logging-design.md)를 따른다.
+새 실행의 조회 방법은 [실행 기록 확인](training-naming-plan.md#실제-실행-기록-확인)에 있다.
 완료 상태는 [진행 현황](#9-진행-현황)에서 확인한다.
 
 > [!note] 갱신됨 (2026-12-06)

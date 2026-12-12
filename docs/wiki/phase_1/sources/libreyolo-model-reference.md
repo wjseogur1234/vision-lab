@@ -1,6 +1,6 @@
 ---
 type: source
-version: "0.1.1"
+version: "0.2.0"
 tags: [libreyolo, object-detection]
 sources: []
 raw: null  # 공식 웹 문서를 사용한다. 원문 주소는 url에 기록한다.
@@ -20,4 +20,5 @@ updated: 2026-12-12
 - 작업별 라벨과 YAML 규격을 설명한다. [데이터 형식](https://www.libreyolo.com/docs/reference/dataset-formats)
 - 규격 요약은 [LibreYOLO 데이터셋 형식](../../phase_0/concepts/libreyolo-dataset-formats.md)에 있다.
 - 실험 logger(MLflow 등)와 callbacks를 설명한다. [Experiment loggers](https://www.libreyolo.com/docs/train/loggers)
-- MLflow 연동 정리는 [libreyolo-mlflow](../analyses/libreyolo-mlflow.md)에 있다.
+- 실험 기록 연동은 [LibreYOLO MLflow 연동](../analyses/libreyolo-mlflow.md)에 있다.
+- 프로젝트에서 선택할 수 있는 모델은 [Phase 1 설정 모델](../analyses/libreyolo-models.md#phase-1-설정-모델)에 있다.

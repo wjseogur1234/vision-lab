@@ -1,15 +1,17 @@
 ---
 type: analysis
-version: "0.3.0-draft.9"
+version: "0.3.0-draft.10"
 tags: [dataset, split, preprocessing, coco]
-sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
+sources: ["wiki/phase_0/analyses/raw-manifest.md", "wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
 
-보행자 검출용 데이터셋을 나누고 만드는 계획이다.
+101은 장소별로, 110은 촬영 묶음별로 분할한다.
+101 단독 배정은 4절, 혼합 데이터셋 배정은 6절에 있다.
+[데이터 분할](../../../GLOSSARY.md#데이터-분할) · [가공 데이터셋](../../../GLOSSARY.md#가공-데이터셋)
 
 > [!note] 상태 (2026-11-29)
 > 분할 방법, 클래스, 라벨 형식, 저장 경로는 결정했다.
@@ -55,12 +57,12 @@ updated: 2026-12-11
 ## 4. 분할 절차
 
 1. Training과 Validation의 라벨을 합친다. 합계는 이미지 163,913장, 장소 37곳, 카메라 70대다(라벨 기준).
-2. 장소마다 보행자가 있는 이미지 수를 센다.
-3. 장소를 train, val, test에 배정한다. 목표 비율은 보행자가 있는 이미지 기준으로 70%, 15%, 15%다.
+2. 장소마다 원본 보행자 라벨이 있는 이미지 수를 센다.
+3. 장소를 `train`, `val`, `test`에 배정한다. 목표는 양성 이미지 수 기준 70%, 15%, 15%다.
 4. 배정할 때 다음을 맞춘다.
    - 세 묶음 모두에 `BC` 카메라와 `SC` 카메라가 들어간다.
    - 세 묶음 모두에 1920x1080과 1280x720 이미지가 들어간다.
-   - `val`과 `test`에 보행자 이미지 500장 이상인 장소를 각각 6곳 이상 둔다(`v2` 조건).
+   - `val`과 `test`에 양성 이미지 500장 이상인 장소를 각각 6곳 이상 둔다(`v2` 조건).
    - `BC`, `SC` 밖의 카메라 종류(`AY`)가 있는 장소는 `train`에 둔다.
 5. 배정 결과를 `configs/prep/splits/aihub101-ped-v2.splits.yaml`에 적는다. 이 파일을 git에 올린다.
 6. test는 Phase 2의 최종 평가에만 쓴다. 학습 중 모델 선택에는 val만 쓴다.
@@ -76,15 +78,15 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 4.1 배정 안 (`v2`, 검토 전)
 
-기준: [원본 manifest](raw-manifest.md)의 `matched` 행. 파일: `configs/prep/splits/aihub101-ped-v2.splits.yaml` (2026-11-24, 시드 0, `min_locations=6`, `min_person_images=500`).
+기준: [원본 대응표](raw-manifest.md)의 `matched` 행. 파일: `configs/prep/splits/aihub101-ped-v2.splits.yaml` (2026-11-24, 시드 0, `min_locations=6`, `min_person_images=500`).
 
 > [!note] 갱신됨 (2026-11-29)
 > `v1` 안은 val이 4곳뿐이었다.
-> 그중 `범박터널-범박1교방향`은 보행자 이미지가 9장이다(4.2절).
-> 보행자 이미지가 충분한 val 장소는 3곳뿐이었다. 그래서 `v2`로 바꿨다.
+> 그중 `범박터널-범박1교방향`은 양성 이미지가 9장이다(4.2절).
+> 양성 이미지가 충분한 val 장소는 3곳뿐이었다. 그래서 `v2`로 바꿨다.
 > `v1` 파일(`aihub101-ped-v1.splits.yaml`)은 비교용으로 남긴다.
 
-| 분할 | 장소 | 카메라 | 이미지 | 보행자가 있는 이미지 | 비율 |
+| 분할 | 장소 | 카메라 | 이미지 | 양성 이미지 | 비율 |
 |---|---:|---:|---:|---:|---:|
 | train | 25곳 | 50대 | 119,340장 | 54,293장 | 70.0% |
 | val | 6곳 | 10대 | 25,794장 | 11,635장 | 15.0% |
@@ -96,15 +98,15 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 - 장소 이름 목록은 분할 파일에 있다.
 
 입력은 101 Bbox의 `1.Training`과 `2.Validation`이다.
-110은 아직 넣지 않았다. 110을 넣으면 이 표를 다시 만든다.
+이 표는 101 단독 배정이다. 혼합 데이터셋은 101 장소도 다시 배정했다. [6.4절](#64-detect-person-all-구성)
 `missing_media` 4건과 `ambiguous` 12건은 뺐다. ([raw-manifest](raw-manifest.md))
 
 ### 4.2 장소별 수
 
-기준: 4.1절과 같은 manifest의 `matched` 행(`v2` 배정). 분할 안에서는 보행자가 있는 이미지가 많은 순서다.
-"보행자 이미지"는 보행자가 있는 이미지 수다. 해상도는 이미지 높이다.
+기준: 4.1절과 같은 manifest의 `matched` 행(`v2` 배정). 분할 안에서는 양성 이미지가 많은 순서다.
+이 표의 양성 이미지 수는 원본 보행자 라벨 기준이다. 해상도는 이미지 높이다.
 
-| 분할 | 장소 | 카메라 | BC/SC | 이미지 | 보행자 이미지 | 해상도 |
+| 분할 | 장소 | 카메라 | BC/SC | 이미지 | 양성 이미지 | 해상도 |
 |---|---|---:|---|---:|---:|---|
 | train | 소방서사거리 | 1 | 1/0 | 8,477 | 5,753 | 1080 |
 | train | 원골네거리 | 4 | 0/4 | 14,062 | 5,631 | 1080 |
@@ -147,7 +149,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 ### 4.3 배정 안에서 확인한 점
 
 - `SC` 장소는 카메라가 4~5대다. `BC` 장소는 카메라가 1대다.
-- `v2`에서는 val 6곳과 test 6곳 모두 보행자 이미지가 500장 이상이다(최소 val `사단사거리` 602장, test `부천IC 자동차매매단지 앞` 721장).
+- `v2`에서는 val 6곳과 test 6곳 모두 양성 이미지가 500장 이상이다(최소 val `사단사거리` 602장, test `부천IC 자동차매매단지 앞` 721장).
 - val의 720 이미지는 `갑천교네거리`, test의 720 이미지는 `연구단지네거리`에 있다.
 - 범계 두 곳(`AY` 카메라, 합계 11장)은 `train`에 고정했다.
 - 장소마다 이미지 수가 1장~14,062장이다.
@@ -167,12 +169,12 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 | sklearn `GroupShuffleSplit` | 맞다 | 보지 않는다 | 장소 수 | 쓰지 않는다. 장소 크기 차이로 비율이 흔들린다 |
 | sklearn `StratifiedGroupKFold` | 맞다 | 라벨 1개의 분포만 맞춘다 | fold 수 | 쓰지 않는다. 카메라 종류와 해상도를 함께 맞추지 못한다 |
 | ID 해시 분할 | 맞다 | 보지 않는다 | 해시 값 | 쓰지 않는다. 그룹이 수천 개 이상일 때 맞는다 |
-| 지역 탐색(현재) | 맞다 | 벌점으로 지킨다 | 보행자 이미지 수 | 쓴다 |
+| 지역 탐색(현재) | 맞다 | 벌점으로 지킨다 | 양성 이미지 수 | 쓴다 |
 
 지금 방식은 다음과 같다. 코드는 `src/data/split_locations.py`의 `propose()`다.
 
 1. 4절 조건을 어긴 수를 벌점으로 센다.
-2. 보행자 이미지 수의 비율 오차를 센다.
+2. 양성 이미지 수의 비율 오차를 센다.
 3. 벌점을 먼저 비교하고, 같으면 오차를 비교한다.
 4. 무작위 배정에서 시작한다. 장소 이동과 맞교환을 반복한다.
 5. 더 나아지지 않으면 멈춘다. 이 과정을 200번 한다.
@@ -189,7 +191,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 5.1 입력 파일 찾기
 
-[원본 manifest](raw-manifest.md)에서 실제 파일 대응 결과를 확인한다.
+[원본 대응표](raw-manifest.md)에서 실제 파일 대응 결과를 확인한다.
 
 1. 각 분할의 JSON을 읽어 이미지 목록을 만든다.
 2. 분할, 카메라 ID, 파일 이름으로 JPG를 찾는다.
@@ -200,11 +202,11 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 5.2 거르는 기준
 
-| 항목 | 제안 |
+| 항목 | 적용 기준 |
 |---|---|
-| 클래스 | 보행자 1개. 원본 7번을 COCO 카테고리 `person`으로 바꾼다 |
+| 사람 클래스 | 101의 ‘보행자’ 7번을 COCO `person` 1번으로 바꾼다. 모델의 클래스 번호는 0이다 |
 | 오토바이(자전거) 6번 | 넣지 않는다 |
-| 보행자가 없는 이미지 | 분할마다 이미지의 10%를 배경 이미지로 넣는다(`background_ratio` 기본값, 미정) |
+| 배경 이미지 | 유효한 사람 상자 0개. 기본 목표 비율은 출처별·분할별 10%다. 최종 비율은 미정이다 |
 | 날씨, 시간대 | 거르지 않는다. `manifest.csv`에 기록만 한다 |
 
 ### 5.3 라벨 변환
@@ -219,12 +221,15 @@ LibreYOLO 규격은 [데이터셋 형식](../concepts/libreyolo-dataset-formats.
 - `categories`에는 `{"id": 1, "name": "person"}` 1개만 둔다.
 - `[x1, y1, x2, y2]` 픽셀 값을 `bbox: [x, y, w, h]` 픽셀 값으로 바꾼다. 정규화하지 않는다.
 - `area`는 `w * h`로 적는다.
-- `file_name`은 `data/raw/` 기준 상대 경로로 적는다.
-- 경로 앞에 데이터셋 폴더 이름을 넣는다. 110을 섞어도 루트가 같다.
+- `file_name`은 이미지 루트 기준 상대 경로다. 101 단독 데이터셋의 루트는 `data/raw/`다.
+- 혼합 데이터셋과 해상도 축소본은 각각의 `images/`를 기준으로 한다.
 - 이미지 크기는 이미지 파일에서 읽는다. 라벨에 크기가 없다.
 - 이미지 밖으로 나간 좌표는 잘라 낸다.
 - 잘라 낸 뒤 `w` 또는 `h`가 0 이하인 상자는 버리고 기록한다.
 - 배경 이미지는 `images`에만 넣고 `annotations`에는 넣지 않는다.
+- 상자를 모두 버린 이미지도 배경 이미지 후보가 된다.
+  라벨 파일과 연결되지 않은 이미지는 제외한다.
+  [변환 코드](../../../../src/data/build_coco.py) · [배경 이미지](../../../GLOSSARY.md#검출-대상과-라벨)
 
 ### 5.4 결과 구조
 
@@ -249,31 +254,30 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 ```
 
 - `name` 기본값은 `person`이다. 기존 v2 분할 파일을 사용한다.
-- 축소본의 기본 이름은 `person-mini`로 지정한다.
+- 표본 데이터셋의 이름은 `name=person-mini`처럼 지정한다.
   원본 폴더는 `metadata.yaml`의 `dataset_folder`에서 확인한다. [ADR-0005](../../../adr/adr-0005-processed-dataset-names.md)
-- `fraction`은 보행자 이미지를 뽑는 비율이다. 기본값은 1.0이다.
+- `fraction`은 양성 이미지를 뽑는 비율이다. 기본값은 1.0이다.
 - `background_ratio`, `seed` 기본값은 0.1, 0이다.
 
 `issues.csv`의 `issue` 값은 다음과 같다.
 
 | 값 | 의미 |
 |---|---|
-| `ambiguous` | 원본 manifest에서 후보가 여러 개인 항목. 넣지 않는다 |
+| `ambiguous` | 원본 대응표에서 후보가 여러 개인 항목. 넣지 않는다 |
 | `missing_media` | 라벨에 대응하는 JPG가 없는 항목. 넣지 않는다 |
 | `empty_box` | 잘라 낸 뒤 `w` 또는 `h`가 0 이하인 상자. 버린다 |
 
-- 이미지는 복사하지 않는다. 원본 경로가 이미 겹치지 않는다.
+- 101 단독 데이터셋은 원본 이미지를 복사하지 않는다.
 - YAML의 `path`는 `/app/data/processed/<이름>`이다. `annotations`는 `path` 기준 경로다.
-- YAML의 `train`, `val`, `test`는 모두 `/app/data/raw`로 적는다.
+- 101 단독 데이터셋은 `train`, `val`, `test`에 모두 `/app/data/raw`를 적는다.
 
 > [!note] 갱신됨 (2026-12-07)
 > 여러 출처를 합친 `detect-person-all`은 루트가 다르다.
 > 루트는 `data/processed/<이름>/images/`다. 6.4절과 [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md)을 본다.
 
 - LibreYOLO는 이 루트와 `file_name`을 이어서 이미지를 읽는다.
-- 저장 위치가 바뀌면 `data/raw/` 링크만 고친다.
-- HDD가 너무 느리면 이미지를 SSD로 복사한다. 그때는 YAML 루트만 바꾼다.
-  - 2026-12-07: 긴 변 640 축소 복사본 `detect-person-all-640`을 SSD에 만들었다. [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)
+- 해상도 축소본은 이미지와 경계 상자 좌표를 함께 줄인다.
+  2026-12-07에 SSD에 `detect-person-all-640`을 만들었다. [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)
 - YAML의 `names`는 `{0: person}`으로 적는다. COCO의 카테고리 이름과 같아야 한다.
 - 결과 폴더나 학습용 YAML 이름이 겹치면 `-v2`부터 빈 번호를 찾는다. `overwrite=true`면 덮어쓴다.
 - 실행 스크립트를 단계별로 나눈 이유: [ADR-0002](../../../adr/adr-0002-scripts-by-output-stage.md).
@@ -331,7 +335,7 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 > 1~3번과 5번을 `detect-person-all`에 반영했다(6.1~6.4절).
 > 4번의 촬영 장소는 확인하지 못했다. 대신 촬영 묶음 단위로 나눈다.
 > 7~8번을 위해 출처별 test 파일을 만들었다. 6번의 비교 학습은 아직 하지 않았다.
-> 프레임 추출 간격은 K=38로 정했다(6.2절).
+> 영상당 표본 수는 K=38로 정했다(6.2절).
 
 110은 101과 촬영 환경과 해상도가 다르다.
 영상의 연속 프레임은 서로 비슷하다.
@@ -346,7 +350,7 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 7. 두 모델에 같은 평가 묶음을 쓴다.
 8. 101과 110의 평가 결과를 각각 기록한다.
 
-혼합 비율과 프레임 추출 간격은 전처리에서 정한다.
+혼합 비율과 영상당 표본 수는 전처리에서 정한다.
 110의 평가 영상은 두 모델의 학습에서 제외한다.
 
 ### 6.1 촬영 묶음 단위 분할
@@ -357,15 +361,15 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 - 카메라 종류와 해상도 조건은 없다. 해상도는 모두 3840×2160이다.
 - 배정은 차례로 한다. 탐색하지 않는다. 코드는 `propose_capture_groups()`다.
   `capture_plan()`이 이 함수를 불러 분할 안의 `child_zone` 항목을 만든다.
-  1. 보행자 이미지가 많은 묶음부터 배정한다. 같은 수는 시드 0으로 섞은 순서를 따른다.
+  1. 양성 이미지가 많은 묶음부터 배정한다. 같은 수는 시드 0으로 섞은 순서를 따른다.
   2. 목표 비율에 가장 모자란 분할에 넣는다.
-  3. 보행자가 없는 묶음은 전체 이미지 수로 판단한다.
-- 보행자 이미지 수는 6.2절의 샘플링 뒤 값이다.
+  3. 양성 이미지가 없는 묶음은 전체 이미지 수로 판단한다.
+- 양성 이미지 수는 6.2절의 샘플링 뒤 값이다.
 - 통합 분할은 출처마다 난수열이 다르다. 101 장소는 `101:<seed>`, 110 촬영 묶음은 `110:<seed>`다.
   101만 나눌 때는 `seed` 값을 그대로 쓴다.
 - 결과는 `configs/prep/splits/detect-person-all.splits.yaml`의 `child_zone`에 있다.
 
-| 분할 | 촬영 묶음 | 영상 | 이미지 | 보행자 이미지 | 배경 이미지 |
+| 분할 | 촬영 묶음 | 영상 | 이미지 | 양성 이미지 | 배경 이미지 |
 |---|---:|---:|---:|---:|---:|
 | train | 162 | 259 | 9,842 | 9,488 | 354 |
 | val | 35 | 56 | 2,128 | 2,034 | 94 |
@@ -412,7 +416,7 @@ docker compose run --rm lab python scripts/data/build_coco.py splits@split_plan=
   - 조건이 하나라도 다르면 멈춘다. 이때 분할 안 파일은 바꾸지 않는다.
 - 101 장소는 train 23곳, val 6곳, test 8곳이다. 장소 목록은 분할 파일에 있다.
 
-| 출처 | 분할 | 보행자 이미지 | 배경 이미지 | 이미지 | Bbox |
+| 출처 | 분할 | 양성 이미지 | 배경 이미지 | 이미지 | Bbox |
 |---|---|---:|---:|---:|---:|
 | 101 | train | 54,294 | 6,033 | 60,327 | 202,782 |
 | 101 | val | 11,634 | 1,293 | 12,927 | 53,480 |
@@ -465,7 +469,7 @@ data/processed/detect-person-all/
 - `issues.csv`: 101은 `ambiguous` 12, `empty_box` 7, `missing_media` 4건이다.
   110은 `missing_media` 18,373, `missing_label` 30,301, `ambiguous_video` 900건이다.
 
-축소본 `detect-person-all-mini`는 `fraction=0.065`로 만들었다. 6,581장이다.
+표본 데이터셋 `detect-person-all-mini`는 `fraction=0.065`로 만들었다. 6,581장이다.
 
 | 분할 | 이미지 | 배경 이미지 | Bbox |
 |---|---:|---:|---:|
@@ -477,27 +481,27 @@ data/processed/detect-person-all/
 
 - 110의 배경 이미지가 목표 10%보다 적다.
   - 목표 대비 train 354/1,054장, val 94/226장, test 91/226장이다.
-  - 110에는 사람이 없는 프레임이 적다. 있는 만큼만 넣었다.
-- 101의 val과 test는 보행자 이미지가 11,634장으로 같다.
+  - 110은 유효한 사람 상자가 없는 프레임이 적다. 후보를 모두 넣었다.
+- 101의 val과 test는 양성 이미지가 11,634장으로 같다.
   - Bbox는 val 53,480개, test 22,278개다.
-  - 배정 목표는 보행자 이미지 수다. Bbox 수는 보지 않는다(4.4절).
+  - 배정 목표는 양성 이미지 수다. Bbox 수는 보지 않는다(4.4절).
   - val 6곳은 `v2`의 test 6곳과 같다. Bbox 수도 `v2` test와 같다(8.4절).
 - K=33 생성본과 K=38 생성본의 101 선택은 같다. 파일 목록과 Bbox 수의 해시로 확인했다.
-- mini로 1 epoch 스모크를 마쳤다. 결과는 `outputs/smoke/run-003`이고 상태는 `completed`다.
+- 표본 데이터셋으로 1에폭 스모크 학습을 마쳤다. 당시 경로는 `outputs/smoke/run-003`이고 상태는 `completed`였다.
 - 스모크 중 추출 프레임 파일을 읽은 것을 확인했다.
 
 ## 7. 정해야 할 것
 
-- [x] 분할 방법: 장소 단위(C)로 정했다.
+- [x] 101은 장소별로 나눈다. 110은 촬영 묶음별로 나눈다.
 - [x] 클래스: 보행자 1개(`person`)로 정했다.
-- [x] 저장 경로: 결과는 `data/processed/`, 임시 파일은 `data/interim/`에 둔다. 이미지는 복사하지 않는다.
+- [x] 결과는 `data/processed/`, 중간 파일은 `data/interim/`에 둔다. 원본 해상도 이미지는 링크로 읽는다.
   - 학습 결과는 `outputs/runs/`에 둔다. 기록 규격은 [mlflow-tracking-spec](../../requirements/mlflow-tracking-spec.md)을 따른다.
 - [ ] `v2` 장소 배정 안(4.1절) 최종 검토와 고정.
   - 큰 장소 6곳 이상 조건(`min_locations=6`, `min_person_images=500`)과 `AY` 카메라 `train` 고정은 반영했다.
   - 부천 시내 인접 장소를 한 묶음으로 볼지 정한다(4.3절).
 - [ ] 배경 이미지의 비율. 현재 기본값은 10%다.
 - [ ] 같은 카메라의 프레임 수에 상한을 둘지. 카메라마다 1장~7,064장으로 차이가 크다. 현재 상한은 없다.
-- [x] HDD 원본 대신 SSD의 640 축소 복사본으로 학습한다(2026-12-07). [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)
+- [x] HDD 원본 대신 SSD의 640 해상도 축소본으로 학습한다(2026-12-07). [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)
 - [ ] 110의 배경 이미지 부족을 어떻게 다룰지. 지금은 있는 만큼만 넣는다(6.5절).
 - [ ] 추출 프레임과 이미지 루트 링크 방식 승인. [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md)은 제안 상태다.
 
@@ -579,16 +583,17 @@ LibreYOLO 1.8.0으로 1 epoch를 학습했다(`smoke-v2`).
 | val mAP_small | 0.032 (`0.0325`) |
 
 - 이 수치는 HDD 원본 읽기 속도와 동작 확인용이다.
-- 100 epoch 기준 약 37시간이 걸린다. 본격 학습 전에 SSD 복사 여부를 검토한다.
+- HDD에서 100에폭을 학습할 때의 예상 시간은 약 37시간이었다.
 
 > [!note] 갱신됨 (2026-12-07)
-> SSD의 640 축소 복사본으로 학습하기로 했다. [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)
+> SSD의 640 해상도 축소본으로 학습하기로 했다. [ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)
 
 ## 9. 확인하지 않은 것
 
 > [!note] 갱신됨 (2026-12-07)
 > 110 데이터의 COCO 변환은 `detect-person-all`에서 했다(6.4절).
 
-- `detect-person-all` 전체 학습. mini 1 epoch만 확인했다.
+- 원본 해상도인 `detect-person-all` 전체 학습은 확인하지 않았다. 표본으로 1에폭을 확인했다.
+  해상도 축소본은 [모델 5종을 50에폭 학습했다](../../phase_1/analyses/baseline-comparison-e50.md).
 - DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법. DVC는 이 링크를 기록하지 않는다. ([dvc-tracking 1.1절](../entities/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
 - 추출 프레임과 AI Hub JPG의 화질 차이.

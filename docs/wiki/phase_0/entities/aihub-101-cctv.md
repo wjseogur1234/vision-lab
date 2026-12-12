@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.1.1"
+version: "0.2.0"
 tags: [dataset, aihub, cctv, bbox, tracking, segmentation]
-sources: []
+sources: ["GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # AI Hub 101 — 교통문제 해결을 위한 CCTV 교통 데이터(시내도로)
@@ -58,7 +58,7 @@ Bbox의 JPG와 라벨 대응은 [원본 manifest](../analyses/raw-manifest.md#20
 | 장소 | 37곳 | 30곳 |
 | 카메라 | 70대 | 45대 |
 | 이미지 | 145,701장 | 18,212장 |
-| 보행자가 있는 이미지 | 69,230장 | 8,340장 |
+| 원본 보행자 라벨이 있는 이미지 | 69,230장 | 8,340장 |
 | 전체 상자 | 1,662,454개 | 225,357개 |
 | 보행자 상자 | 247,269개 | 31,294개 |
 | 촬영 구간(`meta`) | 2,986개 | 1,526개 |
@@ -67,6 +67,10 @@ Bbox의 JPG와 라벨 대응은 [원본 manifest](../analyses/raw-manifest.md#20
 - 카메라 1대의 이미지 수(Training): 최소 1장, 중앙값 1,928장, 최대 7,064장.
 
 ### 3.2 클래스
+
+원본의 ‘보행자’는 7번이다. 가공한 COCO의 사람 범주는 1번이다.
+모델의 [사람 클래스](../../../GLOSSARY.md#검출-대상과-라벨)는 0번이다.
+아래 표는 원본 라벨 기준이다.
 
 | ID | 이름 | Training 상자 | Validation 상자 |
 |---|---|---|---|
@@ -139,7 +143,8 @@ COCO와 비슷하지만 표준과 다르다. 최상위 키는 `info`, `images`, 
 
 ### 3.5 보행자 상자의 크기
 
-기준: 상자 높이(픽셀), 원본 해상도.
+원본 해상도에서 측정한 상자 높이(픽셀)다.
+평가의 [소형 보행자](../../../GLOSSARY.md#조건별-평가와-오류-분석)는 평가 이미지의 상자 넓이로 구분한다.
 
 | 분위 | Training | Validation |
 |---|---|---|
@@ -166,7 +171,7 @@ COCO와 비슷하지만 표준과 다르다. 최상위 키는 `info`, `images`, 
 
 | 하위 데이터 | 쓰임 |
 |---|---|
-| Bbox | Phase 0~3의 보행자 검출에 쓴다 |
+| Bbox | Phase 0~2에서 보행자 검출에 쓴다 |
 | Tracking | Phase 3(vision task 확장)의 후보다 |
 | Segmantation | Phase 3(vision task 확장)의 후보다 |
 

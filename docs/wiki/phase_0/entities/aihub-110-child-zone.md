@@ -1,15 +1,15 @@
 ---
 type: entity
-version: "0.2.0-draft.3"
+version: "0.2.0-draft.4"
 tags: [dataset, aihub, cctv, bbox, video]
-sources: ["wiki/phase_0/analyses/raw-manifest.md"]
+sources: ["wiki/phase_0/analyses/raw-manifest.md", "GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # AI Hub 110 — 어린이 보호구역 내 어린이 도로보행 위험행동 영상 데이터
 
-CCTV로 찍은 위험행동 영상이다. 프레임마다 사람 상자가 있다.
+어린이 보호구역 CCTV 영상이다. 프레임별 XML에 객체의 경계 상자가 있다.
 첫 과제의 보행자 검출에 쓴다.
 
 > [!note] 근거
@@ -43,11 +43,11 @@ CCTV로 찍은 위험행동 영상이다. 프레임마다 사람 상자가 있�
 - XML과 JPG는 행동 묶음과 영상 이름 아래에 있다.
 - MP4는 `clip/` 아래의 행동 묶음에 있다.
 - 대응을 찾을 때 이름의 대소문자 차이를 확인한다.
-- 프레임별 대응 수는 [원본 manifest](../analyses/raw-manifest.md#2026-11-24-생성-결과)에 있다. JPG 114,901개 중 84,600개가 XML과 연결됐다.
+- 프레임별 대응 수는 [원본 대응표](../analyses/raw-manifest.md#2026-11-24-생성-결과)에 있다. JPG 114,901개 중 84,600개가 XML과 연결됐다.
 
 > [!note] 갱신됨 (2026-12-07)
 > XML만 있는 영상 89개를 MP4와 연결했다. 26,700행이다.
-> `matched`는 111,300행이 됐다. [원본 manifest](../analyses/raw-manifest.md#2026-12-07-110-재생성-결과)
+> `matched`는 111,300행이 됐다. [원본 대응표](../analyses/raw-manifest.md#2026-12-07-110-재생성-결과)
 > 대응 규칙은 7절에 있다.
 
 ## 4. 이전 조사 기록
@@ -86,10 +86,11 @@ Pascal VOC 형식이다. 프레임마다 XML 1개다.
 
 ## 6. 이 프로젝트에서의 쓰임
 
-- 이미지와 라벨의 대응을 확인한 프레임을 쓴다.
-- 보조 학습과 별도 평가에 쓴다. ([분할 계획 6절](../analyses/dataset-split-plan.md#6-ai-hub-110-사용-계획))
+- 원본과 라벨이 연결된 프레임에서 `person` 상자만 쓴다.
+- 유효한 사람 상자가 0개인 프레임은 [배경 이미지](../../../GLOSSARY.md#검출-대상과-라벨) 후보다.
+- 101과 합쳐 학습한다. 최종 평가에서는 110의 지표도 따로 집계한다. [분할 계획 6절](../analyses/dataset-split-plan.md#6-ai-hub-110-사용-계획)
 - `detect-person-all`에 영상 371개를 넣었다. 영상마다 38장이다. ([분할 계획 6.2절](../analyses/dataset-split-plan.md#62-프레임-샘플링))
-- [aihub-101-cctv](aihub-101-cctv.md)와 다른 점: 영상에서 연속으로 뽑은 프레임이라 서로 매우 비슷하다. 쓸 때는 프레임을 건너뛰어 뽑는다.
+- 같은 분에 촬영한 A·B 카메라 영상은 한 분할에 둔다. [촬영 묶음](../../../GLOSSARY.md#데이터-분할)
 
 관련 데이터셋: [aihub-101-cctv](aihub-101-cctv.md), [aihub-095-accident](aihub-095-accident.md)
 
@@ -120,5 +121,5 @@ Pascal VOC 형식이다. 프레임마다 XML 1개다.
 > 정지 장면은 이웃 프레임끼리 거의 같다. 그래서 최근접 프레임이 규칙과 다를 수 있다고 본다.
 > 프레임마다 원인을 확인하지는 않았다.
 
-- 영상 `2020_11_09_13_25_fall_down_sun_B_2`는 라벨이 여러 벌이다. 이 영상은 쓰지 않는다. ([원본 manifest](../analyses/raw-manifest.md#2026-12-07-110-재생성-결과))
+- 영상 `2020_11_09_13_25_fall_down_sun_B_2`는 라벨이 여러 벌이다. 이 영상은 쓰지 않는다. ([원본 대응표](../analyses/raw-manifest.md#2026-12-07-110-재생성-결과))
 - 추출 방법과 저장 위치: [분할 계획 6.3절](../analyses/dataset-split-plan.md#63-mp4-프레임-복구), [ADR-0007](../../../adr/adr-0007-video-frames-image-root.md)

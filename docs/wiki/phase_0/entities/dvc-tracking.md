@@ -1,8 +1,8 @@
 ---
 type: entity
-version: "0.0.0-draft.15"
+version: "0.0.0-draft.16"
 tags: [dvc, data-versioning, dataset, weights]
-sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md"]
+sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "GLOSSARY.md"]
 created: 2026-12-05
 updated: 2026-12-12
 ---
@@ -22,15 +22,18 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 
 ## 1. 추적 대상
 
+[`-mini` 표본과 `-640` 해상도 축소본](../../../GLOSSARY.md#가공-데이터셋)을 구분한다.
+표본은 이미지 수를 줄인다. 해상도 축소본은 모든 이미지를 유지한다.
+
 기준 가중치의 파일 크기는 각 포인터의 `outs.size`에서 확인한다. 단위는 바이트다.
 
 | 가중치 포인터 | 대상 |
 |---|---|
-| [yolox-s.pt.dvc](../../../../weights/baseline/v1/yolox-s.pt.dvc) | `yolox-s` 초기 가중치 |
-| [yolo9-s.pt.dvc](../../../../weights/baseline/v1/yolo9-s.pt.dvc) | `yolo9-s` 초기 가중치. `yolo9_p2-s`가 옮겨 받는다 |
+| [yolox-s.pt.dvc](../../../../weights/baseline/v1/yolox-s.pt.dvc) | `yolox-s` 기준 가중치 |
+| [yolo9-s.pt.dvc](../../../../weights/baseline/v1/yolo9-s.pt.dvc) | `yolo9-s` 기준 가중치. `yolo9_p2-s`가 옮겨 받는다 |
 | [yolo9_p2-s.pt.dvc](../../../../weights/baseline/v1/yolo9_p2-s.pt.dvc) | `yolo9_p2-s` 전이 직후의 0에폭 가중치 |
-| [dfine-s.pt.dvc](../../../../weights/baseline/v1/dfine-s.pt.dvc) | `dfine-s` 초기 가중치 |
-| [rfdetr-s.pt.dvc](../../../../weights/baseline/v1/rfdetr-s.pt.dvc) | `rfdetr-s` 초기 가중치 |
+| [dfine-s.pt.dvc](../../../../weights/baseline/v1/dfine-s.pt.dvc) | `dfine-s` 기준 가중치 |
+| [rfdetr-s.pt.dvc](../../../../weights/baseline/v1/rfdetr-s.pt.dvc) | `rfdetr-s` 기준 가중치 |
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
@@ -41,8 +44,8 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 | `data/processed/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,863 B |
 | `configs/data/detect-person-all.yaml.dvc` | 혼합 데이터셋 YAML | 388 B |
 | `data/processed/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
-| `data/processed/detect-person-all-640.dvc` | SSD 640 축소 복사본. 파일 100,287개 ([ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,425 B (약 10.5 GiB) |
-| `configs/data/detect-person-all-640.yaml.dvc` | 640 축소 복사본 YAML | 408 B |
+| `data/processed/detect-person-all-640.dvc` | SSD 640 해상도 축소본. 파일 100,287개 ([ADR-0008](../../../adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,425 B (약 10.5 GiB) |
+| `configs/data/detect-person-all-640.yaml.dvc` | 640 해상도 축소본 YAML | 408 B |
 
 - 각 가공 폴더의 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
 - `detect-person-all`은 출처별 test JSON 2개가 더 있어 8개다.
@@ -55,7 +58,7 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 | 전체 가공 데이터셋·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
 | 위 표의 기준 가중치 5개 | 추적한다 | 기준선 학습과 비교 평가에 쓴다 |
 | 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
-| `mini` 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
+| 표본 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
 | 나머지 후보 가중치 2개(`yolox-m.pt`, `yolo9-t.pt`) | 제외한다 | 없으면 LibreYOLO가 공식 가중치를 자동 내려받는다 |
 
 - 캐시는 복사 방식이다. ext4라 reflink를 쓰지 못한다.
@@ -118,7 +121,7 @@ DVC 입력이 일치하지 않아도 학습은 계속한다.
 ## 5. 정해야 할 것
 
 - [ ] DVC 원격 저장소의 위치.
-- [ ] `mini` 데이터셋과 다른 모델 가중치를 추적할지.
+- [ ] 현재 제외한 표본 데이터셋과 나머지 후보 가중치 2개를 추적할지.
 - [x] `detect-person-all/images/` 링크 처리. DVC는 링크를 따라가지 않는다(1.1절).
 - [ ] DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법.
 

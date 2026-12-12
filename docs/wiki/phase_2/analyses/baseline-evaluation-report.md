@@ -1,18 +1,22 @@
 ---
 type: analysis
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [phase-2, evaluation, baseline, benchmark, val, test, person-detection]
-sources: ["wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "wiki/requirements/baseline-spec.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/baseline-comparison-e50.md"]
+sources: ["wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "wiki/requirements/baseline-spec.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-12
 ---
 
 # Phase 2 기준 평가 보고서 (val · 최종 1회 test)
 
-`detect-person-all-640`에서 사전 학습 4종과 50 epoch fine-tuned 5종(총 9개 모델)을 같은 조건으로 평가했다.
-데이터 품질 검증(TASK-01), 메타데이터 구축(TASK-05), `val` 평가·회귀 확인·slice 분석(TASK-02/04/06), 최종 1회 `test` 평가 결과를 한곳에 적는다.
+[모델 구조 5개](../concepts/evaluation-protocol.md#3-평가-대상)를 `detect-person-all-640`에서 평가했다.
+각 구조의 [기준 가중치와 학습 가중치](../../../GLOSSARY.md#모델-비교)를 비교했다.
+최종 수치는 [6절의 파인튜닝 전후 비교](#6-모델별-파인튜닝-전후-비교)를 쓴다.
 
-2026-12-12에 모델별 기준 가중치 5종으로 다시 비교했다. [파인튜닝 전후 비교](#6-모델별-파인튜닝-전후-비교)
+> [!note] 갱신됨 (2026-12-12)
+> 3절과 4절은 최초 평가 기록이다. 사전 학습 가중치 4개와 학습 가중치 5개를 썼다.
+> 6절에서는 기존 예측에 P2 기준 가중치의 예측을 추가했다.
+> 기존 가중치 9개는 재추론하지 않았다.
 
 - 평가 조건과 지표 정의: [evaluation-protocol](../concepts/evaluation-protocol.md)
 - 메타데이터 스키마: [metadata-schema](../concepts/metadata-schema.md)
@@ -28,9 +32,12 @@ updated: 2026-12-12
 | 공통 고정 기준값 | `conf=0.25`, `IoU=0.50` (greedy 1:1, score 내림차순) |
 | 모델별 `best_conf` | `val`에서 F1 최대값(0.10~0.90, 0.05 간격, 동률 시 낮은 값). `test`는 `val` 값을 고정 적용 |
 | 지연 측정 | RTX 5070 Ti, `batch=1`, `imgsz=640`, `warmup=20`, `val` 앞 200장 (`torch.cuda.synchronize`) |
-| MLflow Experiment | `person-detection` (평가 Run 19개 기록, `run-008`은 `invalid` 표시) |
+| 최초 MLflow 기록 | `person-detection`에 평가 19건을 기록했다. 이 중 D-FINE 평가 `run-008`은 무효다 |
+| P2 기준 가중치 추가 평가 | 검증 `run-020`, 최종 평가 `run-021`. 현재 평가 실험은 `person-detection/eval`이다 |
 
-## 2. 데이터 품질 검증 및 메타데이터 요약 (TASK-01 · TASK-05)
+## 2. 데이터 품질 검증과 메타데이터
+
+TASK-01은 데이터 품질을 검증한다. TASK-05는 메타데이터를 만든다.
 
 ### 2.1 데이터 품질 검증 (`outputs/runs/detect/eval/data/detect-person-all-640/`)
 
@@ -55,17 +62,17 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 | 항목 | `train` (70,169장) | `val` (15,055장) | `test` (15,055장) | 주의 |
 |---|---|---|---|---|
 | 출처 (`101` / `110`) | 60,327 / 9,842 | 12,927 / 2,128 | 12,927 / 2,128 | `110`은 `101` 전용 필드가 `missing` (14.1%) |
-| 음성 이미지 (비율) | 6,387 (9.10%) | 1,387 (9.21%) | 1,384 (9.19%) | 분할 간 균형 |
+| 배경 이미지 (비율) | 6,387 (9.10%) | 1,387 (9.21%) | 1,384 (9.19%) | 분할 간 균형 |
 | 총 GT 상자 (`small` 비율) | 240,079 (90.8%) | 59,607 (93.1%) | 30,900 (91.8%) | `val` GT가 `test`의 1.93배 |
-| `crowd` (10명 이상, 최대) | 4,512장 (최대 47) | 1,078장 (최대 112) | 148장 (최대 23) | `val`이 군중 밀집에 크게 치우침 |
+| `crowd` (정답 상자 10개 이상) | 4,512장 (최대 47) | 1,078장 (최대 112) | 148장 (최대 23) | `val`이 군중 밀집에 크게 치우침 |
 | `foggy` / `light=F` / `HD` | 782 / 4,474 / 16,151 | **0 / 0 / 0** | 205 / 0 / 2,523 | `val`에 `foggy`·`light=F`·`HD` 없음 |
 | `road_type` (`mid_block` / `intersection`) | 35,713 / 24,606 | 8,011 / 4,916 | 3,896 / 9,031 | `val`은 `mid_block`, `test`는 `intersection` 중심 |
 
-## 3. `val` 평가 결과 (9개 모델)
+## 3. 최초 검증 결과 (`val`, 가중치 9개)
 
 ### 3.1 전체 정량 지표 및 지연 시간
 
-| 평가 Run | 모델 ID | 역할 | `AP50-95` | `AP50` | `AP75` | `AP_s` | `AP_m` | `AR100` | 고정 P / R / F1 (`0.25`) | `best_conf` (P / R / F1) | 음성 FP (장 / 개) | 지연 mean / p95 (ms) | MLflow Run ID |
+| 평가 Run | 모델 ID | 역할 | `AP50-95` | `AP50` | `AP75` | `AP_s` | `AP_m` | `AR100` | 고정 P / R / F1 (`0.25`) | `best_conf` (P / R / F1) | 배경 오검출 (장 / 개) | 지연 mean / p95 (ms) | MLflow Run ID |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|---|---|---:|---|
 | `run-003` | `yolox-s.pretrained` | `initial_baseline` | 0.1068 | 0.2051 | 0.1014 | 0.0804 | 0.4420 | 0.1661 | 0.7554 / 0.1598 / 0.2639 | `0.10` (0.5226 / 0.1982 / 0.2874) | 102 / 124 | 5.18 / 5.29 | `8736786284954549af5e158f06769763` |
 | `run-001` | `yolo9-s.pretrained` | `initial_baseline` | 0.1284 | 0.2487 | 0.1190 | 0.1000 | 0.4855 | 0.2203 | 0.7839 / 0.1744 / 0.2853 | `0.10` (0.5144 / 0.2379 / 0.3254) | 103 / 116 | 8.79 / 8.73 | `0dd9ec55f2964ebba16310b8f270a951` |
@@ -78,11 +85,11 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 | `run-002` | `yolo9_p2-s.run-003.best` | `finetuned` | **0.3448** | **0.6276** | **0.3323** | **0.3209** | 0.6299 | **0.4892** | **0.7404** / 0.5379 / **0.6231** | `0.25` (**0.7404** / **0.5379** / **0.6231**) | **434 / 594** | 9.98 / 10.74* | `b40040554d4d4ae585d623e84cb9855c` |
 
 - `*` 표시는 `latency.json`의 `gpu_busy_before=true`였다(연속 실행 직후 측정). 단독 실행(`gpu_busy_before=false`) 기준 `yolox-s` 5.15 ms, `yolo9-s` 7.69 ms, `dfine-s` 8.76 ms였다.
-- 음성 이미지는 `val` 1,387장 기준(`conf=0.25`)이다.
+- 배경 이미지 열은 `val` 1,387장 중 오검출이 발생한 이미지 수와 오검출 수다. 신뢰도 기준은 0.25다.
 
 ### 3.2 Phase 1 학습 기록 대비 회귀 확인 및 `run-008` 무효 처리
 
-[evaluation-protocol 10.1절](../concepts/evaluation-protocol.md#101-회귀-확인)에 따라 fine-tuned 5개 모델의 `val AP50-95`를 Phase 1 [baseline-comparison-e50](../../phase_1/analyses/baseline-comparison-e50.md) 기록과 대조했다(허용 오차 `<= 0.005`).
+[evaluation-protocol 10.1절](../concepts/evaluation-protocol.md#101-회귀-확인)에 따라 학습 가중치 5개의 `val AP50-95`를 Phase 1 [baseline-comparison-e50](../../phase_1/analyses/baseline-comparison-e50.md) 기록과 대조했다(허용 오차 `<= 0.005`).
 
 | 모델 ID | Phase 1 `val AP50-95` | Phase 2 `val AP50-95` | 절대 차이 | 판정 | 비고 |
 |---|---:|---:|---:|---|---|
@@ -91,15 +98,21 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 | `yolo9-s.run-004.best` | 0.2899 | 0.2895 | 0.0004 | PASS | `run-007` |
 | `rfdetr-s.run-007.best` | 0.2965 | 0.2965 | 0.0000 | PASS | `run-009` |
 | `dfine-s.run-005.best` (초회 `run-008`) | 0.3241 | 0.1636 | 0.1605 | **FAIL → invalid** | `LibreDFINE` `training=True` 버그 발견 |
-| `dfine-s.run-005.best` (재실행 `run-010`) | 0.3241 | 0.3240 | 0.00005 | **PASS** | `inference.models.load()` `eval()` 강제 후 |
+| `dfine-s.run-005.best` (재실행 `run-010`) | 0.3241 | 0.3240 | 0.00005 | **PASS** | `infer.models.load()` `eval()` 강제 후 |
 
 > [!important] 회귀 검사로 잡은 LibreYOLO 1.8.0 버그
 > `LibreDFINE._load_weights()`는 `nc != 80` 체크포인트 로딩 시 `_rebuild_for_new_classes(1)`을 호출한 뒤 `self.model.eval()`을 호출하지 않는다.
 > 이로 인해 `run-008`이 `training=True` 상태로 추론돼 `AP50-95=0.1636`이 나왔다.
-> `run-008`은 규격 7.8절에 따라 삭제하지 않고 MLflow와 `run.json`에 `experiment.status=invalid`와 사유를 남겼다.
-> `src/inference/models.py::load()`에 내부 모듈 `eval()` 강제를 넣고 재평가한 `run-010`은 `0.324049`(차이 `0.000051`)로 통과했다.
+> `run-008`은 [기록 규격 7.8절](../../requirements/mlflow-tracking-spec.md#78-실패무효-run)에 따라 삭제하지 않고 MLflow와 `run.json`에 `experiment.status=invalid`와 사유를 남겼다.
+> `src/infer/models.py::load()`에 내부 모듈 `eval()` 강제를 넣고 재평가한 `run-010`은 `0.324049`(차이 `0.000051`)로 통과했다.
 
-### 3.3 Initial Baseline → Fine-tuned 개선 폭 (`val`)
+### 3.3 최초 검증 비교
+
+> [!note] 갱신됨
+> P2 행의 +0.2164는 `yolo9-s.pretrained`와 비교한 값이다.
+> 두 모델은 검출 구조가 다르다.
+> 같은 구조인 `yolo9_p2-s.init`과 비교한 값은 [6절](#검증-결과)의 +0.344766이다.
+> 이 초기 가중치는 학습 `run-003` 이후에 별도로 생성했다.
 
 | 비교 쌍 (`A → B`) | Δ `AP50-95` | Δ `AP50` | Δ `AP_small` | Δ 고정 Recall (`0.25`) | Δ `best_conf` F1 | Δ 고정 FN |
 |---|---:|---:|---:|---:|---:|---:|
@@ -109,12 +122,13 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 | `dfine-s` (`run-004 → run-010`) | +0.1407 | +0.2572 | +0.1368 | +0.2904 | +0.1947 | -17,312 |
 | `rfdetr-s` (`run-005 → run-009`) | +0.1127 | +0.1965 | +0.1085 | +0.2061 | +0.1536 | -12,287 |
 
-- 5종 모두 fine-tuning으로 `AP50-95`가 +0.1127~+0.2164 크게 상승했다.
-- `yolo9_p2-s`는 같은 `yolo9-s` fine-tuned(`run-007`) 대비 `AP50-95` **+0.0553**, `AP_small` **+0.0618**을 추가로 얻었다.
+- 최초 비교에서 검증 `AP50-95`의 차이는 +0.1127~+0.2164였다.
+- 학습 가중치끼리 비교하면 `yolo9_p2-s`가 `yolo9-s`보다 높았다.
+  `AP50-95` 차이는 +0.0553, `AP_small` 차이는 +0.0618이었다.
 
-### 3.4 `val` 주요 Slice 비교 (`yolo9_p2-s` vs `dfine-s`)
+### 3.4 `val` 주요 슬라이스 비교 (`yolo9_p2-s` vs `dfine-s`)
 
-| Slice | 값 | 이미지 / GT | `yolo9_p2-s` (`run-002`) AP / P / R / F1 | `dfine-s` (`run-010`, `0.25`) AP / P / R / F1 | 관찰 |
+| 슬라이스 | 값 | 이미지 / GT | `yolo9_p2-s` (`run-002`) AP / P / R / F1 | `dfine-s` (`run-010`, `0.25`) AP / P / R / F1 | 관찰 |
 |---|---|---:|---|---|---|
 | `source` | `101` | 12,927 / 53,480 | **0.3260** / 0.7277 / 0.5094 / 0.5993 | 0.2981 / 0.2590 / 0.6992 / 0.3780 | 101 원거리 소형에서 `yolo9_p2-s` 우세 |
 | `source` | `110` | 2,128 / 6,127 | 0.4982 / 0.8212 / 0.7870 / 0.8037 | **0.5306** / 0.5563 / 0.8515 / 0.6729 | 110 저고도·근거리에서 `dfine-s` AP 우세 |
@@ -128,11 +142,13 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 | `location` (최상위 101) | `연구단지네거리` | 4,916 / 10,237 | 0.4712 / 0.7256 / 0.7082 / 0.7168 | **0.4934** / 0.3393 / 0.8336 / 0.4823 | 101 내 최고 성능 장소 |
 
 - `missing` 비율: AI Hub 110(`2,128/15,055 = 14.13%`)은 `weather`, `time_of_day`, `road_type`, `location` 등 101 전용 열에서 `missing`으로 분리 집계했다.
-- 표본 부족(`low_sample=true`): `rainy+dawn`(83장, GT 29), `cloudy+dawn`(18장, GT 6)은 일반화 해석에서 제외한다.
+- 표본이 적은 슬라이스(`low_sample=true`)인 `rainy+dawn`(83장, GT 29), `cloudy+dawn`(18장, GT 6)은 일반화 해석에서 제외한다.
 
-## 4. 최종 1회 `test` 평가 결과 (9개 모델)
+## 4. 최종 평가 결과 (`test`, 가중치 9개)
 
-`val` 분석과 프로토콜을 확정한 뒤 `test.json`(15,055장, GT 30,900개), `test-101.json`(12,927장, GT 22,278개), `test-110.json`(2,128장, GT 8,622개)을 모델별 1회만 평가했다.
+조건을 확정한 뒤 가중치마다 `test.json`을 1회 추론했다.
+전체 15,055장에 정답 상자 30,900개가 있다.
+같은 예측을 `test-101`(12,927장, 22,278개)과 `test-110`(2,128장, 8,622개)으로 나눠 집계했다.
 `best_conf`는 `val`에서 정한 값을 그대로 고정 적용했다(`override_best_conf`). `test` 정성 이미지는 생성하지 않았다(`qualitative_cases_per_type=0`, 결정 5A).
 
 ### 4.1 `test` 전체 및 출처별 비교
@@ -151,11 +167,11 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 
 ### 4.2 `val`과 `test` 순위 변화 해석
 
-1. **`test` 전체 수치가 `val`보다 약 +0.10~+0.12 높다.**
+1. **학습 가중치 5개의 전체 AP50-95는 `test`에서 더 높았다.**
    - `val`은 총 GT 59,607개 중 `crowd`가 22,236개(37.3%)이고 `mid_block` 비중이 62%다.
    - `test`는 총 GT 30,900개 중 `crowd`가 1,811개(5.9%)이고 `intersection` 비중이 70%, AI Hub 110 GT 비중이 27.9%(vs `val` 10.3%)다.
 2. **상위 2개 모델(`yolo9_p2-s` vs `dfine-s`)의 우위가 도메인에 따라 갈린다.**
-   - **`yolo9_p2-s.run-003.best`** 우세: `val AP50-95` (`0.3448` vs `0.3240`), `test-101 AP50-95` (`0.4309` vs `0.4215`), `test AP50` (`0.7532` vs `0.7503`), `test AP_small` (`0.4257` vs `0.4228`), `test best_conf F1` (`0.7434` vs `0.7408`), `test mid_block` (`0.2776` vs `0.2328`), `test HD` (`0.4161` vs `0.3988`), `conf=0.25` 음성 오탐 (`175/1,384`장 vs `972/1,384`장).
+   - **`yolo9_p2-s.run-003.best`** 우세: `val AP50-95` (`0.3448` vs `0.3240`), `test-101 AP50-95` (`0.4309` vs `0.4215`), `test AP50` (`0.7532` vs `0.7503`), `test AP_small` (`0.4257` vs `0.4228`), `test best_conf F1` (`0.7434` vs `0.7408`), `test mid_block` (`0.2776` vs `0.2328`), `test HD` (`0.4161` vs `0.3988`), `conf=0.25` 오검출이 있는 배경 이미지 (`175/1,384`장 vs `972/1,384`장).
    - **`dfine-s.run-005.best`** 우세: `test AP50-95` 전체 (`0.4484` vs `0.4449`, +0.0035), `test-110 AP50-95` (`0.5164` vs `0.4827`, +0.0337), `test AP_medium` (`0.7116` vs `0.6466`), `test AR100` (`0.5859` vs `0.5577`), `test rainy` (`0.4513` vs `0.4113`), RTX 5070 Ti batch=1 지연 (`9.17 ms` vs `9.99 ms`).
 3. **`val`에 없던 `test` 조건(`foggy`, `HD`) 확인 결과**
    - `foggy`(205장, GT 264): `yolo9_p2-s` AP50-95 `0.5084`(F1 `0.8041`), `dfine-s` AP50-95 `0.5094`로 큰 성능 붕괴는 없었다.
@@ -169,14 +185,16 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 | 후보 | 강점 | 유의점 | 권장 용도 |
 |---|---|---|---|
 | **1순위: `yolo9_p2-s.run-003.best`** | 주 데이터셋(101) `val`/`test` 모두 1위, `AP50`·`AP_small`·`best_conf F1` 1위, `conf=0.25` 그대로 높은 Precision(0.8371) | 110·중형 객체에서 `dfine-s`보다 낮음, P2 헤드 연산량이 Orin Nano에서 병목일 수 있음 | 고고도 도로 CCTV(101) 주력 기준선 |
-| **2순위: `dfine-s.run-005.best`** | `test` 전체 `AP50-95` 1위(`0.4484`), 110(`0.5164`)·`AP_medium`(`0.7116`)·우천(`0.4513`) 강세, RTX 5070 Ti 기준 `yolo9_p2-s`보다 빠름(`9.17 ms`) | 반드시 `best_conf=0.50` 운영 임계값 적용 필요(`0.25`에서는 FP 급증) | 근·중거리(110) 비중이 높거나 Orin Nano에서 P2 헤드가 느릴 때 대안 |
+| **2순위: `dfine-s.run-005.best`** | `test` 전체 `AP50-95` 1위(`0.4484`), 110(`0.5164`)·`AP_medium`(`0.7116`)·우천(`0.4513`) 강세, RTX 5070 Ti 기준 `yolo9_p2-s`보다 빠름(`9.17 ms`) | 검증에서 `best_conf=0.50`을 선택했다. `0.25`에서는 오검출이 많다 | 근·중거리(110) 비중이 높거나 Orin Nano에서 P2 헤드가 느릴 때 대안 |
 
 - 속도가 가장 중요한 경량 기준선이 필요하면 `yolox-s.run-002.best`(`test AP50-95=0.4069`, `5.15 ms`)를 참고선으로 둔다.
 
 ## 6. 모델별 파인튜닝 전후 비교
 
 `weights/baseline/v1/`의 가중치 5개를 같은 모델의 `best.pt`와 짝지었다.
-평가 Run 번호는 학습 Run 번호와 별개다.
+평가 번호와 학습 번호는 따로 매긴다.
+평가 `run-008`은 무효 처리한 D-FINE 실행이다.
+학습 `run-008`은 P2 초기 가중치를 만든 실행이다.
 Δ는 학습 후 값에서 기준값을 뺀 차이다.
 AP와 재현율은 0~1 단위다.
 재현율과 미검출은 신뢰도 0.25, 짝짓기 IoU 0.50으로 계산했다.
@@ -184,8 +202,9 @@ AP와 재현율은 0~1 단위다.
 - 기존 가중치 9개의 전체 예측을 사용했다. 가중치와 예측의 SHA-256을 확인했다.
   이미지 ID와 파일명을 분할 정답과 대조했다. COCO AP·AR, 고정 기준값의 TP·FP·FN과 정밀도·재현율·F1을 다시 계산했다.
   재계산한 값은 유효한 기존 평가 18회의 값과 일치했다.
-- P2 기준 가중치는 검증과 테스트 전체를 새로 추론했다.
-  테스트에는 검증에서 선택한 신뢰도 0.10을 적용했다. 고정 기준값 지표는 다른 모델과 같은 0.25로 계산했다.
+- P2 기준 가중치로 검증 분할과 최종 평가 분할 전체를 새로 추론했다.
+  최종 평가에는 검증에서 선택한 신뢰도 0.10을 적용했다.
+  공통 고정 기준 지표는 다른 모델과 같은 0.25로 계산했다.
 - P2 기준 가중치는 학습 `run-008`에서 별도로 생성한 0에폭 모델이다.
   학습 `run-003`의 실제 시작 가중치는 저장되지 않았다.
   두 체크포인트 모두 보행자 1클래스다. 상태 텐서 1,708개의 이름과 형상이 일치했다.
@@ -219,9 +238,9 @@ AP와 재현율은 0~1 단위다.
 
 P2의 저장된 예측을 분할별 정답과 다시 대조했다.
 `faster_coco_eval`과 `pycocotools`에서 반올림 전 AP50-95가 일치했다.
-각 분할의 예측 하한은 신뢰도 0.001이다. 정탐은 IoU 0.50에서 집계했다.
+각 분할의 예측 하한은 신뢰도 0.001이다. 정검출은 IoU 0.50에서 집계했다.
 
-| 분할 | 기준 AP50-95 | 예측 수 | 정탐 수 | 정답과의 최대 IoU | 신뢰도 0.25에서 정탐 / 오탐 / 미검출 |
+| 분할 | 기준 AP50-95 | 예측 수 | 정검출 수 | 정답과의 최대 IoU | 신뢰도 0.25에서 정검출 / 오검출 / 미검출 |
 |---|---:|---:|---:|---:|---:|
 | val | 1.99731788741e-05 | 4,011 | 4 | 0.806694 | 0 / 9 / 59,607 |
 | test | 0 | 8,259 | 0 | 0.095413 | 0 / 1 / 30,900 |

@@ -1,26 +1,27 @@
 ---
 type: concept
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [metadata, schema, slice-evaluation, dataset]
-sources: ["wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_2/analyses/phase2-plan.md"]
+sources: ["wiki/phase_0/entities/aihub-101-cctv.md", "wiki/phase_0/entities/aihub-110-child-zone.md", "wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_2/analyses/phase2-plan.md", "GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # 메타데이터 스키마
 
-평가 이미지와 GT 상자의 메타데이터 형식이다.
-slice 평가와 정성 평가가 이 표를 읽는다.
+평가 이미지와 정답 상자(GT)의 [메타데이터](../../../GLOSSARY.md#조건별-평가와-오류-분석)를 정의한다.
+슬라이스 평가와 정성 평가에서 이 표를 읽는다.
 메타데이터는 모델·추론 결과와 따로 관리한다. 모델을 바꿔도 같은 표를 쓴다.
 
-- 만드는 코드: `src/data/metadata.py`, `scripts/data/build_metadata.py` (구현 예정)
+- [메타데이터 생성 스크립트](../../../../scripts/data/build_metadata.py)는 [추출 코드](../../../../src/data/metadata.py)를 호출한다.
 - 쓰는 곳: [evaluation-protocol](evaluation-protocol.md), [eval-inference-architecture](../analyses/eval-inference-architecture.md)
 
 ## 1. 원칙
 
 - 확인할 수 없는 값은 만들지 않는다.
 - 값마다 출처(`origin`)를 정한다.
-- 없는 값은 이유에 따라 `missing`과 `unknown`으로 나눈다.
+- 출처가 항목을 제공하지 않으면 `missing`이다.
+- 항목이 있어도 값을 읽을 수 없으면 `unknown`이다.
 - 원본 데이터셋 파일은 바꾸지 않는다. 메타데이터는 별도 폴더에 쓴다.
 
 | `origin` | 뜻 | 예 |
@@ -100,7 +101,9 @@ data/processed/metadata/<데이터셋>/
 - 101의 `weather` 값 수(전체 86,181행): `sunny` 70,771, `rainy` 7,973, `cloudy` 3,904, `snow` 2,546, `foggy` 987.
 - 보강 열 5개는 101 원본 라벨 JSON의 `meta`에서 읽는다. [aihub-101-cctv 3.4절](../../phase_0/entities/aihub-101-cctv.md#34-촬영-조건-meta)
   `manifest.csv`의 `label_file`, `label_image_id`로 원본 라벨을 찾는다.
-  이미지와 `meta` 항목을 잇는 키는 구현에서 확인한다(가정).
+  `images[].id`와 `label_image_id`가 같은 이미지를 찾는다.
+  해당 이미지의 `meta_id`를 `meta[].id`와 연결한다.
+  101 원본을 읽을 수 없으면 보강 열에 `unknown`을 쓴다.
 - 보강 열의 값 목록은 추출할 때 센다. 값을 바꾸거나 묶지 않는다.
 
 ### 3.1 `density` 경계

@@ -1,15 +1,16 @@
 ---
 type: analysis
-version: "0.3.0-draft.26"
+version: "0.3.0-draft.27"
 tags: [architecture, training, libreyolo, hydra, mlflow]
-sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md"]
+sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "GLOSSARY.md"]
 created: 2026-11-26
 updated: 2026-12-12
 ---
 
 # Phase 1 학습 구조 설계
 
-Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
+학습 설정, 실행 기록, LibreYOLO 연동 구조를 설명한다.
+[실험과 실행](../../../GLOSSARY.md#학습과-실험-기록) · [체크포인트와 기준 모델](../../../GLOSSARY.md#모델-비교)
 [학습 실행 기록 설계](training-logging-design.md) · [MLflow 기록 규격](../../requirements/mlflow-tracking-spec.md)
 
 ## 1. 요구사항
@@ -24,7 +25,7 @@ Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
 | F4 | 학습 지표와 설정을 MLflow에 기록한다 |
 | F5 | 데이터 출처와 코드 출처를 run에 붙인다 |
 | F6 | 중단된 학습을 이어서 한다 |
-| F7 | mini 데이터셋으로 빠른 확인 학습(smoke)을 한다 |
+| F7 | 표본 데이터셋으로 스모크 학습을 한다 |
 
 ### 1.2 비기능 요구사항
 
@@ -65,8 +66,8 @@ Phase 1의 학습 구조와 1차 실행 기록을 설명한다.
 | LibreYOLO | 패키지 `libreyolo==1.8.0` | 모델, 데이터 로딩, 학습 루프 |
 | MLflow 클라이언트 | 패키지 `mlflow` (`libreyolo[mlflow]`) | 학습 중 서버로 기록한다 |
 | MLflow 서버 | `compose.yaml`의 `mlflow` 서비스 | 기록 저장, 웹 화면. DB는 SQLite 1개 |
-| 결과 | `outputs/runs/detect/<실행명>/`, 스모크는 `outputs/smoke/<실행명>/` | 실행 기록, 설정, 로그, 지표, 체크포인트. [Run 이름 규칙](../../requirements/mlflow-tracking-spec.md#4-run-이름-규칙) |
-| 스윕 | `outputs/sweeps/<스윕 ID>/` | Hydra의 `multirun.yaml`. 작업별 기록은 각 실행 폴더에 둔다. |
+| 결과 | `outputs/runs/detect/train/<실행명>/`, `outputs/runs/detect/smoke/<실행명>/` | 실행 기록, 설정, 로그, 지표, 체크포인트. [실행명 규칙](../../requirements/mlflow-tracking-spec.md#4-run-이름-규칙) |
+| 스윕 | `outputs/runs/detect/sweeps/<스윕 ID>/` | Hydra의 `multirun.yaml`. 작업별 기록은 각 실행 폴더에 둔다. |
 | 기록 저장소 | `outputs/mlflow/` | `mlflow.db`, artifact 폴더 |
 
 ## 4. 디렉터리 구조
@@ -87,8 +88,9 @@ configs/
     └── experiment/
 scripts/
 ├── _common.py             # 콘솔 로그, SIGTERM 처리, multiprocessing 시작 방식
-├── data/                  # 전처리 진입점 5개 (build_raw_manifest, propose_splits,
-│                          #   extract_child_frames, build_coco, resize_dataset)
+├── data/                  # 데이터 준비 5개, 검증과 메타데이터 생성 2개
+├── infer/                 # 단독 추론
+├── eval/                  # 평가와 비교
 └── train/
     └── run_training.py    # 학습 진입점. Hydra 설정을 읽고 session을 부른다
 src/
@@ -96,6 +98,8 @@ src/
 │   ├── file_io.py         # 파일 해시와 JSON·JSONL·CSV·YAML 입출력
 │   ├── boxes.py           # 상자 좌표 변환과 IoU 계산
 │   ├── visualizer.py      # 상자 그리기와 이미지 저장
+│   ├── config_diff.py     # 기준 실행과의 설정 차이
+│   ├── tracking_schema.py # 실행 이름과 태그 값
 │   └── logger.py          # 로그 파일 핸들러 연결과 해제
 ├── data/
 ├── infer/                 # Phase 2 추론
@@ -107,12 +111,15 @@ src/
     ├── resume.py          # 재개 입력, 설정 읽기와 비교
     ├── rundir.py          # 실행 폴더, 잠금, run.json, execution 상태, 최초 설정 보존
     ├── runner.py          # 학습 인자 만들기, LibreYOLO 호출
-    ├── session.py         # 신규·재개 학습 흐름. 다른 training 모듈을 묶는다
+    ├── session.py         # 신규·재개 학습 흐름. 다른 train 모듈을 묶는다
     └── tracking.py        # MLflow 연결
 outputs/
-├── runs/detect/           # 기본 학습과 기준선 결과
-├── smoke/                 # 스모크 결과. 번호는 runs/detect/와 따로 매긴다
-├── sweeps/               # 스윕 설정
+├── runs/detect/
+│   ├── train/             # 기본 학습과 기준선 학습
+│   ├── smoke/             # 스모크 학습
+│   ├── sweeps/            # 학습 스윕 설정
+│   ├── infer/             # 단독 추론
+│   └── eval/              # 평가, 비교, 데이터 검증
 └── mlflow/               # mlflow.db, artifacts/
 compose.yaml              # lab과 mlflow 서비스
 ```
@@ -206,7 +213,7 @@ flowchart TB
       DR[data/raw/&lt;데이터셋&gt;<br/>링크]
       FR[data/processed/aihub110-frames/<br/>110 추출 프레임]
       DI[data/processed/&lt;합친 이름&gt;/images/<br/>폴더 링크]
-      RS[data/processed/&lt;이름&gt;-640/images/<br/>축소 복사본]
+      RS[data/processed/&lt;이름&gt;-640/images/<br/>해상도 축소본]
       DP[data/processed/&lt;이름&gt;/<br/>annotations/*.json<br/>metadata.yaml]
       DY[configs/data/&lt;이름&gt;.yaml]
     end
@@ -242,7 +249,7 @@ flowchart TB
 
 - ①과 ②는 원본을 복사하지 않는다. 링크를 따라 읽는다.
 - ③은 `resize_dataset`이 ②를 긴 변 640으로 줄여 복사한 것이다. 링크가 없다.
-- run-002~005는 모두 ③으로 학습했다. 학습 중에 HDD를 읽지 않는다.
+- 학습 `run-002`~`run-005`와 `run-007`은 ③을 썼다. [50에폭 비교](baseline-comparison-e50.md)
 - HDD로 학습한 `run-001`은 첫 에폭에 6,061초가 걸렸다. ③으로 학습한 `run-002`는 에폭 중앙값이 472초다. 둘 다 `yolox-s`다.
 - `checks`는 데이터셋과 관계없이 `data/raw/` 링크와 그 대상을 확인한다.
   그래서 ③으로 학습할 때도 HDD가 연결돼 있어야 한다.
@@ -263,7 +270,7 @@ defaults:
 
 hydra:
   sweep:
-    dir: outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
+    dir: outputs/runs/${task}/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
     subdir: ""
 
 data: person                   # configs/data/<data>.yaml
@@ -273,7 +280,7 @@ name: null                     # 자동 번호. 지정 이름이 겹치면 _2, _
 purpose: manual                # MLflow purpose tag. experiment 그룹이 바꾼다
 workers_start: forkserver      # 10.1절 1번
 task: detect
-project: outputs/runs/${task}
+project: outputs/runs/${task}/train
 resume: null
 seed: 0
 train:                         # LibreYOLO train()에 그대로 넘긴다
@@ -287,7 +294,7 @@ train:                         # LibreYOLO train()에 그대로 넘긴다
   save_period: 10
 ```
 
-`model/yolox-s.yaml`과 `tracking/mlflow.yaml` 안:
+아래는 모델과 추적 설정의 주요 항목이다. [전체 추적 설정](../../../../configs/train/tracking/mlflow.yaml)
 
 ```yaml
 # model/yolox-s.yaml
@@ -313,7 +320,7 @@ size: s
 # tracking/mlflow.yaml
 kind: mlflow
 uri: http://mlflow:5000           # compose 서비스 이름
-experiment: person-detection      # MLflow experiment. 10.3절
+experiment: person-detection/train  # MLflow 학습 실험. 10.3절
 log_artifacts: true               # false면 파일을 올리지 않는다
 log_config: true                  # Hydra 설정을 config.yaml로 올린다
 log_checkpoints: true             # best.pt를 올린다
@@ -323,8 +330,8 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 - 설정 그룹은 `model`, `tracking`, `experiment` 3개다.
 - 설정 값은 아래 순서로 뒤의 값이 앞의 값을 덮어쓴다.
   1. `train.yaml`과 `model`/`tracking` 기본값 (`yolox-s`, `mlflow`, `person`, 100 epoch)
-  2. `experiment` 그룹 (`smoke` 또는 `baseline`). 예: `smoke`가 `tracking`을 `none`으로 바꾼다.
-  3. 명령줄 오버라이드. 예: `experiment=smoke tracking=mlflow`면 `tracking`이 다시 `mlflow`가 된다.
+  2. `experiment` 그룹(`smoke`, `baseline`, `p2_baseline`).
+  3. 명령줄에서 지정한 값. 스모크 학습에 `tracking=mlflow`를 지정하면 학습 전에 중단한다.
   4. 재개(`resume=<실행 폴더>`)는 위 조합을 쓰지 않는다. 해당 폴더의 `config.yaml`을 그대로 복원한다.
 - `tracking/none.yaml`은 MLflow 없이 학습한다. 서버가 꺼져 있을 때 쓴다. 스모크의 기본값이다.
 - `tracking.log_system_metrics=false`면 시스템 지표만 끈다. [MLflow 기록 규격 5.1절](../../requirements/mlflow-tracking-spec.md#51-params와-metrics)
@@ -333,9 +340,11 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
   저장된 `config.yaml`에서 학습 인자를 복원한다.
 - `train:` 아래 키는 LibreYOLO `train()` 키워드와 같은 이름을 쓴다. 스크립트가 해석하지 않고 넘긴다.
 - `experiment/smoke.yaml`은 `person-mini`를 1에폭 학습한다. 목적은 `smoke`다.
-  추적은 `none`, 결과 루트는 `outputs/smoke`다.
+  추적은 `none`만 허용한다. 결과 루트는 `outputs/runs/detect/smoke/`다.
 - `experiment/baseline.yaml`은 `person`을 학습한다. 목적은 `baseline`이다.
-  에폭(100), 추적(`mlflow`), 결과 루트(`outputs/runs/detect`)는 기본값을 쓴다.
+  기본값은 100에폭, `mlflow`, `outputs/runs/detect/train/`이다.
+- [P2 기준 가중치 설정](../../../../configs/train/experiment/p2_baseline.yaml)은 가중치를 옮긴 뒤 0에폭에서 끝난다.
+  `experiment=p2_baseline`으로 선택한다. 기본 추적은 `none`이다.
 - `experiment`를 고르지 않으면 `purpose`는 `manual`이다.
 - Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](../../requirements/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
@@ -359,7 +368,7 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 | 항목 | Hydra 1.3 기본값 | 프로젝트 설정 |
 |---|---|---|
 | 단일 실행 경로 | `outputs/YYYY-MM-DD/HH-MM-SS/` | `hydra.run.dir=.` |
-| 다중 실행 경로 (`-m`) | `multirun/YYYY-MM-DD/HH-MM-SS/<작업번호>/` | 학습은 `outputs/sweeps/<스윕 ID>/` |
+| 다중 실행 경로 (`-m`) | `multirun/YYYY-MM-DD/HH-MM-SS/<작업번호>/` | 학습은 `outputs/runs/detect/sweeps/<스윕 ID>/` |
 | 설정 파일 | 실행 경로 아래 `.hydra/`에 저장 | `hydra.output_subdir=null`로 저장 생략 |
 | 작업 로그 | 콘솔과 `<작업명>.log`에 기록 | 프로젝트 로거를 쓰고 학습은 파일에도 기록 |
 | 작업 디렉터리 | `version_base=None`이면 실행 위치 유지 | `hydra.job.chdir=false` |
@@ -388,7 +397,8 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 ### 현재 학습 실행의 기록 형식
 
 프로젝트와 LibreYOLO는 같은 실행 폴더에 쓴다.
-기본 경로는 `outputs/runs/detect/<실행명>/`이다. 스모크는 `outputs/smoke/<실행명>/`에 쓴다.
+학습은 `outputs/runs/detect/train/<실행명>/`에 쓴다.
+스모크 학습은 `outputs/runs/detect/smoke/<실행명>/`에 쓴다.
 
 | 실행 폴더 안의 경로 | 내용 |
 |---|---|
@@ -401,11 +411,13 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 | `status.json` | LibreYOLO의 학습 상태 |
 | `train_config.yaml` | LibreYOLO가 마지막으로 쓴 학습 설정 |
 | `val/config.yaml` | LibreYOLO의 검증 설정 |
-| `weights/best.pt`, `weights/last.pt` | 최고 성능과 마지막 체크포인트 |
+| `weights/best.pt`, `weights/last.pt` | 최고 체크포인트와 마지막 체크포인트 |
+| `weights/checkpoint/epoch_<N>.pt` | 저장 주기에 따른 중간 체크포인트 |
+| `config_diff.json` | 신규 학습에서 MLflow 확장 태그를 쓸 때 생성한 설정 차이 |
 
 데이터 검사 전에 설정과 실행 로그를 저장한다.
 검사에서 실패한 실행의 상태는 `run.json`에서 확인한다.
-기본 설정은 MLflow에도 지표와 아티팩트를 기록한다. 일반 스모크는 로컬에만 기록한다.
+기본 설정은 MLflow에도 지표와 아티팩트를 기록한다. 스모크 학습은 로컬에만 기록한다.
 재개 지표는 같은 MLflow Run에 추가한다.
 [학습 실행 기록 설계](training-logging-design.md) · [아티팩트 규격](../../requirements/mlflow-tracking-spec.md#53-artifacts)
 
@@ -486,10 +498,11 @@ mlflow:
 
 ### 10.3 experiment 이름과 tag
 
-- 신규 보행자 탐지 Run의 기본 Experiment는 `person-detection`이다.
-- 재개 시에는 원래 Experiment의 MLflow Run ID를 사용한다. [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md)
-- 데이터셋은 `dataset`, `dataset_source` tag로 구분한다. 학습 목적은 `purpose` tag로 구분한다.
-- run은 폴더로 나누지 않는다. tag로 걸러서 본다. 예: `tags.model = "yolox-s"`.
+- 학습은 `person-detection/train`, 평가는 `person-detection/eval`에 기록한다.
+- 스모크 학습은 로컬에만 기록한다. 재개하면 기존 실행 ID를 유지한다.
+- `dataset`, `dataset_source`, `purpose` 태그로 데이터와 목적을 구분한다.
+- 모델별 검색 예시는 `tags.model = 'yolox-s'`다.
+  [MLflow 실험 구분](../../requirements/mlflow-tracking-spec.md#3-experiment-이름-규칙)
 
 스크립트는 출처, 학습 설정, 실행 식별자로 태그를 만든다.
 주요 태그는 Git 전체 SHA, `run_id`, `run_dir`이다.
@@ -570,7 +583,12 @@ flowchart TB
 
 ## 12. 결정 사항
 
-- [x] MLflow 저장소: compose `mlflow` 서비스 + SQLite. artifact는 `outputs/mlflow/artifacts/` (2026-11-26).
+- [x] 2026-12-11에 [학습·평가 실험을 분리](../../../adr/adr-0009-experiment-classification-and-log-separation.md)했다.
+- [x] [ADR-0011](../../../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)에 따라 실행 폴더와 표시 이름을 맞췄다.
+
+아래는 초기 설정과 변경 이력이다.
+
+- [x] MLflow 저장소: compose `mlflow` 서비스 + SQLite. 아티팩트는 `outputs/mlflow/artifacts/` (2026-11-26).
 - [x] 컨테이너 git: 설치한다 (2026-11-26).
 - [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27). `person`으로 바꿈 (2026-12-06, [ADR-0004](../../../adr/adr-0004-short-run-dataset-names.md)). `person-detection`으로 바꿈 (2026-12-07, [ADR-0006](../../../adr/adr-0006-mlflow-experiment-names.md)).
 - [x] tag 목록: `git_branch`, `model` 추가 (2026-11-27, 10.3절).
@@ -578,7 +596,7 @@ flowchart TB
 - [x] 결과 경로: 작업별 `outputs/runs/detect/<실행명>/` (2026-12-05, [ADR-0003](../../../adr/adr-0003-training-run-naming.md). ADR-0004가 대체).
 - [x] 스모크: 결과 루트 `outputs/smoke/`, 기본 추적 `none` (2026-12-07).
 - [x] 시스템 지표: MLflow 추적 시 기본 수집. `tracking.log_system_metrics`로 끈다 (2026-12-07).
-- [x] 첫 기준 모델: `yolox-s` (2026-11-29).
+- [x] 첫 학습의 기본 모델은 `yolox-s`였다(2026-11-29). [기준 모델은 미정이다](../../requirements/baseline-spec.md#2-기준-모델).
 - [x] 공통 설정: `configs/common.yaml`로 옮겨 전처리·학습이 공유한다 (2026-11-29).
 - [x] git 수정 상태: 학습을 막지 않고 `git_dirty=true` tag만 남긴다 (2026-11-29).
 

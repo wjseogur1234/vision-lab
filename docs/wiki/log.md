@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.15.0-draft.49"
+version: "0.15.0-draft.51"
 tags: [wiki, log]
-sources: ["AGENTS.md"]
+sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
 updated: 2026-12-12
 ---
@@ -10,6 +10,26 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 용어집에 맞춰 데이터·학습·평가 문서 정리
+
+- [목차](index.md)와 [개요](overview.md)에서 현재 실행 방법과 이전 검증 기록을 구분했다.
+- [분할 계획](phase_0/analyses/dataset-split-plan.md)에 101과 110의 분할 단위를 구분해 적었다.
+- [실행 조회](phase_1/analyses/training-naming-plan.md)와 [MLflow 규격](requirements/mlflow-tracking-spec.md)에 실행 유형별 경로를 반영했다.
+- [기준선 정의](requirements/baseline-spec.md)와 [평가 규칙](phase_2/concepts/evaluation-protocol.md)에서 기준 모델과 기준 가중치를 구분했다.
+- [평가 보고서](phase_2/analyses/baseline-evaluation-report.md)에서 최초 비교와 P2 보완 비교를 구분했다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 검증 경로가 ADR-0011과 다른 점을 기록했다.
+- [오류 분석](phase_2/analyses/error-analysis-strategy.md)에서 라벨 누락과 미검출을 구분했다.
+- 후속 실험의 변경 대상 태그를 [허용 목록](../../src/utils/tracking_schema.py)에 맞췄다.
+- 가공 데이터셋 5개의 이미지 수를 `metadata.yaml`과 대조했다.
+- 평가 보고서 6절의 검증·최종 평가 10행을 `outputs/runs/compare/finetuning-gains.csv`와 대조했다.
+
+## [2026-12-12] query | 보행자 검출 용어집
+
+- 생성: [GLOSSARY](../GLOSSARY.md)
+- 갱신: [개요 8절](overview.md#8-용어), [공통 목차](index.md#종합)
+- 기존 용어 15개를 옮기고 Phase 0~2의 용어를 추가했다.
+- 배경 이미지의 기준을 유효한 사람 정답 상자 수로 명시했다.
 
 ## [2026-12-12] query | 모델 5종의 파인튜닝 전후 성능
 

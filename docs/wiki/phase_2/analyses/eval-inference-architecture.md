@@ -1,8 +1,8 @@
 ---
 type: analysis
-version: "0.0.0-draft.14"
+version: "0.0.0-draft.15"
 tags: [architecture, inference, evaluation, metadata, phase-2]
-sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md"]
+sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-12
 ---
@@ -11,7 +11,8 @@ updated: 2026-12-12
 
 데이터 검증, 메타데이터, 추론, 평가, 실험 기록의 코드 구조다.
 모듈의 책임, 입력, 출력, 의존 관계를 정한다.
-파일 형식은 구현과 문서가 함께 따르는 인터페이스다.
+[추론과 짝짓기](../../../GLOSSARY.md#추론과-짝짓기)의 용어를 따른다.
+5절은 모듈 사이에 주고받는 파일 형식을 정의한다.
 
 - 계획: [phase2-plan](phase2-plan.md)
 - 요구사항: [evaluation-spec](../../requirements/evaluation-spec.md)
@@ -25,9 +26,10 @@ updated: 2026-12-12
 
 - [ADR-0002](../../../adr/adr-0002-scripts-by-output-stage.md)를 따른다. Hydra·OmegaConf는 `scripts/`에서만 쓴다.
   `src/` 함수는 일반 Python 값만 받는다.
-- 추론 결과를 먼저 파일로 쓴다. 평가, slice, 정성 분석, 모델 비교는 그 파일을 읽는다.
+- 추론 결과를 먼저 파일로 쓴다. 전체 평가와 슬라이스 평가, 정성 분석, 모델 비교는 그 파일을 읽는다.
   모델을 다시 돌리지 않고 분석을 반복한다.
-- 추론 코드는 학습·평가·API를 모른다.
+- `infer` 패키지는 학습·평가·API 모듈을 불러오지 않는다.
+- 실행 스크립트에서 `eval.session`으로 파일과 실행 상태를 관리한다.
 - 새 라이브러리를 들이지 않는다. `lab` 이미지에 있는 것을 쓴다(5.7절).
 
 ## 2. 모듈
@@ -43,13 +45,13 @@ updated: 2026-12-12
 | `infer.schema` | 추론 결과 형식. 쓰기와 읽기 | — | `Detection`, `ImagePrediction` | 03 |
 | `infer.models` | 레지스트리 항목으로 모델 로딩. class 대응. 가중치 해시 확인 | `ModelSpec` | `Detector` | 03 |
 | `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSONL 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.jsonl`, `latency.json` | 03 |
-| `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 음성 이미지 오탐 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/` | 04 |
+| `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/` | 04 |
 | `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
 | `eval.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
 | `eval.baseline` | 모델 레지스트리 읽기, 역할 확인, 비교 조건 검사, Δ 계산 | `configs/eval/models.yaml` 값, 평가 결과 | `ModelSpec`, 비교 결과 | 02 |
 | `eval.tracking` | 평가 Run의 MLflow 기록. tag, Description, 학습 Run 연결 | 평가 결과, Run 정보 | MLflow Run | 08 |
 | `eval.session` | 추론·평가·비교 실행 흐름. 실행 폴더, 상태, 다른 eval 모듈 호출 | Hydra에서 푼 설정 값 | 평가 실행 폴더, 비교 폴더 | 02~08 |
-| `train.tracking` (기존) | 학습 Run에 확장 tag 추가(09b). 확장 tag 8개를 만드는 `extended_tags`를 평가 Run과 같이 쓴다 | 학습 설정 | MLflow Run | 08 |
+| `train.tracking` | 학습 실행을 MLflow에 기록한다. 평가 코드와 `extended_tags`를 공유한다 | 학습 설정 | MLflow 실행 | 08 |
 | `utils.file_io` | 파일 SHA-256 계산, JSON·JSONL·CSV·YAML 읽기와 쓰기 | 경로, 값 | 해시, 값, 파일 | 공용 |
 | `utils.boxes` | 상자 좌표 변환, IoU 계산 | 상자 좌표, 이미지 크기 | COCO 상자, IoU 행렬 | 공용 |
 | `utils.visualizer` | 상자 그리기, 이미지 붙이기와 저장 | 이미지, 상자 목록 | 이미지 | 공용 |
@@ -61,13 +63,13 @@ updated: 2026-12-12
 |---|---|---|
 | `scripts/data/validate_dataset.py` | `configs/prep/validate_dataset.yaml` | `data.validate` |
 | `scripts/data/build_metadata.py` | `configs/prep/build_metadata.yaml` | `data.metadata` |
-| `scripts/infer/run_inference.py` | `configs/infer/` | `eval.baseline`(레지스트리), `infer.*` |
-| `scripts/eval/evaluate.py` | `configs/eval/` | `eval.*` |
-| `scripts/eval/compare_models.py` | `configs/eval/` | `eval.baseline`, `eval.qualitative` |
+| `scripts/infer/run_inference.py` | `configs/infer/inference.yaml` | `eval.session`, `infer.models`, `infer.pipeline` |
+| `scripts/eval/evaluate.py` | `configs/eval/evaluate.yaml` | `eval.session`, `run_inference_job` |
+| `scripts/eval/compare_models.py` | `configs/eval/compare.yaml` | `eval.session.compare_runs` |
 
 - 데이터 스크립트는 기존 전처리 스크립트처럼 `configs/prep/`을 쓴다.
 - 설정은 `configs/common.yaml`을 공유한다. `configs/infer/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
-- `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`을 더한다.
+- `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`이 포함된다.
 
 ## 3. 의존 관계
 
@@ -184,18 +186,23 @@ flowchart TD
     DS --> MB[build_metadata] --> MD[(data/processed/metadata/데이터셋/)]
     RAW[(data/raw/ 101 원본 meta)] -.보강.-> MB
     REG[configs/eval/models.yaml] --> RI[run_inference]
-    W[(weights/, outputs/runs/detect/)] --> RI
+    W[(weights/baseline/v1/ 또는 outputs/runs/detect/train/)] --> RI
     DS --> RI
-    RI --> P[outputs/eval/run-NNN/predictions.jsonl]
-    P --> EV[evaluate]
+    RI --> P[outputs/runs/detect/infer/실행명/predictions.jsonl]
+    P -. run_dir 지정 .-> EV[evaluate]
     DS --> EV
+    REG --> EV
+    W --> EV
     MD --> EV
-    EV --> R[outputs/eval/run-NNN/ 지표, slice, 사례]
-    EV --> ML[(MLflow person-detection)]
-    R --> CMP[compare_models] --> C[outputs/eval/compare/]
+    EV --> R[평가 실행 폴더의 예측, 지표, 슬라이스, 사례]
+    EV --> ML[(MLflow person-detection/eval)]
+    R --> CMP[compare_models] --> C[outputs/runs/detect/eval/compare/]
 ```
 
-- 평가 Run 1개는 모델 1개 × 분할 1개다. 예: `yolo9_p2-s.run-003.best` × val.
+- 평가 실행 1건은 가중치 1개와 분할 1개를 다룬다.
+- `run_dir=null`이면 평가 스크립트가 추론부터 시작한다.
+  기본 결과 경로는 `outputs/runs/detect/eval/<실행명>/`이다.
+- `run_dir`을 지정하면 그 폴더의 예측을 읽는다. 평가 결과도 같은 폴더에 쓴다.
 - test 평가 Run은 `test.json`으로 추론한다. `test-101`, `test-110` 지표는 같은 Run 안에서 함께 계산한다.
 - MLflow Run은 `evaluate`가 연다. `run_inference`만 돌리면 MLflow 기록은 없다.
 
@@ -231,7 +238,8 @@ models:
 
 ### 5.2 추론 결과 `predictions.jsonl`
 
-이미지 1장이 1행이다. 예측이 0개인 이미지도 쓴다.
+이미지별 예측 1건을 한 줄에 쓴다.
+검출 결과가 없으면 `detections`에 빈 배열을 쓴다.
 
 ```json
 {"schema_version": 1,
@@ -259,12 +267,15 @@ models:
 - 전처리(letterbox 등)와 좌표 복원은 LibreYOLO가 한다. 결과는 원본 이미지 좌표다(6절).
 - `detections`는 `score` 내림차순이다.
 
-### 5.3 평가 실행 폴더 `outputs/eval/run-<번호>/`
+### 5.3 평가 실행 폴더
+
+새 평가를 시작할 때의 기본 경로 예시다.
 
 ```text
-outputs/eval/run-001/
+outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 ├── run.json             실행 정보와 상태
 ├── config.yaml          해석한 Hydra 설정
+├── config_diff.json     기준 설정과의 차이 (비교할 설정이 있을 때)
 ├── execution.log        실행 로그
 ├── predictions.jsonl    5.2절
 ├── latency.json         지연 측정 결과 (배치 1)
@@ -277,7 +288,8 @@ outputs/eval/run-001/
 └── qualitative/         cases.csv, <유형>/*.jpg
 ```
 
-- 번호는 `outputs/eval/`의 `run-<번호>` 중 가장 큰 값에 1을 더한다. 학습 run 번호와 따로 센다.
+- 새 실행의 번호는 해당 결과 루트의 최대 번호 다음부터 시작한다.
+- [실행명 규칙](../../requirements/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 학습·평가·단독 추론 번호를 따로 매긴다.
 - 평가 `run-003`과 학습 `run-003`은 다른 실행이다. `run_dir` tag와 `experiment.type` tag로 구분한다.
 
 `run.json`의 키:
@@ -285,7 +297,7 @@ outputs/eval/run-001/
 | 키 | 내용 |
 |---|---|
 | `id` | 평가 Run UUID |
-| `name` | `run-<번호>` |
+| `name` | `run-001__yolo9-s-pre__val__init__pretrained` 같은 전체 실행 폴더 이름 |
 | `type` | `evaluation` |
 | `status` | `predicting`, `predicted`, `evaluating`, `completed`, `failed` |
 | `model_id`, `model`, `role` | 레지스트리 값 |
@@ -302,11 +314,11 @@ outputs/eval/run-001/
 | 키 | 내용 |
 |---|---|
 | `conditions` | [evaluation-protocol 5절](../concepts/evaluation-protocol.md#5-고정-평가-조건)의 값. 비교 도구가 검사한다 |
-| `counts` | 이미지 수, 음성 이미지 수, GT 수, 예측 수 |
+| `counts` | 이미지 수, 배경 이미지 수, GT 수, 예측 수 |
 | `coco` | `AP50-95`, `AP50`, `AP75`, `AP_small`, `AP_medium`, `AP_large`, `AR1`, `AR10`, `AR100`, `AR_small`, `AR_medium` |
 | `fixed` | `conf`, `iou`, `tp`, `fp`, `fn`, `precision`, `recall`, `f1`, `recall_small`, `recall_medium` |
 | `best_conf` | `conf`와 그 값의 `tp`, `fp`, `fn`, `precision`, `recall`, `f1` |
-| `negatives` | 음성 이미지 수, FP가 있는 음성 이미지 수, 음성 이미지의 FP 수 |
+| `negatives` | 배경 이미지 수, FP가 있는 배경 이미지 수, 배경 이미지의 FP 수 |
 | `subsets` | test Run만. `test-101`, `test-110`마다 `coco`, `fixed` |
 
 `matches.jsonl` 1행:
@@ -358,13 +370,18 @@ outputs/eval/run-001/
 - 측정 조건: [evaluation-protocol 9절](../concepts/evaluation-protocol.md#9-지연-시간)
 - `gpu_busy_before`는 측정 직전에 다른 프로세스가 GPU를 쓰고 있었는지다.
 
-### 5.5 데이터 검증 폴더 `outputs/runs/detect/eval/data/<데이터셋>/`
+### 5.5 데이터 검증 폴더
+
+> [!warning] 모순
+> [ADR-0011](../../../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)은 `outputs/runs/detect/valid/<dataset>/`을 지정한다.
+> [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/runs/detect/eval/data/<dataset>/`에 쓴다.
+> 아래 예시는 검증 설정과 [평가 보고서](baseline-evaluation-report.md)의 경로를 따른다.
 
 ```text
 outputs/runs/detect/eval/data/detect-person-all-640/
 ├── report.json     검사 항목별 결과, 수치, 생성 시각, 입력 해시
 ├── issues.csv      문제 행. 열: check, split, file_name, ann_id, detail
-├── stats/          분할별 분포 CSV (양성/음성, 이미지당 객체 수, 크기)
+├── stats/          분할별 분포 CSV (양성/배경, 이미지당 객체 수, 크기)
 └── samples/        GT 상자를 그린 이미지
 ```
 
@@ -373,18 +390,19 @@ outputs/runs/detect/eval/data/detect-person-all-640/
 - 분할 간 누출 검사: 같은 `file_name`, 같은 장소(101), 같은 촬영 묶음(110)이 두 분할에 있는지 본다.
 - 중복 검사: 같은 파일 내용(해시)이 다른 `file_name`으로 있는지 본다.
 
-### 5.6 비교 폴더 `outputs/eval/compare/<run-A>__<run-B>/`
+### 5.6 비교 폴더
 
 ```text
-outputs/eval/compare/run-001__run-005/
+outputs/runs/detect/eval/compare/<A>__<B>/
 ├── comparison.json    두 Run의 조건 검사 결과, 지표와 Δ
-├── slices_delta.csv   slice별 두 값과 Δ
+├── slices_delta.csv   슬라이스별 두 값과 Δ
 └── side_by_side/      같은 이미지의 두 모델 결과 나란히
 ```
 
-- `run-A`는 기준(예: Initial Baseline), `run-B`는 비교 대상이다.
+- `A`는 기준 실행, `B`는 비교할 실행이다. 각각 번호를 포함한 전체 폴더 이름을 쓴다.
+- 이전 비교 결과에는 `run-001__run-002/`처럼 번호만 있는 폴더도 있다.
 - 두 Run의 `metrics.json` `conditions`가 다르거나 `experiment.status`가 `valid`가 아니면 멈춘다.
-- 최종 test 평가에서는 `override_best_conf`로 val에서 정한 `best_conf`를 고정 적용한다. test `best_conf`를 다시 고르지 않는다.
+- 최종 평가에서는 `eval.override_best_conf`로 검증 분할에서 정한 기준값을 고정한다.
 
 ### 5.7 쓰는 라이브러리
 
@@ -403,7 +421,7 @@ outputs/eval/compare/run-001__run-005/
 | 지점 | 확인한 동작 | 우리 쪽 |
 |---|---|---|
 | 모델 생성 | `LibreYOLO(<가중치 경로>)`가 모델 계열 객체를 돌려준다. 예: `LibreYOLO9P2` | `infer.models` |
-| class 이름 | `model.names`. 사전 학습 4종은 COCO 80개, `person`은 0. fine-tuned는 `{0: 'person'}` | `class_map` |
+| 클래스 이름 | `model.names`. 사전 학습 4개는 COCO 80개 중 `person`만 남긴다. P2 초기 가중치와 학습 가중치 5개는 `person`만 있다 | `class_map`으로 클래스 번호 0을 범주 ID 1에 대응 |
 | 기본 입력 크기 | `model.input_size`. `rfdetr-s` 사전 학습은 512, 나머지 640 | 항상 `imgsz=640`을 넘긴다 |
 | 추론 호출 | `model(source, conf=0.25, iou=0.45, imgsz=None, classes=None, max_det=300, batch=1, ...)` | 평가 조건 값을 모두 명시한다 |
 | 결과 | `Results` 목록. `boxes.xyxy`, `boxes.conf`, `boxes.cls`. `orig_shape`은 `(높이, 너비)` | `xyxy`를 COCO `xywh`로 바꾼다 |
@@ -411,7 +429,7 @@ outputs/eval/compare/run-001__run-005/
 | 주의 | `boxes.xywh`는 **중심** 좌표다(`cx, cy, w, h`). COCO `bbox`와 다르다 | `xywh`를 쓰지 않는다 |
 | 속도 | `Results.speed`는 빈 dict다 | 지연 시간은 직접 잰다 |
 | 검증 | `model.val(data, split=..., conf=0.001, iou=0.6, imgsz, batch, ...)` | 회귀 확인의 참고값. 평가는 자체 코드로 한다 |
-| `LibreDFINE` `eval()` 누락 | `nc != 80` fine-tuned 가중치 로딩 시 `_rebuild_for_new_classes`가 `model.eval()`을 호출하지 않아 `training=True`가 남는다 | `infer.models.load()`에서 내부 `torch.nn.Module`에 `eval()`을 강제한다 |
+| `LibreDFINE` `eval()` 누락 | `nc != 80` 학습 가중치 로딩 시 `_rebuild_for_new_classes`가 `model.eval()`을 호출하지 않아 `training=True`가 남는다 | `infer.models.load()`에서 내부 `torch.nn.Module`에 `eval()`을 강제한다 |
 
 ## 7. 테스트
 
@@ -421,7 +439,7 @@ outputs/eval/compare/run-001__run-005/
 | 지표 정확성 | 손으로 계산한 TP·FP·FN과 비교. COCO AP는 `faster_coco_eval` 결과와 비교 | 가짜 예측 |
 | 스키마 | `predictions.jsonl`, `metrics.json`, 메타데이터 CSV의 열과 값 | 가짜 출력 |
 | 스모크 | 실제 가중치 1개로 val 이미지 몇 장 추론 | `detect-person-all-640` |
-| 회귀 | fine-tuned val `AP50-95`가 학습 기록과 맞는지 | [evaluation-protocol 10.1절](../concepts/evaluation-protocol.md#101-회귀-확인) |
+| 회귀 | 학습 val `AP50-95`가 학습 기록과 맞는지 | [evaluation-protocol 10.1절](../concepts/evaluation-protocol.md#101-회귀-확인) |
 | MLflow | 평가 Run의 tag·Description·지표가 규격대로 남는지 | 로컬 또는 임시 MLflow |
 
 - 테스트 위치는 기존 규칙을 따른다. `tests/src/<패키지>/`, `tests/scripts/<과업>/`.
