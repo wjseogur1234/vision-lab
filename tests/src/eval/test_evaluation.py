@@ -331,8 +331,13 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
 def test_project_model_registry_valid():
     current_best, specs = load_registry(Path("configs/eval/models.yaml"))
     assert current_best is None
-    assert len(specs) == 9
-    assert specs["yolo9_p2-s.run-003.best"].initial_baseline == "yolo9-s.pretrained"
+    assert len(specs) == 10
+    for model in specs.values():
+        if model.role == "finetuned":
+            baseline = specs[model.initial_baseline]
+            assert baseline.role == "initial_baseline"
+            assert baseline.model == model.model
+    assert specs["yolo9_p2-s.init"].weights == Path("weights/baseline/v1/yolo9_p2-s.pt")
     assert specs["yolo9_p2-s.run-003.best"].logged_model_id == "m-49bf6dddfbdb468c9d8db454e4a4d722"
     assert specs["yolo9-s.pretrained"].role == "initial_baseline"
     for spec in specs.values():
