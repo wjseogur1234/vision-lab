@@ -11,7 +11,7 @@ from scripts._common import (
     resolve_config,
 )
 
-from train.session import run_training
+from train.pipeline import run_training
 
 logger = logging.getLogger(__name__)
 

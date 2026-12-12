@@ -26,7 +26,8 @@ git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 �
 - `scripts/`에서 명령 인자와 설정을 읽는다. 로그와 프로세스도 여기서 설정한다.
 - `src/`에 처리 로직을 둔다. 함수는 일반 Python 값을 받는다.
 - [`src/tracking/`](src/tracking/)에서 실행 폴더와 출처, MLflow 기록을 관리한다.
-  학습은 `tracking.train`을 쓴다. 평가는 `tracking.eval`을 쓴다.
+  [tracking.session](src/tracking/session.py)이 실행 상태와 `execution.log`를 관리한다.
+  MLflow 기록에는 `tracking.train`과 `tracking.eval`을 쓴다.
   서버 연결과 모델 등록은 `tracking.common`을 공유한다.
 - `tests/src/`에서 처리 결과를 검사한다. `tests/scripts/`에서 명령과 설정을 검사한다.
 
@@ -36,9 +37,17 @@ git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 �
 | 작업 | 호출할 함수 |
 |---|---|
 | 전처리 | [workflows.preparation](src/workflows/preparation.py)의 단계별 함수 |
-| 학습 시작과 재개 | [train.session.run_training](src/train/session.py) |
+| 학습 시작과 재개 | [train.pipeline.run_training](src/train/pipeline.py) |
 | 단독 추론과 평가 | [workflows.detection](src/workflows/detection.py)의 `run_inference_job`, `run_evaluation_job` |
-| 평가 결과 비교 | [eval.session.compare_runs](src/eval/session.py) |
+| 평가 결과 비교 | [eval.comparison.compare_runs](src/eval/comparison.py) |
+
+[학습 재개](src/train/resume.py)는 저장된 설정과 체크포인트를 확인한다.
+[가중치 관리](src/train/weights.py)는 이전 경로를 해석하고 기준 가중치를 보존한다.
+
+전체 평가에는 분할의 모든 이미지가 필요하다.
+일부 이미지만 추론하려면 단독 추론에서 `inference.limit`을 지정한다.
+[평가 입력 검사](src/eval/inputs.py)는 이미지마다 예측 한 행을 요구한다.
+탐지한 객체가 없어도 `"detections": []`를 기록한다.
 
 ## 데이터셋 만들기
 

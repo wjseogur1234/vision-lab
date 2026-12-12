@@ -1,6 +1,6 @@
 ---
 type: requirements
-version: "0.5.0-draft.6"
+version: "0.5.0-draft.7"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 sources: ["wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/experiment-classification-log-design.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "GLOSSARY.md"]
 created: 2026-11-29
@@ -27,7 +27,7 @@ updated: 2026-12-12
 - 스모크 학습은 기본 설정에서 `person-mini`로 1에폭 실행한다.
   `tracking=none`만 허용한다. MLflow를 켜면 학습 전에 중단한다.
   결과는 `outputs/runs/detect/smoke/<실행명>/`에 저장한다.
-  [스모크 설정](../../../configs/train/experiment/smoke.yaml) · [학습 시작 조건](../../../src/train/session.py)
+  [스모크 설정](../../../configs/train/experiment/smoke.yaml) · [학습 시작 조건](../../../src/train/pipeline.py)
 - 신규 학습에서 `tracking=none`을 지정하면 로컬에만 기록한다.
   `run.json`의 `mlflow_run_id`는 `null`이다.
   [조회 예시](../phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)
@@ -288,7 +288,8 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 - 점이 든 tag를 검색할 때는 이름을 백틱으로 감싼다.
   예: ``tags.`experiment.type` = 'evaluation' AND tags.`experiment.status` = 'valid'``
 - 신규 학습 Run의 확장 태그는 `configs/train/tracking/mlflow.yaml`의 `extended_tags: true`로 켠다.
-  `src/tracking/train.py`(`build_training_extended_tags`, `TaggedMLflowLogger.mark_failed`)와 `src/train/session.py`에서 처리한다.
+  [tracking.train](../../../src/tracking/train.py)이 확장 태그를 만든다.
+  [tracking.session](../../../src/tracking/session.py)은 실패와 중단 시 로거의 `mark_failed`를 호출한다.
 - 학습 중 예외가 나면 `experiment.status`를 `failed`로 갱신한다.
 - Phase 2 이전의 학습 Run에는 확장 태그를 더하지 않는다. tag가 없으면 `experiment.type=training`으로 본다.
 

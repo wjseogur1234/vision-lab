@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.30"
+version: "0.3.0-draft.32"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "GLOSSARY.md"]
 created: 2026-11-26
@@ -113,13 +113,15 @@ src/
 │   ├── config_diff.py     # 기준 실행과의 설정 차이
 │   ├── schema.py          # 실행 이름, 태그와 지표 이름
 │   ├── provenance.py      # 데이터·코드·가중치 출처
-│   └── rundir.py          # 실행 폴더, 잠금과 run.json 관리
+│   ├── rundir.py          # 실행 폴더, 잠금과 run.json 입출력
+│   └── session.py         # 실행 기록 생성, 시도 상태와 로그 관리
 └── train/
     ├── __init__.py
     ├── checks.py          # 사전 점검
-    ├── resume.py          # 재개 입력, 설정 읽기와 비교
+    ├── resume.py          # 재개 잠금, 설정 복원과 검증
+    ├── weights.py         # 가중치 경로, 다운로드와 체크포인트 보관
     ├── runner.py          # 학습 인자 만들기, LibreYOLO 호출
-    └── session.py         # 신규 학습과 재개 절차
+    └── pipeline.py        # 신규 학습과 재개 절차
 outputs/
 ├── runs/detect/
 │   ├── train/             # 기본 학습과 기준선 학습
@@ -146,25 +148,27 @@ compose.yaml              # lab과 mlflow 서비스
 
 | 모듈 | 책임 |
 |---|---|
-| `scripts/train/run_training.py` | Hydra 설정과 오버라이드를 읽는다. 로그, SIGTERM, 워커 시작 방식을 설정한다. `session`을 부른다. |
-| `train.session` | 신규·재개 시도 흐름을 조립한다. 실행 기록을 남기고 설정을 보존한다. |
+| `scripts/train/run_training.py` | Hydra 설정과 오버라이드를 읽는다. 로그, SIGTERM, 워커 시작 방식을 설정한다. `train.pipeline`을 부른다. |
+| `train.pipeline` | 신규 학습과 재개를 제어한다. 데이터를 검사하고 학습을 호출한다. |
 | `train.checks` | 데이터셋 YAML, COCO JSON, 원본 링크를 확인한다. |
 | `tracking.provenance` | 코드, 데이터, 가중치 해시와 LibreYOLO 버전을 수집한다. |
-| `train.resume` | 재개 입력과 버전을 검사한다. 유효 학습 설정을 비교한다. |
+| [train.resume](../../../../src/train/resume.py) | 재개할 폴더를 잠근다. 설정, 버전, MLflow 실행과 체크포인트를 확인한다. |
+| [train.weights](../../../../src/train/weights.py) | 가중치 경로를 해석한다. 공식 파일을 내려받고 전이 결과와 주기별 체크포인트를 보관한다. |
+| `tracking.session` | 실행 기록을 만든다. 시도별 상태를 저장하고 로거와 실행 로그를 닫는다. |
 | `tracking.rundir` | 폴더를 확보하고 `flock`을 건다. `run.json`을 원자적으로 갱신한다. |
 | `utils.logger` | 로그 파일 핸들러를 연결하고 해제한다. 학습과 평가는 `execution.log`에 쓴다. |
 | `train.runner` | LibreYOLO 모델을 만든다. 시작 콜백을 연결하고 학습한다. |
 | `tracking.common` | 서버와 Run을 조회한다. 데이터셋과 모델을 등록한다. 학습과 평가의 공통 태그를 만든다. |
 | `tracking.train` | LibreYOLO 학습 로거를 생성한다. 시작·재개·종료 시 실행 정보를 기록한다. |
 | `tracking.schema` | 실행 이름, 태그 값, 모델 별칭과 지표 이름을 정의한다. |
-| `tracking.config_diff` | 기준 실행과의 설정 차이를 계산한다. |
+| `tracking.config_diff` | 변경된 키를 찾는다. 실험 간 비교에서는 중첩 키를 펼친다. |
 
 ## 6. 모듈 간 의존성
 
 ```mermaid
 flowchart LR
     S[scripts/train/run_training.py] --> C[scripts/_common]
-    S --> SE[train.session]
+    S --> SE[train.pipeline]
     SE --> CK[train.checks]
     SE --> P[tracking.provenance]
     SE --> T[tracking.train]
@@ -172,15 +176,18 @@ flowchart LR
     SE & T & TC --> TS[tracking.schema]
     TC --> CD[tracking.config_diff]
     SE --> R[train.runner]
-    SE --> RD[tracking.rundir]
-    T --> RD
-    RD --> RL[utils.logger]
+    SE & R --> W[train.weights]
+    SE --> SS[tracking.session]
+    SE & SS & T --> RD[tracking.rundir]
+    SS --> RL[utils.logger]
+    SS --> P & TS
     SE --> RE[train.resume]
+    RE --> RD & P & TC & CD
     C --> H[(hydra / omegaconf)]
     S --> H
     T & TC --> M[(mlflow)]
     T --> L[(libreyolo)]
-    R --> L
+    R & W --> L
     P --> RD
     P & RE & CK & RD & SE & TC & CD --> U[utils.file_io]
     U & P & RE --> Y[(pyyaml)]
@@ -190,20 +197,19 @@ flowchart LR
 - 학습 모듈은 `tracking`과 `utils`를 사용한다.
 - `tracking`은 프로젝트 외부의 학습 라이브러리를 `tracking.train`에서만 불러온다.
 - `tracking.provenance.file_sha256`은 파일이 없으면 `None`을 돌려준다.
-- `src/train/` 모듈끼리는 서로 import하지 않는다. 예외는 `session` 하나다.
-  `session`이 다른 모듈의 반환값을 다음 함수로 넘긴다(2026-12-11, 이전에는 학습 진입점 스크립트가 맡음).
-- `scripts/train/run_training.py`는 `train.session`만 import한다.
-- 학습 시 `train.runner`와 `tracking.train`이 `libreyolo`를 불러온다.
+- `train.pipeline`이 학습 순서를 제어한다. `train.runner`는 가중치 처리를 `train.weights`에 맡긴다.
+- `scripts/train/run_training.py`는 학습 모듈 중 `train.pipeline`만 불러온다.
+- `train.runner`, `train.weights`와 `tracking.train`이 `libreyolo`를 불러온다.
 
 ## 7. 함수 호출 관계
 
 ```mermaid
 flowchart TD
     S["main (scripts/train/run_training.py): Hydra 설정 해석, 콘솔 로그·SIGTERM·워커 설정"]
-    S --> RT[train.session.run_training]
+    S --> RT[train.pipeline.run_training]
     RT -->|"resume이 null"| N["run_new: MLflow 확인, 새 폴더 확보 및 잠금"]
-    RT -->|"resume에 폴더 지정"| RE["run_resume: 잠금, 재개 입력 검사, 저장 설정 읽기"]
-    N --> A["_run_attempt: run.json과 execution.log 열기"]
+    RT -->|"resume에 폴더 지정"| RE["train.resume.prepare에서 잠금, 재개 검사와 설정 복원"]
+    N --> A["tracking.session.training_attempt에서 시도 기록과 실행 로그 열기"]
     RE --> A
     A --> C["checks: 데이터 검사"]
     C --> P["tracking.provenance에서 출처 수집"]
@@ -217,12 +223,17 @@ flowchart TD
 로컬 학습은 확장 태그가 켜져 있어도 MLflow를 사용하지 않는다.
 신규 학습은 MLflow를 쓸 때만 서버를 확인한다.
 재개는 기존 Run ID가 있을 때 서버와 Run을 확인한다.
+`train.resume.prepare`는 검증 전부터 학습 종료까지 폴더를 잠근다.
+검증에 실패하면 새 재개 기록을 추가하지 않는다.
+재개 후에는 최초 학습 설정과 달라진 최상위 키를 경고한다.
+이때 `project`, `name`, `exist_ok`, `resume`은 제외한다.
 최초 설정 파일은 신규 학습에서 저장한다.
 재개 시도와 시작 에폭은 `run.json`에 추가한다.
 학습 도중 예외가 나면 실패 단계와 종료 시각을 기록한다.
-`train.session.run_training`이 `run_new`와 `run_resume` 중 하나를 호출한다.
+`train.pipeline.run_training`이 `run_new`와 `run_resume` 중 하나를 호출한다.
 두 함수는 같은 모듈의 `_run_attempt`를 쓴다.
-[학습 진입점](../../../../scripts/train/run_training.py) · [학습 흐름](../../../../src/train/session.py) · [시도 상태](training-logging-design.md#시도-상태)
+[tracking.session](../../../../src/tracking/session.py)은 시도별 실패 단계와 중단 여부를 저장한다.
+[학습 진입점](../../../../scripts/train/run_training.py) · [학습 흐름](../../../../src/train/pipeline.py) · [시도 상태](training-logging-design.md#시도-상태)
 
 ## 8. 데이터 흐름
 
@@ -253,10 +264,11 @@ flowchart TB
     DVC[data/processed/*.dvc] --> PV
     GIT[(git HEAD)] --> PV
     CFG[configs/train/*] --> S[scripts/train/run_training.py]
-    S --> SE[train.session]
+    S --> SE[train.pipeline]
     SE --> L
     PV --> MT[MLflow tags]
-    SE --> OUT[&lt;project&gt;/&lt;실행명&gt;/<br/>run.json, 설정, 로그]
+    SE --> SS[tracking.session]
+    SE & SS --> OUT[&lt;project&gt;/&lt;실행명&gt;/<br/>run.json, 설정, 로그]
     L --> OUT
     L --> ML[(MLflow<br/>params, metrics, artifacts)]
     MT --> ML
@@ -452,7 +464,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 | 학습 | `model.train(data, *, epochs, batch, imgsz, seed, project, name, resume, callbacks, loggers, **kwargs)` | `runner.train` | 프로젝트가 확보하고 잠근 폴더에 `exist_ok=True`를 적용한다. |
 | 데이터 로딩 | `load_data_config`, `COCODataset` | 데이터셋 YAML | `annotations` 키가 있으면 COCO를 쓴다 |
 | 실험 기록 | `libreyolo.training.MLflowLogger` | `tracking.train.TaggedMLflowLogger` | 상속해서 `_handle_start`, `_handle_end`를 확장한다. CLI에는 logger 옵션이 없다 |
-| callback | `on_train_start` | `runner._TrainStartCallback` | 실제 시작 에폭을 재개 기록에 쓴다. MLflow는 호출하지 않는다. |
+| callback | `on_train_start` | `runner._TrainingCallback` | 실제 시작 에폭을 재개 기록에 쓴다. MLflow는 호출하지 않는다. |
 | 이어하기 | `train(resume=<last.pt 경로>)` | `scripts/train/run_training.py resume=<실행 폴더>` | 모델도 `weights/last.pt`에서 읽는다. `project`와 `name`은 선택한 폴더에서 정한다. |
 | 검증 | `model.val(data, split=...)` | Phase 2 | Phase 1은 학습 중 val만 쓴다 |
 
@@ -555,15 +567,17 @@ flowchart TB
       WP[workflows.preparation]
       D[data/*]
       subgraph TRL[train/]
-        SE[session]
+        SE[pipeline]
         CK[checks]
         RN[runner]
+        WT[weights]
         RE[resume]
       end
       subgraph TKP[tracking/]
         PV[provenance]
         TK[train]
         TC[common]
+        SS[session]
         RD[rundir]
       end
       subgraph UT[utils/]
@@ -592,11 +606,14 @@ flowchart TB
     CT --> TR
     CD --> TR
     TR --> SE
-    SE --> CK & PV & TK & TC & RN & RD & RE
+    SE --> CK & PV & TK & TC & RN & RD & RE & SS & WT
+    RN --> WT
+    RE --> RD & PV & TC
     PV & TK --> RD
     TK --> TC
-    RD --> RL
-    RN & TK --> LY
+    SS --> RD & RL & PV
+    RN & TK & WT --> LY
+    WT --> FS
     TC & TK --> MF
     RD & RL --> FS
     LY --> FS
@@ -605,8 +622,8 @@ flowchart TB
 - 실행 층은 과업별 폴더로 나뉜다. 전처리는 `scripts/data/`, 학습은 `scripts/train/`이다.
 - [전처리 함수](../../../../src/workflows/preparation.py)는 단계별로 따로 호출한다.
   분할 안을 검토한 뒤 COCO 데이터셋을 만든다.
-- 학습 진입점은 `train.session.run_training`을 부른다.
-  다른 학습 모듈은 `session`이 부른다(6절).
+- 학습 진입점은 `train.pipeline.run_training`을 부른다.
+  다른 학습 모듈은 `train.pipeline`이 부른다(6절).
 - [공통 설정](../../../../scripts/_common.py)의 `resolve_config`가 보간과 로그 설정을 맡는다.
 - `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다.
 - Phase 2의 추론·평가 모듈은 [eval-inference-architecture](../../phase_2/analyses/eval-inference-architecture.md)에 있다.

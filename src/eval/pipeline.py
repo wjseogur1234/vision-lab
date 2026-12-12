@@ -1,24 +1,22 @@
-"""평가 실행 및 두 평가 Run 비교 오케스트레이션 모듈 (TASK-02, 04, 06, 07, 08)."""
+"""추론과 정량·정성 평가의 실행 순서를 제어한다."""
 
 import logging
 import math
-import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 
 from data.metadata import verify_metadata_inputs
 from data.validate import resolve_image_root
-from eval import baseline as eval_baseline
 from eval import metrics as eval_metrics
 from eval import qualitative as eval_qual
 from eval import slices as eval_slices
-from infer.schema import ImagePrediction, ModelSpec, read_predictions_jsonl
-from tracking import common, provenance, rundir
+from eval.inputs import EvaluationInputs, load_evaluation_inputs, load_test_subsets
+from eval.registry import get_model_spec, prediction_model_fields
+from tracking import common, provenance, rundir, session
 from tracking import eval as eval_tracking
 from tracking.eval import record_mlflow
 from tracking.schema import format_eval_run_name, format_infer_run_name
-from utils.file_io import read_csv, read_json, read_jsonl, write_json, write_yaml
+from utils.file_io import read_json, write_json, write_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -37,13 +35,6 @@ SHARED_INFERENCE_KEYS = (
 )
 
 
-def _mark_run_failed(run_dir: Path, record: dict, error: BaseException) -> None:
-    record["status"] = "failed"
-    record["finished"] = rundir.utc_now()
-    record["error"] = f"{type(error).__name__}: {error}"
-    rundir.write_record(run_dir, record)
-
-
 def _short_hash(path: Path) -> str:
     return (provenance.file_sha256(path) or "")[:12]
 
@@ -58,64 +49,6 @@ def _prediction_options(inference: dict) -> dict:
     }
 
 
-def _build_prediction_record(
-    *,
-    run_dir: Path,
-    repo_dir: Path,
-    spec: ModelSpec,
-    prov: dict,
-    split: str,
-    annotation_file: Path,
-    inf_cfg: dict,
-    device: str,
-) -> dict:
-    logged_model_id = spec.logged_model_id or eval_baseline.read_train_logged_model_id(
-        spec.train_run_dir
-    )
-    return {
-        "schema_version": 1,
-        "id": str(uuid.uuid4()),
-        "name": run_dir.name,
-        "mlflow_run_name": None,
-        "type": "evaluation",
-        "status": "predicting",
-        "run_dir": rundir.relative_path(run_dir, repo_dir),
-        "model_id": spec.model_id,
-        "model": spec.model,
-        "role": spec.role,
-        "weights": str(spec.weights),
-        "weights_sha256": spec.weights_sha256,
-        "class_map": {str(k): v for k, v in spec.class_map.items()},
-        "train_run_dir": str(spec.train_run_dir) if spec.train_run_dir else None,
-        "train_mlflow_run_id": eval_baseline.read_train_mlflow_run_id(spec.train_run_dir),
-        "logged_model_id": logged_model_id,
-        "registry_version": spec.registry_version,
-        "initial_baseline": spec.initial_baseline,
-        "dataset": prov["dataset"],
-        "dataset_source": prov["dataset_source"],
-        "dataset_hash": prov["dataset_hash"],
-        "split": split,
-        "split_hash": prov["split_hash"],
-        "annotation_file": rundir.relative_path(annotation_file, repo_dir),
-        "inference": {
-            **_prediction_options(inf_cfg),
-            "batch": int(inf_cfg["batch"]),
-            "device": device,
-        },
-        "git_commit": prov["git_commit"],
-        "git_branch": prov["git_branch"],
-        "git_dirty": prov["git_dirty"],
-        "libreyolo_version": provenance.libreyolo_version(),
-        "mlflow_run_id": None,
-        "predictions_sha256": None,
-        "matches_sha256": None,
-        "per_image_sha256": None,
-        "created": rundir.utc_now(),
-        "finished": None,
-        "error": None,
-    }
-
-
 def run_inference_job(
     config: dict,
     repo_dir: Path,
@@ -126,7 +59,7 @@ def run_inference_job(
     prefix: str | None = None,
 ) -> Path:
     """모델 레지스트리에서 모델을 불러 분할 전체 추론과 지연 측정을 실행한다."""
-    spec = eval_baseline.get_model_spec(Path(config["registry"]), str(config["model_id"]))
+    spec = get_model_spec(Path(config["registry"]), str(config["model_id"]))
     dataset_dir = Path(config["dataset_dir"])
     split = str(config["split"])
     annotation_file = dataset_dir / "annotations" / f"{split}.json"
@@ -136,6 +69,14 @@ def run_inference_job(
 
     run_prefix = prefix or str(config.get("run_prefix") or "run")
     run_kind = str(config.get("run_kind") or ("eval" if run_prefix == "ev" else "infer"))
+    limit = config["inference"].get("limit")
+    if (
+        run_kind == "eval"
+        and limit is not None
+        and limit > 0
+        and int(limit) < len(read_json(annotation_file)["images"])
+    ):
+        raise ValueError("전체 평가에 부분 추론을 사용할 수 없습니다. inference.limit을 확인하세요.")
     change_method = str(config.get("change_method") or "eval")
 
     def build_name(seq: str) -> str:
@@ -149,21 +90,25 @@ def run_inference_job(
         prefix=run_prefix,
         name_builder=build_name,
     )
-    with rundir.lock(run_dir), rundir.execution_log(run_dir):
+    with rundir.lock(run_dir), session.execution_log(run_dir):
         record: dict | None = None
         try:
             write_yaml(run_dir / "config.yaml", config)
             prov = provenance.collect(dataset_dir, repo_dir)
             inf_cfg = config["inference"]
-            record = _build_prediction_record(
-                run_dir=run_dir,
-                repo_dir=repo_dir,
-                spec=spec,
+            predict_options = _prediction_options(inf_cfg)
+            record = session.new_prediction_record(
+                run_dir,
+                repo_dir,
+                model_fields=prediction_model_fields(spec),
                 prov=prov,
                 split=split,
                 annotation_file=annotation_file,
-                inf_cfg=inf_cfg,
-                device=str(config["device"]),
+                inference={
+                    **predict_options,
+                    "batch": int(inf_cfg["batch"]),
+                    "device": str(config["device"]),
+                },
             )
             rundir.write_record(run_dir, record)
 
@@ -175,7 +120,6 @@ def run_inference_job(
             vis_count = int(vis_cfg.get("count", 0))
             vis_dir = (run_dir / "visualizations") if vis_count > 0 else None
 
-            predict_options = _prediction_options(inf_cfg)
             pred_path = run_dir / "predictions.jsonl"
             summary = run_dataset(
                 detector,
@@ -184,7 +128,7 @@ def run_inference_job(
                 pred_path,
                 **predict_options,
                 batch_size=int(inf_cfg["batch"]),
-                limit=inf_cfg.get("limit"),
+                limit=limit,
                 visualize_dir=vis_dir,
                 visualize_count=vis_count,
                 visualize_conf=float(vis_cfg.get("conf", 0.25)),
@@ -214,15 +158,13 @@ def run_inference_job(
                     lat_result["p95_ms"],
                 )
 
-            record["status"] = "predicted"
-            record["finished"] = rundir.utc_now()
-            rundir.write_record(run_dir, record)
+            session.finish_run(run_dir, record, status="predicted")
             logger.info("추론 완료: %s (%d장)", run_dir, summary["images"])
             return run_dir
         except (Exception, KeyboardInterrupt) as error:
             logger.exception("추론 실패: %s", run_dir)
             if record is not None:
-                _mark_run_failed(run_dir, record, error)
+                session.finish_run(run_dir, record, error=error)
             raise
 
 
@@ -253,15 +195,6 @@ def parse_sweep(eval_cfg: dict, prefix: str) -> tuple[list[float], str]:
     return values, spec
 
 
-def load_test_subsets(dataset_dir: Path, split: str) -> dict[str, dict] | None:
-    """test 분할이면 test-*.json 출처별 COCO 문서를 읽는다."""
-    if split != "test":
-        return None
-    ann_dir = Path(dataset_dir) / "annotations"
-    subsets = {path.stem: read_json(path) for path in sorted(ann_dir.glob("test-*.json"))}
-    return subsets or None
-
-
 def _evaluation_directory(
     config: dict,
     repo_dir: Path,
@@ -285,58 +218,8 @@ def _evaluation_directory(
     return run_inference(inference, repo_dir)
 
 
-def _start_evaluation(run_dir: Path, record: dict, config: dict) -> None:
-    """기존 실행 이름을 유지하고 평가 시작 상태를 저장한다."""
-    record["status"] = "evaluating"
-    if config.get("name") is None:
-        record["mlflow_run_name"] = (
-            run_dir.name
-            if "__" in run_dir.name
-            else format_eval_run_name(
-                run_dir.name,
-                str(record["split"]),
-                str(record["model_id"]),
-                str(record.get("role") or "candidate"),
-                str(config["tracking"].get("change_method") or "eval"),
-            )
-        )
-    rundir.write_record(run_dir, record)
-
-
-@dataclass(frozen=True)
-class _EvaluationInputs:
-    run_dir: Path
-    dataset_dir: Path
-    split: str
-    model_id: str
-    coco: dict
-    predictions: list[ImagePrediction]
-
-
-def _load_evaluation_inputs(
-    run_dir: Path, repo_dir: Path, dataset_dir: Path, record: dict
-) -> _EvaluationInputs:
-    """실행에 사용한 라벨과 예측을 읽는다."""
-    annotation_path = repo_dir / record["annotation_file"]
-    if not annotation_path.is_file():
-        annotation_path = dataset_dir / "annotations" / f"{record['split']}.json"
-    coco_doc = read_json(annotation_path)
-    pred_path = run_dir / "predictions.jsonl"
-    if not pred_path.is_file():
-        raise FileNotFoundError(f"predictions.jsonl이 없습니다: {pred_path}")
-    predictions = read_predictions_jsonl(pred_path)
-    return _EvaluationInputs(
-        run_dir=run_dir,
-        dataset_dir=dataset_dir,
-        split=str(record["split"]),
-        model_id=str(record["model_id"]),
-        coco=coco_doc,
-        predictions=predictions,
-    )
-
-
 def _evaluate_details(
-    inputs: _EvaluationInputs,
+    inputs: EvaluationInputs,
     eval_cfg: dict,
     per_image_rows: list[dict],
     match_records: list[dict],
@@ -446,10 +329,10 @@ def run_evaluation_job(
                 diff_tags_map=diff_tags_map,
             )
 
-        with rundir.execution_log(run_dir):
+        with session.execution_log(run_dir):
             try:
-                _start_evaluation(run_dir, record, config)
-                inputs = _load_evaluation_inputs(run_dir, repo_dir, dataset_dir, record)
+                session.start_evaluation(run_dir, record, config)
+                inputs = load_evaluation_inputs(run_dir, repo_dir, dataset_dir, record)
                 latency_path = run_dir / "latency.json"
                 if latency_path.is_file():
                     latency_data = read_json(latency_path)
@@ -497,10 +380,7 @@ def run_evaluation_job(
                         logger.info("메타데이터 확인: raw_meta=%s", build_info.get("raw_meta"))
                 _evaluate_details(inputs, eval_cfg, per_image_rows, match_records, metadata_dir)
 
-                record["status"] = "completed"
-                record["finished"] = rundir.utc_now()
-                record["error"] = None
-                rundir.write_record(run_dir, record)
+                session.finish_run(run_dir, record)
 
                 if tracking_kind == "mlflow":
                     log_result(failed=False)
@@ -509,105 +389,10 @@ def run_evaluation_job(
                 return run_dir
             except (Exception, KeyboardInterrupt) as error:
                 logger.exception("평가 실패: %s", run_dir)
-                _mark_run_failed(run_dir, record, error)
+                session.finish_run(run_dir, record, error=error)
                 if tracking_kind == "mlflow":
                     try:
                         log_result(failed=True)
                     except Exception:
                         logger.exception("실패 평가 Run의 MLflow 기록에 실패했습니다.")
                 raise
-
-
-def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:
-    """유효하고 완료된 평가 Run의 run.json·metrics.json·latency.json을 읽는다."""
-    info = rundir.read_record(run_dir)
-    if info.get("status") != "completed":
-        raise ValueError(
-            f"완료되지 않은 평가 Run은 비교할 수 없습니다: {run_dir} (status={info.get('status')})"
-        )
-    if info.get("experiment_status") == "invalid":
-        raise ValueError(f"invalid 처리된 평가 Run은 비교할 수 없습니다: {run_dir}")
-    metrics = read_json(run_dir / "metrics.json")
-    lat_path = run_dir / "latency.json"
-    latency = read_json(lat_path) if lat_path.is_file() else None
-    return info, metrics, latency
-
-
-def load_run_artifacts(run_dir: Path) -> tuple[list, list[dict], list[dict]]:
-    """나란히 비교에 필요한 predictions·per_image·matches를 읽는다."""
-    return (
-        read_predictions_jsonl(run_dir / "predictions.jsonl"),
-        read_csv(run_dir / "per_image.csv"),
-        read_jsonl(run_dir / "matches.jsonl"),
-    )
-
-
-def compare_runs(
-    run_a_dir: Path,
-    run_b_dir: Path,
-    *,
-    dataset_dir: Path,
-    output_root: Path = Path("outputs/runs/detect/eval/compare"),
-    max_improved: int = 10,
-    max_degraded: int = 10,
-) -> Path:
-    """두 평가 Run의 정량·slice·나란히 비교 결과를 생성한다."""
-    run_a_dir = Path(run_a_dir)
-    run_b_dir = Path(run_b_dir)
-    info_a, metrics_a, lat_a = load_completed_run(run_a_dir)
-    info_b, metrics_b, lat_b = load_completed_run(run_b_dir)
-
-    comparison = eval_baseline.compare_metrics(
-        run_a_dir,
-        run_b_dir,
-        metrics_a,
-        metrics_b,
-        run_a_info=info_a,
-        run_b_info=info_b,
-        latency_a=lat_a,
-        latency_b=lat_b,
-    )
-
-    out_dir = Path(output_root) / f"{run_a_dir.name}__{run_b_dir.name}"
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    if (run_a_dir / "slices.csv").is_file() and (run_b_dir / "slices.csv").is_file():
-        eval_slices.compute_slices_delta(
-            run_a_dir / "slices.csv",
-            run_b_dir / "slices.csv",
-            out_dir / "slices_delta.csv",
-        )
-
-    if max_improved > 0 or max_degraded > 0:
-        split = str(info_a["split"])
-        ann_path = Path(dataset_dir) / "annotations" / f"{split}.json"
-        if ann_path.is_file():
-            coco_doc = read_json(ann_path)
-            preds_a, per_a, matches_a = load_run_artifacts(run_a_dir)
-            preds_b, per_b, matches_b = load_run_artifacts(run_b_dir)
-            comparison["side_by_side"] = eval_qual.render_side_by_side_comparisons(
-                coco_doc,
-                preds_a,
-                preds_b,
-                per_a,
-                per_b,
-                matches_a,
-                matches_b,
-                resolve_image_root(Path(dataset_dir)),
-                out_dir / "side_by_side",
-                label_a=str(info_a["model_id"]),
-                label_b=str(info_b["model_id"]),
-                max_improved=max_improved,
-                max_degraded=max_degraded,
-            )
-
-    write_json(out_dir / "comparison.json", comparison)
-
-    logger.info(
-        "비교 완료: %s (ΔAP50-95=%s, ΔRecall=%s, ΔFN=%s)",
-        out_dir,
-        comparison["coco"]["AP50-95"]["delta"],
-        comparison["fixed"]["recall"]["delta"],
-        comparison["fixed"]["fn"]["delta"],
-    )
-    return out_dir

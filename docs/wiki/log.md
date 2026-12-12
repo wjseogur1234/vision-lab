@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.57"
+version: "0.15.0-draft.59"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,18 @@ updated: 2026-12-12
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-12] query | 학습 재개와 가중치 관리, 평가 입력과 비교 분리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)와 [학습 실행 기록 설계](phase_1/analyses/training-logging-design.md)에 재개 잠금과 설정 비교를 반영했다.
+- [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)와 [로그 계층](phase_2/analyses/experiment-classification-log-design.md)에 레지스트리, 평가 입력과 비교 모듈을 반영했다.
+- [정량 평가](phase_2/concepts/quantitative-evaluation.md)에 예측 행의 검증 기준을 정리했다.
+
+## [2026-12-12] query | 실행 흐름과 실행 기록 분리
+
+- [학습 구조](phase_1/analyses/training-architecture.md)와 [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)에 `pipeline.py` 경로를 반영했다.
+- [학습 실행 기록 설계](phase_1/analyses/training-logging-design.md)에 `tracking.session`의 역할을 적었다.
+- [로그 계층](phase_2/analyses/experiment-classification-log-design.md), [평가 절차](phase_2/concepts/evaluation-protocol.md), [MLflow 기록 규격](requirements/mlflow-tracking-spec.md)의 모듈 참조를 고쳤다.
 
 ## [2026-12-12] query | 학습과 평가의 실행 기록 정리
 

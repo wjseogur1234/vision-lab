@@ -78,6 +78,8 @@ class ImagePrediction:
 
     @classmethod
     def from_dict(cls, data: dict) -> "ImagePrediction":
+        if not isinstance(data.get("detections"), list):
+            raise TypeError("예측 행의 detections는 목록이어야 합니다. 검출이 없으면 []를 씁니다.")
         return cls(
             schema_version=int(data.get("schema_version", SCHEMA_VERSION)),
             image_id=int(data["image_id"]),
@@ -85,7 +87,7 @@ class ImagePrediction:
             width=int(data["width"]),
             height=int(data["height"]),
             model_id=str(data["model_id"]),
-            detections=[Detection.from_dict(d) for d in data.get("detections", [])],
+            detections=[Detection.from_dict(d) for d in data["detections"]],
             batch_size=int(data.get("batch_size", 1)),
             latency_ms=float(data.get("latency_ms", 0.0)),
         )

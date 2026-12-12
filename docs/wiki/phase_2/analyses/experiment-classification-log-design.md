@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.4"
+version: "0.3.6"
 tags: [phase-2, mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/phase_2/concepts/evaluation-protocol.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0005-processed-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0010-local-folder-matches-mlflow-run-name.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
 created: 2026-12-11
@@ -320,9 +320,9 @@ flowchart TD
 
 | 로그 유형 | 생성 모듈 | Source of Truth (1차 원본) | MLflow 저장 여부 | 중복 방지·보존 규칙 |
 |---|---|---|---|---|
-| **1. Execution Log** | `utils.logger`, `tracking.rundir` | `<run_dir>/execution.log`, `<run_dir>/run.json` | 아니오 (상태·오류 요약 tag만) | 원문 로그는 로컬에만 둔다. 실패 원인 확인은 로컬 `execution.log`에서 한다 |
-| **2. Training Log** | `train.session`, `tracking.train` | 가중치·세부 로그: `<run_dir>/{weights/,train.log,metrics.jsonl}` / 실험 비교: `person-detection/train` | Metrics + `Datasets` + `LoggedModel` + `config.yaml`, `config_diff.json`, `train_config.yaml`, `metrics.jsonl`, `best.pt`(설정 제어) | `last.pt`·`train.log`·중간 `val/` 이미지는 업로드 금지. `log_checkpoints=false`로 `best.pt` 중복 복사 차단 가능 |
-| **3. Evaluation Log** | `eval.session`, `tracking.eval` | 원시 예측·이미지별 결과: `<run_dir>/{predictions.jsonl,matches.jsonl,per_image.csv,qualitative/*.jpg}` / 실험 비교: `person-detection/eval` | Metrics + `Datasets` + `LoggedModel` 입력 + `config.yaml`, `config_diff.json`, `run.json`, `metrics.json`, `latency.json`, `slices.csv`, `curves/`, `qualitative/cases.csv` | 대용량 파일(`predictions.jsonl` ~90 MB, `matches.jsonl` ~9 MB, `per_image.csv` ~4 MB, 그린 이미지)은 로컬 SoT 경로와 SHA-256만 `run.json`에 남긴다(제안 4A) |
+| **1. Execution Log** | `tracking.session`, `tracking.rundir`, `utils.logger` | `<run_dir>/execution.log`, `<run_dir>/run.json` | 아니오 (상태·오류 요약 tag만) | 원문 로그는 로컬에만 둔다. 실패 원인 확인은 로컬 `execution.log`에서 한다 |
+| **2. Training Log** | `train.pipeline`, `tracking.train` | 가중치·세부 로그: `<run_dir>/{weights/,train.log,metrics.jsonl}` / 실험 비교: `person-detection/train` | Metrics + `Datasets` + `LoggedModel` + `config.yaml`, `config_diff.json`, `train_config.yaml`, `metrics.jsonl`, `best.pt`(설정 제어) | `last.pt`·`train.log`·중간 `val/` 이미지는 업로드 금지. `log_checkpoints=false`로 `best.pt` 중복 복사 차단 가능 |
+| **3. Evaluation Log** | `eval.pipeline`, `tracking.eval` | 원시 예측·이미지별 결과: `<run_dir>/{predictions.jsonl,matches.jsonl,per_image.csv,qualitative/*.jpg}` / 실험 비교: `person-detection/eval` | Metrics + `Datasets` + `LoggedModel` 입력 + `config.yaml`, `config_diff.json`, `run.json`, `metrics.json`, `latency.json`, `slices.csv`, `curves/`, `qualitative/cases.csv` | 대용량 파일(`predictions.jsonl` ~90 MB, `matches.jsonl` ~9 MB, `per_image.csv` ~4 MB, 그린 이미지)은 로컬 SoT 경로와 SHA-256만 `run.json`에 남긴다(제안 4A) |
 | **4. Inference Log** | `infer.pipeline`, `scripts/infer/run_inference.py` | `outputs/runs/detect/infer/<실행명>/{predictions.jsonl,latency.json,run.json,execution.log}` | **기록 안 함** | 단독 추론은 실험 비교 단위가 아니다. 평가 시 `run_dir`로 참조하거나 평가 폴더 안에서 생성한다 |
 | **5. Dataset Log** | `data.{build_coco,validate,metadata}` | `data/processed/<ds>/` + `.dvc`, `outputs/runs/detect/eval/data/<ds>/report.json`, `data/processed/metadata/<ds>/build.json` | **Run 생성 안 함** (`MetaDataset` 메타 참조만 `log_input`) | 데이터셋 파일 중복 저장 금지 |
 | **6. System Log** | MLflow System Metrics, `infer.pipeline` | 학습: MLflow `system/*` / 지연: `<run_dir>/latency.json` | 학습 `system/*`, 평가 `eval/latency/*` + `env.device` | 별도 시스템 모니터링 스택은 두지 않는다 |
@@ -440,7 +440,7 @@ flowchart LR
 |---|---|---|
 | 1 | ADR-0009 승인, ADR-0006 `대체됨` 전환, 규격 문서 갱신 | `docs/adr/adr-0009-*.md`, `docs/adr/adr-0006-*.md`, `docs/wiki/requirements/mlflow-tracking-spec.md`, `training-logging-design.md`, `eval-inference-architecture.md` |
 | 2 | 공용 Diff·명명·접두사 시퀀스 구현 | `src/tracking/config_diff.py`, `src/tracking/rundir.py` |
-| 3 | Train·Eval·Infer 설정 및 MLflow 네이티브 Dataset·Model·추적 코드 반영 | `configs/train/tracking/mlflow.yaml`, `configs/train/experiment/smoke.yaml`, `configs/eval/{evaluate,models}.yaml`, `configs/infer/inference.yaml`, `src/tracking/`, `src/train/session.py`, `src/eval/{session,baseline}.py` |
+| 3 | Train·Eval·Infer 설정 및 MLflow 네이티브 Dataset·Model·추적 코드 반영 | `configs/train/tracking/mlflow.yaml`, `configs/train/experiment/smoke.yaml`, `configs/eval/{evaluate,models}.yaml`, `configs/infer/inference.yaml`, `src/tracking/`, `src/train/pipeline.py`, `src/eval/{pipeline,registry,inputs,comparison}.py` |
 | 4 | 단위·호환성·MLflow SQLite 분리·Dataset/Model 기록 테스트 추가 및 `pytest`·`ruff` 검증 | `tests/src/tracking/`, `tests/src/train/`, `tests/src/eval/` |
 
 ### 10.3 검증 기준 (Definition of Done)

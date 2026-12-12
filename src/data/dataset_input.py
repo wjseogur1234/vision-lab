@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from pathlib import Path
 
-from utils.file_io import read_json, read_yaml, sha256_file
+from utils.file_io import read_csv, read_json, read_yaml, sha256_file
 
 
 def read_dataset_metadata(dataset_dir: Path) -> dict:
@@ -25,6 +25,18 @@ def read_coco_splits(
         hashes[relative] = sha256_file(path, 12)
         documents[split] = read_json(path)
     return documents, hashes
+
+
+def read_dataset_inputs(
+    dataset_dir: Path, splits: Sequence[str]
+) -> tuple[dict[str, dict], list[dict], dict[str, str]]:
+    """COCO 문서와 선택적 manifest.csv를 읽는다. 중복 행도 검증에 넘긴다."""
+    documents, hashes = read_coco_splits(dataset_dir, splits)
+    manifest = dataset_dir / "manifest.csv"
+    if not manifest.is_file():
+        return documents, [], hashes
+    hashes[manifest.name] = sha256_file(manifest, 12)
+    return documents, read_csv(manifest), hashes
 
 
 def annotations_by_image(document: dict) -> dict[int, list[dict]]:

@@ -5,7 +5,7 @@ from pathlib import Path
 import hydra
 from scripts._common import EVAL_CONFIG_PATH, resolve_config
 
-from eval.session import compare_runs
+from eval.comparison import compare_runs
 
 
 @hydra.main(version_base=None, config_path=EVAL_CONFIG_PATH, config_name="compare")

@@ -14,11 +14,11 @@ from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
-from utils.file_io import read_csv, sha256_file, write_csv, write_json
+from utils.file_io import sha256_file, write_csv, write_json
 from utils.visualizer import GT_COLOR, draw_boxes, save_image
 
 from .child_zone import capture_group
-from .dataset_input import read_coco_splits, read_dataset_metadata
+from .dataset_input import read_dataset_inputs, read_dataset_metadata
 from .dataset_output import prepare_output_directory, publish_directory
 from .metadata import size_bucket
 
@@ -181,12 +181,7 @@ def validate_dataset(
         else resolve_image_root(dataset_dir, metadata)
     )
 
-    documents, inputs_hash = read_coco_splits(dataset_dir, splits)
-    manifest_path = dataset_dir / "manifest.csv"
-    manifest_rows: list[dict] = []
-    if manifest_path.is_file():
-        inputs_hash["manifest.csv"] = sha256_file(manifest_path, 12)
-        manifest_rows = read_csv(manifest_path)
+    documents, manifest_rows, inputs_hash = read_dataset_inputs(dataset_dir, splits)
 
     issues: list[dict] = []
 

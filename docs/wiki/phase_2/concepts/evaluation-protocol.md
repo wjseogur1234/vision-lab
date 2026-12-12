@@ -1,6 +1,6 @@
 ---
 type: concept
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 sources: ["wiki/requirements/baseline-spec.md", "wiki/phase_1/concepts/libreyolo-metrics.md", "wiki/phase_1/analyses/baseline-comparison-e50.md", "wiki/phase_2/analyses/phase2-plan.md", "GLOSSARY.md"]
 created: 2026-12-11
@@ -154,7 +154,7 @@ updated: 2026-12-12
 - 공통 기준(0.25)으로 모든 모델을 먼저 비교한다.
 - `best_conf` 지표는 따로 적는다. 공통 기준 지표를 대신하지 않는다.
 - 최종 평가 때 `eval.override_best_conf`에 검증에서 정한 값을 넣는다.
-  [평가 코드](../../../../src/eval/session.py)는 값이 없어도 경고 후 계속한다.
+  [평가 코드](../../../../src/eval/pipeline.py)는 값이 없어도 경고 후 계속한다.
   최종 평가에 쓰기 전에 검증 기준값이 적용됐는지 확인한다.
 - LibreYOLO 학습 기록의 `best_conf`와 이 `best_conf`는 계산 방법이 다르다. 섞어 쓰지 않는다.
 

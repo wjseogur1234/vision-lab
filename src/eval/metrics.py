@@ -17,6 +17,7 @@ from faster_coco_eval import COCO, COCOeval_faster
 
 from data.dataset_input import annotations_by_image
 from data.metadata import size_bucket
+from eval.inputs import index_predictions
 from eval.schema import (
     CONF_SWEEP_FIELDS,
     CONFUSION_FIELDS,
@@ -34,6 +35,7 @@ import matplotlib.pyplot as plt
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_PR_POINTS = 101
 DEFAULT_CONF_SWEEP = [round(0.10 + 0.05 * i, 2) for i in range(17)]
 DEFAULT_IOU_SWEEP = [round(0.50 + 0.05 * i, 2) for i in range(10)]
 
@@ -230,16 +232,23 @@ def _group_gt_and_preds(
     coco_doc: dict,
     predictions: Sequence[ImagePrediction],
     image_ids_subset: set[int] | None = None,
+    *,
+    model_id: str | None = None,
 ) -> list[_ImageInputs]:
-    """COCO 이미지 순서를 유지한다. 예측이 없는 이미지도 평가에 포함한다."""
+    """전체 평가에서는 예측을 검증한다. 개별 지표는 일부 이미지로도 계산한다."""
+    if model_id is not None:
+        indexed = index_predictions(coco_doc, predictions, model_id=model_id)
+    else:
+        indexed = {int(pred.image_id): pred for pred in predictions}
     gt_by_img = annotations_by_image(coco_doc)
-    detections = {int(pred.image_id): pred.detections for pred in predictions}
     inputs = []
     for image in coco_doc["images"]:
         image_id = int(image["id"])
         if image_ids_subset is not None and image_id not in image_ids_subset:
             continue
-        inputs.append(_ImageInputs(image, gt_by_img.get(image_id, []), detections.get(image_id, ())))
+        pred = indexed.get(image_id)
+        detections = pred.detections if pred is not None else ()
+        inputs.append(_ImageInputs(image, gt_by_img.get(image_id, []), detections))
     return inputs
 
 
@@ -253,7 +262,12 @@ def compute_fixed_metrics(
 ) -> tuple[dict, dict, list[dict], list[dict]]:
     """고정 기준값(conf, iou)으로 전체 지표, 음성 오탐, 이미지별 표, 짝짓기 기록을 계산한다."""
     images = _group_gt_and_preds(coco_doc, predictions, image_ids_subset)
+    return _fixed_metrics(images, conf_thres=conf_thres, iou_thres=iou_thres)
 
+
+def _fixed_metrics(
+    images: Sequence[_ImageInputs], *, conf_thres: float, iou_thres: float
+) -> tuple[dict, dict, list[dict], list[dict]]:
     total_tp = 0
     total_fp = 0
     total_fn = 0
@@ -357,10 +371,16 @@ def compute_pr_curve(
     predictions: Sequence[ImagePrediction],
     *,
     iou_thres: float = 0.50,
-    num_points: int = 101,
+    num_points: int = DEFAULT_PR_POINTS,
 ) -> list[dict]:
     """모든 예측을 score 내림차순으로 정렬해 IoU 기준 PR 곡선(101점 보간)을 계산한다."""
     images = _group_gt_and_preds(coco_doc, predictions)
+    return _pr_curve(images, iou_thres=iou_thres, num_points=num_points)
+
+
+def _pr_curve(
+    images: Sequence[_ImageInputs], *, iou_thres: float, num_points: int
+) -> list[dict]:
     total_gt = sum(len(item.annotations) for item in images)
 
     scored_matches: list[tuple[float, int]] = []
@@ -420,7 +440,25 @@ def compute_sweeps(
 ) -> tuple[list[dict], list[dict], dict]:
     """신뢰도 스윕, IoU 스윕, best_conf 지표를 계산한다."""
     images = _group_gt_and_preds(coco_doc, predictions)
+    return _sweeps(
+        images,
+        conf_fixed=conf_fixed,
+        iou_match=iou_match,
+        conf_grid=conf_grid,
+        iou_grid=iou_grid,
+        override_best_conf=override_best_conf,
+    )
 
+
+def _sweeps(
+    images: Sequence[_ImageInputs],
+    *,
+    conf_fixed: float,
+    iou_match: float,
+    conf_grid: Sequence[float],
+    iou_grid: Sequence[float],
+    override_best_conf: float | None,
+) -> tuple[list[dict], list[dict], dict]:
     # 두 스윕과 검증 분할의 기준값이 겹쳐도 같은 짝짓기는 한 번만 한다.
     summaries: dict[tuple[float, float], dict] = {}
 
@@ -533,23 +571,23 @@ def evaluate_predictions(
     subset_docs: dict[str, dict] | None = None,
 ) -> tuple[dict, list[dict], list[dict]]:
     """전체 정량 평가를 수행하고 run 폴더 산출물을 저장한다."""
+    images = _group_gt_and_preds(coco_doc, predictions, model_id=model_id)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     coco_metrics = compute_coco_metrics(coco_doc, predictions)
-    fixed, negatives, per_image_rows, match_records = compute_fixed_metrics(
-        coco_doc, predictions, conf_thres=conf_fixed, iou_thres=iou_match
+    fixed, negatives, per_image_rows, match_records = _fixed_metrics(
+        images, conf_thres=conf_fixed, iou_thres=iou_match
     )
-    f1_conf_rows, iou_sweep_rows, best_conf_summary = compute_sweeps(
-        coco_doc,
-        predictions,
+    f1_conf_rows, iou_sweep_rows, best_conf_summary = _sweeps(
+        images,
         conf_fixed=conf_fixed,
         iou_match=iou_match,
         conf_grid=conf_grid,
         iou_grid=iou_grid,
         override_best_conf=override_best_conf,
     )
-    pr_rows = compute_pr_curve(coco_doc, predictions, iou_thres=iou_match)
+    pr_rows = _pr_curve(images, iou_thres=iou_match, num_points=DEFAULT_PR_POINTS)
 
     total_preds_all = sum(len(p.detections) for p in predictions)
     total_preds_fixed = sum(int(r["pred"]) for r in per_image_rows)

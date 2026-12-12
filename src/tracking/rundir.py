@@ -8,11 +8,9 @@ import shutil
 import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
 from pathlib import Path
 
 from utils.file_io import read_json
-from utils.logger import attach_file_handler, detach_handler
 
 RUN_NUMBER = re.compile(r"run-([0-9]+)(?:__.*)?")
 VALID_PREFIX = re.compile(r"^[a-z0-9]+$")
@@ -86,43 +84,8 @@ def lock(run_dir: Path) -> Iterator[None]:
         os.close(fd)
 
 
-@contextmanager
-def execution_log(run_dir: Path) -> Iterator[None]:
-    """실행 중에만 execution.log를 연다. LibreYOLO는 자체 로그에 기록한다."""
-    handler = attach_file_handler(run_dir / "execution.log", exclude=("libreyolo",))
-    try:
-        yield
-    finally:
-        detach_handler(handler)
-
-
-def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
 def relative_path(path: Path, repo_dir: Path) -> str:
     return os.path.relpath(path.resolve(), repo_dir.resolve())
-
-
-def new_execution() -> dict:
-    return {
-        "started_at": utc_now(),
-        "ended_at": None,
-        "status": "running",
-        "failed_stage": None,
-        "error": None,
-    }
-
-
-def finish_execution(execution: dict, stage: str, error: BaseException | None = None) -> None:
-    if error is None:
-        execution["status"] = "completed"
-    else:
-        execution["status"] = "interrupted" if isinstance(error, KeyboardInterrupt) else "failed"
-        execution["failed_stage"] = stage
-        message = " ".join(str(error).splitlines())
-        execution["error"] = f"{type(error).__name__}: {message}".rstrip(": ")
-    execution["ended_at"] = utc_now()
 
 
 def preserve_initial_config(run_dir: Path) -> None:

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from eval import session
+from eval import pipeline
 
 
 def run_inference_job(config: dict, repo_dir: Path) -> Path:
@@ -11,7 +11,7 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
     from infer.models import load
     from infer.pipeline import measure_latency, run_dataset_inference
 
-    return session.run_inference_job(
+    return pipeline.run_inference_job(
         config,
         repo_dir,
         load_detector=load,
@@ -22,4 +22,4 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
 
 def run_evaluation_job(config: dict, repo_dir: Path) -> Path:
     """기존 예측을 평가한다. 실행 폴더를 지정하지 않으면 먼저 추론한다."""
-    return session.run_evaluation_job(config, repo_dir, run_inference=run_inference_job)
+    return pipeline.run_evaluation_job(config, repo_dir, run_inference=run_inference_job)

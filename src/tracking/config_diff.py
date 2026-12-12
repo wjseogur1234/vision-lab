@@ -22,6 +22,15 @@ DEFAULT_IGNORED_KEYS = frozenset(
 )
 
 
+def differing_keys(before: dict, after: dict, ignore: Collection[str] = ()) -> list[str]:
+    """추가·삭제·변경된 키를 정렬한다. 키 누락과 명시한 None을 구분한다."""
+    return sorted(
+        key
+        for key in (before.keys() | after.keys()) - set(ignore)
+        if key not in before or key not in after or before[key] != after[key]
+    )
+
+
 def flatten_config(data: dict | None, prefix: str = "") -> dict[str, object]:
     """중첩 딕셔너리를 점 표기법 키로 평탄화한다."""
     if not isinstance(data, dict):
@@ -106,16 +115,13 @@ def compute_config_diff(
     added: list[dict] = []
     removed: list[dict] = []
 
-    for key in sorted(set(base_flat) | set(curr_flat)):
-        in_base = key in base_flat
-        in_curr = key in curr_flat
-        if in_base and in_curr:
-            if base_flat[key] != curr_flat[key]:
-                changed.append({"key": key, "baseline": base_flat[key], "current": curr_flat[key]})
-        elif in_curr:
+    for key in differing_keys(base_flat, curr_flat):
+        if key not in base_flat:
             added.append({"key": key, "current": curr_flat[key]})
-        else:
+        elif key not in curr_flat:
             removed.append({"key": key, "baseline": base_flat[key]})
+        else:
+            changed.append({"key": key, "baseline": base_flat[key], "current": curr_flat[key]})
 
     total = len(changed) + len(added) + len(removed)
     summary = format_diff_summary(changed, added, removed)

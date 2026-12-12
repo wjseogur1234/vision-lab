@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.0.0-draft.19"
+version: "0.0.0-draft.21"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
@@ -29,8 +29,9 @@ updated: 2026-12-12
 - 추론 결과를 먼저 파일로 쓴다. 전체 평가와 슬라이스 평가, 정성 분석, 모델 비교는 그 파일을 읽는다.
   모델을 다시 돌리지 않고 분석을 반복한다.
 - `infer` 패키지는 학습·평가·API 모듈을 불러오지 않는다.
-- [workflows.detection](../../../../src/workflows/detection.py)이 추론 함수를 `eval.session`에 전달한다.
-  `eval.session`이 파일과 실행 상태를 관리한다.
+- [workflows.detection](../../../../src/workflows/detection.py)이 추론 함수를 `eval.pipeline`에 전달한다.
+  [eval.pipeline](../../../../src/eval/pipeline.py)이 추론과 평가 순서를 제어한다.
+  [tracking.session](../../../../src/tracking/session.py)은 실행 상태와 로그를 관리한다.
   전체 지표 계산, 슬라이스 평가와 정성 사례 선별은 같은 라벨과 예측을 쓴다.
   `tracking.eval.record_mlflow`가 평가 결과를 기록하고 `run.json`에 Run ID를 저장한다.
 - 새 라이브러리를 들이지 않는다. `lab` 이미지에 있는 것을 쓴다(5.7절).
@@ -43,7 +44,7 @@ updated: 2026-12-12
 
 | 모듈 | 책임 | 입력 | 출력 | TASK |
 |---|---|---|---|---|
-| `data.dataset_input` | 분할별 COCO 파일 읽기와 이미지별 라벨 묶기 | 데이터셋 폴더, 분할 목록 | 메타데이터, COCO 문서, 파일 해시 | 공용 |
+| `data.dataset_input` | COCO와 선택적 `manifest.csv` 읽기, 해시 계산과 이미지별 라벨 묶기 | 데이터셋 폴더, 분할 목록 | 메타데이터, COCO 문서, 파일 해시 | 공용 |
 | `data.dataset_output` | 임시 폴더 준비와 결과 폴더 교체 | 결과 경로, 저장할 파일 | 결과 폴더 | 공용 |
 | `data.validate` | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·누출 검사. GT 그리기 | 데이터셋 폴더 | 검증 결과 폴더(5.5절) | 01 |
 | `data.metadata` | 이미지·객체 메타데이터 추출, 검사, 저장 | `manifest.csv`, COCO JSON, 101 원본 `meta` | [metadata-schema](../concepts/metadata-schema.md)의 파일 | 05 |
@@ -54,13 +55,16 @@ updated: 2026-12-12
 | `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/` | 04 |
 | `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
 | `eval.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
-| `eval.baseline` | 모델 레지스트리 읽기, 역할 확인, 비교 조건 검사, Δ 계산 | `configs/eval/models.yaml` 값, 평가 결과 | `ModelSpec`, 비교 결과 | 02 |
+| [eval.registry](../../../../src/eval/registry.py) | 모델 레지스트리와 학습 기록 읽기 | `configs/eval/models.yaml`, 학습 `run.json` | `ModelSpec`, 모델 출처 | 02 |
+| [eval.inputs](../../../../src/eval/inputs.py) | 라벨과 예측 읽기, 해시와 이미지별 대응 검사 | 평가 폴더와 데이터셋 | 평가 입력과 이미지별 예측 | 04 |
+| [eval.comparison](../../../../src/eval/comparison.py) | 완료 상태와 평가 조건 검사, 지표 차이와 사례 비교 | 평가 결과 두 건 | 비교 폴더 | 02, 06, 07 |
 | `tracking.eval` | 평가 Run의 MLflow 기록. tag, Description, 학습 Run 연결 | 평가 결과, Run 정보 | MLflow Run | 08 |
 | `workflows.detection` | 단독 추론과 평가에 같은 추론 함수를 연결한다 | 설정 사전, 프로젝트 경로 | 실행 폴더 | 02~08 |
-| `eval.session` | 추론·평가·비교 실행 흐름. 실행 폴더, 상태, 다른 eval 모듈 호출 | Hydra에서 푼 설정 값 | 평가 실행 폴더, 비교 폴더 | 02~08 |
+| `eval.pipeline` | 추론·평가 순서 제어와 평가 모듈 호출 | Hydra에서 푼 설정 값 | 평가 실행 폴더 | 02~08 |
 | `tracking.common` | MLflow 연결, 공통 태그, 데이터셋과 모델 등록 | 실행 설정과 출처 | MLflow 실험과 등록 정보 | 08 |
 | `tracking.schema` | 실행 이름, 태그 값, 모델 별칭과 공통 지표 이름 정의 | 기록 규격 | 계산·비교·기록에 쓰는 지표 목록 | 공용 |
-| `tracking.rundir` | 실행 폴더 확보, 잠금, 실행 기록 관리 | 실행 경로와 상태 | `run.json` | 공용 |
+| `tracking.rundir` | 실행 폴더 확보와 잠금, 파일 입출력 | 실행 경로와 기록 | `run.json` | 공용 |
+| `tracking.session` | 실행 기록 생성, 시작·종료 상태 저장, 실행 로그 관리 | 실행 경로, 모델 정보와 출처 | `run.json`, `execution.log` | 공용 |
 | `tracking.provenance` | 코드와 데이터의 출처 수집 | 저장소와 데이터셋 경로 | 버전과 해시 | 공용 |
 | `tracking.config_diff` | 기준 실행과의 설정 차이 계산 | 두 실행의 설정 | `config_diff.json`과 태그 | 공용 |
 | `utils.file_io` | 파일 SHA-256 계산, JSON·JSONL·CSV·YAML 읽기와 쓰기 | 경로, 값 | 해시, 값, 파일 | 공용 |
@@ -76,7 +80,7 @@ updated: 2026-12-12
 | `scripts/data/build_metadata.py` | `configs/prep/build_metadata.yaml` | `data.metadata` |
 | `scripts/infer/run_inference.py` | `configs/infer/inference.yaml` | `workflows.detection.run_inference_job` |
 | `scripts/eval/evaluate.py` | `configs/eval/evaluate.yaml` | `workflows.detection.run_evaluation_job` |
-| `scripts/eval/compare_models.py` | `configs/eval/compare.yaml` | `eval.session.compare_runs` |
+| `scripts/eval/compare_models.py` | `configs/eval/compare.yaml` | `eval.comparison.compare_runs` |
 
 - 데이터 스크립트는 기존 전처리 스크립트처럼 `configs/prep/`을 쓴다.
 - 설정은 `configs/common.yaml`을 공유한다. `configs/infer/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
@@ -115,14 +119,17 @@ flowchart LR
     end
     subgraph E[eval/]
       EK[schema]
-      ESS[session]
+      ESS[pipeline]
       EM[metrics]
       ES[slices]
       EQ[qualitative]
-      EB[baseline]
+      ER[registry]
+      EI[inputs]
+      EC[comparison]
     end
     subgraph T[tracking/]
       ET[eval]
+      SS[session]
       RD[rundir]
       PV[provenance]
       TC[common]
@@ -139,20 +146,22 @@ flowchart LR
     BM --> DM
     RI & EV --> WD
     WD --> ESS & IM & IP
-    CM --> ESS
-    ESS --> EM & ES & EQ & ET & EB
+    CM --> EC
+    EC --> ES & EQ & EI & DV & RD
+    ESS --> EM & ES & EQ & ET & ER & EI
+    EM --> EI
     ESS --> DM & DV
-    ESS --> RD & PV & TC & TS
-    EB & PV & ET --> RD
-    RD --> RL
+    ESS --> RD & PV & TC & TS & SS
+    ER & PV & ET --> RD
+    SS --> RD & RL & PV & TS
     IP --> IM & IS & IV
     IM & EM --> B
     IM --> IS
     IM --> LY[(libreyolo)]
-    EM & ES & EQ & EB --> IS
+    EM & ES & EQ & ER & EI --> IS
     EQ --> IV
     EM & ES --> EK
-    EM & EB & EK & ET & TC --> TS
+    EM & ER & EC & EK & ET & TC --> TS
     EM & EQ --> DI
     EM --> DM
     ES --> EM
@@ -163,7 +172,7 @@ flowchart LR
     TC --> CD
     ET & TC --> MF[(mlflow)]
     EM --> CE[(faster_coco_eval)]
-    DI & DO & DV & DM & EB & EM & ES & EQ & ESS -.-> U
+    DI & DO & DV & DM & ER & EI & EC & EM & ES & EQ & ESS -.-> U
     IM & IS & IP & PV & RD & TC & CD -.-> U
 ```
 
@@ -189,17 +198,17 @@ flowchart LR
 
 | 대상 | 정의 위치 | 쓰는 곳 |
 |---|---|---|
-| 파일 SHA-256 | `utils.file_io.sha256_file` | `data`, `infer`, `tracking.provenance.file_sha256`(파일이 없으면 `None`) |
+| 파일 SHA-256 | `utils.file_io.sha256_file` | `data`, `infer`, `eval.inputs`, `tracking.provenance.file_sha256`(파일이 없으면 `None`) |
 | JSON·JSONL·CSV·YAML 읽기와 쓰기 | `utils.file_io` | `data`, `infer`, `eval`, `train`, `tracking` |
 | 상자 좌표 변환과 IoU 계산 | `utils.boxes` | `infer.models`, `eval.metrics` |
 | 상자 그리기 | `utils.visualizer` | `data.validate`, `infer.pipeline`, `eval.qualitative` |
-| 실행 로그 연결과 해제 | `tracking.rundir.execution_log`와 `utils.logger` | `train.session`, `eval.session` |
+| 실행 로그 연결과 해제 | `tracking.session.execution_log`와 `utils.logger` | `train.pipeline`, `eval.pipeline` |
 | 크기 구간 `small`·`medium`·`large`와 경계 | `data.metadata.size_bucket`, `SMALL_AREA_MAX`, `MEDIUM_AREA_MAX` | `data.validate`, `eval.metrics` |
 | 촬영 묶음 `YYYY_MM_DD_HH_MM` | `data.child_zone.capture_group` (`strict=False`면 형식이 달라도 영상 이름을 돌려준다) | `data.build_coco`, `data.split_locations`, `data.validate`, `data.metadata` |
-| 메타데이터 `build.json` 해시 검사 | `data.metadata.verify_metadata_inputs` | `eval.session` |
+| 메타데이터 `build.json` 해시 검사 | `data.metadata.verify_metadata_inputs` | `eval.pipeline` |
 | 이미지별 정답 묶기 | `data.dataset_input.annotations_by_image` | `data.metadata`, `eval.metrics`, `eval.qualitative` |
 | 검출 건수와 정밀도·재현율·F1 집계 | `eval.metrics.detection_summary` | 고정 기준값 평가, 스윕, 슬라이스 평가 |
-| 기준 실행과의 설정 차이 저장 | `tracking.common.record_config_diff` | `tracking.train`, `eval.session` |
+| 기준 실행과의 설정 차이 저장 | `tracking.common.record_config_diff` | `tracking.train`, `eval.pipeline` |
 | 실험 분류와 출처 태그 | `tracking.common.extended_tags`, `tracking.common.source_tags` | `tracking.train`, `tracking.eval` |
 | CUDA 동기화 | `infer.models.sync_if_cuda` | `infer.models`, `infer.pipeline` |
 
@@ -276,6 +285,12 @@ models:
 
 이미지별 예측 1건을 한 줄에 쓴다.
 검출 결과가 없으면 `detections`에 빈 배열을 쓴다.
+전체 평가에서 `inference.limit`으로 이미지가 제외되면 모델을 불러오기 전에 중단한다.
+예측을 재사용할 때는 `run.json`에 저장된 해시가 있으면 먼저 대조한다.
+`eval.inputs.index_predictions`가 분할의 이미지 ID와 예측 행을 대조한다.
+행 누락, 중복, 분할 밖 ID, 파일명이나 모델 ID 불일치가 있으면 계산을 중단한다.
+[eval.metrics](../../../../src/eval/metrics.py)는 전체 평가의 고정 지표, PR 곡선과 스윕에 같은 이미지별 입력을 쓴다.
+평가를 다시 시작하면 이전 종료 시각, 오류와 짝짓기·이미지별 결과 해시를 초기화한다.
 
 ```json
 {"schema_version": 1,

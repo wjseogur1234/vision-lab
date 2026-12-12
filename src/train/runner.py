@@ -1,16 +1,18 @@
-import re
+"""학습 인자를 준비하고 LibreYOLO의 학습과 콜백을 실행한다."""
+
 from collections.abc import Callable
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 import libreyolo
 from libreyolo import LibreYOLO
-from libreyolo.models.base import BaseModel
 from libreyolo.training import TrainEpochEvent, TrainStartEvent
-from libreyolo.utils.download import download_url_to_path
-from libreyolo.utils.hf_hub import hf_url
 
-BASELINE_DIR = Path("weights/baseline/v1")
+from train.weights import (
+    archive_checkpoint,
+    download_missing_baseline,
+    resolve_weights_path,
+    save_baseline,
+)
 
 
 class _TrainingCallback:
@@ -21,65 +23,25 @@ class _TrainingCallback:
 
     def on_train_start(self, event: TrainStartEvent) -> None:
         # LibreYOLO가 클래스 수 조정과 가중치 전이를 끝낸 시점이다.
-        path = self.baseline_path
-        if path is not None:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with NamedTemporaryFile(dir=path.parent, suffix=".pt") as temp:
-                self.model.save(temp.name)
-                # 완전히 저장한 파일만 공개한다. 기존 기준 가중치는 보존한다.
-                path.hardlink_to(temp.name)
+        if self.baseline_path is not None:
+            save_baseline(self.baseline_path, self.model.save)
         if self.on_start is not None:
             self.on_start(event.start_epoch)
 
     def on_train_epoch_end(self, event: TrainEpochEvent) -> None:
-        weights_dir = Path(event.save_dir) / "weights"
-        periodic = weights_dir / f"epoch_{event.epoch}.pt"
-        if periodic.is_file():
-            checkpoint_dir = weights_dir / "checkpoint"
-            checkpoint_dir.mkdir(exist_ok=True)
-            periodic.replace(checkpoint_dir / periodic.name)
+        archive_checkpoint(Path(event.save_dir), event.epoch)
 
 
-def build_train_call(config: dict) -> tuple[Path, Path, dict]:
+def build_train_call(
+    config: dict, *, checkpoint: Path | None = None
+) -> tuple[Path, Path, dict]:
     """Hydra 학습 설정을 train()의 가중치, 데이터 YAML, 옵션으로 바꾼다."""
-    weights = Path(config["model"]["weights"])
-    # 이전 설정의 기준 가중치는 이동한 v1 폴더에서 읽는다.
-    if weights.match("weights/baseline/*.pt") and not weights.exists():
-        weights = weights.parent / "v1" / weights.name
-    # 이전 실행 설정에 남은 중간 체크포인트 경로도 읽는다.
-    if weights.parent.name == "weights" and re.fullmatch(r"epoch_[0-9]+\.pt", weights.name):
-        archived = weights.parent / "checkpoint" / weights.name
-        if not weights.exists() and archived.is_file():
-            weights = archived
+    weights = checkpoint
+    if weights is None:
+        weights = resolve_weights_path(Path(config["model"]["weights"]))
     data_yaml = Path(config["data_config_dir"]) / f"{config['data']}.yaml"
     options = {**config["train"], "seed": config["seed"]}
     return weights, data_yaml, options
-
-
-def _download_missing_baseline(weights: Path) -> None:
-    """공식 배포 파일을 모델 ID 경로에 내려받는다."""
-    if weights.is_file() or not weights.parent.match(str(BASELINE_DIR)):
-        return
-    families = {
-        "dfine": "LibreDFINE",
-        "rfdetr": "LibreRFDETR",
-        "yolo9": "LibreYOLO9",
-        "yolox": "LibreYOLOX",
-    }
-    family, _, size = weights.stem.rpartition("-")
-    if weights.suffix != ".pt" or family not in families:
-        return
-    if family == "rfdetr" and size in {"n", "s", "m", "l"}:
-        # 공식 COCO 가중치의 주소를 구할 때 RF-DETR 학습 모듈을 불러오지 않는다.
-        published = f"{families[family]}{size}"
-        url = hf_url(f"LibreYOLO/{published}/resolve/main/{published}.pt")
-        download_url_to_path(url, weights, verify=BaseModel.verify_downloaded_file)
-        return
-    model_class = getattr(libreyolo, families[family])
-    filename = f"{model_class.FILENAME_PREFIX}{size}{model_class.WEIGHT_EXT}"
-    url = model_class.get_download_url(filename)
-    if url:
-        download_url_to_path(url, weights, verify=model_class.verify_downloaded_file)
 
 
 def _empty_model(model_class: str, size: str | None):
@@ -116,7 +78,7 @@ def train(
     if model_class is not None and options.get("resume"):
         raise ValueError("재개할 때는 model_class를 쓰지 않습니다. 체크포인트에서 읽습니다.")
     weights.parent.mkdir(parents=True, exist_ok=True)
-    _download_missing_baseline(weights)
+    download_missing_baseline(weights)
     kwargs = dict(options)
     if model_class is None:
         model = LibreYOLO(str(weights))

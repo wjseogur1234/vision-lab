@@ -3,7 +3,6 @@
 스키마 기준: docs/wiki/phase_2/concepts/metadata-schema.md
 """
 
-import csv
 import logging
 from collections import Counter
 from collections.abc import Sequence
@@ -13,7 +12,7 @@ from pathlib import Path
 from utils.file_io import read_json, sha256_file, write_csv, write_json
 
 from .child_zone import capture_group as video_capture_group
-from .dataset_input import annotations_by_image, read_coco_splits, read_dataset_metadata
+from .dataset_input import annotations_by_image, read_dataset_inputs, read_dataset_metadata
 from .dataset_output import prepare_output_directory, publish_directory
 
 logger = logging.getLogger(__name__)
@@ -266,17 +265,10 @@ def build_metadata(
     ds_meta = read_dataset_metadata(dataset_dir)
     dataset_name = ds_meta.get("name") or dataset_dir.name
 
-    inputs_hash: dict[str, str] = {}
-    manifest_path = dataset_dir / "manifest.csv"
-    manifest_by_key: dict[tuple[str, str], dict] = {}
-    if manifest_path.is_file():
-        inputs_hash["manifest.csv"] = sha256_file(manifest_path, 12)
-        with manifest_path.open(encoding="utf-8", newline="") as stream:
-            for row in csv.DictReader(stream):
-                manifest_by_key[(row.get("split", ""), row.get("file_name", ""))] = row
-
-    documents, annotation_hashes = read_coco_splits(dataset_dir, splits)
-    inputs_hash.update(annotation_hashes)
+    documents, manifest_rows, inputs_hash = read_dataset_inputs(dataset_dir, splits)
+    manifest_by_key = {
+        (row.get("split", ""), row.get("file_name", "")): row for row in manifest_rows
+    }
 
     raw_101_root = _find_101_folder(ds_meta, Path(raw_dir)) if enrich_raw_meta else None
     raw_meta_cache: dict[Path, dict[int, dict[str, str]]] = {}

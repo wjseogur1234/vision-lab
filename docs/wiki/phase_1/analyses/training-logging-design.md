@@ -1,6 +1,6 @@
 ---
 type: analysis
-version: "0.3.0-draft.4"
+version: "0.3.0-draft.6"
 tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
 created: 2026-12-04
@@ -517,11 +517,12 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 
 작업 단위, 바꿀 파일, 진행 현황은 [구현 계획](training-logging-plan.md)에 적는다.
 
-`scripts/training/train.py`는 실행 순서를 조립한다.
+[train.pipeline](../../../../src/train/pipeline.py)이 학습 순서를 제어한다.
 학습 호출, MLflow 연결, 출처 수집은 기존 모듈에서 담당한다.
-`rundir`는 폴더 확보와 잠금, 실행 기록을 관리한다.
-`runlog`는 실행 로그의 파일 핸들러를 관리한다.
-`resume`은 재개 입력을 검사하고 설정을 비교한다.
+`tracking.rundir`는 폴더를 잠그고 `run.json`을 읽고 쓴다.
+[tracking.session](../../../../src/tracking/session.py)은 시도 상태와 실행 로그를 관리한다.
+[train.resume](../../../../src/train/resume.py)은 잠금을 유지하며 재개 조건을 확인한다.
+[tracking.config_diff](../../../../src/tracking/config_diff.py)의 `differing_keys`로 설정의 변경 키를 찾는다.
 
 ### 2차 구현 범위
 

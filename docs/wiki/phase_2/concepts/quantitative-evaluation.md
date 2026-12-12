@@ -1,6 +1,6 @@
 ---
 type: concept
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [phase-2, quantitative-evaluation, metrics, slice-evaluation, person-detection]
 sources:
   - GLOSSARY.md
@@ -62,7 +62,10 @@ B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best.pt`다.
 
 이미지마다 예측 기록이 한 줄씩 있어야 한다.
 검출 결과가 없으면 `"detections": []`로 기록한다.
-행이 빠졌거나 중복되면 먼저 추론 범위와 저장 과정을 점검한다.
+[평가 입력 검사](../../../../src/eval/inputs.py)는 행 누락이나 중복을 확인한다.
+이미지 ID와 파일명, 모델 ID도 대조한다.
+검사에서 실패하면 추론 범위와 저장 과정을 점검한다.
+일부 이미지만 추론한 결과는 전체 평가에 사용할 수 없다.
 전체 성능이 예상보다 낮으면 입력과 라벨부터 확인한다.
 클래스 대응, 가중치 로딩, 상자 좌표 복원을 차례로 점검한다.
 [검증 항목](../../requirements/evaluation-spec.md#21-데이터-품질-검증-task-01) · [예측 파일 형식](../analyses/eval-inference-architecture.md#52-추론-결과-predictionsjsonl)
