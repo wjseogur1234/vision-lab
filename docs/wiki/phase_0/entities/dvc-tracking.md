@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.0.0-draft.16"
+version: "0.0.0-draft.17"
 tags: [dvc, data-versioning, dataset, weights]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -34,6 +34,19 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 | [yolo9_p2-s.pt.dvc](../../../../weights/baseline/v1/yolo9_p2-s.pt.dvc) | `yolo9_p2-s` 전이 직후의 0에폭 가중치 |
 | [dfine-s.pt.dvc](../../../../weights/baseline/v1/dfine-s.pt.dvc) | `dfine-s` 기준 가중치 |
 | [rfdetr-s.pt.dvc](../../../../weights/baseline/v1/rfdetr-s.pt.dvc) | `rfdetr-s` 기준 가중치 |
+
+`weights/baseline/v2/`에는 50에폭 학습을 마친 시점의 `last.pt`를 둔다(2026-12-13).
+파일 이름은 v1과 같은 모델 이름이다.
+optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
+포인터의 `meta.source`에 학습 실행, 원본 SHA-256, epoch를 적었다.
+
+| v2 가중치 포인터 | 원본 학습 실행 | 모델 ID |
+|---|---|---|
+| [yolox-s.pt.dvc](../../../../weights/baseline/v2/yolox-s.pt.dvc) | run-002 | `yolox-s.run-002.e50` |
+| [yolo9_p2-s.pt.dvc](../../../../weights/baseline/v2/yolo9_p2-s.pt.dvc) | run-003 | `yolo9_p2-s.run-003.e50` |
+| [yolo9-s.pt.dvc](../../../../weights/baseline/v2/yolo9-s.pt.dvc) | run-004 | `yolo9-s.run-004.e50` |
+| [dfine-s.pt.dvc](../../../../weights/baseline/v2/dfine-s.pt.dvc) | run-005 | `dfine-s.run-005.e50` |
+| [rfdetr-s.pt.dvc](../../../../weights/baseline/v2/rfdetr-s.pt.dvc) | run-007 | `rfdetr-s.run-007.e50` |
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|

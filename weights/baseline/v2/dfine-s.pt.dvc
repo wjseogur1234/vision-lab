@@ -1,0 +1,28 @@
+outs:
+- md5: d3ba8a2648ea2db2f45dbf95918144bb
+  size: 165020933
+  hash: md5
+  path: dfine-s.pt
+
+desc: 50 epoch 파인튜닝을 마친 시점(last.pt)의 보행자 1클래스 가중치
+meta:
+  model_id: dfine-s.run-005.e50
+  architecture: dfine-s
+  role: finetuned
+  source:
+    run_dir: outputs/runs/detect/train/run-005__dfine-s__finetuning-vanilla_finetune__all640
+    checkpoint: weights/last.pt
+    sha256: 27c995c76a79d7ca42e2385abf91ba98788bc93640ab37f505df105e340554c4
+    mlflow_run_id: d344e65952ff445298d855c1c7e61b7d
+    epoch: 50
+    best_epoch: 30  # val mAP50-95 최고점. best.pt는 이 시점이다.
+  initial_weights:
+    model_id: dfine-s.pretrained
+    path: weights/baseline/v1/dfine-s.pt
+    sha256: 5bc37efad304402632178eb95c881d4ed00966e19b62274c1e8b02961de2a8a6
+  training:
+    dataset: detect-person-all-640
+    libreyolo_version: 1.8.0
+    classes: [person]
+  pretraining_epochs: null
+  finetuning_epochs: 50
