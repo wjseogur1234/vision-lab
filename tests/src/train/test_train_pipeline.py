@@ -215,6 +215,65 @@ def test_resume_uses_saved_batch_exact_folder_and_same_run(saved_run, tmp_path, 
     assert record["resumes"][0]["start_epoch"] == 2
     assert record["resumes"][0]["execution"]["status"] == "completed"
     assert calls == [("http://mlflow:5000", "tracking-id")]
+    assert "config_changes" not in record["resumes"][0]
+
+
+def test_extended_resume_updates_epochs_and_keeps_previous_best(saved_run, tmp_path, monkeypatch):
+    best = saved_run / "weights" / "best.pt"
+    best.write_bytes(b"best before extension")
+    seen = {}
+
+    def make_loggers(**kwargs):
+        seen["resume_tags"] = kwargs["resume_tags"]
+        return []
+
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
+        seen["epochs"], seen["patience"] = options["epochs"], options.get("patience")
+        best.write_bytes(b"new best")
+        on_start(1)
+        return {"save_dir": str(saved_run)}
+
+    monkeypatch.setattr(common, "check_run", lambda *args: None)
+    monkeypatch.setattr(train_tracking, "make_loggers", make_loggers)
+    monkeypatch.setattr(checks, "check_dataset", lambda *args: tmp_path)
+    monkeypatch.setattr(runner, "train", train)
+
+    folder = str(saved_run.relative_to(tmp_path))
+    overrides = [f"resume={folder}", "train.epochs=3", "train.patience=0"]
+    pipeline.run_training({"resume": folder}, overrides, tmp_path)
+
+    assert seen == {
+        "epochs": 3,
+        "patience": 0,
+        "resume_tags": {"resume.1.train.epochs": "1→3", "resume.1.train.patience": "None→0"},
+    }
+    saved = yaml.safe_load((saved_run / "config.yaml").read_text(encoding="utf-8"))
+    assert saved["train"] == {"epochs": 3, "batch": 8, "patience": 0}
+    attempt = rundir.read_record(saved_run)["resumes"][0]
+    assert attempt["config_changes"] == {
+        "train.epochs": {"from": 1, "to": 3},
+        "train.patience": {"from": None, "to": 0},
+    }
+    archived = saved_run / "weights" / "checkpoint" / "best_e1.pt"
+    assert attempt["archived_best"] == {
+        "path": str(archived.relative_to(tmp_path)),
+        "sha256": provenance.file_sha256(archived),
+    }
+    assert archived.read_bytes() == b"best before extension"
+    assert attempt["execution"]["status"] == "completed"
+
+
+def test_extended_resume_rejects_fewer_epochs_without_writing(saved_run, tmp_path, monkeypatch):
+    monkeypatch.setattr(common, "check_run", lambda *args: None)
+    (saved_run / "weights" / "best.pt").write_bytes(b"best")
+    before = {path: path.read_bytes() for path in saved_run.rglob("*") if path.is_file()}
+    folder = str(saved_run.relative_to(tmp_path))
+
+    with pytest.raises(ValueError, match="커야"):
+        pipeline.run_resume(folder, [f"resume={folder}", "train.epochs=1"], tmp_path)
+
+    after = {path: path.read_bytes() for path in saved_run.rglob("*") if path.is_file()}
+    assert after == before
 
 
 def test_resume_refuses_unavailable_mlflow_without_changing_saved_run(

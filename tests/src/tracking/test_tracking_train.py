@@ -147,6 +147,27 @@ def test_resume_logger_reuses_run_without_relogging_initial_artifacts(
     ]
 
 
+def test_extended_resume_tags_only_the_reopened_run(monkeypatch):
+    calls = []
+    monkeypatch.setattr(train_tracking.mlflow, "set_tracking_uri", lambda uri: None)
+    monkeypatch.setattr(train_tracking.mlflow, "start_run", lambda **kw: calls.append("start"))
+    monkeypatch.setattr(train_tracking.mlflow, "set_tags", lambda tags: calls.append(tags))
+
+    (logger,) = train_tracking.make_loggers(
+        "mlflow",
+        None,
+        "run1",
+        {"git_commit": "new-commit"},
+        {"uri": "http://mlflow:5000"},
+        resume_run_id="id",
+        resume_tags={"resume.1.train.epochs": "50→100"},
+    )
+    logger._handle_start(SimpleNamespace())
+
+    # 최초 Run의 출처 tag(git_commit)는 다시 쓰지 않는다.
+    assert calls == ["start", {"resume.1.train.epochs": "50→100"}]
+
+
 def test_new_run_uses_same_model_id_for_tags_and_registration(tmp_path):
     run_dir = tmp_path / "run-003__yolo9-s"
     run_dir.mkdir()
