@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.65"
+version: "0.15.0-draft.66"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,11 @@ updated: 2026-12-14
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-14] schema | 글쓰기 규칙을 위키 스키마로 이동
+
+- 규칙: ASD-STE100 문체 글쓰기 규칙을 루트 `AGENTS.md`에서 `docs/AGENTS.md`로 옮겼다. 내용은 바꾸지 않았다.
+- 갱신: [docs/AGENTS.md](../AGENTS.md) — "글쓰기 규칙" 절을 "페이지 규칙" 절 뒤에 넣었다.
 
 ## [2026-12-14] schema | 문서는 코드를 따른다
 
