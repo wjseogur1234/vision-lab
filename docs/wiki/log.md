@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.67"
+version: "0.15.0-draft.68"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,16 @@ updated: 2026-12-15
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-15] schema | docs 스키마를 줄이고 위키 규칙을 위키 스키마로 이동
+
+- 규칙: `docs/AGENTS.md`에는 `raw/`와 `wiki/`의 소유와 규칙만 둔다.
+- 규칙: "코드와 문서"와 "글쓰기 규칙" 절을 옮겼다. 내용은 바꾸지 않았다.
+- 규칙: 역할 분담, ADR 공동 작성, 스키마 합의 규칙을 옮겼다.
+- 갱신: [docs/AGENTS.md](../AGENTS.md) — 폴더 2개의 표만 남겼다.
+- 갱신: [wiki/AGENTS.md](AGENTS.md) — 첫머리에 역할과 예외를 넣었다.
+  - 두 절을 "Wiki 구조" 앞에 넣었다.
+  - "코드와 문서" 링크 2곳을 같은 파일 안으로 고쳤다.
 
 ## [2026-12-15] schema | 위키를 계획·스펙·기록으로 재구성
 
