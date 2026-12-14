@@ -1,10 +1,10 @@
 ---
 type: entity
-version: "0.0.0-draft.17"
+version: "0.0.0-draft.18"
 tags: [dvc, data-versioning, dataset, weights]
 sources: ["wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -39,6 +39,8 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 파일 이름은 v1과 같은 모델 이름이다.
 optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
 포인터의 `meta.source`에 학습 실행, 원본 SHA-256, epoch를 적었다.
+지금은 학습 설정과 모델 레지스트리가 v2를 쓰지 않는다.
+버전 폴더 구성과 등록 절차는 [기준 가중치 지침](../../../../weights/baseline/AGENTS.md)을 따른다.
 
 | v2 가중치 포인터 | 원본 학습 실행 | 모델 ID |
 |---|---|---|
@@ -69,7 +71,7 @@ optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
 | 구분 | 추적 여부 | 이유 |
 |---|---|---|
 | 전체 가공 데이터셋·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
-| 위 표의 기준 가중치 5개 | 추적한다 | 기준선 학습과 비교 평가에 쓴다 |
+| 위 표의 기준 가중치 10개 (v1 5개, v2 5개) | 추적한다 | v1은 학습 시작과 비교 평가에 쓴다. v2는 50에폭 학습 시점의 보관본이다 |
 | 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
 | 표본 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
 | 나머지 후보 가중치 2개(`yolox-m.pt`, `yolo9-t.pt`) | 제외한다 | 없으면 LibreYOLO가 공식 가중치를 자동 내려받는다 |

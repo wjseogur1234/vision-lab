@@ -1,15 +1,26 @@
 ---
 type: overview
-version: "0.15.0-draft.63"
+version: "0.15.0-draft.64"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-14] query | 학습 연장 진행 상태와 기준 가중치 v2 반영
+
+- 갱신: [overview](overview.md)
+  - 2절: 50 epoch 학습 5개를 100 epoch로 늘리는 진행 상태를 적었다. 3개를 마쳤다.
+  - 4.3절: DVC로 추적하는 기준 가중치를 10개(v1 5개, v2 5개)로 고쳤다.
+- 갱신: [DVC 추적](phase_0/entities/dvc-tracking.md)
+  - 추적 기준 표의 기준 가중치를 10개로 고쳤다.
+  - v2를 쓰는 설정이 없다고 적었다. 기준 가중치 지침(`weights/baseline/AGENTS.md`) 링크를 넣었다.
+- 갱신: [로그 계층](phase_2/analyses/experiment-classification-log-design.md) 6.2절과 흐름도
+  - 학습 가중치는 모델 레지스트리의 경로에서 읽는다. 기준선 5개는 `best_e50.pt`다.
 
 ## [2026-12-13] query | 기준 가중치 v2와 학습 연장
 

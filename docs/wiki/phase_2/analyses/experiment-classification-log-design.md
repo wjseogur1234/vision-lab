@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.7"
+version: "0.3.8"
 tags: [phase-2, mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 sources: ["wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_1/analyses/training-logging-design.md", "wiki/phase_2/analyses/eval-inference-architecture.md", "wiki/phase_2/concepts/evaluation-protocol.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0005-processed-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0010-local-folder-matches-mlflow-run-name.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
@@ -264,7 +264,9 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 ### 6.2 Model 네이티브 기록 (`create_external_model` + `log_metrics` + `Model Registry`)
 
 기준 가중치는 `weights/baseline/v1/`에서 읽는다.
-학습 가중치는 `outputs/runs/detect/train/<실행명>/weights/best.pt`에서 읽는다.
+학습 가중치는 [모델 레지스트리](../../../../configs/eval/models.yaml)의 `weights` 경로에서 읽는다.
+기준선 학습 5개는 `outputs/runs/detect/train/<실행명>/weights/checkpoint/best_e50.pt`다.
+학습을 연장하면 `weights/best.pt`가 바뀌므로, 연장 전에 복사한 사본을 쓴다.
 `mlflow.create_external_model`은 가중치 파일을 복사하지 않고 모델과 지표를 연결한다.
 [학습 추적 설정](../../../../configs/train/tracking/mlflow.yaml)의 `register_model` 기본값은 `false`다.
 Model Registry에 버전을 등록하려면 이 옵션을 켠다.
@@ -309,7 +311,7 @@ flowchart TD
 
     DATA -. "MetaDataset + log_input" .-> ML_TR & ML_EV
     DATA -. "dataset.version, split_hash" .-> TR & EV & INF
-    TR -- "weights/best.pt + train.run_id" --> EV
+    TR -- "레지스트리의 가중치 경로 + train.run_id" --> EV
     TR -- "요약 지표·설정·LoggedModel" --> ML_TR
     EV -- "요약 지표·설정·차트" --> ML_EV
     ML_TR -. "train.run_id / LoggedModel" .-> ML_EV

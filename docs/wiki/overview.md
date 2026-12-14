@@ -1,15 +1,15 @@
 ---
 type: overview
-version: "0.6.0-draft.22"
+version: "0.6.0-draft.23"
 tags: [overview]
 sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # Overview — vision-lab
 
-> [!note] 진행 상태는 2026-12-12 기준이다.
+> [!note] 진행 상태는 2026-12-14 기준이다.
 
 이 페이지는 프로젝트 전체를 한 번에 설명한다.
 자세한 내용은 각 절의 링크를 따라 읽는다.
@@ -52,7 +52,11 @@ updated: 2026-12-12
 - `rfdetr-s` 학습 설정과 의존성(`rfdetr-train`, `torch-hungarian`, C 컴파일러)을 추가했다(2026-12-09~10).
 - 기준선 50 epoch 학습 5개를 마쳤다(2026-12-08~10). `yolo9_p2-s`가 val mAP50-95 0.3450으로 가장 높다. [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md)
 - 5개 모두 epoch 30~40에서 최고점이고 epoch 50에서 떨어졌다. 원인은 확인하지 않았다. [5.2절](phase_1/analyses/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
-- `experiment=baseline`의 기본값 100 epoch로는 아직 학습하지 않았다.
+- 50 epoch 학습 5개를 재개해 100 epoch까지 늘리고 있다(2026-12-13~). [학습 연장](phase_1/analyses/training-logging-design.md#학습-연장)
+  - `yolox-s`, `yolo9_p2-s`, `yolo9-s`를 마쳤다. `dfine-s`는 학습 중이고 `rfdetr-s`는 대기 중이다.
+  - 마친 3개의 val mAP50-95 최고점은 0.006~0.010 올랐다. 최고 epoch는 80~90이고, epoch 100에서 다시 떨어졌다.
+  - 50 epoch 학습의 최고 가중치는 각 실행의 `weights/checkpoint/best_e50.pt`에 보존했다. 평가는 이 사본을 쓴다.
+  - 50 epoch 시점의 `last.pt`는 기준 가중치 v2로 DVC에 등록했다. [dvc-tracking](phase_0/entities/dvc-tracking.md)
 - Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](phase_2/analyses/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
 - Phase 2에서 모델 5종의 기준 가중치와 학습 가중치를 비교했다.
   P2는 가중치 전이 직후의 0에폭 모델을 기준으로 썼다.
@@ -173,7 +177,7 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
 - 혼합 데이터셋은 `images/` 아래의 링크를 따라 읽는다. 해상도 축소본은 같은 구조의 복사본을 읽는다.
 - MP4만 있는 110 영상은 필요한 프레임만 `data/processed/aihub110-frames/`에 추출한다. ([ADR-0007](../adr/adr-0007-video-frames-image-root.md), 제안)
-- 전체 가공 데이터셋과 YAML, 기준 가중치 5개는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](phase_0/entities/dvc-tracking.md))
+- 전체 가공 데이터셋과 YAML, 기준 가중치 10개(v1 5개, v2 5개)는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](phase_0/entities/dvc-tracking.md))
 
 ## 5. 학습
 

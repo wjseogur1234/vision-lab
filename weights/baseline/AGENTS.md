@@ -83,10 +83,12 @@ weights/baseline/
 | 종류 | 형식 | 예 |
 |---|---|---|
 | 공식 배포 가중치 | `<모델>.pretrained` | `yolo9-s.pretrained` |
-| 전이 직후 0에폭 가중치 | `<모델>.init` | `yolo9_p2-s.init` |
+| 전이 직후 0에폭 가중치 | `<모델>` | `yolo9_p2-s` |
 | 학습 결과의 특정 epoch | `<모델>.<실행 번호>.e<epoch>` | `yolo9-s.run-004.e50` |
 
-- 레지스트리에 같은 가중치가 있으면 레지스트리의 ID를 쓴다.
+- 포인터의 ID와 모델 레지스트리(`configs/eval/models.yaml`)의 ID는 다를 수 있다.
+  - 포인터의 `meta.model_id`를 읽는 코드는 없다. 평가 코드는 레지스트리의 ID만 쓴다.
+  - 예: P2 초기 가중치는 포인터에서 `yolo9_p2-s`, 레지스트리에서 `yolo9_p2-s.init`이다.
 - 레지스트리의 `<모델>.<실행 번호>.best`는 최고 체크포인트의 ID다.
   epoch를 고정한 사본에는 `.e<epoch>`를 쓴다.
 
