@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.64"
+version: "0.15.0-draft.65"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,11 @@ updated: 2026-12-14
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-14] schema | 문서는 코드를 따른다
+
+- 규칙: 문서와 코드가 다르면 문서를 고친다. 코드를 문서에 맞춰 고치지 않는다.
+- 갱신: [docs/AGENTS.md](../AGENTS.md) — "코드와 문서" 절을 넣었다. Lint 점검 항목에 코드와 다른 설명을 넣었다.
 
 ## [2026-12-14] query | 학습 연장 진행 상태와 기준 가중치 v2 반영
 
