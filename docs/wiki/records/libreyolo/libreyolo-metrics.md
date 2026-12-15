@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 tags: [metrics, libreyolo, yolox, coco, mlflow, training]
 phase: [1]
-sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-architecture.md", "wiki/records/libreyolo-mlflow.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-architecture.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-12-07
 updated: 2026-12-15
 ---
@@ -35,7 +35,7 @@ updated: 2026-12-15
 - 검증은 10 에폭마다 한다(`eval_interval=10`). 마지막 에폭도 검증한다.
 - 검증하지 않은 에폭에는 검증 지표가 없다.
 - test 분할은 학습 중에 계산하지 않는다.
-- CPU·GPU 사용량은 시스템 지표다. [MLflow 기록 규격 5.1절](../specs/tracking/mlflow-tracking-spec.md#51-params와-metrics)을 본다.
+- CPU·GPU 사용량은 시스템 지표다. [MLflow 기록 규격 5.1절](../../specs/tracking/mlflow-tracking-spec.md#51-params와-metrics)을 본다.
 
 ## 2. 학습 손실
 
@@ -58,7 +58,7 @@ YOLOv9, D-FINE, RF-DETR은 손실 성분 이름과 구성이 다르다.
 
 val 분할로 계산한다. 값은 0~1이고 높을수록 좋다.
 
-[평가 지표](../GLOSSARY.md#평가-지표)와 [짝짓기](../GLOSSARY.md#추론과-짝짓기)의 정의를 따른다.
+[평가 지표](../../GLOSSARY.md#평가-지표)와 [짝짓기](../../GLOSSARY.md#추론과-짝짓기)의 정의를 따른다.
 `person` 단일 클래스에서는 같은 조건의 mAP와 AP가 같다.
 
 | 지표 | 뜻 | 보는 것 |
@@ -79,18 +79,18 @@ val 분할로 계산한다. 값은 0~1이고 높을수록 좋다.
 - 크기는 COCO JSON의 상자 넓이로 구분한다. 촬영 거리는 알 수 없다.
 - 프로젝트 메타데이터의 소형은 1,024 px² 미만이다.
   중형은 1,024 px² 이상 9,216 px² 미만이다.
-  대형은 9,216 px² 이상이다. [크기 기준](../specs/evaluation/evaluation-protocol.md#5-고정-평가-조건)
+  대형은 9,216 px² 이상이다. [크기 기준](../../specs/evaluation/evaluation-protocol.md#5-고정-평가-조건)
 - 원본 해상도 데이터셋(`person`, `detect-person-all`)에서는 학습 입력 640으로 줄이기 전 넓이다.
   - 110은 3840×2160이다. 같은 크기로 보이는 사람도 101(1920×1080)보다 넓이가 4배 크다.
   - 그래서 110의 경계 상자는 더 큰 크기 구간에 들어간다.
 
-> [!note] 해상도 축소본의 크기 구간 주의 ([ADR-0008](../specs/adr/adr-0008-resized-ssd-training-copy.md))
+> [!note] 해상도 축소본의 크기 구간 주의 ([ADR-0008](../../specs/adr/adr-0008-resized-ssd-training-copy.md))
 > `detect-person-all-640`은 이미지와 COCO 경계 상자를 640×360으로 줄여 저장한다.
 > 이 데이터셋으로 검증할 때는 32²·96² 픽셀 기준이 640×360 크기에 적용된다.
 > 원본에서 `medium`·`large`였던 보행자가 축소본에서는 `small`로 이동한다.
 > 따라서 원본 데이터셋과 축소본의 `mAP_small`·`mAP_medium`·`mAP_large`는 같은 기준으로 비교하지 않는다.
 > 축소본 val의 상자 59,607개 중 small은 55,516개(93.1%), large는 5개다.
-> 그래서 축소본에서 `mAP_large`는 비교에 쓰지 않는다. [baseline-comparison-e50 5.1절](baseline-comparison-e50.md#51-val은-작은-보행자가-대부분이다)
+> 그래서 축소본에서 `mAP_large`는 비교에 쓰지 않는다. [baseline-comparison-e50 5.1절](../experiments/baseline-comparison-e50.md#51-val은-작은-보행자가-대부분이다)
 
 > [!warning] `precision`과 `recall`은 이름과 뜻이 다르다
 > `metrics/precision`은 `mAP50-95`와 같은 값이다.
@@ -108,7 +108,7 @@ val 분할로 계산한다. 값은 0~1이고 높을수록 좋다.
 
 - 이 두 값은 실제 정밀도와 재현율로 계산한다. 3절의 별칭과 다르다.
 - 학습 로그의 `best_conf`는 LibreYOLO가 계산한 값이다.
-- 별도 평가에서는 [검증 분할에서 기준값을 다시 구한다](../specs/evaluation/evaluation-protocol.md#62-기준값).
+- 별도 평가에서는 [검증 분할에서 기준값을 다시 구한다](../../specs/evaluation/evaluation-protocol.md#62-기준값).
   최종 평가에는 이 검증 기준값을 고정한다.
 - 예: run-003의 `best_conf` 0.345, `best_conf_f1` 0.340.
 
@@ -156,4 +156,4 @@ val 분할로 계산한다. 값은 0~1이고 높을수록 좋다.
 5. `train/loss`가 줄지 않으면 학습률과 데이터를 확인한다.
 6. 출처별 성능은 같은 `test` 예측을 `test-101`과 `test-110`으로 나눠 본다.
 
-관련 페이지: [mlflow-tracking-spec](../specs/tracking/mlflow-tracking-spec.md), [libreyolo-mlflow](libreyolo-mlflow.md), [dataset-split-plan 6.4절](../plans/phase_0/dataset-split-plan.md#64-detect-person-all-구성)
+관련 페이지: [mlflow-tracking-spec](../../specs/tracking/mlflow-tracking-spec.md), [libreyolo-mlflow](libreyolo-mlflow.md), [dataset-split-plan 6.4절](../../plans/phase_0/dataset-split-plan.md#64-detect-person-all-구성)

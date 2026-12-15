@@ -1,10 +1,10 @@
 ---
 type: glossary
-version: "0.0.0-draft.6"
+version: "0.0.0-draft.7"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
-  - wiki/records/aihub-101-cctv.md
+  - wiki/records/datasets/aihub-101-cctv.md
   - wiki/specs/data/raw-manifest.md
   - wiki/plans/phase_0/dataset-split-plan.md
   - wiki/specs/adr/adr-0005-processed-dataset-names.md
@@ -16,7 +16,7 @@ sources:
   - wiki/specs/tracking/mlflow-tracking-spec.md
   - wiki/specs/evaluation/evaluation-protocol.md
   - wiki/specs/evaluation/eval-inference-architecture.md
-  - wiki/records/libreyolo-metrics.md
+  - wiki/records/libreyolo/libreyolo-metrics.md
   - wiki/specs/data/metadata-schema.md
   - wiki/plans/phase_2/error-analysis-strategy.md
 created: 2026-12-12
@@ -64,7 +64,7 @@ AI Hub 101의 보행자 범주 ID는 7이다.
 실제 사람이 있어도 상자가 모두 누락되면 배경으로 집계된다.\
 _피할 표현_ 사람이 없는 이미지
 
-[101 원본 범주](records/aihub-101-cctv.md#32-클래스) · [라벨 변환](plans/phase_0/dataset-split-plan.md#53-라벨-변환) · [클래스 대응](specs/evaluation/evaluation-protocol.md#31-class-대응) · [라벨 누락 사례](plans/phase_2/error-analysis-strategy.md#11-확인한-대표-실패비교-사례)
+[101 원본 범주](records/datasets/aihub-101-cctv.md#32-클래스) · [라벨 변환](plans/phase_0/dataset-split-plan.md#53-라벨-변환) · [클래스 대응](specs/evaluation/evaluation-protocol.md#31-class-대응) · [라벨 누락 사례](plans/phase_2/error-analysis-strategy.md#11-확인한-대표-실패비교-사례)
 
 ## 데이터 분할
 
@@ -302,7 +302,7 @@ IoU 0.50부터 0.95까지 0.05 간격으로 평균한다.
 `metrics/recall`은 AR100을 가리킨다.\
 _피할 표현_ 고정 기준 정밀도·재현율
 
-[평가 지표](specs/evaluation/evaluation-protocol.md#1-지표-이름) · [평가 기준값](specs/evaluation/evaluation-protocol.md#62-기준값) · [학습 지표와 별칭](records/libreyolo-metrics.md#3-검증-정확도-coco-지표) · [학습 중 신뢰도 기준값](records/libreyolo-metrics.md#4-신뢰도-기준값)
+[평가 지표](specs/evaluation/evaluation-protocol.md#1-지표-이름) · [평가 기준값](specs/evaluation/evaluation-protocol.md#62-기준값) · [학습 지표와 별칭](records/libreyolo/libreyolo-metrics.md#3-검증-정확도-coco-지표) · [학습 중 신뢰도 기준값](records/libreyolo/libreyolo-metrics.md#4-신뢰도-기준값)
 
 ## 조건별 평가와 오류 분석
 

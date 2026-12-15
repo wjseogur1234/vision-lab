@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -10,7 +10,7 @@ sources:
   - wiki/specs/evaluation/evaluation-protocol.md
   - wiki/specs/data/metadata-schema.md
   - wiki/specs/evaluation/eval-inference-architecture.md
-  - wiki/records/baseline-evaluation-report.md
+  - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/error-analysis-strategy.md
 created: 2026-12-12
 updated: 2026-12-15
@@ -73,7 +73,7 @@ B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best.pt`다.
 
 현재 혼합 데이터에서 분할 간 중복 27그룹이 발견됐다.
 모두 AI Hub 110에 속한다. 해당 출처의 성능이 높게 측정됐을 수 있다.
-[데이터 품질 검증 결과](../../records/baseline-evaluation-report.md#2-데이터-품질-검증과-메타데이터)
+[데이터 품질 검증 결과](../../records/experiments/baseline-evaluation-report.md#2-데이터-품질-검증과-메타데이터)
 
 ## 3. 전체 성능을 측정한다
 
@@ -143,7 +143,7 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 군중 재현율은 여전히 전체보다 10.30%p 낮다.
 전체 미검출의 45.6%가 군중 장면에서 발생했다.
 이제 군중 장면에서 놓친 보행자의 크기와 겹침을 확인한다.
-[파인튜닝 전후 실측값](../../records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) · [군중 장면 집계](../../plans/phase_2/error-analysis-strategy.md#12-정성정량-교차-관찰)
+[파인튜닝 전후 실측값](../../records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) · [군중 장면 집계](../../plans/phase_2/error-analysis-strategy.md#12-정성정량-교차-관찰)
 
 이번 비교 자료는 `outputs/runs/compare/yolo9_p2-s/val/`에 있다.
 아래 명령으로 저장된 두 검증 실행의 비교표를 다시 만들 수 있다.

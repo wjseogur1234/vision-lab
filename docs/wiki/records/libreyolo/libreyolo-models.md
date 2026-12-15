@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.2.0-draft.11"
+version: "0.2.0-draft.12"
 tags: [libreyolo, object-detection]
 phase: [1]
-sources: ["wiki/records/libreyolo-model-reference.md", "wiki/records/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation/evaluation-protocol.md"]
+sources: ["wiki/records/libreyolo/libreyolo-model-reference.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation/evaluation-protocol.md"]
 created: 2026-11-19
 updated: 2026-12-15
 ---
@@ -11,20 +11,20 @@ updated: 2026-12-15
 # LibreYOLO 모델
 
 이 프로젝트의 첫 과제는 CCTV 보행자 검출이다.
-[101 단독 데이터셋과 혼합 데이터셋](../GLOSSARY.md#가공-데이터셋)을 쓴다.
+[101 단독 데이터셋과 혼합 데이터셋](../../GLOSSARY.md#가공-데이터셋)을 쓴다.
 50에폭 비교에는 혼합 데이터셋의 해상도 축소본을 썼다.
 
 ## 프로젝트 환경
 
-- `train` 그룹은 `libreyolo[fast-eval,mlflow,rfdetr-train]==1.8.0`과 `torch-hungarian==0.1.0rc0`을 지정한다. [pyproject.toml](../../../pyproject.toml)
+- `train` 그룹은 `libreyolo[fast-eval,mlflow,rfdetr-train]==1.8.0`과 `torch-hungarian==0.1.0rc0`을 지정한다. [pyproject.toml](../../../../pyproject.toml)
 - `fast-eval` 옵션으로 `faster-coco-eval`을 함께 설치한다. 검증 시 `pycocotools` 폴백 경고가 나오지 않는다.
-- `rfdetr-train`은 RF-DETR 학습용이다. `torch-hungarian`이 Triton으로 GPU 코드를 컴파일하므로 이미지에 `gcc`와 `libc6-dev`를 함께 설치했다. [Dockerfile](../../../docker/Dockerfile)
+- `rfdetr-train`은 RF-DETR 학습용이다. `torch-hungarian`이 Triton으로 GPU 코드를 컴파일하므로 이미지에 `gcc`와 `libc6-dev`를 함께 설치했다. [Dockerfile](../../../../docker/Dockerfile)
 - 2026-11-24 확인 기준 PyPI 최신 버전은 1.8.0이다. [libreyolo-model-reference](libreyolo-model-reference.md)
 - 의존성은 프로젝트의 `uv.lock`에 잠겨 있다.
 - Docker의 `lab` 서비스에서 학습 환경을 실행한다.
 - `lab`은 호스트와 같은 UID(기본 1000)의 `lab` 계정으로 실행한다. 결과 파일이 root 소유가 되지 않는다.
 - 모델 설정의 기준 가중치 경로는 `weights/baseline/v1/` 아래에 있다.
-- YOLOX-s(`yolox-s`)로 COCO JSON 학습 1 epoch를 확인했다(2026-11-24). 결과는 [분할 계획 8.2절](../plans/phase_0/dataset-split-plan.md#82-학습-확인)에 있다.
+- YOLOX-s(`yolox-s`)로 COCO JSON 학습 1 epoch를 확인했다(2026-11-24). 결과는 [분할 계획 8.2절](../../plans/phase_0/dataset-split-plan.md#82-학습-확인)에 있다.
 - YOLOv9-P2-s(`yolo9_p2-s`)로 1 epoch 학습을 확인했다(2026-12-08 당시 경로 `outputs/smoke/run-007`). yolo9-s 가중치를 옮겨 받았다. [P2 가중치 옮겨 받기](#yolo9_p2-s-가중치-옮겨-받기)
 - 실험 기록 도구 연동은 [libreyolo-mlflow](libreyolo-mlflow.md)에 있다.
 
@@ -42,7 +42,7 @@ updated: 2026-12-15
 | `dfine-s` | D-FINE | `weights/baseline/v1/dfine-s.pt` | 자동 내려받기 (DVC 추적) | Transformer 계열 비교 후보 |
 | `rfdetr-s` | RF-DETR | `weights/baseline/v1/rfdetr-s.pt` | 자동 내려받기 (DVC 추적) | Transformer 계열 비교 후보 |
 
-- `yolox-m`, `yolo9-t`를 뺀 5개는 50 epoch 기준선 학습을 마쳤다. 결과: [baseline-comparison-e50](baseline-comparison-e50.md)
+- `yolox-m`, `yolo9-t`를 뺀 5개는 50 epoch 기준선 학습을 마쳤다. 결과: [baseline-comparison-e50](../experiments/baseline-comparison-e50.md)
 
 ### yolo9_p2-s 가중치 옮겨 받기
 
@@ -71,7 +71,7 @@ size: s
 위 설정의 `yolo9-s.pt`는 가중치를 옮길 때 쓰는 원본이다.
 같은 구조의 파인튜닝 전후 비교에는 `yolo9_p2-s.pt`를 쓴다.
 이 파일은 학습 `run-008`에서 따로 저장한 0에폭 가중치다.
-[평가 대상과 가중치 경로](../specs/evaluation/evaluation-protocol.md#3-평가-대상)
+[평가 대상과 가중치 경로](../../specs/evaluation/evaluation-protocol.md#3-평가-대상)
 
 아래는 `detect-person-all-mini`로 1에폭 스모크 학습을 한 결과다.
 

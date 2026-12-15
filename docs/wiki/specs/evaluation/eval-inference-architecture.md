@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.28"
+version: "0.0.0-draft.29"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
-sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -441,7 +441,7 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 > [!warning] 모순
 > [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)은 `outputs/runs/detect/valid/<dataset>/`을 지정한다.
 > [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/runs/detect/eval/data/<dataset>/`에 쓴다.
-> 아래 예시는 검증 설정과 [평가 보고서](../../records/baseline-evaluation-report.md)의 경로를 따른다.
+> 아래 예시는 검증 설정과 [평가 보고서](../../records/experiments/baseline-evaluation-report.md)의 경로를 따른다.
 
 ```text
 outputs/runs/detect/eval/data/detect-person-all-640/

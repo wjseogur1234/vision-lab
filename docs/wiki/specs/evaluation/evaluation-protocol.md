@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.12"
+version: "0.0.0-draft.13"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
-sources: ["wiki/plans/phase_1/baseline-spec.md", "wiki/records/libreyolo-metrics.md", "wiki/records/baseline-comparison-e50.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_1/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -35,7 +35,7 @@ updated: 2026-12-15
 | `TP`, `FP`, `FN` | 고정 기준값의 짝짓기 결과 | 6절 |
 
 - 학습 기록의 `val/mAP50-95`와 평가의 `AP50-95`는 같은 정의다.
-- [LibreYOLO 학습 로그](../../records/libreyolo-metrics.md)의 `metrics/precision`은 `mAP50-95`다.
+- [LibreYOLO 학습 로그](../../records/libreyolo/libreyolo-metrics.md)의 `metrics/precision`은 `mAP50-95`다.
   `metrics/recall`은 `AR100`이다. 두 별칭은 고정 기준 지표에서 제외한다.
 - AP 계산과 고정 기준값 계산은 따로 한다. 같은 예측 파일을 쓰지만 걸러 쓰는 기준이 다르다.
 
@@ -82,7 +82,7 @@ updated: 2026-12-15
   학습 `run-003`의 초기 상태는 저장되지 않았다.
   비교에는 학습 `run-008`에서 별도로 만든 0에폭 가중치를 쓴다.
   새 P2 학습의 초기 상태는 각 실행의 `provenance.baseline_weights`에서 확인한다.
-  [P2 가중치 준비](../../records/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
+  [P2 가중치 준비](../../records/libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
 - 학습 가중치는 검증 `mAP50-95`가 가장 높은 [최고 체크포인트](../../plans/phase_1/baseline-spec.md#3-학습-조건-제안)를 쓴다.
 
 ### 3.1 class 대응
@@ -220,7 +220,7 @@ class가 1개라서 2×2 표로 적는다.
 평가 코드가 학습 중 val과 같은 값을 내는지 확인한다.
 
 - 대상: 학습 가중치 5개의 val `AP50-95`
-- 기대값: 각 run의 최고 epoch val `mAP50-95` ([baseline-comparison-e50 1절](../../records/baseline-comparison-e50.md#1-요약))
+- 기대값: 각 run의 최고 epoch val `mAP50-95` ([baseline-comparison-e50 1절](../../records/experiments/baseline-comparison-e50.md#1-요약))
 - 허용 차이: 0.005 (제안 값). 넘으면 원인을 찾은 뒤 다음 단계로 간다.
 
 > [!question] 허용 차이 0.005

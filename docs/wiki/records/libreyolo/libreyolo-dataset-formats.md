@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.2.3"
+version: "0.2.4"
 tags: [libreyolo, dataset, annotation]
 phase: [0]
-sources: ["wiki/records/libreyolo-model-reference.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/libreyolo/libreyolo-model-reference.md", "wiki/GLOSSARY.md"]
 created: 2026-11-21
 updated: 2026-12-15
 ---
@@ -18,7 +18,7 @@ updated: 2026-12-15
 1.8.0에서 COCO JSON 검출 학습을 확인했다(2026-11-24, YOLOX).
 이 문서의 ‘데이터 분할’은 학습·검증·최종 평가용 구분이다.
 ‘인스턴스 분할’은 객체별 윤곽을 찾는 작업이다.
-[데이터 분할](../GLOSSARY.md#데이터-분할) · [프로젝트 라벨 변환](../plans/phase_0/dataset-split-plan.md#53-라벨-변환)
+[데이터 분할](../../GLOSSARY.md#데이터-분할) · [프로젝트 라벨 변환](../../plans/phase_0/dataset-split-plan.md#53-라벨-변환)
 
 > [!note] 갱신됨 (2026-11-24, 공식 문서 대조)
 > 2026-11-24 조사 당시 공식 사이트의 최신 버전은 1.8.0이었다.
@@ -27,7 +27,7 @@ updated: 2026-12-15
 > - 상대 `path`는 YAML 폴더 기준으로 찾는다. 없으면 `~/datasets` 아래를 찾는다.
 > - `channels` 키는 1.8.0에서 추가됐다.
 > - COCO 분할 경로는 이미지 폴더 1개여야 한다. 목록이나 `.txt`는 오류가 난다.
-> - 캐시 옵션(`--cache`)은 두 문서에 설명이 없다. [분할 계획 8절](../plans/phase_0/dataset-split-plan.md#8-mini-검증-결과-2026-11-24)
+> - 캐시 옵션(`--cache`)은 두 문서에 설명이 없다. [분할 계획 8절](../../plans/phase_0/dataset-split-plan.md#8-mini-검증-결과-2026-11-24)
 
 각 형식의 존재가 모든 모델의 학습 지원을 뜻하지는 않는다.
 [모델별 검출 데이터 형식](libreyolo-models.md#모델별-검출-데이터-형식)을 함께 확인한다.
@@ -114,7 +114,7 @@ names:
 
 - 이미지마다 `.txt` 라벨 파일을 둔다.
 - 텍스트 라벨 파일이 없거나 비어 있으면 로더는 정답 상자를 0개로 읽는다.
-  프로젝트는 [원본 대응표](../specs/data/raw-manifest.md)에서 라벨이 누락된 이미지를 먼저 제외한다.
+  프로젝트는 [원본 대응표](../../specs/data/raw-manifest.md)에서 라벨이 누락된 이미지를 먼저 제외한다.
 - `class_id`는 `0..nc-1` 범위의 정수다.
 - 좌표는 원본 이미지 크기 기준으로 정규화한다.
 - 좌표는 `0..1` 범위의 유한한 실수다.

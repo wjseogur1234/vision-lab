@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.35"
+version: "0.8.0-draft.36"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -73,18 +73,20 @@ updated: 2026-12-15
 - [adr-0010-local-folder-matches-mlflow-run-name](specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md) — 로컬 실행 폴더명과 MLflow Run Name 1:1 일치. ADR-0011이 대체
 
 ## 기록 — 실험 결과, 데이터셋·라이브러리 조사
+중분류는 `records/`의 주제 폴더와 같다: 실험 결과 `experiments/`, 원본 데이터셋 `datasets/`, LibreYOLO `libreyolo/`. [records 규칙](records/AGENTS.md#주제-폴더)을 따른다.
+
 ### 실험 결과
-- [baseline-comparison-e50](records/baseline-comparison-e50.md) — 모델 5개의 50에폭 학습 결과, 검증 mAP와 연산량
-- [baseline-evaluation-report](records/baseline-evaluation-report.md) — 가중치 5쌍의 파인튜닝 전후 비교, 검증·최종 평가와 기준 모델 후보
+- [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) — 모델 5개의 50에폭 학습 결과, 검증 mAP와 연산량
+- [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 가중치 5쌍의 파인튜닝 전후 비교, 검증·최종 평가와 기준 모델 후보
 
 ### 원본 데이터셋
-- [aihub-101-cctv](records/aihub-101-cctv.md) — AI Hub 101 CCTV 이미지와 COCO 라벨, 보행자 범주 ID 7
-- [aihub-095-accident](records/aihub-095-accident.md) — AI Hub 095 사고 영상과 영상 단위 라벨, 상자 라벨 없음
-- [aihub-110-child-zone](records/aihub-110-child-zone.md) — AI Hub 110 어린이 보호구역 영상과 VOC XML, 프레임 대응
+- [aihub-101-cctv](records/datasets/aihub-101-cctv.md) — AI Hub 101 CCTV 이미지와 COCO 라벨, 보행자 범주 ID 7
+- [aihub-095-accident](records/datasets/aihub-095-accident.md) — AI Hub 095 사고 영상과 영상 단위 라벨, 상자 라벨 없음
+- [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md) — AI Hub 110 어린이 보호구역 영상과 VOC XML, 프레임 대응
 
 ### LibreYOLO
-- [libreyolo-models](records/libreyolo-models.md) — 학습 설정 모델 7개와 P2 초기 가중치 준비 방법
-- [libreyolo-dataset-formats](records/libreyolo-dataset-formats.md) — LibreYOLO 작업별 라벨 형식, 데이터셋 YAML과 폴더 구조
-- [libreyolo-metrics](records/libreyolo-metrics.md) — 학습 손실, COCO 지표, 신뢰도 기준값과 지표 별칭
-- [libreyolo-mlflow](records/libreyolo-mlflow.md) — LibreYOLO의 MLflow 지원 범위와 도입 당시 검토 기록
-- [libreyolo-model-reference](records/libreyolo-model-reference.md) — LibreYOLO 모델 목록과 PyPI 배포 정보 (원자료)
+- [libreyolo-models](records/libreyolo/libreyolo-models.md) — 학습 설정 모델 7개와 P2 초기 가중치 준비 방법
+- [libreyolo-dataset-formats](records/libreyolo/libreyolo-dataset-formats.md) — LibreYOLO 작업별 라벨 형식, 데이터셋 YAML과 폴더 구조
+- [libreyolo-metrics](records/libreyolo/libreyolo-metrics.md) — 학습 손실, COCO 지표, 신뢰도 기준값과 지표 별칭
+- [libreyolo-mlflow](records/libreyolo/libreyolo-mlflow.md) — LibreYOLO의 MLflow 지원 범위와 도입 당시 검토 기록
+- [libreyolo-model-reference](records/libreyolo/libreyolo-model-reference.md) — LibreYOLO 모델 목록과 PyPI 배포 정보 (원자료)

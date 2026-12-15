@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.3"
+version: "0.2.4"
 tags: [dataset, aihub, cctv, bbox, tracking, segmentation]
 phase: [0]
 sources: ["wiki/GLOSSARY.md"]
@@ -11,7 +11,7 @@ updated: 2026-12-15
 # AI Hub 101 — 교통문제 해결을 위한 CCTV 교통 데이터(시내도로)
 
 이 프로젝트의 주 데이터셋이다. 첫 과제(보행자 검출)에는 `교통안전(Bbox)`를 쓴다.
-분할 방법은 [dataset-split-plan](../plans/phase_0/dataset-split-plan.md)에 적는다.
+분할 방법은 [dataset-split-plan](../../plans/phase_0/dataset-split-plan.md)에 적는다.
 
 > [!note] 근거
 > 2026-11-20에 `data/raw/`의 파일을 확인했다.
@@ -46,7 +46,7 @@ Validation Tracking 라벨은 장소 폴더 없이 카메라 폴더에 있다.
 | Segmantation | 24,691 / 61 | 1,028 / 39 |
 
 Training Tracking JPG 수는 추가분 31,200장을 포함한다.
-Bbox의 JPG와 라벨 대응은 [원본 manifest](../specs/data/raw-manifest.md#2026-11-24-생성-결과)에 있다. 163,901장이 1대1로 연결됐다.
+Bbox의 JPG와 라벨 대응은 [원본 manifest](../../specs/data/raw-manifest.md#2026-11-24-생성-결과)에 있다. 163,901장이 1대1로 연결됐다.
 
 ## 3. 교통안전(Bbox)
 
@@ -64,13 +64,13 @@ Bbox의 JPG와 라벨 대응은 [원본 manifest](../specs/data/raw-manifest.md#
 | 보행자 상자 | 247,269개 | 31,294개 |
 | 촬영 구간(`meta`) | 2,986개 | 1,526개 |
 
-- Validation의 카메라 45대는 모두 Training에도 있다. 이 점이 분할 방법을 정한다. ([dataset-split-plan 2절](../plans/phase_0/dataset-split-plan.md#2-문제-공식-구분은-카메라가-겹친다))
+- Validation의 카메라 45대는 모두 Training에도 있다. 이 점이 분할 방법을 정한다. ([dataset-split-plan 2절](../../plans/phase_0/dataset-split-plan.md#2-문제-공식-구분은-카메라가-겹친다))
 - 카메라 1대의 이미지 수(Training): 최소 1장, 중앙값 1,928장, 최대 7,064장.
 
 ### 3.2 클래스
 
 원본의 ‘보행자’는 7번이다. 가공한 COCO의 사람 범주는 1번이다.
-모델의 [사람 클래스](../GLOSSARY.md#검출-대상과-라벨)는 0번이다.
+모델의 [사람 클래스](../../GLOSSARY.md#검출-대상과-라벨)는 0번이다.
 아래 표는 원본 라벨 기준이다.
 
 | ID | 이름 | Training 상자 | Validation 상자 |
@@ -145,7 +145,7 @@ COCO와 비슷하지만 표준과 다르다. 최상위 키는 `info`, `images`, 
 ### 3.5 보행자 상자의 크기
 
 원본 해상도에서 측정한 상자 높이(픽셀)다.
-평가의 [소형 보행자](../GLOSSARY.md#조건별-평가와-오류-분석)는 평가 이미지의 상자 넓이로 구분한다.
+평가의 [소형 보행자](../../GLOSSARY.md#조건별-평가와-오류-분석)는 평가 이미지의 상자 넓이로 구분한다.
 
 | 분위 | Training | Validation |
 |---|---|---|

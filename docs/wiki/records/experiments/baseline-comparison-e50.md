@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 phase: [1]
-sources: ["wiki/records/libreyolo-models.md", "wiki/records/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -14,7 +14,7 @@ updated: 2026-12-15
 이 페이지는 그 결과를 비교한다.
 이 문서의 수치는 검증 분할(`val`)에서 얻었다.
 최종 평가(`test`)는 [파인튜닝 전후 비교](baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)에 있다.
-각 실행의 [최고 체크포인트](../GLOSSARY.md#모델-비교)와 프로젝트 기준 모델을 구분한다.
+각 실행의 [최고 체크포인트](../../GLOSSARY.md#모델-비교)와 프로젝트 기준 모델을 구분한다.
 
 > [!note] 근거
 > 각 run 폴더의 `run.json`, `status.json`, `train_config.yaml`, `metrics.jsonl`을 2026-12-11에 읽었다.
@@ -42,10 +42,10 @@ updated: 2026-12-15
 
 | 항목 | 값 |
 |---|---|
-| 데이터 | `detect-person-all-640` (640×360 해상도 축소본, [ADR-0008](../specs/adr/adr-0008-resized-ssd-training-copy.md)) |
+| 데이터 | `detect-person-all-640` (640×360 해상도 축소본, [ADR-0008](../../specs/adr/adr-0008-resized-ssd-training-copy.md)) |
 | 분할 | train 70,169장, val 15,055장 |
 | 클래스 | `person` 1개 |
-| 시작 가중치 | 각 모델의 COCO 사전 학습 가중치. `yolo9_p2-s`는 `yolo9-s`에서 옮겨 받음 ([libreyolo-models](libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)) |
+| 시작 가중치 | 각 모델의 COCO 사전 학습 가중치. `yolo9_p2-s`는 `yolo9-s`에서 옮겨 받음 ([libreyolo-models](../libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)) |
 | epoch | 50 (`train.epochs=50`) |
 | 검증 | 10 epoch마다, 입력 640, COCO 평가(`maxDets` 100) |
 | seed | 0 |
@@ -85,8 +85,8 @@ updated: 2026-12-15
 | run-002 | `yolox-s` | 0.5434 | 0.2548 | 0.2524 | 0.6038 | 0.3937 | 0.3742 | 0.5703 | 0.274 |
 
 - `mAP_large`는 표에서 뺐다. val의 large 상자가 5개뿐이다(5.1절).
-- 학습 기록의 `best_conf`는 모델별로 0.25~0.50이다. 별도 평가에는 [평가 기준값](libreyolo-metrics.md#4-신뢰도-기준값)을 쓴다.
-- 지표의 뜻: [libreyolo-metrics](libreyolo-metrics.md)
+- 학습 기록의 `best_conf`는 모델별로 0.25~0.50이다. 별도 평가에는 [평가 기준값](../libreyolo/libreyolo-metrics.md#4-신뢰도-기준값)을 쓴다.
+- 지표의 뜻: [libreyolo-metrics](../libreyolo/libreyolo-metrics.md)
 
 ### 3.2 학습 곡선 (val mAP50-95)
 
@@ -149,7 +149,7 @@ updated: 2026-12-15
 - 기준: `data/processed/detect-person-all-640/annotations/val.json`의 `area`, `iscrowd` 0인 상자.
 - `mAP50-95`는 사실상 small 성능이다.
 - `mAP_large`는 상자 5개로 계산한 값이다. 비교에 쓰지 않는다.
-- 크기 구간 기준: [libreyolo-metrics 3절](libreyolo-metrics.md#3-검증-정확도-coco-지표)
+- 크기 구간 기준: [libreyolo-metrics 3절](../libreyolo/libreyolo-metrics.md#3-검증-정확도-coco-지표)
 
 ### 5.2 epoch 50에서 모두 떨어졌다
 
@@ -169,7 +169,7 @@ updated: 2026-12-15
 > `rfdetr-s`는 증강을 줄이지 않았는데도 떨어졌다. 그래서 이 추정은 약해졌다.
 
 > [!question] 가설: train 장소 과적합
-> val은 train과 다른 장소다([dataset-split-plan](../plans/phase_0/dataset-split-plan.md)).
+> val은 train과 다른 장소다([dataset-split-plan](../../plans/phase_0/dataset-split-plan.md)).
 > epoch 30~40 뒤에는 train 장소에 맞춰지고, 다른 장소의 작은 보행자를 놓친다고 본다.
 > 아직 검증하지 않았다.
 > 맞다면 `last.pt`에서 이어 학습해도 효과가 작다. 30~40 epoch에서 멈추는 편이 낫다.
@@ -196,8 +196,8 @@ updated: 2026-12-15
 
 ## 7. 다음 할 일
 
-- [기준선 규격](../plans/phase_1/baseline-spec.md)에 따라 기준 모델을 정한다.
+- [기준선 규격](../../plans/phase_1/baseline-spec.md)에 따라 기준 모델을 정한다.
 - 5.2절의 가설을 확인하려면 검증 간격을 5에폭으로 줄여 비교한다.
 - Orin Nano의 30 fps 충족 여부는 Phase 2 이후에 측정한다.
 
-관련 페이지: [libreyolo-models](libreyolo-models.md), [libreyolo-metrics](libreyolo-metrics.md), [training-architecture](../specs/training/training-architecture.md)
+관련 페이지: [libreyolo-models](../libreyolo/libreyolo-models.md), [libreyolo-metrics](../libreyolo/libreyolo-metrics.md), [training-architecture](../../specs/training/training-architecture.md)

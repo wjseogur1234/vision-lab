@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.5.0-draft.11"
+version: "0.5.0-draft.12"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
-sources: ["wiki/records/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-11-29
 updated: 2026-12-15
 ---
@@ -146,7 +146,7 @@ ID가 `null`이면 로컬에만 기록한다.
 
 - 파라미터는 신규 학습 시작 시 LibreYOLO의 유효 설정에서 기록한다.
 - 학습 지표는 에폭마다 기록한다. 예를 들면 `train/loss`, `lr/<그룹>`, `val/<지표>`, `time/epoch_seconds`가 있다.
-  지표의 뜻은 [libreyolo-metrics](../../records/libreyolo-metrics.md)를 본다.
+  지표의 뜻은 [libreyolo-metrics](../../records/libreyolo/libreyolo-metrics.md)를 본다.
   스텝은 에폭 번호다.
 - 재개 시 파라미터와 태그는 최초 값을 유지한다.
 - 재개 시 같은 MLflow Run에 지표를 추가한다.
@@ -382,4 +382,4 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 
 - 학습 Run에는 평가 Run ID를 쓰지 않는다. 학습 Run을 바꾸지 않는다.
 
-관련 페이지: [training-architecture](../training/training-architecture.md), [libreyolo-mlflow](../../records/libreyolo-mlflow.md), [eval-inference-architecture](../evaluation/eval-inference-architecture.md)
+관련 페이지: [training-architecture](../training/training-architecture.md), [libreyolo-mlflow](../../records/libreyolo/libreyolo-mlflow.md), [eval-inference-architecture](../evaluation/eval-inference-architecture.md)

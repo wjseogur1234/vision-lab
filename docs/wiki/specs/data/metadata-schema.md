@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [metadata, schema, slice-evaluation, dataset]
 phase: [2]
-sources: ["wiki/records/aihub-101-cctv.md", "wiki/records/aihub-110-child-zone.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -100,7 +100,7 @@ data/processed/metadata/<데이터셋>/
   110 행은 이 네 열이 모두 비어 있다(2026-12-11 확인, 14,098행). 그래서 `missing`이다.
 - `time_of_day`에는 밤 값이 없다. `dawn`은 원본의 `새벽`이다. 다른 값으로 바꾸지 않는다.
 - 101의 `weather` 값 수(전체 86,181행): `sunny` 70,771, `rainy` 7,973, `cloudy` 3,904, `snow` 2,546, `foggy` 987.
-- 보강 열 5개는 101 원본 라벨 JSON의 `meta`에서 읽는다. [aihub-101-cctv 3.4절](../../records/aihub-101-cctv.md#34-촬영-조건-meta)
+- 보강 열 5개는 101 원본 라벨 JSON의 `meta`에서 읽는다. [aihub-101-cctv 3.4절](../../records/datasets/aihub-101-cctv.md#34-촬영-조건-meta)
   `manifest.csv`의 `label_file`, `label_image_id`로 원본 라벨을 찾는다.
   `images[].id`와 `label_image_id`가 같은 이미지를 찾는다.
   해당 이미지의 `meta_id`를 `meta[].id`와 연결한다.

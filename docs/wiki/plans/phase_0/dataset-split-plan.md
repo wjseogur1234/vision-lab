@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.3.0-draft.13"
+version: "0.3.0-draft.14"
 status: 진행
 tags: [dataset, split, preprocessing, coco]
 phase: [0]
-sources: ["wiki/specs/data/raw-manifest.md", "wiki/records/aihub-101-cctv.md", "wiki/records/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/data/raw-manifest.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
 updated: 2026-12-15
 ---
@@ -30,14 +30,14 @@ updated: 2026-12-15
 
 | 데이터셋 | 첫 과제에서 | 이유 |
 |---|---|---|
-| [aihub-101-cctv](../../records/aihub-101-cctv.md) Bbox | 쓴다 | CCTV 시점이고 보행자 상자가 있다 |
-| [aihub-101-cctv](../../records/aihub-101-cctv.md) Tracking, Segmantation | 쓰지 않는다 | Phase 3의 후보다 |
-| [aihub-095-accident](../../records/aihub-095-accident.md) | 쓰지 않는다 | 상자 라벨이 없다 |
-| [aihub-110-child-zone](../../records/aihub-110-child-zone.md) | 쓴다 | 어린이 보호구역 CCTV의 사람 상자가 있다 |
+| [aihub-101-cctv](../../records/datasets/aihub-101-cctv.md) Bbox | 쓴다 | CCTV 시점이고 보행자 상자가 있다 |
+| [aihub-101-cctv](../../records/datasets/aihub-101-cctv.md) Tracking, Segmantation | 쓰지 않는다 | Phase 3의 후보다 |
+| [aihub-095-accident](../../records/datasets/aihub-095-accident.md) | 쓰지 않는다 | 상자 라벨이 없다 |
+| [aihub-110-child-zone](../../records/datasets/aihub-110-child-zone.md) | 쓴다 | 어린이 보호구역 CCTV의 사람 상자가 있다 |
 
 ## 2. 문제: 공식 구분은 카메라가 겹친다
 
-- AI Hub의 Validation 카메라 45대는 모두 Training에도 있다. (출처: [aihub-101-cctv 3.1절](../../records/aihub-101-cctv.md#31-규모))
+- AI Hub의 Validation 카메라 45대는 모두 Training에도 있다. (출처: [aihub-101-cctv 3.1절](../../records/datasets/aihub-101-cctv.md#31-규모))
 - 고정 CCTV는 카메라가 같으면 배경이 같다.
 - 공식 구분을 그대로 쓰면 모델이 배경을 외워도 검증 점수가 높게 나온다.
 - 이 점수는 새 카메라에서의 성능을 알려 주지 못한다.
@@ -200,7 +200,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 3. JPG가 없거나 후보가 여러 개면 기록한다.
 4. JPG는 복사하지 않는다. 원본 경로를 그대로 쓴다.
 
-입력 경로는 [aihub-101-cctv 2절](../../records/aihub-101-cctv.md#2-폴더-구조)을 따른다.
+입력 경로는 [aihub-101-cctv 2절](../../records/datasets/aihub-101-cctv.md#2-폴더-구조)을 따른다.
 
 ### 5.2 거르는 기준
 
@@ -215,7 +215,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 라벨 형식은 COCO JSON으로 정한다(2026-11-21). YOLO TXT는 쓰지 않는다. 이유: [ADR-0001](../../specs/adr/adr-0001-coco-json-labels.md).
 YOLO TXT는 이미지 옆 `labels/` 폴더가 필요하다. 원본은 읽기 전용이라 쓸 수 없다.
-LibreYOLO 규격은 [데이터셋 형식](../../records/libreyolo-dataset-formats.md#공통-yaml)을 참고한다.
+LibreYOLO 규격은 [데이터셋 형식](../../records/libreyolo/libreyolo-dataset-formats.md#공통-yaml)을 참고한다.
 
 - 분할마다 JSON 파일 1개를 만든다.
 - `images`에 이미지마다 `id`, `file_name`, `width`, `height`를 적는다.
@@ -394,7 +394,7 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 - 위치는 `data/processed/aihub110-frames/<행동>/<영상>/<영상>_<XML 번호>.jpg`다.
 - 추출 스크립트는 분할 안의 K와 폴더 이름을 읽는다.
 - 폴더가 이미 있으면 멈춘다. 영상 규격(3840×2160, 15 fps, 450프레임)이 다르면 멈춘다.
-- 대응 규칙과 확인 방법: [aihub-110-child-zone 7절](../../records/aihub-110-child-zone.md#7-mp4-프레임-대응)
+- 대응 규칙과 확인 방법: [aihub-110-child-zone 7절](../../records/datasets/aihub-110-child-zone.md#7-mp4-프레임-대응)
 - 매칭 결과와 남은 불일치: [raw-manifest](../../specs/data/raw-manifest.md#2026-12-07-110-재생성-결과)
 - 추출과 이미지 루트를 정한 이유: [ADR-0007](../../specs/adr/adr-0007-video-frames-image-root.md) (제안)
 
@@ -548,7 +548,7 @@ docker compose run --rm lab libreyolo train --data configs/data/aihub101-ped-min
 > 결과는 `outputs/runs/yolox-s_aihub101-ped-mini/`에 있다.
 > val mAP50 0.429, mAP50-95 0.183, mAP_small 0.027, 약 107초다.
 
-- 작은 보행자의 mAP가 낮다. [aihub-101-cctv 3.5절](../../records/aihub-101-cctv.md#35-보행자-상자의-크기)의 상자 크기와 맞는다.
+- 작은 보행자의 mAP가 낮다. [aihub-101-cctv 3.5절](../../records/datasets/aihub-101-cctv.md#35-보행자-상자의-크기)의 상자 크기와 맞는다.
 
 ### 8.3 주의할 점
 
@@ -596,6 +596,6 @@ LibreYOLO 1.8.0으로 1 epoch를 학습했다(`smoke-v2`).
 > 110 데이터의 COCO 변환은 `detect-person-all`에서 했다(6.4절).
 
 - 원본 해상도인 `detect-person-all` 전체 학습은 확인하지 않았다. 표본으로 1에폭을 확인했다.
-  해상도 축소본은 [모델 5종을 50에폭 학습했다](../../records/baseline-comparison-e50.md).
+  해상도 축소본은 [모델 5종을 50에폭 학습했다](../../records/experiments/baseline-comparison-e50.md).
 - DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법. DVC는 이 링크를 기록하지 않는다. ([dvc-tracking 1.1절](../../specs/data/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
 - 추출 프레임과 AI Hub JPG의 화질 차이.

@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.3.0-draft.37"
+version: "0.3.0-draft.38"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
-sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo-models.md", "wiki/records/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
 created: 2026-11-26
 updated: 2026-12-15
 ---
@@ -293,7 +293,7 @@ flowchart TB
 
 - ①과 ②는 원본을 복사하지 않는다. 링크를 따라 읽는다.
 - ③은 `resize_dataset`이 ②를 긴 변 640으로 줄여 복사한 것이다. 링크가 없다.
-- 학습 `run-002`~`run-005`와 `run-007`은 ③을 썼다. [50에폭 비교](../../records/baseline-comparison-e50.md)
+- 학습 `run-002`~`run-005`와 `run-007`은 ③을 썼다. [50에폭 비교](../../records/experiments/baseline-comparison-e50.md)
 - HDD로 학습한 `run-001`은 첫 에폭에 6,061초가 걸렸다. ③으로 학습한 `run-002`는 에폭 중앙값이 472초다. 둘 다 `yolox-s`다.
 - `checks`는 데이터셋과 관계없이 `data/raw/` 링크와 그 대상을 확인한다.
   그래서 ③으로 학습할 때도 HDD가 연결돼 있어야 한다.
@@ -356,7 +356,7 @@ size: s
 
 - `model_class`가 없으면 `weights`에서 모델을 읽는다(`LibreYOLO(weights)`).
 - `model_class`가 있으면 빈 모델을 만든다. `weights`를 `train(pretrained=...)`로 넘긴다.
-  공개 가중치가 없는 모델에 쓴다. [yolo9_p2-s 가중치 옮겨 받기](../../records/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
+  공개 가중치가 없는 모델에 쓴다. [yolo9_p2-s 가중치 옮겨 받기](../../records/libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
 - 재개할 때는 `model_class`를 쓰지 않는다. `last.pt`에서 모델을 읽는다.
 - `train.pretrained`는 지정할 수 없다. `model_class`로만 정한다.
 
@@ -640,7 +640,7 @@ flowchart TB
 - `extract_child_frames`는 `configs/prep/splits/`의 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/`에 추출한다.
 - `resize_dataset`은 `data/processed/<원본>/`을 읽는다. 새 데이터셋과 `configs/data/<이름>.yaml`을 만든다.
 - 학습 모델은 `configs/train/model/`에서 고른다. 지금 7개(`yolox-s`, `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s`)가 있다.
-- RF-DETR은 `rfdetr-s.yaml`, `rfdetr-train` 의존성, `gcc`/`libc6-dev`까지 설정했다. [libreyolo-models](../../records/libreyolo-models.md#phase-1-설정-모델)
+- RF-DETR은 `rfdetr-s.yaml`, `rfdetr-train` 의존성, `gcc`/`libc6-dev`까지 설정했다. [libreyolo-models](../../records/libreyolo/libreyolo-models.md#phase-1-설정-모델)
 
 ## 12. 결정 사항
 
@@ -661,4 +661,4 @@ flowchart TB
 - [x] 공통 설정: `configs/common.yaml`로 옮겨 전처리·학습이 공유한다 (2026-11-29).
 - [x] git 수정 상태: 학습을 막지 않고 `git_dirty=true` tag만 남긴다 (2026-11-29).
 
-관련 페이지: [mlflow-tracking-spec](../tracking/mlflow-tracking-spec.md), [libreyolo-models](../../records/libreyolo-models.md), [libreyolo-mlflow](../../records/libreyolo-mlflow.md), [libreyolo-dataset-formats](../../records/libreyolo-dataset-formats.md)
+관련 페이지: [mlflow-tracking-spec](../tracking/mlflow-tracking-spec.md), [libreyolo-models](../../records/libreyolo/libreyolo-models.md), [libreyolo-mlflow](../../records/libreyolo/libreyolo-mlflow.md), [libreyolo-dataset-formats](../../records/libreyolo/libreyolo-dataset-formats.md)

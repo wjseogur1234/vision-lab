@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -11,7 +11,7 @@ sources:
   - wiki/specs/evaluation/quantitative-evaluation.md
   - wiki/specs/data/metadata-schema.md
   - wiki/specs/evaluation/eval-inference-architecture.md
-  - wiki/records/baseline-evaluation-report.md
+  - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/error-analysis-strategy.md
 created: 2026-12-12
 updated: 2026-12-15
@@ -147,7 +147,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 세 장은 모두 역곡남부역사거리에서 촬영했다.
 `5748`은 야간처럼 보인다. 기록된 시간대는 `afternoon`이다.
 메타데이터와 관찰이 다르면 두 값을 검토 기록에 남긴다.
-[기존 관찰 기록](../../plans/phase_2/error-analysis-strategy.md#11-확인한-대표-실패비교-사례) · [P2 비교 쌍](../../records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
+[기존 관찰 기록](../../plans/phase_2/error-analysis-strategy.md#11-확인한-대표-실패비교-사례) · [P2 비교 쌍](../../records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
 ## 5. 원인 가설을 기록하고 검증한다
 

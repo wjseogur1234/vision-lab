@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.10"
+version: "0.0.0-draft.11"
 status: 진행
 tags: [plan, evaluation, inference, roadmap]
 phase: [2]
-sources: ["wiki/plans/phase_1/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/baseline-comparison-e50.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/baseline-evaluation-report.md", "wiki/plans/phase_2/error-analysis-strategy.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_1/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_2/error-analysis-strategy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -99,7 +99,7 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 
 ### 평가 결과와 후속 실험
 
-- [기준선 평가 보고서](../../records/baseline-evaluation-report.md)에서 최초 평가와 P2 보완 평가를 구분한다.
+- [기준선 평가 보고서](../../records/experiments/baseline-evaluation-report.md)에서 최초 평가와 P2 보완 평가를 구분한다.
 - [오류 분석과 개선 전략](error-analysis-strategy.md)에서 실패 사례와 후속 실험을 확인한다.
 
 ## 5. 문서 목록

@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.72"
+version: "0.15.0-draft.73"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,18 @@ updated: 2026-12-15
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-15] schema | 기록을 주제 폴더로 분리
+
+- 규칙: `records/` 안에 주제 폴더 3개를 두었다. 폴더는 `index.md`의 기록 중분류와 같다.
+- 이동:
+  - `experiments/`: [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md), [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md)
+  - `datasets/`: [aihub-101-cctv](records/datasets/aihub-101-cctv.md), [aihub-095-accident](records/datasets/aihub-095-accident.md), [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md)
+  - `libreyolo/`: [libreyolo-models](records/libreyolo/libreyolo-models.md), [libreyolo-dataset-formats](records/libreyolo/libreyolo-dataset-formats.md), [libreyolo-metrics](records/libreyolo/libreyolo-metrics.md), [libreyolo-mlflow](records/libreyolo/libreyolo-mlflow.md), [libreyolo-model-reference](records/libreyolo/libreyolo-model-reference.md)
+- 생성: [records/AGENTS.md](records/AGENTS.md) — 주제 폴더 규칙.
+- 갱신: [wiki/AGENTS.md](AGENTS.md) — 폴더 구조, 하위 폴더 예외, 목차 형식, 경로 예시.
+- 갱신: [index.md](index.md) — 기록 중분류와 폴더의 대응을 적었다.
+- 갱신: 옮긴 기록을 가리키는 링크와 `sources`를 고쳤다. 승인 ADR은 경로만 고쳤다. 바뀐 페이지는 버전을 올렸다.
 
 ## [2026-12-15] schema | 승인 ADR의 링크 경로 수정 예외 추가
 
@@ -198,7 +210,7 @@ updated: 2026-12-15
 - [분할 계획](plans/phase_0/dataset-split-plan.md)에 101과 110의 분할 단위를 구분해 적었다.
 - [실행 조회](plans/phase_1/training-naming-plan.md)와 [MLflow 규격](specs/tracking/mlflow-tracking-spec.md)에 실행 유형별 경로를 반영했다.
 - [기준선 정의](plans/phase_1/baseline-spec.md)와 [평가 규칙](specs/evaluation/evaluation-protocol.md)에서 기준 모델과 기준 가중치를 구분했다.
-- [평가 보고서](records/baseline-evaluation-report.md)에서 최초 비교와 P2 보완 비교를 구분했다.
+- [평가 보고서](records/experiments/baseline-evaluation-report.md)에서 최초 비교와 P2 보완 비교를 구분했다.
 - [추론·평가 구조](specs/evaluation/eval-inference-architecture.md)에 검증 경로가 ADR-0011과 다른 점을 기록했다.
 - [오류 분석](plans/phase_2/error-analysis-strategy.md)에서 라벨 누락과 미검출을 구분했다.
 - 후속 실험의 변경 대상 태그를 [허용 목록](../../src/tracking/schema.py)에 맞췄다.
@@ -215,8 +227,8 @@ updated: 2026-12-15
 ## [2026-12-12] query | 모델 5종의 파인튜닝 전후 성능
 
 - P2 0에폭 가중치를 검증·테스트 분할에서 새로 평가했다.
-- 두 COCO 평가기로 P2의 테스트 기준 AP50-95가 0임을 확인했다. [P2 기준값 재검증](records/baseline-evaluation-report.md#p2-0에폭-기준값-재검증)
-- 모델별 기준 가중치와 학습 가중치를 짝지었다. [파인튜닝 전후 비교](records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
+- 두 COCO 평가기로 P2의 테스트 기준 AP50-95가 0임을 확인했다. [P2 기준값 재검증](records/experiments/baseline-evaluation-report.md#p2-0에폭-기준값-재검증)
+- 모델별 기준 가중치와 학습 가중치를 짝지었다. [파인튜닝 전후 비교](records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
 ## [2026-12-12] lint | 평가 가중치 경로와 실행 안내 정정
 
@@ -232,21 +244,21 @@ updated: 2026-12-15
 ## [2026-12-11] query | 기준 가중치 4종 DVC 추적
 
 - `dfine-s.pt`와 `rfdetr-s.pt`를 DVC에 등록했다. 기준 가중치 포인터 4개에 출처와 epoch 정보를 기록했다.
-- 갱신: [DVC 추적 대상](specs/data/dvc-tracking.md), [모델별 가중치](records/libreyolo-models.md)
+- 갱신: [DVC 추적 대상](specs/data/dvc-tracking.md), [모델별 가중치](records/libreyolo/libreyolo-models.md)
 
 ## [2026-12-11] query | 데이터 검증 결과 저장 경로
 
 - 데이터 검증 결과는 `outputs/runs/detect/eval/data/<데이터셋>/`에 저장한다.
-- 갱신: [데이터 검증 폴더](specs/evaluation/eval-inference-architecture.md), [기준 평가 결과](records/baseline-evaluation-report.md)
+- 갱신: [데이터 검증 폴더](specs/evaluation/eval-inference-architecture.md), [기준 평가 결과](records/experiments/baseline-evaluation-report.md)
 
 ## [2026-12-11] query | 기준 가중치의 모델 ID 파일명
 
 - 기준 가중치의 파일명은 `<모델 ID>.pt`다. 실행별 P2 기준 가중치는 실행 ID 폴더에 저장한다.
-- 갱신: [초기 가중치](records/libreyolo-models.md), [DVC 포인터](specs/data/dvc-tracking.md), [평가 대상](specs/evaluation/evaluation-protocol.md)
+- 갱신: [초기 가중치](records/libreyolo/libreyolo-models.md), [DVC 포인터](specs/data/dvc-tracking.md), [평가 대상](specs/evaluation/evaluation-protocol.md)
 
 ## [2026-12-11] query | 기준 가중치와 중간 체크포인트 저장 경로
 
-- 갱신: [기준 가중치](specs/data/dvc-tracking.md), [학습 모델](records/libreyolo-models.md), [학습 구조](specs/training/training-architecture.md), [평가 대상](specs/evaluation/evaluation-protocol.md), [추론 구조](specs/evaluation/eval-inference-architecture.md)
+- 갱신: [기준 가중치](specs/data/dvc-tracking.md), [학습 모델](records/libreyolo/libreyolo-models.md), [학습 구조](specs/training/training-architecture.md), [평가 대상](specs/evaluation/evaluation-protocol.md), [추론 구조](specs/evaluation/eval-inference-architecture.md)
 - 기준 가중치 4개를 `weights/baseline/`으로 옮겼다. 학습 5회의 중간 체크포인트 25개를 각 실행의 `weights/checkpoint/`로 옮겼다.
 - 새 P2 학습은 가중치 전이 직후의 모델을 저장한다. 파일 경로와 SHA-256은 실행의 `run.json`에 기록한다.
 
@@ -334,7 +346,7 @@ updated: 2026-12-15
 
 ## [2026-12-11] query | Phase 2 평가·추론 구현 및 기준 평가·오류 분석 보고
 
-- 생성: [baseline-evaluation-report](records/baseline-evaluation-report.md), [error-analysis-strategy](plans/phase_2/error-analysis-strategy.md) — 각 `0.0.0-draft.1`
+- 생성: [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md), [error-analysis-strategy](plans/phase_2/error-analysis-strategy.md) — 각 `0.0.0-draft.1`
 - 갱신: [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) `0.4.0-draft.9` — 7.3절 신규 학습 Run 확장 tag(09b) 반영
 - 갱신: [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md) `0.0.0-draft.2` — 구현 완료, `LibreDFINE` `eval()` 강제, `override_best_conf`·`invalid` Run 차단 반영
 - 갱신: [index](index.md) `0.7.0-draft.19` — Phase 2 평가 결과 중분류 추가
@@ -370,7 +382,7 @@ updated: 2026-12-15
 - 갱신: [docs/AGENTS.md](../AGENTS.md) — 대분류 수, Wiki 구조, 대분류 표
 - 폴더: `phase_4/`를 지웠다(`.gitkeep`만 있었다). `phase_3/`은 vision task 확장 폴더로 쓴다
 - 갱신: [index](index.md) `0.7.0-draft.17`, [overview](overview.md) `0.6.0-draft.13` — 2절 진행 단계, 4절 Phase 번호
-- 갱신: [baseline-spec](plans/phase_1/baseline-spec.md) `0.0.0-draft.2`, [baseline-comparison-e50](records/baseline-comparison-e50.md) `0.0.0-draft.3`, [libreyolo-metrics](records/libreyolo-metrics.md) `0.0.0-draft.4`, [training-architecture](specs/training/training-architecture.md) `0.3.0-draft.16`, [dataset-split-plan](plans/phase_0/dataset-split-plan.md) `0.3.0-draft.8`, [aihub-101-cctv](records/aihub-101-cctv.md) `0.1.1` — Phase 번호
+- 갱신: [baseline-spec](plans/phase_1/baseline-spec.md) `0.0.0-draft.2`, [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) `0.0.0-draft.3`, [libreyolo-metrics](records/libreyolo/libreyolo-metrics.md) `0.0.0-draft.4`, [training-architecture](specs/training/training-architecture.md) `0.3.0-draft.16`, [dataset-split-plan](plans/phase_0/dataset-split-plan.md) `0.3.0-draft.8`, [aihub-101-cctv](records/datasets/aihub-101-cctv.md) `0.1.1` — Phase 번호
 - 유지: 승인된 [ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md)의 "Phase 3 test 평가"는 고치지 않는다. 지금 번호로는 Phase 2다. 이 log의 이전 기록도 고치지 않는다
 
 ## [2026-12-11] query | 데이터 스크립트의 분할 안·출력 구성 로직을 src/data로 이동
@@ -384,7 +396,7 @@ updated: 2026-12-15
 ## [2026-12-11] query | 기준선 정의 초안
 
 - 생성: [baseline-spec](plans/phase_1/baseline-spec.md) `0.0.0-draft.1` — 기준 모델 후보(`yolo9_p2-s`, `dfine-s`), 학습 조건(50 epoch, `best.pt`), test 평가 조건과 크기 분포, Orin Nano 30 fps 측정 조건, 합격 기준, 정해야 할 것
-- 갱신: [baseline-comparison-e50](records/baseline-comparison-e50.md) `0.0.0-draft.2` — 7절에서 baseline-spec 링크
+- 갱신: [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) `0.0.0-draft.2` — 7절에서 baseline-spec 링크
 - 갱신: [overview](overview.md) `0.6.0-draft.12` — 1절 기준 모델 미정, 2절 Phase 1 상태, 7절 열린 질문
 - 갱신: [index](index.md) `0.7.0-draft.16` — 공통 요구사항에 baseline-spec 추가
 - 근거: `detect-person-all-640/annotations/test*.json` 상자 수(2026-12-11), `configs/train/train.yaml`, `configs/train/experiment/baseline.yaml`
@@ -410,9 +422,9 @@ updated: 2026-12-15
 
 ## [2026-12-11] query | 기준선 50 epoch 모델 비교
 
-- 생성: [baseline-comparison-e50](records/baseline-comparison-e50.md) `0.0.0-draft.1` — 5개 모델(run-002~005, run-007) val 지표, 파라미터, GFLOPs, epoch 50 하락, val 크기 분포
-- 갱신: [libreyolo-metrics](records/libreyolo-metrics.md) `0.0.0-draft.3` — 축소본 val 크기 분포(small 93.1%, large 5개)와 `mAP_large` 비교 제외
-- 갱신: [libreyolo-models](records/libreyolo-models.md) `0.2.0-draft.3` — 기준선 학습을 마친 5개 모델과 비교 페이지 링크
+- 생성: [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) `0.0.0-draft.1` — 5개 모델(run-002~005, run-007) val 지표, 파라미터, GFLOPs, epoch 50 하락, val 크기 분포
+- 갱신: [libreyolo-metrics](records/libreyolo/libreyolo-metrics.md) `0.0.0-draft.3` — 축소본 val 크기 분포(small 93.1%, large 5개)와 `mAP_large` 비교 제외
+- 갱신: [libreyolo-models](records/libreyolo/libreyolo-models.md) `0.2.0-draft.3` — 기준선 학습을 마친 5개 모델과 비교 페이지 링크
 - 갱신: [overview](overview.md) `0.6.0-draft.11` — Phase 1 상태, 기준선 50 epoch 결과 요약
 - 갱신: [index](index.md) `0.7.0-draft.15` — Phase 1 "실험 결과" 중분류 추가
 - 근거: `outputs/runs/detect/run-00{2,3,4,5,7}/`의 `run.json`·`status.json`·`train_config.yaml`·`metrics.jsonl`, MLflow `val/mAP50-95` 기록, `detect-person-all-640/annotations/val.json`
@@ -420,10 +432,10 @@ updated: 2026-12-15
 
 ## [2026-12-10] lint | 최신 모델·DVC 반영과 문서 이해 보강
 
-- 갱신: [libreyolo-models](records/libreyolo-models.md) `0.2.0-draft.2` — `rfdetr-s` 설정·의존성(`rfdetr-train`, `torch-hungarian`, `gcc`/`libc6-dev`)과 가중치 준비 열 추가
+- 갱신: [libreyolo-models](records/libreyolo/libreyolo-models.md) `0.2.0-draft.2` — `rfdetr-s` 설정·의존성(`rfdetr-train`, `torch-hungarian`, `gcc`/`libc6-dev`)과 가중치 준비 열 추가
 - 갱신: [training-architecture](specs/training/training-architecture.md) `0.3.0-draft.12` — 4절·11절의 `rfdetr-s` 설정과 C 컴파일러 반영, 9절 Hydra 설정 우선순위 추가
 - 갱신: [dvc-tracking](specs/data/dvc-tracking.md) `0.0.0-draft.10` — `detect-person-all-640` 포인터 2개(`8ed478d6be04`)와 추적 여부 기준 표 추가, 미추적 가중치에 `LibreRFDETRs.pt` 추가
-- 갱신: [libreyolo-metrics](records/libreyolo-metrics.md) `0.0.0-draft.2` — 640 축소 복사본의 `mAP_small`·`medium`·`large` 크기 구간 주의, YOLOX 외 계열 손실·학습률 차이 안내 추가
+- 갱신: [libreyolo-metrics](records/libreyolo/libreyolo-metrics.md) `0.0.0-draft.2` — 640 축소 복사본의 `mAP_small`·`medium`·`large` 크기 구간 주의, YOLOX 외 계열 손실·학습률 차이 안내 추가
 - 갱신: [overview](overview.md) `0.6.0-draft.10` — 기준일 `2026-12-10`, 진행 사항, 가공 데이터셋 비교 표(4.3절), `rfdetr-s` 모델과 `detect-person-all-640` 학습 예시, 용어 추가
 - 갱신: [index](index.md) `0.7.0-draft.14` — 갱신 페이지 요약 반영과 `mlflow-tracking-spec` 초안 판본 오차(`draft.5` → `draft.7`) 수정
 - 근거: `configs/train/model/rfdetr-s.yaml`, `pyproject.toml`, `docker/Dockerfile`, `data/processed/detect-person-all-640.dvc`, `configs/data/detect-person-all-640.yaml.dvc`, `data/processed/detect-person-all-640/metadata.yaml`
@@ -450,7 +462,7 @@ updated: 2026-12-15
 
 ## [2026-12-08] query | yolo9_p2-s 가중치 옮겨 받기
 
-- 갱신: [libreyolo-models](records/libreyolo-models.md) `0.2.0-draft.1` — 설정 모델 표, "yolo9_p2-s 가중치 옮겨 받기" 절
+- 갱신: [libreyolo-models](records/libreyolo/libreyolo-models.md) `0.2.0-draft.1` — 설정 모델 표, "yolo9_p2-s 가중치 옮겨 받기" 절
   - `LibreYOLO9P2s.pt`는 공개 가중치가 아니다(HTTP 401). VisDrone 미리보기는 비상업 라이선스라 쓰지 않는다.
   - yolo9-s COCO 가중치를 옮겨 받는다. P2 검출 층만 새로 학습한다.
   - 스모크: 텐서 1,332개 옮김, 6개 건너뜀. val mAP50-95 0.0723(`outputs/smoke/run-007`).
@@ -461,7 +473,7 @@ updated: 2026-12-15
 
 ## [2026-12-07] query | LibreYOLO 학습 지표 설명
 
-- 생성: [libreyolo-metrics](records/libreyolo-metrics.md) `0.0.0-draft.1`
+- 생성: [libreyolo-metrics](records/libreyolo/libreyolo-metrics.md) `0.0.0-draft.1`
   - 기록 위치별 이름, 손실 성분, COCO mAP·AR, `best_conf`, 검증 속도, 학습률과 진행 상태를 적었다.
   - `metrics/precision`은 `mAP50-95`, `metrics/recall`은 `AR100`의 별칭이다.
   - `l1` 손실은 증강을 끈 마지막 15 에폭에서만 쓴다. `outputs/smoke/run-004` 증강 에폭에서 0이었다.
@@ -483,7 +495,7 @@ updated: 2026-12-15
   - 4.4절에 배정 도구 비교를 적었다. 지역 탐색을 유지한다. sklearn 분할은 쓰지 않는다.
   - 6절에 110 촬영 묶음 분할, K=38 샘플링, MP4 프레임 복구, `detect-person-all` 구성을 적었다.
   - 110 배경 부족과 101 val·test의 Bbox 수 차이를 적었다.
-- 갱신: [aihub-110-child-zone](records/aihub-110-child-zone.md) `0.2.0-draft.1` — 7절 MP4 프레임 대응과 확인 방법
+- 갱신: [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md) `0.2.0-draft.1` — 7절 MP4 프레임 대응과 확인 방법
 - 갱신: [raw-manifest](specs/data/raw-manifest.md) `0.2.0-draft.1` — 110 재생성 결과, `video_frame`, `ambiguous_video`, 남은 불일치 분류
 - 갱신: [dvc-tracking](specs/data/dvc-tracking.md) `0.0.0-draft.6` — 합친 데이터셋 미추적, `images/` 링크 확인 필요
 - 갱신: [training-architecture](specs/training/training-architecture.md) `0.3.0-draft.7` — 9절 `hydra.searchpath` 제거와 `common.yaml` 링크, 8절 이미지 루트
@@ -502,7 +514,7 @@ updated: 2026-12-15
   - 5.1절에 시스템 지표 기본값을 적었다. 에폭별 학습 지표와 구분했다.
 - 갱신: [training-logging-design](specs/training/training-logging-design.md) `0.3.0-draft.1` — 결과 폴더 그림, 2026-12-07 호환성 표
 - 갱신: [training-architecture](specs/training/training-architecture.md) `0.3.0-draft.6` — 디렉터리 그림, `tracking/mlflow.yaml`, 결정 사항
-- 갱신: [overview](overview.md) 5.1절, [libreyolo-mlflow](records/libreyolo-mlflow.md)의 ADR-0006 참조, [index](index.md)
+- 갱신: [overview](overview.md) 5.1절, [libreyolo-mlflow](records/libreyolo/libreyolo-mlflow.md)의 ADR-0006 참조, [index](index.md)
 - 근거: `configs/train/`, `outputs/smoke/run-001/`, `lab` 이미지의 MLflow 3.18.0 소스
 
 ## [2026-12-07] query | 신규 스모크 실행 경로 분리
@@ -559,7 +571,7 @@ updated: 2026-12-15
 
 - 생성: [ADR-0004](specs/adr/adr-0004-short-run-dataset-names.md). [ADR-0003](specs/adr/adr-0003-training-run-naming.md)을 대체됨으로 바꿨다.
 - 갱신: [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) `0.3.0-draft.1`, [training-logging-design](specs/training/training-logging-design.md) `0.2.0-draft.1`, [training-architecture](specs/training/training-architecture.md) `0.3.0-draft.1`
-- 갱신: [libreyolo-mlflow](records/libreyolo-mlflow.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [overview](overview.md), [index](index.md)
+- 갱신: [libreyolo-mlflow](records/libreyolo/libreyolo-mlflow.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [overview](overview.md), [index](index.md)
 - 데이터셋 이름은 `person-v<번호>`다. 새 이름은 `v3`부터 쓴다.
 - 기본 실행 폴더는 `run-<번호 3자리>`다. 사용자 지정 이름이 겹치면 `_2`를 붙인다.
 - experiment 이름은 `person`이다. 프로젝트 단계 `phase1`을 뺐다.
@@ -639,16 +651,16 @@ updated: 2026-12-15
 ## [2026-12-05] lint | 낡은 설명 정리와 DVC 페이지 추가
 
 - 생성: [dvc-tracking](specs/data/dvc-tracking.md)
-- 수정: callback tag 방식 경고, 1.8.0 artifact 차이, 조사 당시 예시 표시. [MLflow 연동](records/libreyolo-mlflow.md)
+- 수정: callback tag 방식 경고, 1.8.0 artifact 차이, 조사 당시 예시 표시. [MLflow 연동](records/libreyolo/libreyolo-mlflow.md)
 - 수정: 4절 추가 파일 설명과 `train` 그룹 의존성. [학습 구조](specs/training/training-architecture.md)
 - 수정: 가중치 DVC 추적, 결과 경로의 "임시" 표현, `v1` val 장소 설명. [분할 계획](plans/phase_0/dataset-split-plan.md)
-- 수정: PyPI 확인일. [LibreYOLO 모델](records/libreyolo-models.md)
+- 수정: PyPI 확인일. [LibreYOLO 모델](records/libreyolo/libreyolo-models.md)
 - 추가: 2026-12-04의 누락 기록 3건을 소급했다.
 - 갱신: [index](index.md), [overview](overview.md)
 
 ## [2026-12-05] query | run 이름 규칙과 smoke-mini 기록 정리
 
-- 결정: `smoke-mini`는 MLflow에 올리지 않는다. 결과 폴더가 없다. [MLflow 연동](records/libreyolo-mlflow.md)
+- 결정: `smoke-mini`는 MLflow에 올리지 않는다. 결과 폴더가 없다. [MLflow 연동](records/libreyolo/libreyolo-mlflow.md)
 - 갱신: [학습 기록 설계](specs/training/training-logging-design.md)를 `0.1.0-draft.7`로 올렸다. 폴더 안에서 모델과 데이터셋을 찾는 위치를 적었다.
 - 갱신: [분할 계획](plans/phase_0/dataset-split-plan.md) 8.2절, [overview](overview.md) 5.3절에 `yolox-s_aihub101-ped-mini` 결과를 넣었다.
 
@@ -658,8 +670,8 @@ updated: 2026-12-15
 - 수정: [학습 구조](specs/training/training-architecture.md) 9절·10.2절을 현재 설정과 `compose.yaml`에 맞췄다.
 - 수정: `purpose` tag 값을 `manual`, `smoke`, `baseline`으로 고쳤다. [MLflow 기록 규격](specs/tracking/mlflow-tracking-spec.md)
 - 수정: 없어진 커밋 해시를 고쳤다. [ADR-0002](specs/adr/adr-0002-scripts-by-output-stage.md), [학습 구조](specs/training/training-architecture.md) 12절
-- 수정: 데이터셋 YAML의 DVC 추적, 낡은 설치 상태와 경고 설명. [분할 계획](plans/phase_0/dataset-split-plan.md), [MLflow 연동](records/libreyolo-mlflow.md)
-- 수정: 깨진 템플릿 링크와 callout 경계. [데이터셋 형식](records/libreyolo-dataset-formats.md)
+- 수정: 데이터셋 YAML의 DVC 추적, 낡은 설치 상태와 경고 설명. [분할 계획](plans/phase_0/dataset-split-plan.md), [MLflow 연동](records/libreyolo/libreyolo-mlflow.md)
+- 수정: 깨진 템플릿 링크와 callout 경계. [데이터셋 형식](records/libreyolo/libreyolo-dataset-formats.md)
 
 ## [2026-12-04] schema | 문서 시작 버전을 0.0.0으로 변경 (소급 기록)
 
@@ -716,12 +728,12 @@ updated: 2026-12-15
 
 ## [2026-11-30] query | Phase 1 검증 패키지(`faster-coco-eval`)와 후보 모델 설정 추가
 - 변경: `pyproject.toml`에 `libreyolo[fast-eval,mlflow]==1.8.0` 적용, `configs/train/model/`에 후보 모델 5개(`yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`) 추가, `src/training/runner.py` 가중치 자동 다운로드 허용.
-- 갱신: [libreyolo-models](records/libreyolo-models.md)
+- 갱신: [libreyolo-models](records/libreyolo/libreyolo-models.md)
 
 ## [2026-11-29] query | Phase 1 설계 확정과 MLflow 기록 규격 작성
 - 결정: run 이름 `<모델>_<데이터셋>`(-vN), 첫 기준 모델 `yolox-s`, 공통 설정 `configs/common.yaml` 공유, `git_dirty=true` 시 학습 허용·tag 기록.
 - 생성: [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md)
-- 갱신: [training-architecture](specs/training/training-architecture.md), [libreyolo-mlflow](records/libreyolo-mlflow.md), [overview](overview.md), [index](index.md)
+- 갱신: [training-architecture](specs/training/training-architecture.md), [libreyolo-mlflow](records/libreyolo/libreyolo-mlflow.md), [overview](overview.md), [index](index.md)
 
 ## [2026-11-29] lint | `v2` 분할과 `smoke-v2` 결과 반영
 - 근거: `configs/data/aihub101-ped-v2.splits.yaml`, `data/processed/aihub101-ped-v2/metadata.yaml`, `outputs/runs/smoke-v2/`.
@@ -731,11 +743,11 @@ updated: 2026-12-15
 ## [2026-11-27] query | MLflow experiment 이름과 tag
 - 근거: MLflow 공식 문서, Databricks 문서, 실험 관리 가이드.
 - 결정: experiment 이름 `<과제>/<데이터셋>/<단계>`. tag에 `git_branch`, `model` 추가.
-- 갱신: [training-architecture](specs/training/training-architecture.md) (5절, 7절, 9절, 10.3절 신설, 12절), [libreyolo-mlflow](records/libreyolo-mlflow.md) (6절)
+- 갱신: [training-architecture](specs/training/training-architecture.md) (5절, 7절, 9절, 10.3절 신설, 12절), [libreyolo-mlflow](records/libreyolo/libreyolo-mlflow.md) (6절)
 
 ## [2026-11-27] query | MLflow 시험 결과 반영
 - 근거: mini 1 epoch 시험(2026-11-26). 문제 5개와 해결 방법.
-- 갱신: [training-architecture](specs/training/training-architecture.md) (1.2절 N7·N8, 3~5절, 7절, 9절, 10.1절·10.2절 신설, 12절), [libreyolo-mlflow](records/libreyolo-mlflow.md) (6절 저장소·artifact 결정)
+- 갱신: [training-architecture](specs/training/training-architecture.md) (1.2절 N7·N8, 3~5절, 7절, 9절, 10.1절·10.2절 신설, 12절), [libreyolo-mlflow](records/libreyolo/libreyolo-mlflow.md) (6절 저장소·artifact 결정)
 
 ## [2026-11-26] query | Phase 1 학습 구조 설계
 - 생성: [training-architecture](specs/training/training-architecture.md)
@@ -774,18 +786,18 @@ updated: 2026-12-15
 
 ## [2026-11-24] query | LibreYOLO MLflow 지원 여부
 - 근거: 설치된 `libreyolo==1.8.0` 코드, [Experiment loggers](https://www.libreyolo.com/docs/train/loggers).
-- 생성: [libreyolo-mlflow](records/libreyolo-mlflow.md)
-- 갱신: [libreyolo-model-reference](records/libreyolo-model-reference.md), [libreyolo-models](records/libreyolo-models.md), [index](index.md)
+- 생성: [libreyolo-mlflow](records/libreyolo/libreyolo-mlflow.md)
+- 갱신: [libreyolo-model-reference](records/libreyolo/libreyolo-model-reference.md), [libreyolo-models](records/libreyolo/libreyolo-models.md), [index](index.md)
 
 ## [2026-11-24] lint | 공식 문서 대조와 미확인 주장 점검
 - 근거: [형식 문서](https://www.libreyolo.com/docs/reference/dataset-formats), [학습 데이터셋 문서](https://www.libreyolo.com/docs/train/datasets), `data/raw/`의 101 JSON과 110 파일.
-- 갱신: [libreyolo-dataset-formats](records/libreyolo-dataset-formats.md), [aihub-101-cctv](records/aihub-101-cctv.md), [aihub-110-child-zone](records/aihub-110-child-zone.md)
+- 갱신: [libreyolo-dataset-formats](records/libreyolo/libreyolo-dataset-formats.md), [aihub-101-cctv](records/datasets/aihub-101-cctv.md), [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md)
 
 ## [2026-11-24] lint | 결정 사항과 mini 검증 결과 반영
 - 근거: `configs/data/aihub101-ped-v1.splits.yaml`, `data/processed/aihub101-ped-mini/metadata.yaml`, `data/interim/runs/smoke-mini/`.
 - 결정: 장소 단위 분할, 클래스 `person` 1개, 결과 경로 `data/processed/`.
 - 수정: 해결된 미정 항목, 낡은 "학습 실행 안 함" 표현, `raw-manifest` frontmatter의 `sources` 형식.
-- 갱신: [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [libreyolo-models](records/libreyolo-models.md), [libreyolo-dataset-formats](records/libreyolo-dataset-formats.md), [raw-manifest](specs/data/raw-manifest.md), [aihub-101-cctv](records/aihub-101-cctv.md), [aihub-110-child-zone](records/aihub-110-child-zone.md), [overview](overview.md), [index](index.md)
+- 갱신: [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [libreyolo-models](records/libreyolo/libreyolo-models.md), [libreyolo-dataset-formats](records/libreyolo/libreyolo-dataset-formats.md), [raw-manifest](specs/data/raw-manifest.md), [aihub-101-cctv](records/datasets/aihub-101-cctv.md), [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md), [overview](overview.md), [index](index.md)
 
 ## [2026-11-24] lint | 이미지 복사 없이 원본 경로 사용
 - 근거: LibreYOLO는 YAML 루트와 COCO `file_name`을 이어서 이미지를 읽는다.
@@ -800,40 +812,40 @@ updated: 2026-12-15
 - 갱신: [dataset-split-plan](plans/phase_0/dataset-split-plan.md)
 
 ## [2026-11-21] lint | 데이터셋 계획과 실행 환경 정리
-- 갱신: [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [libreyolo-models](records/libreyolo-models.md)
+- 갱신: [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [libreyolo-models](records/libreyolo/libreyolo-models.md)
 
 ## [2026-11-21] query | manifest.csv 구성 확정
 - 결정: COCO JSON과 별도 CSV로 둔다.
 - 갱신: [dataset-split-plan](plans/phase_0/dataset-split-plan.md)
 
 ## [2026-11-21] query | 라벨 형식을 COCO JSON으로 변경
-- 갱신: [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [aihub-101-cctv](records/aihub-101-cctv.md), [index](index.md)
+- 갱신: [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [aihub-101-cctv](records/datasets/aihub-101-cctv.md), [index](index.md)
 
 ## [2026-11-21] query | LibreYOLO 데이터셋 규격
 - 근거: 사용자가 제공한 데이터셋 형식 문서.
-- 생성: [libreyolo-dataset-formats](records/libreyolo-dataset-formats.md)
-- 갱신: [index](index.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [libreyolo-models](records/libreyolo-models.md), [libreyolo-model-reference](records/libreyolo-model-reference.md)
+- 생성: [libreyolo-dataset-formats](records/libreyolo/libreyolo-dataset-formats.md)
+- 갱신: [index](index.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [libreyolo-models](records/libreyolo/libreyolo-models.md), [libreyolo-model-reference](records/libreyolo/libreyolo-model-reference.md)
 
 ## [2026-11-21] query | LibreYOLO 모델별 검출 데이터 형식
-- 갱신: [libreyolo-models](records/libreyolo-models.md), [libreyolo-model-reference](records/libreyolo-model-reference.md)
+- 갱신: [libreyolo-models](records/libreyolo/libreyolo-models.md), [libreyolo-model-reference](records/libreyolo/libreyolo-model-reference.md)
 
 ## [2026-11-20] schema | 상대 경로 Markdown 링크
 - 갱신: [위키 규칙](../AGENTS.md)
 
 ## [2026-11-20] query | AI Hub 110 사용 계획
-- 갱신: [overview](overview.md), [aihub-110-child-zone](records/aihub-110-child-zone.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md)
+- 갱신: [overview](overview.md), [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md)
 
 ## [2026-11-20] query | data/raw 데이터셋 구성
 - 근거: `data/raw/`의 링크, 폴더, 파일 수를 확인했다.
-- 갱신: [aihub-095-accident](records/aihub-095-accident.md), [aihub-101-cctv](records/aihub-101-cctv.md), [aihub-110-child-zone](records/aihub-110-child-zone.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [overview](overview.md), [index](index.md)
+- 갱신: [aihub-095-accident](records/datasets/aihub-095-accident.md), [aihub-101-cctv](records/datasets/aihub-101-cctv.md), [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md), [overview](overview.md), [index](index.md)
 
 ## [2026-11-19] query | LibreYOLO 보행자 검출 모델
-- 생성: [libreyolo-models](records/libreyolo-models.md), [libreyolo-model-reference](records/libreyolo-model-reference.md)
+- 생성: [libreyolo-models](records/libreyolo/libreyolo-models.md), [libreyolo-model-reference](records/libreyolo/libreyolo-model-reference.md)
 - 갱신: [index](index.md)
 
 ## [2026-11-16] query | 원본 데이터셋 구조와 분할 방법
 - 근거: `/mnt/data1/downloads/교통데이터`의 원본 폴더와 zip을 직접 읽었다. `raw/`에 ingest한 문서는 없다.
-- 생성: [aihub-101-cctv](records/aihub-101-cctv.md), [aihub-095-accident](records/aihub-095-accident.md), [aihub-110-child-zone](records/aihub-110-child-zone.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md)
+- 생성: [aihub-101-cctv](records/datasets/aihub-101-cctv.md), [aihub-095-accident](records/datasets/aihub-095-accident.md), [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md), [dataset-split-plan](plans/phase_0/dataset-split-plan.md)
 - 갱신: [index](index.md), [overview](overview.md)
 
 ## [2026-11-16] schema | LLM Wiki 구조 생성

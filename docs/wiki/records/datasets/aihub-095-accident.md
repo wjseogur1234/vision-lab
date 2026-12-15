@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.1"
+version: "0.2.2"
 tags: [dataset, aihub, video, accident]
 phase: [0]
 sources: ["wiki/GLOSSARY.md"]
@@ -76,7 +76,7 @@ updated: 2026-12-15
 
 ## 5. 이 프로젝트에서의 쓰임
 
-- 사고 정보는 영상 단위로 기록된다. 사람의 [정답 상자](../GLOSSARY.md#검출-대상과-라벨)는 없다.
+- 사고 정보는 영상 단위로 기록된다. 사람의 [정답 상자](../../GLOSSARY.md#검출-대상과-라벨)는 없다.
 - 검출 결과를 눈으로 확인할 수 있다. 보행자 검출의 학습과 AP 평가에는 쓰지 않는다.
 
 관련 데이터셋: [aihub-101-cctv](aihub-101-cctv.md), [aihub-110-child-zone](aihub-110-child-zone.md)

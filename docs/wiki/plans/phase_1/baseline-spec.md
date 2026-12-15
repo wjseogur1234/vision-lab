@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.10"
 status: 진행
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 phase: [1, 2]
-sources: ["wiki/records/baseline-comparison-e50.md", "wiki/records/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -15,8 +15,8 @@ updated: 2026-12-15
 기준선은 기준 모델과 학습·평가 조건을 묶은 비교 기준이다.
 이 페이지는 Phase 1~2에 걸친 기준을 적는다.
 
-- 학습 결과의 비교는 [baseline-comparison-e50](../../records/baseline-comparison-e50.md)에 있다.
-- [최종 평가 보고서](../../records/baseline-evaluation-report.md)에는 후보별 검증·최종 평가 결과가 있다.
+- 학습 결과의 비교는 [baseline-comparison-e50](../../records/experiments/baseline-comparison-e50.md)에 있다.
+- [최종 평가 보고서](../../records/experiments/baseline-evaluation-report.md)에는 후보별 검증·최종 평가 결과가 있다.
 
 > [!warning] 초안
 > 2절~5절의 값은 제안이다. 사용자가 아직 확인하지 않았다.
@@ -38,7 +38,7 @@ updated: 2026-12-15
 ### 2.1 후보 (제안)
 
 학습 중 검증 지표로 후보 2개를 제안한다.
-값의 근거: [baseline-comparison-e50 1절](../../records/baseline-comparison-e50.md#1-요약)
+값의 근거: [baseline-comparison-e50 1절](../../records/experiments/baseline-comparison-e50.md#1-요약)
 
 | 후보 | run | val mAP50-95 | 파라미터 | GFLOPs (640) | 장점 |
 |---|---|---:|---:|---:|---|
@@ -63,7 +63,7 @@ updated: 2026-12-15
 |---|---|---|
 | 데이터 | `detect-person-all-640` | 101·110 혼합, SSD 해상도 축소본 ([ADR-0008](../../specs/adr/adr-0008-resized-ssd-training-copy.md)) |
 | epoch | 50 | 5개 모델 모두 epoch 30~40에서 최고점이었다 |
-| checkpoint | `best.pt` | val `mAP50-95`가 가장 높은 epoch ([libreyolo-metrics 6절](../../records/libreyolo-metrics.md#6-학습률과-진행-상태)) |
+| checkpoint | `best.pt` | val `mAP50-95`가 가장 높은 epoch ([libreyolo-metrics 6절](../../records/libreyolo/libreyolo-metrics.md#6-학습률과-진행-상태)) |
 | 검증·저장 간격 | 10 epoch | `train.yaml`의 `eval_interval`, `save_period` |
 | seed | 0 | `train.yaml` |
 | 하이퍼파라미터 | 모델별 LibreYOLO 기본값 | 튜닝하지 않았다 |
@@ -77,7 +77,7 @@ updated: 2026-12-15
 > [!question] epoch 50 하락
 > 5개 모두 epoch 50에서 val mAP50-95가 0.012~0.022 떨어졌다.
 > `best.pt`를 쓰면 이 하락은 결과에 들어가지 않는다.
-> 원인은 확인하지 않았다. [baseline-comparison-e50 5.2절](../../records/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
+> 원인은 확인하지 않았다. [baseline-comparison-e50 5.2절](../../records/experiments/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
 
 ## 4. 평가 조건
 
@@ -132,8 +132,8 @@ Orin Nano의 속도는 별도로 측정해야 한다.
 
 - 모든 프레임을 처리하려면 카메라 fps만큼 빨라야 한다.
 - 학습 데이터 원본은 30 fps보다 느리다. 속도 목표는 학습 데이터로 정하지 않는다.
-  - 101: 10 fps. 라벨 `meta`의 예시 1건 기준이다. 전체 분포는 세지 않았다([aihub-101-cctv 3.3절](../../records/aihub-101-cctv.md#33-라벨-json-형식)).
-  - 110: MP4 15 fps. 라벨 XML은 10 Hz다([aihub-110-child-zone 7절](../../records/aihub-110-child-zone.md#7-mp4-프레임-대응)).
+  - 101: 10 fps. 라벨 `meta`의 예시 1건 기준이다. 전체 분포는 세지 않았다([aihub-101-cctv 3.3절](../../records/datasets/aihub-101-cctv.md#33-라벨-json-형식)).
+  - 110: MP4 15 fps. 라벨 XML은 10 Hz다([aihub-110-child-zone 7절](../../records/datasets/aihub-110-child-zone.md#7-mp4-프레임-대응)).
 
 | 항목 | 제안 값 | 상태 |
 |---|---|---|
@@ -150,7 +150,7 @@ Orin Nano의 속도는 별도로 측정해야 한다.
 
 - 측정 범위를 넓히면 fps가 낮아진다. 기준을 정할 때 범위를 함께 정한다.
 - `dfine-s`는 NMS가 없다. 다른 모델과 같은 범위로 잰다.
-- GFLOPs는 속도를 대신하지 않는다. 장비에서 직접 잰다([baseline-comparison-e50 4절](../../records/baseline-comparison-e50.md#4-모델-크기와-연산량)).
+- GFLOPs는 속도를 대신하지 않는다. 장비에서 직접 잰다([baseline-comparison-e50 4절](../../records/experiments/baseline-comparison-e50.md#4-모델-크기와-연산량)).
 
 ## 5. 합격 기준 (제안)
 
@@ -170,7 +170,7 @@ Orin Nano의 속도는 별도로 측정해야 한다.
 |---|---|
 | 기준선 후보 학습 | 완료. run-003, run-005 (50 epoch) |
 | 평가 스크립트 | [`scripts/eval/evaluate.py`](../../../../scripts/eval/evaluate.py) |
-| 최종 평가 | 완료. [5개 모델의 파인튜닝 전후 비교](../../records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) |
+| 최종 평가 | 완료. [5개 모델의 파인튜닝 전후 비교](../../records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) |
 | 기준 모델 | 미지정 |
 | ONNX·TensorRT 변환 | 하지 않았다 |
 | Orin Nano 측정 | 하지 않았다 |
@@ -187,4 +187,4 @@ Orin Nano의 속도는 별도로 측정해야 한다.
 - [ ] Orin Nano 세부 조건: 기기 종류, 전원 모드, 정밀도, 입력 크기, 측정 범위(4.2절).
 - [x] 30 fps 기준의 출처: 배포 조건(Orin Nano 1대당 카메라 1대, 카메라 30 fps). 요구사항으로 확정했다(2026-12-11).
 
-관련 페이지: [baseline-comparison-e50](../../records/baseline-comparison-e50.md), [libreyolo-metrics](../../records/libreyolo-metrics.md), [overview](../../overview.md)
+관련 페이지: [baseline-comparison-e50](../../records/experiments/baseline-comparison-e50.md), [libreyolo-metrics](../../records/libreyolo/libreyolo-metrics.md), [overview](../../overview.md)

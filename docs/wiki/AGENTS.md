@@ -44,6 +44,8 @@ wiki/
 │   ├── <주제>/   # data, training, evaluation, tracking
 │   └── adr/      # 결정 기록
 └── records/      # 기록: 실험 결과, 데이터셋·라이브러리 조사, 원자료 요약
+    ├── AGENTS.md # records 규칙: 주제 폴더
+    └── <주제>/   # experiments, datasets, libreyolo
 ```
 
 | 폴더 | 넣는 페이지 | 기준 |
@@ -51,9 +53,9 @@ wiki/
 | `plans/` | 요구사항, PRD, 작업 계획, 구현 전 설계, 개선 전략 | 앞으로 할 일과 목표를 적는다. [plans/AGENTS.md](plans/AGENTS.md)를 따른다 |
 | `specs/` | 아키텍처, 모듈 구조, 파일 형식, 기록 규격, 평가 규칙 | 지금 코드와 설정이 따르는 내용을 적는다. [specs/AGENTS.md](specs/AGENTS.md)를 따른다 |
 | `specs/adr/` | 결정 기록 | "결정 기록 (ADR)" 절을 따른다 |
-| `records/` | 실험 결과, 데이터셋 조사, 라이브러리 조사, 원자료 요약 | 확인한 시점의 사실을 적는다 |
+| `records/` | 실험 결과, 데이터셋 조사, 라이브러리 조사, 원자료 요약 | 확인한 시점의 사실을 적는다. [records/AGENTS.md](records/AGENTS.md)를 따른다 |
 
-- 폴더 안에는 하위 폴더를 만들지 않는다. 예외는 `plans/phase_N/`, `specs/<주제>/`, `specs/adr/`다.
+- 폴더 안에는 하위 폴더를 만들지 않는다. 예외는 `plans/phase_N/`, `specs/<주제>/`, `specs/adr/`, `records/<주제>/`다.
 - 한 페이지에 여러 목적이 섞이면 주된 목적의 폴더에 둔다. 나머지 부분은 관련 페이지로 링크한다.
 - 계획을 구현하면 현재 구조를 `specs/` 페이지에 적는다.
 
@@ -73,14 +75,14 @@ wiki/
 - `index.md`: 대분류(`공통`, `계획`, `스펙`, `기록`) → 중분류 → 페이지 목록. "목차 구성 지침"을 따른다.
   각 줄: `- [slug](폴더/slug.md) — 한 줄 요약`. 모든 ingest마다 갱신.
   계획은 Phase 중분류 아래에 두고 상태를 앞에 적는다: `- **진행** [slug](plans/phase_N/slug.md) — 한 줄 요약`.
-  스펙 중분류는 `specs/`의 주제 폴더와 같게 둔다.
+  스펙과 기록의 중분류는 `specs/`, `records/`의 주제 폴더와 같게 둔다.
 - `log.md`: 새 기록은 기존 첫 항목 위에 추가한다.
   모든 항목은 다음 형식으로 시작한다.
 
 ```
 ## [YYYY-MM-DD] ingest | 소스 제목
-- 생성: [a](records/a.md), [b](records/b.md)
-- 갱신: [c](specs/c.md), [overview](overview.md)
+- 생성: [a](records/<주제>/a.md), [b](records/<주제>/b.md)
+- 갱신: [c](specs/<주제>/c.md), [overview](overview.md)
 ```
   작업 종류: `ingest` / `query` / `lint` / `schema`.
   최근 기록 확인: `grep "^## \[" docs/wiki/log.md | head -5`
@@ -116,9 +118,9 @@ wiki/
 
 - 파일명: 영어 소문자 kebab-case (`social-lstm.md`). 본문은 한국어.
 - 본문 링크는 상대 경로 Markdown 링크를 쓴다.
-  예: 같은 폴더는 `[x](x.md)`, 다른 폴더는 `[AI Hub 101](../records/aihub-101-cctv.md)`
+  예: 같은 폴더는 `[x](x.md)`, 다른 폴더는 `[AI Hub 101](../datasets/aihub-101-cctv.md)`
 - 절 링크에는 제목 앵커를 붙인다.
-  예: `[2.1절](../records/aihub-101-cctv.md#21-실제-파일-수)`
+  예: `[2.1절](../datasets/aihub-101-cctv.md#21-실제-파일-수)`
 - 파일명은 위키 안에서 유일하게 유지한다.
 - 아직 없는 페이지는 링크 없이 작성 후보로 적는다.
 - 모든 페이지에 YAML frontmatter (Dataview 용):
@@ -130,7 +132,7 @@ version: "0.0.0-draft.1"
 status: 대기  # plans/와 specs/adr/ 페이지에 적는다
 tags: []
 phase: [0]  # plans/, specs/, records/ 페이지에 적는다
-sources: ["wiki/records/source-page.md"]  # docs/ 기준 경로 목록
+sources: ["wiki/records/datasets/source-page.md"]  # docs/ 기준 경로 목록
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
 ---
@@ -141,7 +143,7 @@ updated: YYYY-MM-DD
 - `sources`에는 `docs/` 기준 파일 경로를 적는다.
 - 원자료 요약 페이지의 추가 필드: `raw: raw/파일명`, `authors`, `year`, `url`.
 - 주장에는 출처 링크를 붙인다.
-  예: `[출처](../records/some-paper-2024.md)`
+  예: `[출처](../../records/datasets/some-paper-2024.md)`
 - 소스 간 **모순**은 지우지 말고 `> [!warning] 모순` callout으로 양쪽을 기록한다.
 - 새 소스가 기존 주장을 대체하면 `> [!note] 갱신됨` 으로 이력을 남긴다.
 - 추측은 `> [!question]` callout으로 사실과 구분한다.
@@ -191,7 +193,7 @@ YAML 프런트매터에 `version`을 문자열로 적는다.
 기본은 **한 번에 소스 하나, 사람과 함께**.
 1. `docs/raw/`의 소스를 읽는다 (이미지가 있으면 텍스트 먼저, 그다음 필요한 이미지를 따로 본다).
 2. 핵심 요점을 사람과 간단히 논의하고, 무엇을 강조할지 확인한다.
-3. `records/<slug>.md` 요약 작성: 핵심 주장, 방법, 수치/결과, 한계, 이 프로젝트와의 관련성.
+3. `records/<주제>/<slug>.md` 요약 작성: 핵심 주장, 방법, 수치/결과, 한계, 이 프로젝트와의 관련성.
 4. 소스가 바꾸는 다른 페이지를 생성하거나 갱신한다. 모순·대체 표시.
 5. `overview.md`의 종합/가설 갱신.
 6. `index.md` 갱신, `log.md`에 항목 추가.
