@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo-models.md", "wiki/records/libreyolo-metrics.md", "wiki/specs/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -169,7 +169,7 @@ updated: 2026-12-15
 > `rfdetr-s`는 증강을 줄이지 않았는데도 떨어졌다. 그래서 이 추정은 약해졌다.
 
 > [!question] 가설: train 장소 과적합
-> val은 train과 다른 장소다([dataset-split-plan](../plans/dataset-split-plan.md)).
+> val은 train과 다른 장소다([dataset-split-plan](../plans/phase_0/dataset-split-plan.md)).
 > epoch 30~40 뒤에는 train 장소에 맞춰지고, 다른 장소의 작은 보행자를 놓친다고 본다.
 > 아직 검증하지 않았다.
 > 맞다면 `last.pt`에서 이어 학습해도 효과가 작다. 30~40 epoch에서 멈추는 편이 낫다.
@@ -196,7 +196,7 @@ updated: 2026-12-15
 
 ## 7. 다음 할 일
 
-- [기준선 규격](../plans/baseline-spec.md)에 따라 기준 모델을 정한다.
+- [기준선 규격](../plans/phase_1/baseline-spec.md)에 따라 기준 모델을 정한다.
 - 5.2절의 가설을 확인하려면 검증 간격을 5에폭으로 줄여 비교한다.
 - Orin Nano의 30 fps 충족 여부는 Phase 2 이후에 측정한다.
 

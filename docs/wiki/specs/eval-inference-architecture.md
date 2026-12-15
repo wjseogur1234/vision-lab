@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.26"
+version: "0.0.0-draft.27"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
-sources: ["wiki/specs/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/plans/phase2-plan.md", "wiki/specs/evaluation-protocol.md", "wiki/specs/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation-protocol.md", "wiki/specs/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -15,8 +15,8 @@ updated: 2026-12-15
 [추론과 짝짓기](../GLOSSARY.md#추론과-짝짓기)의 용어를 따른다.
 5절은 모듈 사이에 주고받는 파일 형식을 정의한다.
 
-- 계획: [phase2-plan](../plans/phase2-plan.md)
-- 요구사항: [evaluation-spec](../plans/evaluation-spec.md)
+- 계획: [phase2-plan](../plans/phase_2/phase2-plan.md)
+- 요구사항: [evaluation-spec](../plans/phase_2/evaluation-spec.md)
 - 학습 쪽 구조: [training-architecture](training-architecture.md)
 
 > [!note] 구현 반영 완료 (2026-12-11)

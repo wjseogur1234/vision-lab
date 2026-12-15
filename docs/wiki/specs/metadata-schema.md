@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 tags: [metadata, schema, slice-evaluation, dataset]
 phase: [2]
-sources: ["wiki/records/aihub-101-cctv.md", "wiki/records/aihub-110-child-zone.md", "wiki/plans/dataset-split-plan.md", "wiki/plans/phase2-plan.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/aihub-101-cctv.md", "wiki/records/aihub-110-child-zone.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---

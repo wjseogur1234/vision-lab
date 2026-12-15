@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.1"
+version: "0.2.2"
 tags: [libreyolo, mlflow, experiment-tracking]
 phase: [1]
 sources: ["wiki/records/libreyolo-model-reference.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -125,4 +125,4 @@ model.train(
 > [!question] `libreyolo monitor`
 > run 파일을 읽어 보여 주는 읽기 전용 대시보드다. MLflow를 대신하지 못한다. 쓰임은 확인하지 않았다.
 
-관련 페이지: [mlflow-tracking-spec](../specs/mlflow-tracking-spec.md), [libreyolo-models](libreyolo-models.md), [분할 계획 8.2절](../plans/dataset-split-plan.md#82-학습-확인)
+관련 페이지: [mlflow-tracking-spec](../specs/mlflow-tracking-spec.md), [libreyolo-models](libreyolo-models.md), [분할 계획 8.2절](../plans/phase_0/dataset-split-plan.md#82-학습-확인)

@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.33"
+version: "0.8.0-draft.34"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -19,19 +19,21 @@ updated: 2026-12-15
 - [GLOSSARY](GLOSSARY.md) — 보행자 검출 용어 67개. 데이터, 실험 기록, 모델 비교, 추론, 정량·정성 평가
 
 ## 계획 — 요구사항, 작업 계획, 개선 전략
-### 요구사항
-- [baseline-spec](plans/baseline-spec.md) — 기준 모델 후보와 합격 기준 초안, Orin Nano 30 fps 목표
-- [evaluation-spec](plans/evaluation-spec.md) — 추론과 평가의 기능 요구사항, 검증 방법과 완료 조건
-- [inference-api-spec](plans/inference-api-spec.md) — 단일 이미지 검출 요청과 응답, 오류, 모델 수명 (설계 단계)
+상태는 `대기`, `진행`, `완료`, `보류`다. [plans 규칙](plans/AGENTS.md#상태)을 따른다.
 
-### 작업 계획
-- [dataset-split-plan](plans/dataset-split-plan.md) — 101 장소 단위 분할, 110 촬영 묶음 분할, 혼합 데이터셋 구성
-- [training-logging-plan](plans/training-logging-plan.md) — 학습 실행 기록 1차 구현과 검증 이력
-- [training-naming-plan](plans/training-naming-plan.md) — 스모크·기준선 실행 조회 방법과 2차 검증 기록
-- [phase2-plan](plans/phase2-plan.md) — TASK-01~10의 순서와 완료 조건, 최초 결정과 변경 사항
+### Phase 0 — 데이터셋
+- **진행** [dataset-split-plan](plans/phase_0/dataset-split-plan.md) — 101 장소 단위 분할, 110 촬영 묶음 분할, 혼합 데이터셋 구성
 
-### 개선 전략
-- [error-analysis-strategy](plans/error-analysis-strategy.md) — 라벨 누락과 미검출 사례, 분할 간 중복, 후속 실험 8건
+### Phase 1 — 학습, 실험 관리
+- **완료** [training-logging-plan](plans/phase_1/training-logging-plan.md) — 학습 실행 기록 1차 구현과 검증 이력
+- **완료** [training-naming-plan](plans/phase_1/training-naming-plan.md) — 스모크·기준선 실행 조회 방법과 2차 검증 기록
+- **진행** [baseline-spec](plans/phase_1/baseline-spec.md) — 기준 모델 후보와 합격 기준 초안, Orin Nano 30 fps 목표
+
+### Phase 2 — 추론, 평가, API
+- **진행** [phase2-plan](plans/phase_2/phase2-plan.md) — TASK-01~10의 순서와 완료 조건, 최초 결정과 변경 사항
+- **진행** [evaluation-spec](plans/phase_2/evaluation-spec.md) — 추론과 평가의 기능 요구사항, 검증 방법과 완료 조건
+- **진행** [inference-api-spec](plans/phase_2/inference-api-spec.md) — 단일 이미지 검출 요청과 응답, 오류, 모델 수명 (설계 단계)
+- **대기** [error-analysis-strategy](plans/phase_2/error-analysis-strategy.md) — 라벨 누락과 미검출 사례, 분할 간 중복, 후속 실험 8건
 
 ## 스펙 — 현재 구조, 코드, 규격, 결정
 ### 데이터

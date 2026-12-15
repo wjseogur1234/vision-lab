@@ -1,9 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
+status: 진행
 tags: [plan, evaluation, inference, roadmap]
 phase: [2]
-sources: ["wiki/plans/baseline-spec.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/records/baseline-comparison-e50.md", "wiki/specs/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/baseline-evaluation-report.md", "wiki/plans/error-analysis-strategy.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_1/baseline-spec.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/records/baseline-comparison-e50.md", "wiki/specs/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/baseline-evaluation-report.md", "wiki/plans/phase_2/error-analysis-strategy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -15,16 +16,16 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 이 페이지는 작업 순서, 작업 분해, 완료 조건을 적는다.
 
 - 요구사항: [evaluation-spec](evaluation-spec.md)
-- 구조: [eval-inference-architecture](../specs/eval-inference-architecture.md)
-- 평가 기준: [evaluation-protocol](../specs/evaluation-protocol.md)
-- 메타데이터: [metadata-schema](../specs/metadata-schema.md)
+- 구조: [eval-inference-architecture](../../specs/eval-inference-architecture.md)
+- 평가 기준: [evaluation-protocol](../../specs/evaluation-protocol.md)
+- 메타데이터: [metadata-schema](../../specs/metadata-schema.md)
 - API: [inference-api-spec](inference-api-spec.md)
 
 ## 1. 목적과 범위
 
 - 기존 모델을 같은 조건으로 평가한다.
 - 성능 개선 실험의 근거와 도구를 만든다.
-- Phase 1의 50에폭 학습 가중치와 [기준 가중치](../GLOSSARY.md#모델-비교)를 비교한다.
+- Phase 1의 50에폭 학습 가중치와 [기준 가중치](../../GLOSSARY.md#모델-비교)를 비교한다.
 - P2 기준 가중치는 0에폭에서 별도로 만들었다. 새 파인튜닝은 범위 밖이다.
 
 | 범위 안 | 범위 밖 |
@@ -38,20 +39,20 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 
 > [!note] 갱신됨 (2026-12-12)
 > 아래 표는 2026-12-11 승인 당시의 기록이다.
-> 1A·2A의 현행 규칙은 [ADR-0009](../specs/adr/adr-0009-experiment-classification-and-log-separation.md)와 [ADR-0011](../specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)을 따른다.
+> 1A·2A의 현행 규칙은 [ADR-0009](../../specs/adr/adr-0009-experiment-classification-and-log-separation.md)와 [ADR-0011](../../specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)을 따른다.
 > 새 평가의 기본 결과 경로는 `outputs/runs/detect/eval/`이다.
 > 4A의 P2 비교 기준은 `yolo9_p2-s.init`으로 바뀌었다.
-> [평가 대상](../specs/evaluation-protocol.md#3-평가-대상)은 구조 5개, 가중치 10개다.
+> [평가 대상](../../specs/evaluation-protocol.md#3-평가-대상)은 구조 5개, 가중치 10개다.
 
 | # | 항목 | 결정 | 자세한 곳 |
 |---|---|---|---|
-| 1A | Run 이름 | `run-<번호>`를 유지한다(ADR-0004). 평가 결과 루트는 `outputs/eval/`이다. 목적·가설·변경 사항은 MLflow Description과 tag에 쓴다 | [mlflow-tracking-spec 7절](../specs/mlflow-tracking-spec.md#7-평가-run) |
-| 2A | MLflow tag | 기존 필수 tag 11개를 유지한다. 확장 tag 9개를 더한다. 기존 Run은 바꾸지 않는다 | [mlflow-tracking-spec 7.3절](../specs/mlflow-tracking-spec.md#73-확장-tags) |
-| 3A | 모델 역할 | `initial_baseline`, `finetuned`, `current_best`, `candidate` 4개 | [evaluation-protocol 2절](../specs/evaluation-protocol.md#2-모델-역할) |
-| 4A | 사전 학습 모델 | `person`만 걸러 평가한다. `yolo9_p2-s`의 Initial Baseline은 `yolo9-s`다. 대상은 사전 학습 4종 + fine-tuned 5종이다 | [evaluation-protocol 3절](../specs/evaluation-protocol.md#3-평가-대상) |
-| 5A | val과 test | 개발·분석은 모두 val로 한다. test는 확정한 조건으로 최종 비교에 1회만 쓴다 | [evaluation-protocol 4절](../specs/evaluation-protocol.md#4-val과-test) |
-| 6A | 고정 기준값 | AP는 `conf=0.001`. P/R/F1은 `IoU=0.50, conf=0.25`와 `conf` 0.10~0.90 스윕. 모델별 `best_conf`를 따로 적는다 | [evaluation-protocol 6절](../specs/evaluation-protocol.md#6-고정-기준값-지표) |
-| 7A | 메타데이터 범위 | `manifest.csv`와 COCO 상자에서 기본값을 뽑는다. `data/raw`를 읽을 수 있으면 101 원본 `meta`로 보강한다. 없는 값은 `missing`으로 구분한다 | [metadata-schema](../specs/metadata-schema.md) |
+| 1A | Run 이름 | `run-<번호>`를 유지한다(ADR-0004). 평가 결과 루트는 `outputs/eval/`이다. 목적·가설·변경 사항은 MLflow Description과 tag에 쓴다 | [mlflow-tracking-spec 7절](../../specs/mlflow-tracking-spec.md#7-평가-run) |
+| 2A | MLflow tag | 기존 필수 tag 11개를 유지한다. 확장 tag 9개를 더한다. 기존 Run은 바꾸지 않는다 | [mlflow-tracking-spec 7.3절](../../specs/mlflow-tracking-spec.md#73-확장-tags) |
+| 3A | 모델 역할 | `initial_baseline`, `finetuned`, `current_best`, `candidate` 4개 | [evaluation-protocol 2절](../../specs/evaluation-protocol.md#2-모델-역할) |
+| 4A | 사전 학습 모델 | `person`만 걸러 평가한다. `yolo9_p2-s`의 Initial Baseline은 `yolo9-s`다. 대상은 사전 학습 4종 + fine-tuned 5종이다 | [evaluation-protocol 3절](../../specs/evaluation-protocol.md#3-평가-대상) |
+| 5A | val과 test | 개발·분석은 모두 val로 한다. test는 확정한 조건으로 최종 비교에 1회만 쓴다 | [evaluation-protocol 4절](../../specs/evaluation-protocol.md#4-val과-test) |
+| 6A | 고정 기준값 | AP는 `conf=0.001`. P/R/F1은 `IoU=0.50, conf=0.25`와 `conf` 0.10~0.90 스윕. 모델별 `best_conf`를 따로 적는다 | [evaluation-protocol 6절](../../specs/evaluation-protocol.md#6-고정-기준값-지표) |
+| 7A | 메타데이터 범위 | `manifest.csv`와 COCO 상자에서 기본값을 뽑는다. `data/raw`를 읽을 수 있으면 101 원본 `meta`로 보강한다. 없는 값은 `missing`으로 구분한다 | [metadata-schema](../../specs/metadata-schema.md) |
 
 - 위 표의 최초 결정은 당시 승인된 ADR의 범위에서 정했다.
 
@@ -98,7 +99,7 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 
 ### 평가 결과와 후속 실험
 
-- [기준선 평가 보고서](../records/baseline-evaluation-report.md)에서 최초 평가와 P2 보완 평가를 구분한다.
+- [기준선 평가 보고서](../../records/baseline-evaluation-report.md)에서 최초 평가와 P2 보완 평가를 구분한다.
 - [오류 분석과 개선 전략](error-analysis-strategy.md)에서 실패 사례와 후속 실험을 확인한다.
 
 ## 5. 문서 목록
@@ -107,12 +108,12 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 |---|---|---|
 | 이 페이지 | 통합 계획, 순서, 완료 조건 | 초안 |
 | [evaluation-spec](evaluation-spec.md) | 기능·비기능 요구사항 | 초안 |
-| [eval-inference-architecture](../specs/eval-inference-architecture.md) | 모듈, 의존 관계, 데이터 흐름, 파일 형식 | 초안 |
-| [metadata-schema](../specs/metadata-schema.md) | 메타데이터 표 정의 | 초안 |
-| [evaluation-protocol](../specs/evaluation-protocol.md) | 비교 조건, 지표 정의, 모델 역할 | 초안 |
+| [eval-inference-architecture](../../specs/eval-inference-architecture.md) | 모듈, 의존 관계, 데이터 흐름, 파일 형식 | 초안 |
+| [metadata-schema](../../specs/metadata-schema.md) | 메타데이터 표 정의 | 초안 |
+| [evaluation-protocol](../../specs/evaluation-protocol.md) | 비교 조건, 지표 정의, 모델 역할 | 초안 |
 | [inference-api-spec](inference-api-spec.md) | 추론 API 설계 | 초안 |
-| [mlflow-tracking-spec](../specs/mlflow-tracking-spec.md) | 7절 평가 Run 규칙 추가 | 초안 갱신 |
-| [baseline-spec](baseline-spec.md) | 기준 모델과 합격 기준. 모델 역할과의 대응 | 초안 |
+| [mlflow-tracking-spec](../../specs/mlflow-tracking-spec.md) | 7절 평가 Run 규칙 추가 | 초안 갱신 |
+| [baseline-spec](../phase_1/baseline-spec.md) | 기준 모델과 합격 기준. 모델 역할과의 대응 | 초안 |
 
 ## 6. 위험과 가정
 
@@ -120,6 +121,6 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 |---|---|---|
 | 공유 작업 폴더 | 여러 에이전트가 같은 폴더와 git stage를 쓴다 | 자기 파일만 이름으로 stage한다. 테스트 결과에 섞인 변경이 있는지 적는다 |
 | GPU 공유 | 평가 추론은 GPU를 쓴다. 다른 작업과 겹치면 지연 측정이 흔들린다 | 지연 측정 전에 GPU 사용 상태를 기록한다 |
-| LibreYOLO 동작 | 2026-12-11에 `lab`에서 확인했다. 버전이 바뀌면 다시 확인한다 | [eval-inference-architecture 6절](../specs/eval-inference-architecture.md#6-libreyolo-연동-지점) |
+| LibreYOLO 동작 | 2026-12-11에 `lab`에서 확인했다. 버전이 바뀌면 다시 확인한다 | [eval-inference-architecture 6절](../../specs/eval-inference-architecture.md#6-libreyolo-연동-지점) |
 | `data/raw` 접근 | 101 원본 `meta` 보강은 원본 링크가 있어야 한다 | 없으면 보강 필드를 `unknown`으로 둔다 |
 | test 편향 | test를 여러 번 보면 test에 맞춰진다 | test 평가는 1회만 한다. 실행마다 기록을 남긴다 |

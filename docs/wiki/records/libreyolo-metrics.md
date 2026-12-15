@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.6"
+version: "0.0.0-draft.7"
 tags: [metrics, libreyolo, yolox, coco, mlflow, training]
 phase: [1]
 sources: ["wiki/specs/mlflow-tracking-spec.md", "wiki/specs/training-architecture.md", "wiki/records/libreyolo-mlflow.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/specs/evaluation-protocol.md", "wiki/GLOSSARY.md"]
@@ -156,4 +156,4 @@ val 분할로 계산한다. 값은 0~1이고 높을수록 좋다.
 5. `train/loss`가 줄지 않으면 학습률과 데이터를 확인한다.
 6. 출처별 성능은 같은 `test` 예측을 `test-101`과 `test-110`으로 나눠 본다.
 
-관련 페이지: [mlflow-tracking-spec](../specs/mlflow-tracking-spec.md), [libreyolo-mlflow](libreyolo-mlflow.md), [dataset-split-plan 6.4절](../plans/dataset-split-plan.md#64-detect-person-all-구성)
+관련 페이지: [mlflow-tracking-spec](../specs/mlflow-tracking-spec.md), [libreyolo-mlflow](libreyolo-mlflow.md), [dataset-split-plan 6.4절](../plans/phase_0/dataset-split-plan.md#64-detect-person-all-구성)

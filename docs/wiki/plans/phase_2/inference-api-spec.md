@@ -1,9 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
+status: 진행
 tags: [api, inference, design]
 phase: [2]
-sources: ["wiki/specs/eval-inference-architecture.md", "wiki/plans/evaluation-spec.md", "wiki/plans/baseline-spec.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/eval-inference-architecture.md", "wiki/plans/phase_2/evaluation-spec.md", "wiki/plans/phase_1/baseline-spec.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -12,10 +13,10 @@ updated: 2026-12-15
 
 외부 시스템이 보행자 검출을 호출하는 인터페이스 설계다(TASK-09).
 Phase 2에서는 요청과 응답을 설계한다. 서버 구현과 배포는 범위 밖이다.
-[이미지별 예측](../GLOSSARY.md#추론과-짝짓기) 1건에는 검출 결과가 0개 이상 들어간다.
+[이미지별 예측](../../GLOSSARY.md#추론과-짝짓기) 1건에는 검출 결과가 0개 이상 들어간다.
 
 - 요구사항: [evaluation-spec 2.8절](evaluation-spec.md#28-추론-api-task-09)
-- 추론 엔진: [eval-inference-architecture](../specs/eval-inference-architecture.md)
+- 추론 엔진: [eval-inference-architecture](../../specs/eval-inference-architecture.md)
 
 ## 1. 범위
 
@@ -26,7 +27,7 @@ Phase 2에서는 요청과 응답을 설계한다. 서버 구현과 배포는 �
 | 모델 적재와 종료 | 여러 모델 동시 서비스, 자동 확장 |
 | 컨테이너 연동 방법 | 실제 배포, TensorRT·Orin Nano 최적화 |
 
-- 배포 조건은 Orin Nano 1대가 카메라 1대를 맡는 것이다. [baseline-spec 4.2절](baseline-spec.md#42-속도-orin-nano)
+- 배포 조건은 Orin Nano 1대가 카메라 1대를 맡는 것이다. [baseline-spec 4.2절](../phase_1/baseline-spec.md#42-속도-orin-nano)
   그래서 프로세스 1개가 모델 1개를 적재한다.
 - 분산 구조, 메시지 큐, 별도 모델 서버는 쓰지 않는다.
 
@@ -40,7 +41,7 @@ flowchart LR
     R[configs/eval/models.yaml] --> A
 ```
 
-- API와 평가는 같은 [`infer` 패키지](../specs/eval-inference-architecture.md#2-모듈)를 쓴다.
+- API와 평가는 같은 [`infer` 패키지](../../specs/eval-inference-architecture.md#2-모듈)를 쓴다.
 - API 계층은 엔진을 부른다. 엔진은 API 계층을 모른다.
 - API framework는 API 계층에만 둔다. 후보는 FastAPI와 uvicorn이다.
   둘 다 `lab` 이미지에 있다(2026-12-11 확인, MLflow 의존성). 구현할 때 `pyproject.toml`에 직접 의존성으로 적는다.

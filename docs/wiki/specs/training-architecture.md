@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.3.0-draft.35"
+version: "0.3.0-draft.36"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo-models.md", "wiki/records/libreyolo-mlflow.md", "wiki/specs/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
@@ -502,7 +502,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 > 1번, 2번, 3번과 MLflow Run 재개를 다시 확인한다.
 > 재개 로거는 상위 클래스의 `_run_active`를 사용한다.
 > 중단 시 최초 설정 업로드도 다시 확인한다.
-> [W9 검증 결과](../plans/training-logging-plan.md#54-실행-결과-2026-12-05)
+> [W9 검증 결과](../plans/phase_1/training-logging-plan.md#54-실행-결과-2026-12-05)
 
 ### 10.2 MLflow 서버 구성
 
@@ -657,7 +657,7 @@ flowchart TB
 - [x] 결과 경로: 작업별 `outputs/runs/detect/<실행명>/` (2026-12-05, [ADR-0003](adr/adr-0003-training-run-naming.md). ADR-0004가 대체).
 - [x] 스모크: 결과 루트 `outputs/smoke/`, 기본 추적 `none` (2026-12-07).
 - [x] 시스템 지표: MLflow 추적 시 기본 수집. `tracking.log_system_metrics`로 끈다 (2026-12-07).
-- [x] 첫 학습의 기본 모델은 `yolox-s`였다(2026-11-29). [기준 모델은 미정이다](../plans/baseline-spec.md#2-기준-모델).
+- [x] 첫 학습의 기본 모델은 `yolox-s`였다(2026-11-29). [기준 모델은 미정이다](../plans/phase_1/baseline-spec.md#2-기준-모델).
 - [x] 공통 설정: `configs/common.yaml`로 옮겨 전처리·학습이 공유한다 (2026-11-29).
 - [x] git 수정 상태: 학습을 막지 않고 `git_dirty=true` tag만 남긴다 (2026-11-29).
 

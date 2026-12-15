@@ -158,7 +158,7 @@ MLflow는 실행 중 받은 지표와 파일을 기록한다. 과거에 로컬�
 예를 들어 `run-002`는 실행 이름이고 `person`은 데이터셋 이름이다.
 이전 `person` 실험에서 시작한 실행은 재개해도 그 실험에 기록된다. [명명 규칙](docs/wiki/specs/mlflow-tracking-spec.md#3-experiment-이름-규칙)
 같은 이름의 실행은 `run_dir` 태그로 찾는다.
-실행 하나의 설정, 체크포인트, MLflow 지표를 찾는 순서는 [실제 실행 기록 확인](docs/wiki/plans/training-naming-plan.md#실제-실행-기록-확인)을 따른다.
+실행 하나의 설정, 체크포인트, MLflow 지표를 찾는 순서는 [실제 실행 기록 확인](docs/wiki/plans/phase_1/training-naming-plan.md#실제-실행-기록-확인)을 따른다.
 
 ## DVC 데이터 관리
 

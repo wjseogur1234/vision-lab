@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.1"
+version: "0.2.2"
 tags: [dataset, aihub, cctv, bbox, tracking, segmentation]
 phase: [0]
 sources: ["wiki/GLOSSARY.md"]
@@ -11,7 +11,7 @@ updated: 2026-12-15
 # AI Hub 101 — 교통문제 해결을 위한 CCTV 교통 데이터(시내도로)
 
 이 프로젝트의 주 데이터셋이다. 첫 과제(보행자 검출)에는 `교통안전(Bbox)`를 쓴다.
-분할 방법은 [dataset-split-plan](../plans/dataset-split-plan.md)에 적는다.
+분할 방법은 [dataset-split-plan](../plans/phase_0/dataset-split-plan.md)에 적는다.
 
 > [!note] 근거
 > 2026-11-20에 `data/raw/`의 파일을 확인했다.
@@ -64,7 +64,7 @@ Bbox의 JPG와 라벨 대응은 [원본 manifest](../specs/raw-manifest.md#2026-
 | 보행자 상자 | 247,269개 | 31,294개 |
 | 촬영 구간(`meta`) | 2,986개 | 1,526개 |
 
-- Validation의 카메라 45대는 모두 Training에도 있다. 이 점이 분할 방법을 정한다. ([dataset-split-plan 2절](../plans/dataset-split-plan.md#2-문제-공식-구분은-카메라가-겹친다))
+- Validation의 카메라 45대는 모두 Training에도 있다. 이 점이 분할 방법을 정한다. ([dataset-split-plan 2절](../plans/phase_0/dataset-split-plan.md#2-문제-공식-구분은-카메라가-겹친다))
 - 카메라 1대의 이미지 수(Training): 최소 1장, 중앙값 1,928장, 최대 7,064장.
 
 ### 3.2 클래스

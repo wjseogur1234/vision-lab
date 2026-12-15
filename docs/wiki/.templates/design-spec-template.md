@@ -1,6 +1,7 @@
 ---
 type: plan
 version: "0.0.0-draft.1"
+status: 대기
 tags: []
 phase: []
 sources: []
@@ -11,8 +12,8 @@ updated: YYYY-MM-DD
 # 설계 제목
 
 > [!note] 작성 방법
-> 구현 전 설계는 `wiki/plans/`에 복사한다.
-> 구현된 설계는 `wiki/specs/`에 복사하고 `type`을 `spec`으로 바꾼다.
+> 구현 전 설계는 `wiki/plans/phase_N/`에 복사한다.
+> 구현된 설계는 `wiki/specs/`에 복사하고 `type`을 `spec`으로 바꾼다. `status` 줄은 지운다.
 > 날짜와 출처를 채운 뒤 이 안내 상자를 지운다.
 > YAML의 version은 문서의 판본이다. 규격 문서는 정의한 규격을 기준으로 올린다.
 > 일반 문서는 기존 지침과 충돌하면 MAJOR, 내용을 추가하면 MINOR, 오탈자를 고치면 PATCH를 올린다.

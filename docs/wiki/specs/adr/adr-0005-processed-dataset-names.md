@@ -1,6 +1,6 @@
 ---
 type: adr
-version: "0.1.2"
+version: "0.1.3"
 status: 대체됨
 superseded_by: adr-0006-mlflow-experiment-names.md
 tags: [data, dataset-naming, dvc]
@@ -39,4 +39,4 @@ updated: 2026-12-15
 학습 설정과 DVC 포인터는 현재 이름을 사용한다.
 이전 학습 기록과 메타데이터의 생성 명령은 실행 당시 이름을 보존한다.
 당시 이름으로 저장한 학습을 재개하려면 해당 버전의 데이터셋과 YAML 경로가 필요하다.
-장소 분할 파일의 `v2`는 분할안의 버전이다. [데이터 분할 계획](../../plans/dataset-split-plan.md#54-결과-구조)
+장소 분할 파일의 `v2`는 분할안의 버전이다. [데이터 분할 계획](../../plans/phase_0/dataset-split-plan.md#54-결과-구조)

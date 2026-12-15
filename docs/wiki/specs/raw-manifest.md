@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.2.0-draft.3"
+version: "0.2.0-draft.4"
 tags: [dataset, manifest, preprocessing]
 phase: [0]
 sources: ["wiki/records/aihub-095-accident.md", "wiki/records/aihub-101-cctv.md", "wiki/records/aihub-110-child-zone.md", "wiki/GLOSSARY.md"]
@@ -15,7 +15,7 @@ AI Hub의 원본 분할을 `source_split`에 기록한다.
 `matched`는 원본과 라벨이 1대1로 연결됐다는 뜻이다.
 사람 상자의 유무는 별도로 확인한다.
 `missing_label`인 이미지는 [배경 이미지](../GLOSSARY.md#검출-대상과-라벨)로 세지 않는다.
-가공 후의 분할과 상자 수는 [분할 계획 5.4절](../plans/dataset-split-plan.md#54-결과-구조)을 본다.
+가공 후의 분할과 상자 수는 [분할 계획 5.4절](../plans/phase_0/dataset-split-plan.md#54-결과-구조)을 본다.
 
 ## 생성
 

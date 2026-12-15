@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.0-draft.9"
+version: "0.2.0-draft.10"
 tags: [libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo-model-reference.md", "wiki/records/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation-protocol.md"]
@@ -24,7 +24,7 @@ updated: 2026-12-15
 - Docker의 `lab` 서비스에서 학습 환경을 실행한다.
 - `lab`은 호스트와 같은 UID(기본 1000)의 `lab` 계정으로 실행한다. 결과 파일이 root 소유가 되지 않는다.
 - 모델 설정의 기준 가중치 경로는 `weights/baseline/v1/` 아래에 있다.
-- YOLOX-s(`yolox-s`)로 COCO JSON 학습 1 epoch를 확인했다(2026-11-24). 결과는 [분할 계획 8.2절](../plans/dataset-split-plan.md#82-학습-확인)에 있다.
+- YOLOX-s(`yolox-s`)로 COCO JSON 학습 1 epoch를 확인했다(2026-11-24). 결과는 [분할 계획 8.2절](../plans/phase_0/dataset-split-plan.md#82-학습-확인)에 있다.
 - YOLOv9-P2-s(`yolo9_p2-s`)로 1 epoch 학습을 확인했다(2026-12-08 당시 경로 `outputs/smoke/run-007`). yolo9-s 가중치를 옮겨 받았다. [P2 가중치 옮겨 받기](#yolo9_p2-s-가중치-옮겨-받기)
 - 실험 기록 도구 연동은 [libreyolo-mlflow](libreyolo-mlflow.md)에 있다.
 
