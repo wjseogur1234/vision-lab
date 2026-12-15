@@ -1,0 +1,60 @@
+---
+type: plan
+version: "0.0.0-draft.2"
+status: 대기
+tags: [aihub-110, finetuning, person-detection]
+phase: [0, 1, 2]
+sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md","wiki/records/experiments/baseline-evaluation-report.md","wiki/specs/training/training-logging-design.md","wiki/plans/phase_1/experiments/aihub-110-comparison.md"]
+created: 2026-12-15
+updated: 2026-12-15
+---
+
+# AI Hub 110 단계별 파인튜닝
+
+EXP-03은 혼합 학습 모델을 110에 맞춰 추가 학습한다.
+2단계는 [방법 A](aihub-110-only.md)와 같은 학습 목록을 쓴다.
+
+> [!question] 가설
+> 기존 혼합 학습 가중치에서 시작하면
+> 101 성능 하락을 제한하면서 110 미검출을 줄일 수 있는가?
+
+## 1. 1단계 가중치 선택
+
+첫 비교에는 [50에폭 평가](../../../records/experiments/baseline-evaluation-report.md)에 사용한 가중치를 제안한다.
+이렇게 하면 EXP-00과 시작점이 같다.
+
+| 모델 | 학습 실행 | 50에폭 구간의 최고 에폭 |
+|---|---|---:|
+| yolo9_p2-s | run-003 | 30 |
+| dfine-s | run-005 | 30 |
+
+각 실행의 `weights/checkpoint/best_e50.pt`를 쓴다.
+[학습 연장 기록](../../../specs/training/training-logging-design.md)에서 보존 방식을 확인한다.
+100에폭까지의 최고 가중치는 별도 후보로 둔다.
+파일 해시가 같으면 중복 실험을 생략한다.
+
+## 2. 2단계 시작 절차
+
+1. 원본 실행 ID와 가중치의 SHA-256을 기록한다.
+2. [학습 실행 코드](../../../../../src/train/runner.py)의 가중치 로딩 경로를 확인한다.
+   P2 기본 설정은 빈 모델에 가중치를 옮긴다.
+   학습된 P2 검출층까지 복원되는지 확인한다.
+3. 가중치를 갱신하기 전에 같은 검증 이미지로 추론한다.
+   1단계 모델과 예측이 다르면 로딩 경로부터 점검한다.
+4. 새 학습 실행을 만든다. 기존 실행은 보존한다.
+   옵티마이저와 학습률 일정을 새로 시작한다.
+   기존 실행의 에폭을 늘리는 `resume`은 쓰지 않는다.
+5. 추가 학습률, 갱신 횟수와 검증 간격을 미리 정한다.
+   110 단독 학습 중 101 검증 성능도 함께 기록한다.
+
+## 3. 비교와 완료 조건
+
+[공통 비교 기준](aihub-110-comparison.md)에 따라 2단계 전후를 비교한다.
+추가 학습 자체의 효과를 분리하려면 대조 실행을 둔다.
+같은 1단계 가중치에서 혼합 데이터로 추가 학습한다.
+이때 2단계 설정과 갱신 횟수를 맞춘다.
+
+- [ ] 두 모델의 초기 예측과 가중치 출처를 확인했다.
+- [ ] 110 미검출 감소량과 101 성능 변화를 기록했다.
+- [ ] 추가 학습 비용과 기존 학습 비용을 구분했다.
+- [ ] 1단계 학습 데이터의 분할 간 중복 영향을 보고했다.

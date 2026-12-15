@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 status: 대기
 tags: [error-analysis, qualitative, improvement-strategy, person-detection]
 phase: [2]
-sources: ["wiki/plans/phase_2/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -16,20 +16,20 @@ updated: 2026-12-15
 모든 오류 분석과 전략 수립은 `val` 분할과 데이터 검증·메타데이터 결과만 쓴다(결정 5A).
 이 단계에서 새 학습이나 재라벨링은 하지 않는다.
 
-- 평가 결과 종합: [baseline-evaluation-report](../../records/experiments/baseline-evaluation-report.md)
-- 평가 기준: [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md)
-- 메타데이터 기준: [metadata-schema](../../specs/data/metadata-schema.md)
+- 평가 결과 종합: [baseline-evaluation-report](../../../records/experiments/baseline-evaluation-report.md)
+- 평가 기준: [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md)
+- 메타데이터 기준: [metadata-schema](../../../specs/data/metadata-schema.md)
 
 ## 1. 정성 분석 요약 (val 육안 검증 사례)
 
-검증 이미지에서 다음 세 가중치의 [검출 결과](../../GLOSSARY.md#추론과-짝짓기)를 확인했다.
+검증 이미지에서 다음 세 가중치의 [검출 결과](../../../GLOSSARY.md#추론과-짝짓기)를 확인했다.
 
 - 평가 `run-002`는 `yolo9_p2-s.run-003.best`를 썼다.
 - 평가 `run-010`은 `dfine-s.run-005.best`를 썼다.
 - 평가 `run-001`은 `yolo9-s.pretrained`를 썼다.
 
 표의 실행 번호와 파일명은 검토 당시 기록이다.
-원인 분류는 [eval-inference-architecture 5.3절](../../specs/evaluation/eval-inference-architecture.md#53-평가-실행-폴더)의 `review_cause` 코드 10개를 따른다.
+원인 분류는 [eval-inference-architecture 5.3절](../../../specs/evaluation/eval-inference-architecture.md#53-평가-실행-폴더)의 `review_cause` 코드 10개를 따른다.
 
 ### 1.1 확인한 대표 실패·비교 사례
 
@@ -81,7 +81,7 @@ updated: 2026-12-15
 
 모든 전략은 **관찰 → 문제 정의 → 원인 가설 → 개선 전략 → 실험 설계 → 평가 기준** 형식을 따른다.
 우선순위는 P0(최우선) → P1(높음) → P2(중간) 순이다.
-아래 실험은 제안 단계다. 태그는 [변경 대상 9종](../../../../src/tracking/schema.py)을 쓴다.
+아래 실험은 제안 단계다. 태그는 [변경 대상 9종](../../../../../src/tracking/schema.py)을 쓴다.
 여러 대상을 함께 바꾸면 `change.scope=multi`와 `change.secondary_targets`를 기록한다.
 
 ### 전략 1 [P0 | 데이터 품질]: 누락 라벨 정제 및 110 중복 제거
@@ -203,7 +203,7 @@ updated: 2026-12-15
 ### 전략 6 [P1 | 학습 전략]: 과적합 완화(학습률 스케줄·EMA·조기 종료) 및 배경 이미지·고난도 표본 균형
 
 - **관찰**:
-  - Phase 1 [baseline-comparison-e50](../../records/experiments/baseline-comparison-e50.md)에서 학습한 모델 5개 모두 30~40 epoch 부근에서 `val AP50-95`가 정점에 오른 뒤 50 epoch에 하락했다.
+  - Phase 1 [baseline-comparison-e50](../../../records/experiments/baseline-comparison-e50.md)에서 학습한 모델 5개 모두 30~40 epoch 부근에서 `val AP50-95`가 정점에 오른 뒤 50 epoch에 하락했다.
   - `run-002`는 `val`에서 `AP50-95=0.3448`, `AR100=0.4892`이지만 `101` vs `110` 도메인 간 격차가 0.1722다.
 - **문제 정의**:
   - 학습 후반에 검증 성능이 하락했다. 과적합 여부는 확인하지 않았다.
@@ -282,4 +282,4 @@ updated: 2026-12-15
 > 위 1~5단계 실험과 하이퍼파라미터 선택은 모두 `val`에서만 수행한다.
 > `test` 평가는 최종 후보 1~2개를 고른 뒤 1회만 실행한다(결정 5A).
 
-관련 페이지: [baseline-evaluation-report](../../records/experiments/baseline-evaluation-report.md), [phase2-plan](phase2-plan.md), [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md)
+관련 페이지: [baseline-evaluation-report](../../../records/experiments/baseline-evaluation-report.md), [phase2-plan](../roadmap/phase2-plan.md), [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md)

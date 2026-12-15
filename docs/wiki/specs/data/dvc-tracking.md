@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.21"
+version: "0.0.0-draft.22"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0]
 sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
@@ -141,4 +141,4 @@ DVC 입력이 일치하지 않아도 학습은 계속한다.
 - [x] `detect-person-all/images/` 링크 처리. DVC는 링크를 따라가지 않는다(1.1절).
 - [ ] DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법.
 
-관련 페이지: [dataset-split-plan](../../plans/phase_0/dataset-split-plan.md), [overview](../../overview.md)
+관련 페이지: [dataset-split-plan](../../plans/phase_0/data/dataset-split-plan.md), [overview](../../overview.md)

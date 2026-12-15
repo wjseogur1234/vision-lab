@@ -1,18 +1,18 @@
 ---
 type: spec
-version: "0.0.0-draft.6"
+version: "0.0.0-draft.7"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
   - wiki/GLOSSARY.md
-  - wiki/plans/phase_2/evaluation-spec.md
+  - wiki/plans/phase_2/evaluation/evaluation-spec.md
   - wiki/specs/tracking/mlflow-tracking-spec.md
   - wiki/specs/evaluation/evaluation-protocol.md
   - wiki/specs/evaluation/quantitative-evaluation.md
   - wiki/specs/data/metadata-schema.md
   - wiki/specs/evaluation/eval-inference-architecture.md
   - wiki/records/experiments/baseline-evaluation-report.md
-  - wiki/plans/phase_2/error-analysis-strategy.md
+  - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
 updated: 2026-12-15
 ---
@@ -22,7 +22,7 @@ updated: 2026-12-15
 정성적 평가(Qualitative Evaluation)는 실제 장면에서 모델의 동작을 살핀다.
 사람이 정답과 예측을 대조해 실패 원인에 대한 가설을 세운다.
 검토할 이미지 선별과 상자 그리기는 자동화할 수 있다.
-[정성 평가 요구사항](../../plans/phase_2/evaluation-spec.md#26-정성-평가-task-07)
+[정성 평가 요구사항](../../plans/phase_2/evaluation/evaluation-spec.md#26-정성-평가-task-07)
 
 ## 1. 확인할 질문을 정한다
 
@@ -39,7 +39,7 @@ updated: 2026-12-15
 
 오류 분석과 사례 선택에는 검증 분할(`val`)을 쓴다.
 초기 데이터 검증 때도 표본 이미지에서 라벨과 좌표를 확인한다.
-[분할 사용 규칙](evaluation-protocol.md#4-val과-test) · [데이터 품질 검증](../../plans/phase_2/evaluation-spec.md#21-데이터-품질-검증-task-01)
+[분할 사용 규칙](evaluation-protocol.md#4-val과-test) · [데이터 품질 검증](../../plans/phase_2/evaluation/evaluation-spec.md#21-데이터-품질-검증-task-01)
 
 ## 2. 검토할 이미지를 고른다
 
@@ -147,7 +147,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 세 장은 모두 역곡남부역사거리에서 촬영했다.
 `5748`은 야간처럼 보인다. 기록된 시간대는 `afternoon`이다.
 메타데이터와 관찰이 다르면 두 값을 검토 기록에 남긴다.
-[기존 관찰 기록](../../plans/phase_2/error-analysis-strategy.md#11-확인한-대표-실패비교-사례) · [P2 비교 쌍](../../records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
+[기존 관찰 기록](../../plans/phase_2/evaluation/error-analysis-strategy.md#11-확인한-대표-실패비교-사례) · [P2 비교 쌍](../../records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
 ## 5. 원인 가설을 기록하고 검증한다
 
@@ -180,4 +180,4 @@ MLflow에서 파일 기록을 켜면 평가 시점의 사례 목록이 올라간
 
 입력 크기를 바꾸면 기본 비교 도구의 고정 조건과 달라진다.
 해상도 실험은 변경한 조건과 측정 결과를 별도 표에 기록한다.
-[비교 조건](evaluation-protocol.md#10-비교-규칙) · [후속 실험 설계](../../plans/phase_2/error-analysis-strategy.md#2-개선-전략-및-실험-설계)
+[비교 조건](evaluation-protocol.md#10-비교-규칙) · [후속 실험 설계](../../plans/phase_2/evaluation/error-analysis-strategy.md#2-개선-전략-및-실험-설계)

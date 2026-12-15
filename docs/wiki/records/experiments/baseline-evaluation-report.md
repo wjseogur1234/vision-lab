@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.0.0-draft.10"
+version: "0.0.0-draft.11"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
-sources: ["wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -21,7 +21,7 @@ updated: 2026-12-15
 
 - 평가 조건과 지표 정의: [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md)
 - 메타데이터 스키마: [metadata-schema](../../specs/data/metadata-schema.md)
-- 오류 분석과 개선 전략: [error-analysis-strategy](../../plans/phase_2/error-analysis-strategy.md)
+- 오류 분석과 개선 전략: [error-analysis-strategy](../../plans/phase_2/evaluation/error-analysis-strategy.md)
 
 ## 1. 공통 평가 조건
 
@@ -53,7 +53,7 @@ TASK-01은 데이터 품질을 검증한다. TASK-05는 메타데이터를 만�
 | 동일 바이트 중복 이미지 (분할 내) | 8그룹 | 모두 AI Hub 110 `train` 내부 정지 프레임 |
 | 동일 바이트 중복 이미지 (분할 간) | 27그룹 | 모두 AI Hub 110 (`train,val` 13쌍, `test,train` 14쌍) |
 
-- 정책(DV-9)에 따라 가공 데이터셋은 수정하지 않았다. 중복 정리는 Phase 2 이후 개선 전략에 포함했다([error-analysis-strategy 2절](../../plans/phase_2/error-analysis-strategy.md#전략-1-p0--데이터-품질-누락-라벨-정제-및-110-중복-제거)).
+- 정책(DV-9)에 따라 가공 데이터셋은 수정하지 않았다. 중복 정리는 Phase 2 이후 개선 전략에 포함했다([error-analysis-strategy 2절](../../plans/phase_2/evaluation/error-analysis-strategy.md#전략-1-p0--데이터-품질-누락-라벨-정제-및-110-중복-제거)).
 
 ### 2.2 메타데이터 분포 (`data/processed/metadata/detect-person-all-640/`)
 
@@ -180,7 +180,7 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 
 ## 5. `current_best` 후보 제안
 
-[baseline-spec](../../plans/phase_1/baseline-spec.md)의 Orin Nano 30 fps 측정은 Phase 2 범위 밖이므로 `configs/eval/models.yaml`의 `current_best`는 아직 `null`로 둔다.
+[baseline-spec](../../plans/phase_1/baseline/baseline-spec.md)의 Orin Nano 30 fps 측정은 Phase 2 범위 밖이므로 `configs/eval/models.yaml`의 `current_best`는 아직 `null`로 둔다.
 사용자 확정 시 아래 2개 모델을 최우선 후보로 제안한다.
 
 | 후보 | 강점 | 유의점 | 권장 용도 |
@@ -253,4 +253,4 @@ P2의 저장된 예측을 분할별 정답과 다시 대조했다.
 전체 지표와 가중치 해시, MLflow Run ID는 `outputs/runs/compare/finetuning-gains.csv`에 있다.
 모델별 결과는 `outputs/runs/compare/<모델>/<분할>/comparison.json`에 있다.
 
-관련 페이지: [error-analysis-strategy](../../plans/phase_2/error-analysis-strategy.md), [phase2-plan](../../plans/phase_2/phase2-plan.md), [baseline-spec](../../plans/phase_1/baseline-spec.md), [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md)
+관련 페이지: [error-analysis-strategy](../../plans/phase_2/evaluation/error-analysis-strategy.md), [phase2-plan](../../plans/phase_2/roadmap/phase2-plan.md), [baseline-spec](../../plans/phase_1/baseline/baseline-spec.md), [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md)

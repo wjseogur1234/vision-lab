@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.19"
+version: "0.0.0-draft.20"
 status: 완료
 tags: [training, logging, implementation-plan, hydra, mlflow]
 phase: [1]
-sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/plans/phase_1/training-naming-plan.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/plans/phase_1/tracking/training-naming-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
 updated: 2026-12-15
 ---
@@ -14,21 +14,21 @@ updated: 2026-12-15
 이 문서는 학습 기록 1차 구현의 작업 순서와 검증 결과를 보존한다.
 구현은 설계의 `0.1.0-draft.12`를 기준으로 진행했다.
 이 문서의 실행명과 경로는 1차 검증 당시 값이다.
-현재 [실행과 시도](../../GLOSSARY.md#학습과-실험-기록)의 기록 방식은 [학습 실행 기록 설계](../../specs/training/training-logging-design.md)를 따른다.
+현재 [실행과 시도](../../../GLOSSARY.md#학습과-실험-기록)의 기록 방식은 [학습 실행 기록 설계](../../../specs/training/training-logging-design.md)를 따른다.
 새 실행의 조회 방법은 [실행 기록 확인](training-naming-plan.md#실제-실행-기록-확인)에 있다.
 완료 상태는 [진행 현황](#9-진행-현황)에서 확인한다.
 
 > [!note] 갱신됨 (2026-12-06)
-> 실행 폴더와 데이터셋 이름 규칙이 [ADR-0004](../../specs/adr/adr-0004-short-run-dataset-names.md)로 바뀌었다.
+> 실행 폴더와 데이터셋 이름 규칙이 [ADR-0004](../../../specs/adr/adr-0004-short-run-dataset-names.md)로 바뀌었다.
 > 이 문서의 예시(`yolox-s_aihub101-ped-v2`, `-v2`)는 1차 규칙이다. 1차 기록이라 고치지 않는다.
-> 2차 작업은 [설계의 2차 구현 범위](../../specs/training/training-logging-design.md#2차-구현-범위)에 있다.
+> 2차 작업은 [설계의 2차 구현 범위](../../../specs/training/training-logging-design.md#2차-구현-범위)에 있다.
 
 ## 1. 범위
 
 | 구분 | 내용 |
 |---|---|
-| 포함 | 설계의 [구현 순서](../../specs/training/training-logging-design.md#구현-순서) 1~4단계. [1차 검증 기준](../../specs/training/training-logging-design.md#1차-검증-기준) 전체. |
-| 제외 | 설계의 [후속 범위](../../specs/training/training-logging-design.md#후속-범위). 전처리 실행 기록. |
+| 포함 | 설계의 [구현 순서](../../../specs/training/training-logging-design.md#구현-순서) 1~4단계. [1차 검증 기준](../../../specs/training/training-logging-design.md#1차-검증-기준) 전체. |
+| 제외 | 설계의 [후속 범위](../../../specs/training/training-logging-design.md#후속-범위). 전처리 실행 기록. |
 | 마무리 | 검증 후 설계를 승인받아 `0.1.0`으로 발행한다. 관련 문서를 고친다(W10). |
 
 ## 2. 작업 규칙
@@ -37,9 +37,9 @@ updated: 2026-12-15
   예: `docker compose run --rm lab pytest tests/src/training`
 - `src/training/` 모듈끼리는 서로 import하지 않는다.
   `scripts/training/train.py`가 반환값을 다음 함수로 넘긴다.
-  [학습 구조 6절](../../specs/training/training-architecture.md#6-모듈-간-의존성)
+  [학습 구조 6절](../../../specs/training/training-architecture.md#6-모듈-간-의존성)
 - Hydra와 OmegaConf는 `scripts/`에서만 쓴다.
-  [ADR-0002](../../specs/adr/adr-0002-scripts-by-output-stage.md)
+  [ADR-0002](../../../specs/adr/adr-0002-scripts-by-output-stage.md)
 - LibreYOLO 패키지 코드는 고치지 않는다.
 - 작업 단위마다 단위 테스트를 함께 쓴다.
   `scripts/` 함수의 테스트는 `tests/scripts/`에 둔다.
@@ -97,7 +97,7 @@ W6은 다른 작업과 따로 진행할 수 있다.
 ### W2. 실행 폴더 확보와 잠금
 
 바꿀 파일: `src/training/rundir.py`, `tests/src/training/test_rundir.py`
-설계: [실행 폴더 확보](../../specs/training/training-logging-design.md#실행-폴더-확보)
+설계: [실행 폴더 확보](../../../specs/training/training-logging-design.md#실행-폴더-확보)
 
 - [x] `claim(root, name) -> Path`를 만든다.
   `os.mkdir`로 폴더를 만든다. `FileExistsError`가 나면 다음 번호로 다시 시도한다.
@@ -122,7 +122,7 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
 ### W3. `run.json` 기록과 시도 상태
 
 바꿀 파일: `src/training/rundir.py`, `src/training/runner.py`
-설계: [실행 식별](../../specs/training/training-logging-design.md#실행-식별), [시도 상태](../../specs/training/training-logging-design.md#시도-상태)
+설계: [실행 식별](../../../specs/training/training-logging-design.md#실행-식별), [시도 상태](../../../specs/training/training-logging-design.md#시도-상태)
 
 - [x] `write_record(run_dir, record)`를 만든다.
   같은 폴더의 임시 파일에 쓰고 `fsync`한 뒤 `os.replace`로 교체한다.
@@ -133,7 +133,7 @@ W5에서 신규 진입점을 연결할 때 `runner.free_run_name`을 제거한�
   이 callback은 MLflow를 호출하지 않는다.
   실패 단계를 "학습 초기화"와 "학습"으로 나누는 데 쓴다.
 
-`run.json` 예시다. 설계의 [실행 식별](../../specs/training/training-logging-design.md#실행-식별) 표를 구체화했다.
+`run.json` 예시다. 설계의 [실행 식별](../../../specs/training/training-logging-design.md#실행-식별) 표를 구체화했다.
 
 ```json
 {
@@ -187,7 +187,7 @@ SIGKILL 같은 강제 종료로 `running`이 남으면 잠금이 풀린 것으�
 ### W4. `execution.log` 분리
 
 바꿀 파일: `src/training/runlog.py`(신규)
-설계: [로그 보존과 기록 범위](../../specs/training/training-logging-design.md#로그-보존과-기록-범위)
+설계: [로그 보존과 기록 범위](../../../specs/training/training-logging-design.md#로그-보존과-기록-범위)
 
 - [x] `attach(path) -> Handler`와 `detach(handler)`를 만든다.
   루트 로거에 `FileHandler`를 붙인다. 모드는 덧붙이기(`"a"`)다.
@@ -206,7 +206,7 @@ SIGKILL 같은 강제 종료로 `running`이 남으면 잠금이 풀린 것으�
 ### W5. 신규 학습 흐름
 
 바꿀 파일: `scripts/training/train.py`, `src/training/runner.py`, `src/training/tracking.py`
-설계: [CLI 변경 이력](../../specs/training/training-logging-design.md#cli-변경-이력), [신규 학습의 서버 확인](../../specs/training/training-logging-design.md#신규-학습의-서버-확인), [MLflow 연결](../../specs/training/training-logging-design.md#mlflow-연결)
+설계: [CLI 변경 이력](../../../specs/training/training-logging-design.md#cli-변경-이력), [신규 학습의 서버 확인](../../../specs/training/training-logging-design.md#신규-학습의-서버-확인), [MLflow 연결](../../../specs/training/training-logging-design.md#mlflow-연결)
 
 `scripts/training/train.py`의 신규 학습 순서다.
 
@@ -247,7 +247,7 @@ SIGKILL 같은 강제 종료로 `running`이 남으면 잠금이 풀린 것으�
 ### W6. 출처 확장
 
 바꿀 파일: `src/training/provenance.py`, `tests/src/training/test_provenance.py`
-설계: [데이터와 가중치 출처](../../specs/training/training-logging-design.md#데이터와-가중치-출처)
+설계: [데이터와 가중치 출처](../../../specs/training/training-logging-design.md#데이터와-가중치-출처)
 
 - [x] `git_commit`을 `rev-parse HEAD`의 전체 SHA로 바꾼다. MLflow 태그도 같은 값을 쓴다.
 - [x] `libreyolo_version()`을 만든다. `importlib.metadata.version("libreyolo")`를 쓴다.
@@ -263,7 +263,7 @@ SIGKILL 같은 강제 종료로 `running`이 남으면 잠금이 풀린 것으�
 ### W7. 재개
 
 바꿀 파일: `src/training/resume.py`(신규), `src/training/tracking.py`, `scripts/training/train.py`
-설계: [재개 설정 이력](../../specs/training/training-logging-design.md#재개-설정-이력), [재개를 거부한 뒤](../../specs/training/training-logging-design.md#재개를-거부한-뒤), [재개 시 로거 동작](../../specs/training/training-logging-design.md#재개-시-로거-동작)
+설계: [재개 설정 이력](../../../specs/training/training-logging-design.md#재개-설정-이력), [재개를 거부한 뒤](../../../specs/training/training-logging-design.md#재개를-거부한-뒤), [재개 시 로거 동작](../../../specs/training/training-logging-design.md#재개-시-로거-동작)
 
 `scripts/training/train.py`의 재개 순서다.
 
@@ -308,7 +308,7 @@ SIGKILL 같은 강제 종료로 `running`이 남으면 잠금이 풀린 것으�
 ### W8. 스윕 기록과 종료 코드
 
 바꿀 파일: `configs/train/train.yaml`, `scripts/training/train.py`
-설계: [스윕 출력과 실패 처리](../../specs/training/training-logging-design.md#스윕-출력과-실패-처리)
+설계: [스윕 출력과 실패 처리](../../../specs/training/training-logging-design.md#스윕-출력과-실패-처리)
 
 - [x] `hydra.sweep.dir`을 `outputs/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}`로 둔다.
 - [x] `hydra.sweep.subdir`을 빈 문자열로 둔다.
@@ -417,11 +417,11 @@ W9 검증과 사용자 승인에 따라 1차 규격을 발행했다.
 
 | 문서 | 반영 내용 |
 |---|---|
-| [학습 기록 설계](../../specs/training/training-logging-design.md) | `0.1.0` 발행. 최초 설정 업로드 시점과 W9 확인 범위를 기록했다. |
-| [MLflow 기록 규격](../../specs/tracking/mlflow-tracking-spec.md) | `0.2.0`. 4절 재개 명령, 5.2절 식별 태그, 5.3절 아티팩트 규격을 갱신했다. |
-| [학습 구조](../../specs/training/training-architecture.md) | `0.2.0`. 모듈과 호출 순서, 설정, LibreYOLO 연동을 갱신했다. |
-| [overview](../../overview.md) | 5.1절 재개 명령. 5.2절 결과 경로. |
-| [index](../../index.md), [log](../../log.md) | 페이지 상태와 작업 기록 |
+| [학습 기록 설계](../../../specs/training/training-logging-design.md) | `0.1.0` 발행. 최초 설정 업로드 시점과 W9 확인 범위를 기록했다. |
+| [MLflow 기록 규격](../../../specs/tracking/mlflow-tracking-spec.md) | `0.2.0`. 4절 재개 명령, 5.2절 식별 태그, 5.3절 아티팩트 규격을 갱신했다. |
+| [학습 구조](../../../specs/training/training-architecture.md) | `0.2.0`. 모듈과 호출 순서, 설정, LibreYOLO 연동을 갱신했다. |
+| [overview](../../../overview.md) | 5.1절 재개 명령. 5.2절 결과 경로. |
+| [index](../../../index.md), [log](../../../log.md) | 페이지 상태와 작업 기록 |
 
 ## 7. 위험과 대응
 
@@ -429,7 +429,7 @@ W9 검증과 사용자 승인에 따라 1차 규격을 발행했다.
 |---|---|
 | `flock`이 마운트된 폴더에서 동작하지 않는다 | `outputs/`는 로컬 디스크의 바인드 마운트다. W2 단위 테스트를 `lab`에서 돌려 확인한다. |
 | 학습 체크포인트를 `model.weights`로 읽을 때 모델 계열마다 동작이 다르다 | 1차 검증은 YOLOX로 한다. 다른 계열은 쓸 때 확인한다. |
-| 재개 모드 로거가 상위 클래스 내부 상태(`_run_active`)에 기대 | LibreYOLO 버전을 올릴 때 다시 확인한다. [학습 구조 10.1절](../../specs/training/training-architecture.md#101-mlflow-시험-결과-2026-11-26)의 점검 목록에 넣는다. |
+| 재개 모드 로거가 상위 클래스 내부 상태(`_run_active`)에 기대 | LibreYOLO 버전을 올릴 때 다시 확인한다. [학습 구조 10.1절](../../../specs/training/training-architecture.md#101-mlflow-시험-결과-2026-11-26)의 점검 목록에 넣는다. |
 | `scripts/training/train.py`가 길어진다 | 신규 학습과 재개를 함수로 나눈다. 계산과 파일 쓰기는 `src/training/`에 둔다. |
 
 ## 8. 미결 사항

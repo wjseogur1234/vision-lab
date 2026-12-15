@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.36"
+version: "0.8.0-draft.38"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -22,18 +22,36 @@ updated: 2026-12-15
 상태는 `대기`, `진행`, `완료`, `보류`다. [plans 규칙](plans/AGENTS.md#상태)을 따른다.
 
 ### Phase 0 — 데이터셋
-- **진행** [dataset-split-plan](plans/phase_0/dataset-split-plan.md) — 101 장소 단위 분할, 110 촬영 묶음 분할, 혼합 데이터셋 구성
+
+#### 데이터셋 (`data`)
+- **진행** [dataset-split-plan](plans/phase_0/data/dataset-split-plan.md) — 101 장소 단위 분할, 110 촬영 묶음 분할, 혼합 데이터셋 구성
 
 ### Phase 1 — 학습, 실험 관리
-- **완료** [training-logging-plan](plans/phase_1/training-logging-plan.md) — 학습 실행 기록 1차 구현과 검증 이력
-- **완료** [training-naming-plan](plans/phase_1/training-naming-plan.md) — 스모크·기준선 실행 조회 방법과 2차 검증 기록
-- **진행** [baseline-spec](plans/phase_1/baseline-spec.md) — 기준 모델 후보와 합격 기준 초안, Orin Nano 30 fps 목표
+
+#### 실행 기록 (`tracking`)
+- **완료** [training-logging-plan](plans/phase_1/tracking/training-logging-plan.md) — 학습 실행 기록 1차 구현과 검증 이력
+- **완료** [training-naming-plan](plans/phase_1/tracking/training-naming-plan.md) — 스모크·기준선 실행 조회 방법과 2차 검증 기록
+
+#### 기준 모델 (`baseline`)
+- **진행** [baseline-spec](plans/phase_1/baseline/baseline-spec.md) — 기준 모델 후보와 합격 기준 초안, Orin Nano 30 fps 목표
+
+#### 학습 실험 (`experiments`)
+- **대기** [aihub-110-comparison](plans/phase_1/experiments/aihub-110-comparison.md) — 세 학습 방법의 대조군, 분할, 평가 조건
+- **대기** [aihub-110-only](plans/phase_1/experiments/aihub-110-only.md) — 방법 A, 110 단독 학습과 101 단독 대조군
+- **대기** [aihub-110-mixed](plans/phase_1/experiments/aihub-110-mixed.md) — 방법 B, 110과 101의 학습 이미지 비율 조정
+- **대기** [aihub-110-finetuning](plans/phase_1/experiments/aihub-110-finetuning.md) — 방법 C, 기존 혼합 학습 가중치로 110 추가 학습
 
 ### Phase 2 — 추론, 평가, API
-- **진행** [phase2-plan](plans/phase_2/phase2-plan.md) — TASK-01~10의 순서와 완료 조건, 최초 결정과 변경 사항
-- **진행** [evaluation-spec](plans/phase_2/evaluation-spec.md) — 추론과 평가의 기능 요구사항, 검증 방법과 완료 조건
-- **진행** [inference-api-spec](plans/phase_2/inference-api-spec.md) — 단일 이미지 검출 요청과 응답, 오류, 모델 수명 (설계 단계)
-- **대기** [error-analysis-strategy](plans/phase_2/error-analysis-strategy.md) — 라벨 누락과 미검출 사례, 분할 간 중복, 후속 실험 8건
+
+#### 통합 계획 (`roadmap`)
+- **진행** [phase2-plan](plans/phase_2/roadmap/phase2-plan.md) — TASK-01~10의 순서와 완료 조건, 최초 결정과 변경 사항
+
+#### 평가와 오류 분석 (`evaluation`)
+- **진행** [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md) — 추론과 평가의 기능 요구사항, 검증 방법과 완료 조건
+- **대기** [error-analysis-strategy](plans/phase_2/evaluation/error-analysis-strategy.md) — 라벨 누락과 미검출 사례, 분할 간 중복, 후속 실험 8건
+
+#### 추론과 API (`inference`)
+- **진행** [inference-api-spec](plans/phase_2/inference/inference-api-spec.md) — 단일 이미지 검출 요청과 응답, 오류, 모델 수명 (설계 단계)
 
 ## 스펙 — 현재 구조, 코드, 규격, 결정
 중분류는 `specs/`의 주제 폴더와 같다: 데이터 `data/`, 학습 `training/`, 추론·평가 `evaluation/`, 실험 기록 `tracking/`, 결정 `adr/`. [specs 규칙](specs/AGENTS.md#주제-폴더)을 따른다.

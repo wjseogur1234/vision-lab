@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.13"
+version: "0.0.0-draft.14"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
-sources: ["wiki/plans/phase_1/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -14,8 +14,8 @@ updated: 2026-12-15
 모든 평가 Run은 이 규칙을 따른다.
 조건이 다른 두 결과는 비교하지 않는다.
 
-- 무엇을 만족해야 하는지: [evaluation-spec](../../plans/phase_2/evaluation-spec.md)
-- 기준 모델과 합격 기준: [baseline-spec](../../plans/phase_1/baseline-spec.md)
+- 무엇을 만족해야 하는지: [evaluation-spec](../../plans/phase_2/evaluation/evaluation-spec.md)
+- 기준 모델과 합격 기준: [baseline-spec](../../plans/phase_1/baseline/baseline-spec.md)
 - 코드 구조: [eval-inference-architecture](eval-inference-architecture.md)
 
 ## 1. 지표 이름
@@ -45,7 +45,7 @@ updated: 2026-12-15
 |---|---|---|
 | `initial_baseline` | 프로젝트 데이터로 학습하기 전의 기준 가중치 | 바꾸지 않는다 |
 | `finetuned` | Phase 1에서 50에폭 학습한 가중치 | 바꾸지 않는다 |
-| `current_best` | 비교 후 사용자가 지정한 [기준 모델](../../plans/phase_1/baseline-spec.md) | 사용자가 새 기준 모델을 정하면 바꾼다 |
+| `current_best` | 비교 후 사용자가 지정한 [기준 모델](../../plans/phase_1/baseline/baseline-spec.md) | 사용자가 새 기준 모델을 정하면 바꾼다 |
 | `candidate` | 이후 개선 실험의 모델 | 실험마다 새로 생긴다 |
 
 - 역할은 모델 레지스트리(`configs/eval/models.yaml`)에 적는다. 레지스트리가 기준이다.
@@ -83,7 +83,7 @@ updated: 2026-12-15
   비교에는 학습 `run-008`에서 별도로 만든 0에폭 가중치를 쓴다.
   새 P2 학습의 초기 상태는 각 실행의 `provenance.baseline_weights`에서 확인한다.
   [P2 가중치 준비](../../records/libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
-- 학습 가중치는 검증 `mAP50-95`가 가장 높은 [최고 체크포인트](../../plans/phase_1/baseline-spec.md#3-학습-조건-제안)를 쓴다.
+- 학습 가중치는 검증 `mAP50-95`가 가장 높은 [최고 체크포인트](../../plans/phase_1/baseline/baseline-spec.md#3-학습-조건-제안)를 쓴다.
 
 ### 3.1 class 대응
 
@@ -205,7 +205,7 @@ class가 1개라서 2×2 표로 적는다.
 - LibreYOLO 결과의 `speed`는 비어 있다. 지연 시간은 프로젝트 코드가 잰다.
 - GPU 시간은 CUDA 동기화 뒤에 잰다.
 - 정확도 추론(배치 16)의 지연 값은 참고만 한다. 비교에는 9절 값을 쓴다.
-- Orin Nano 속도 기준(30 fps)은 Phase 2 범위 밖이다. [baseline-spec 4.2절](../../plans/phase_1/baseline-spec.md#42-속도-orin-nano)
+- Orin Nano 속도 기준(30 fps)은 Phase 2 범위 밖이다. [baseline-spec 4.2절](../../plans/phase_1/baseline/baseline-spec.md#42-속도-orin-nano)
 
 ## 10. 비교 규칙
 

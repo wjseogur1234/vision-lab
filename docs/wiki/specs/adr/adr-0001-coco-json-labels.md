@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.1.4"
+version: "0.1.5"
 status: 승인
 superseded_by:
 tags: [dataset, label-format, coco, libreyolo]
 phase: [0]
-sources: ["wiki/plans/phase_0/dataset-split-plan.md", "wiki/records/libreyolo/libreyolo-dataset-formats.md"]
+sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/libreyolo/libreyolo-dataset-formats.md"]
 created: 2026-11-26
 updated: 2026-12-15
 ---
@@ -47,5 +47,5 @@ updated: 2026-12-15
 ## 관련
 
 - [ADR-0008](adr-0008-resized-ssd-training-copy.md): 학습용 축소 복사본. 이 ADR을 대체하지 않는다.
-- [dataset-split-plan](../../plans/phase_0/dataset-split-plan.md) 5.3절, 5.4절
+- [dataset-split-plan](../../plans/phase_0/data/dataset-split-plan.md) 5.3절, 5.4절
 - [libreyolo-dataset-formats](../../records/libreyolo/libreyolo-dataset-formats.md)

@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.0.0-draft.6"
+version: "0.0.0-draft.7"
 status: 제안
 superseded_by:
 tags: [dataset, aihub-110, video-frame, image-root, coco]
 phase: [0]
-sources: ["wiki/specs/adr/adr-0001-coco-json-labels.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/data/raw-manifest.md"]
+sources: ["wiki/specs/adr/adr-0001-coco-json-labels.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/data/raw-manifest.md"]
 created: 2026-12-07
 updated: 2026-12-15
 ---
@@ -92,6 +92,6 @@ updated: 2026-12-15
 
 - [ADR-0001](adr-0001-coco-json-labels.md): 대체하지 않는다.
   이 결정은 추출 프레임과 합친 데이터셋에만 적용한다.
-- [dataset-split-plan 6절](../../plans/phase_0/dataset-split-plan.md#6-ai-hub-110-사용-계획)
+- [dataset-split-plan 6절](../../plans/phase_0/data/dataset-split-plan.md#6-ai-hub-110-사용-계획)
 - [raw-manifest](../data/raw-manifest.md#2026-12-07-110-재생성-결과)
 - [aihub-110-child-zone 7절](../../records/datasets/aihub-110-child-zone.md#7-mp4-프레임-대응)

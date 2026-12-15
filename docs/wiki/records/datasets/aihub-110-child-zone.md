@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.0-draft.8"
+version: "0.2.0-draft.9"
 tags: [dataset, aihub, cctv, bbox, video]
 phase: [0]
 sources: ["wiki/specs/data/raw-manifest.md", "wiki/GLOSSARY.md"]
@@ -89,8 +89,8 @@ Pascal VOC 형식이다. 프레임마다 XML 1개다.
 
 - 원본과 라벨이 연결된 프레임에서 `person` 상자만 쓴다.
 - 유효한 사람 상자가 0개인 프레임은 [배경 이미지](../../GLOSSARY.md#검출-대상과-라벨) 후보다.
-- 101과 합쳐 학습한다. 최종 평가에서는 110의 지표도 따로 집계한다. [분할 계획 6절](../../plans/phase_0/dataset-split-plan.md#6-ai-hub-110-사용-계획)
-- `detect-person-all`에 영상 371개를 넣었다. 영상마다 38장이다. ([분할 계획 6.2절](../../plans/phase_0/dataset-split-plan.md#62-프레임-샘플링))
+- 101과 합쳐 학습한다. 최종 평가에서는 110의 지표도 따로 집계한다. [분할 계획 6절](../../plans/phase_0/data/dataset-split-plan.md#6-ai-hub-110-사용-계획)
+- `detect-person-all`에 영상 371개를 넣었다. 영상마다 38장이다. ([분할 계획 6.2절](../../plans/phase_0/data/dataset-split-plan.md#62-프레임-샘플링))
 - 같은 분에 촬영한 A·B 카메라 영상은 한 분할에 둔다. [촬영 묶음](../../GLOSSARY.md#데이터-분할)
 
 관련 데이터셋: [aihub-101-cctv](aihub-101-cctv.md), [aihub-095-accident](aihub-095-accident.md)
@@ -123,4 +123,4 @@ Pascal VOC 형식이다. 프레임마다 XML 1개다.
 > 프레임마다 원인을 확인하지는 않았다.
 
 - 영상 `2020_11_09_13_25_fall_down_sun_B_2`는 라벨이 여러 벌이다. 이 영상은 쓰지 않는다. ([원본 대응표](../../specs/data/raw-manifest.md#2026-12-07-110-재생성-결과))
-- 추출 방법과 저장 위치: [분할 계획 6.3절](../../plans/phase_0/dataset-split-plan.md#63-mp4-프레임-복구), [ADR-0007](../../specs/adr/adr-0007-video-frames-image-root.md)
+- 추출 방법과 저장 위치: [분할 계획 6.3절](../../plans/phase_0/data/dataset-split-plan.md#63-mp4-프레임-복구), [ADR-0007](../../specs/adr/adr-0007-video-frames-image-root.md)

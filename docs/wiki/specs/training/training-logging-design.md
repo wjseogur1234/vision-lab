@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.3.0-draft.10"
+version: "0.3.0-draft.11"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -22,7 +22,7 @@ MLflow는 현재 SQLite 구성을 사용한다.
 1차 규격 `0.1.0`은 W9 검증 후 발행했다.
 2차 규격 `0.2.0`은 2026-12-06에 발행했다.
 `0.3.0-draft.1`은 스모크 결과 루트를 반영한 초안이다.
-[W9 검증 결과](../../plans/phase_1/training-logging-plan.md#54-실행-결과-2026-12-05) · [2차 검증 결과](#2차-검증-결과) · [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
+[W9 검증 결과](../../plans/phase_1/tracking/training-logging-plan.md#54-실행-결과-2026-12-05) · [2차 검증 결과](#2차-검증-결과) · [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
 
 > [!note] 갱신됨 (2026-12-12)
 > [실행과 시도](../../GLOSSARY.md#학습과-실험-기록)를 구분한다.
@@ -547,7 +547,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 4. 스윕 작업별 기록과 종료 코드 처리를 구현한다.
 5. 검증 후 승인된 항목을 MLflow 규격에 반영한다.
 
-작업 단위, 바꿀 파일, 진행 현황은 [구현 계획](../../plans/phase_1/training-logging-plan.md)에 적는다.
+작업 단위, 바꿀 파일, 진행 현황은 [구현 계획](../../plans/phase_1/tracking/training-logging-plan.md)에 적는다.
 
 [train.pipeline](../../../../src/train/pipeline.py)이 학습 순서를 제어한다.
 학습 호출, MLflow 연결, 출처 수집은 기존 모듈에서 담당한다.
@@ -621,7 +621,7 @@ RTX 5070 Ti에서 YOLOX-s 신규 학습과 재개를 확인했다.
 이번 재개에서는 중복 에폭을 관찰하지 못했다.
 SIGINT 중단·재개는 `train.workers=0`으로 확인했다.
 워커를 띄운 첫 시험은 45초 안에 끝나지 않았다.
-[W9 시험 조건과 결과](../../plans/phase_1/training-logging-plan.md#54-실행-결과-2026-12-05)
+[W9 시험 조건과 결과](../../plans/phase_1/tracking/training-logging-plan.md#54-실행-결과-2026-12-05)
 
 ## 2차 검증 기준
 
@@ -645,7 +645,7 @@ SIGINT 중단·재개는 `train.workers=0`으로 확인했다.
 
 2026-12-06에 `lab`에서 전체 단위 테스트 70개가 통과했다.
 통합 검증은 `outputs/verification/naming-v2/`를 사용했다.
-[데이터 생성과 통합 검증 절차](../../plans/phase_1/training-naming-plan.md)
+[데이터 생성과 통합 검증 절차](../../plans/phase_1/tracking/training-naming-plan.md)
 
 | 검증 기준 | 방법 | 관찰 결과 |
 |---|---|---|

@@ -25,7 +25,7 @@ updated: YYYY-MM-DD
 
 - 결정이 필요한 상황을 쓴다.
 - 제약 조건과 수치를 쓴다.
-- 관련 위키 페이지를 링크한다. 예: `[dataset-split-plan](../../plans/phase_0/dataset-split-plan.md) N절`.
+- 관련 위키 페이지를 링크한다. 예: `[dataset-split-plan](../../plans/phase_0/data/dataset-split-plan.md) N절`.
 
 ## 선택지
 

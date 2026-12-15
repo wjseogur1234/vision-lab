@@ -1,6 +1,6 @@
 ---
 type: plan
-version: "0.3.0-draft.14"
+version: "0.3.0-draft.15"
 status: 진행
 tags: [dataset, split, preprocessing, coco]
 phase: [0]
@@ -13,7 +13,7 @@ updated: 2026-12-15
 
 101은 장소별로, 110은 촬영 묶음별로 분할한다.
 101 단독 배정은 4절, 혼합 데이터셋 배정은 6절에 있다.
-[데이터 분할](../../GLOSSARY.md#데이터-분할) · [가공 데이터셋](../../GLOSSARY.md#가공-데이터셋)
+[데이터 분할](../../../GLOSSARY.md#데이터-분할) · [가공 데이터셋](../../../GLOSSARY.md#가공-데이터셋)
 
 > [!note] 상태 (2026-11-29)
 > 분할 방법, 클래스, 라벨 형식, 저장 경로는 결정했다.
@@ -30,14 +30,14 @@ updated: 2026-12-15
 
 | 데이터셋 | 첫 과제에서 | 이유 |
 |---|---|---|
-| [aihub-101-cctv](../../records/datasets/aihub-101-cctv.md) Bbox | 쓴다 | CCTV 시점이고 보행자 상자가 있다 |
-| [aihub-101-cctv](../../records/datasets/aihub-101-cctv.md) Tracking, Segmantation | 쓰지 않는다 | Phase 3의 후보다 |
-| [aihub-095-accident](../../records/datasets/aihub-095-accident.md) | 쓰지 않는다 | 상자 라벨이 없다 |
-| [aihub-110-child-zone](../../records/datasets/aihub-110-child-zone.md) | 쓴다 | 어린이 보호구역 CCTV의 사람 상자가 있다 |
+| [aihub-101-cctv](../../../records/datasets/aihub-101-cctv.md) Bbox | 쓴다 | CCTV 시점이고 보행자 상자가 있다 |
+| [aihub-101-cctv](../../../records/datasets/aihub-101-cctv.md) Tracking, Segmantation | 쓰지 않는다 | Phase 3의 후보다 |
+| [aihub-095-accident](../../../records/datasets/aihub-095-accident.md) | 쓰지 않는다 | 상자 라벨이 없다 |
+| [aihub-110-child-zone](../../../records/datasets/aihub-110-child-zone.md) | 쓴다 | 어린이 보호구역 CCTV의 사람 상자가 있다 |
 
 ## 2. 문제: 공식 구분은 카메라가 겹친다
 
-- AI Hub의 Validation 카메라 45대는 모두 Training에도 있다. (출처: [aihub-101-cctv 3.1절](../../records/datasets/aihub-101-cctv.md#31-규모))
+- AI Hub의 Validation 카메라 45대는 모두 Training에도 있다. (출처: [aihub-101-cctv 3.1절](../../../records/datasets/aihub-101-cctv.md#31-규모))
 - 고정 CCTV는 카메라가 같으면 배경이 같다.
 - 공식 구분을 그대로 쓰면 모델이 배경을 외워도 검증 점수가 높게 나온다.
 - 이 점수는 새 카메라에서의 성능을 알려 주지 못한다.
@@ -80,7 +80,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 4.1 배정 안 (`v2`, 검토 전)
 
-기준: [원본 대응표](../../specs/data/raw-manifest.md)의 `matched` 행. 파일: `configs/prep/splits/aihub101-ped-v2.splits.yaml` (2026-11-24, 시드 0, `min_locations=6`, `min_person_images=500`).
+기준: [원본 대응표](../../../specs/data/raw-manifest.md)의 `matched` 행. 파일: `configs/prep/splits/aihub101-ped-v2.splits.yaml` (2026-11-24, 시드 0, `min_locations=6`, `min_person_images=500`).
 
 > [!note] 갱신됨 (2026-11-29)
 > `v1` 안은 val이 4곳뿐이었다.
@@ -101,7 +101,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 입력은 101 Bbox의 `1.Training`과 `2.Validation`이다.
 이 표는 101 단독 배정이다. 혼합 데이터셋은 101 장소도 다시 배정했다. [6.4절](#64-detect-person-all-구성)
-`missing_media` 4건과 `ambiguous` 12건은 뺐다. ([raw-manifest](../../specs/data/raw-manifest.md))
+`missing_media` 4건과 `ambiguous` 12건은 뺐다. ([raw-manifest](../../../specs/data/raw-manifest.md))
 
 ### 4.2 장소별 수
 
@@ -193,14 +193,14 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 5.1 입력 파일 찾기
 
-[원본 대응표](../../specs/data/raw-manifest.md)에서 실제 파일 대응 결과를 확인한다.
+[원본 대응표](../../../specs/data/raw-manifest.md)에서 실제 파일 대응 결과를 확인한다.
 
 1. 각 분할의 JSON을 읽어 이미지 목록을 만든다.
 2. 분할, 카메라 ID, 파일 이름으로 JPG를 찾는다.
 3. JPG가 없거나 후보가 여러 개면 기록한다.
 4. JPG는 복사하지 않는다. 원본 경로를 그대로 쓴다.
 
-입력 경로는 [aihub-101-cctv 2절](../../records/datasets/aihub-101-cctv.md#2-폴더-구조)을 따른다.
+입력 경로는 [aihub-101-cctv 2절](../../../records/datasets/aihub-101-cctv.md#2-폴더-구조)을 따른다.
 
 ### 5.2 거르는 기준
 
@@ -213,9 +213,9 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 5.3 라벨 변환
 
-라벨 형식은 COCO JSON으로 정한다(2026-11-21). YOLO TXT는 쓰지 않는다. 이유: [ADR-0001](../../specs/adr/adr-0001-coco-json-labels.md).
+라벨 형식은 COCO JSON으로 정한다(2026-11-21). YOLO TXT는 쓰지 않는다. 이유: [ADR-0001](../../../specs/adr/adr-0001-coco-json-labels.md).
 YOLO TXT는 이미지 옆 `labels/` 폴더가 필요하다. 원본은 읽기 전용이라 쓸 수 없다.
-LibreYOLO 규격은 [데이터셋 형식](../../records/libreyolo/libreyolo-dataset-formats.md#공통-yaml)을 참고한다.
+LibreYOLO 규격은 [데이터셋 형식](../../../records/libreyolo/libreyolo-dataset-formats.md#공통-yaml)을 참고한다.
 
 - 분할마다 JSON 파일 1개를 만든다.
 - `images`에 이미지마다 `id`, `file_name`, `width`, `height`를 적는다.
@@ -231,7 +231,7 @@ LibreYOLO 규격은 [데이터셋 형식](../../records/libreyolo/libreyolo-data
 - 배경 이미지는 `images`에만 넣고 `annotations`에는 넣지 않는다.
 - 상자를 모두 버린 이미지도 배경 이미지 후보가 된다.
   라벨 파일과 연결되지 않은 이미지는 제외한다.
-  [변환 코드](../../../../src/data/build_coco.py) · [배경 이미지](../../GLOSSARY.md#검출-대상과-라벨)
+  [변환 코드](../../../../../src/data/build_coco.py) · [배경 이미지](../../../GLOSSARY.md#검출-대상과-라벨)
 
 ### 5.4 결과 구조
 
@@ -257,7 +257,7 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 
 - `name` 기본값은 `person`이다. 기존 v2 분할 파일을 사용한다.
 - 표본 데이터셋의 이름은 `name=person-mini`처럼 지정한다.
-  원본 폴더는 `metadata.yaml`의 `dataset_folder`에서 확인한다. [ADR-0005](../../specs/adr/adr-0005-processed-dataset-names.md)
+  원본 폴더는 `metadata.yaml`의 `dataset_folder`에서 확인한다. [ADR-0005](../../../specs/adr/adr-0005-processed-dataset-names.md)
 - `fraction`은 양성 이미지를 뽑는 비율이다. 기본값은 1.0이다.
 - `background_ratio`, `seed` 기본값은 0.1, 0이다.
 
@@ -275,14 +275,14 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 
 > [!note] 갱신됨 (2026-12-07)
 > 여러 출처를 합친 `detect-person-all`은 루트가 다르다.
-> 루트는 `data/processed/<이름>/images/`다. 6.4절과 [ADR-0007](../../specs/adr/adr-0007-video-frames-image-root.md)을 본다.
+> 루트는 `data/processed/<이름>/images/`다. 6.4절과 [ADR-0007](../../../specs/adr/adr-0007-video-frames-image-root.md)을 본다.
 
 - LibreYOLO는 이 루트와 `file_name`을 이어서 이미지를 읽는다.
 - 해상도 축소본은 이미지와 경계 상자 좌표를 함께 줄인다.
-  2026-12-07에 SSD에 `detect-person-all-640`을 만들었다. [ADR-0008](../../specs/adr/adr-0008-resized-ssd-training-copy.md)
+  2026-12-07에 SSD에 `detect-person-all-640`을 만들었다. [ADR-0008](../../../specs/adr/adr-0008-resized-ssd-training-copy.md)
 - YAML의 `names`는 `{0: person}`으로 적는다. COCO의 카테고리 이름과 같아야 한다.
 - 결과 폴더나 학습용 YAML 이름이 겹치면 `-v2`부터 빈 번호를 찾는다. `overwrite=true`면 덮어쓴다.
-- 실행 스크립트를 단계별로 나눈 이유: [ADR-0002](../../specs/adr/adr-0002-scripts-by-output-stage.md).
+- 실행 스크립트를 단계별로 나눈 이유: [ADR-0002](../../../specs/adr/adr-0002-scripts-by-output-stage.md).
 
 `manifest.csv`는 이미지 정보를 모은 표다. 이미지 1장이 1행이다. LibreYOLO는 이 파일을 읽지 않는다.
 `width`와 `height`는 COCO `images` 항목과 같은 값을 쓴다.
@@ -394,9 +394,9 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 - 위치는 `data/processed/aihub110-frames/<행동>/<영상>/<영상>_<XML 번호>.jpg`다.
 - 추출 스크립트는 분할 안의 K와 폴더 이름을 읽는다.
 - 폴더가 이미 있으면 멈춘다. 영상 규격(3840×2160, 15 fps, 450프레임)이 다르면 멈춘다.
-- 대응 규칙과 확인 방법: [aihub-110-child-zone 7절](../../records/datasets/aihub-110-child-zone.md#7-mp4-프레임-대응)
-- 매칭 결과와 남은 불일치: [raw-manifest](../../specs/data/raw-manifest.md#2026-12-07-110-재생성-결과)
-- 추출과 이미지 루트를 정한 이유: [ADR-0007](../../specs/adr/adr-0007-video-frames-image-root.md) (제안)
+- 대응 규칙과 확인 방법: [aihub-110-child-zone 7절](../../../records/datasets/aihub-110-child-zone.md#7-mp4-프레임-대응)
+- 매칭 결과와 남은 불일치: [raw-manifest](../../../specs/data/raw-manifest.md#2026-12-07-110-재생성-결과)
+- 추출과 이미지 루트를 정한 이유: [ADR-0007](../../../specs/adr/adr-0007-video-frames-image-root.md) (제안)
 
 ### 6.4 `detect-person-all` 구성
 
@@ -497,15 +497,15 @@ data/processed/detect-person-all/
 - [x] 101은 장소별로 나눈다. 110은 촬영 묶음별로 나눈다.
 - [x] 클래스: 보행자 1개(`person`)로 정했다.
 - [x] 결과는 `data/processed/`, 중간 파일은 `data/interim/`에 둔다. 원본 해상도 이미지는 링크로 읽는다.
-  - 학습 결과는 `outputs/runs/`에 둔다. 기록 규격은 [mlflow-tracking-spec](../../specs/tracking/mlflow-tracking-spec.md)을 따른다.
+  - 학습 결과는 `outputs/runs/`에 둔다. 기록 규격은 [mlflow-tracking-spec](../../../specs/tracking/mlflow-tracking-spec.md)을 따른다.
 - [ ] `v2` 장소 배정 안(4.1절) 최종 검토와 고정.
   - 큰 장소 6곳 이상 조건(`min_locations=6`, `min_person_images=500`)과 `AY` 카메라 `train` 고정은 반영했다.
   - 부천 시내 인접 장소를 한 묶음으로 볼지 정한다(4.3절).
 - [ ] 배경 이미지의 비율. 현재 기본값은 10%다.
 - [ ] 같은 카메라의 프레임 수에 상한을 둘지. 카메라마다 1장~7,064장으로 차이가 크다. 현재 상한은 없다.
-- [x] HDD 원본 대신 SSD의 640 해상도 축소본으로 학습한다(2026-12-07). [ADR-0008](../../specs/adr/adr-0008-resized-ssd-training-copy.md)
+- [x] HDD 원본 대신 SSD의 640 해상도 축소본으로 학습한다(2026-12-07). [ADR-0008](../../../specs/adr/adr-0008-resized-ssd-training-copy.md)
 - [ ] 110의 배경 이미지 부족을 어떻게 다룰지. 지금은 있는 만큼만 넣는다(6.5절).
-- [ ] 추출 프레임과 이미지 루트 링크 방식 승인. [ADR-0007](../../specs/adr/adr-0007-video-frames-image-root.md)은 제안 상태다.
+- [ ] 추출 프레임과 이미지 루트 링크 방식 승인. [ADR-0007](../../../specs/adr/adr-0007-video-frames-image-root.md)은 제안 상태다.
 
 ## 8. mini 검증 결과 (2026-11-24)
 
@@ -548,13 +548,13 @@ docker compose run --rm lab libreyolo train --data configs/data/aihub101-ped-min
 > 결과는 `outputs/runs/yolox-s_aihub101-ped-mini/`에 있다.
 > val mAP50 0.429, mAP50-95 0.183, mAP_small 0.027, 약 107초다.
 
-- 작은 보행자의 mAP가 낮다. [aihub-101-cctv 3.5절](../../records/datasets/aihub-101-cctv.md#35-보행자-상자의-크기)의 상자 크기와 맞는다.
+- 작은 보행자의 mAP가 낮다. [aihub-101-cctv 3.5절](../../../records/datasets/aihub-101-cctv.md#35-보행자-상자의-크기)의 상자 크기와 맞는다.
 
 ### 8.3 주의할 점
 
 - `--cache disk`를 쓰지 않는다. 이미지 옆에 `.npy`를 쓰려다 실패한다. 원본은 읽기 전용이다.
 - 가중치는 프로젝트 루트의 `weights/`에 내려받는다. git에서 제외한다.
-- `weights/LibreYOLOXs.pt`는 DVC로 추적한다. ([dvc-tracking](../../specs/data/dvc-tracking.md))
+- `weights/LibreYOLOXs.pt`는 DVC로 추적한다. ([dvc-tracking](../../../specs/data/dvc-tracking.md))
 - 다음 경고는 무시한다.
   - `No images found for split ... at /app/data/raw`. COCO 경로로 이미지를 읽으므로 학습에 문제가 없다.
   - 로그 경로에 `//`가 보이는 표시.
@@ -588,7 +588,7 @@ LibreYOLO 1.8.0으로 1 epoch를 학습했다(`smoke-v2`).
 - HDD에서 100에폭을 학습할 때의 예상 시간은 약 37시간이었다.
 
 > [!note] 갱신됨 (2026-12-07)
-> SSD의 640 해상도 축소본으로 학습하기로 했다. [ADR-0008](../../specs/adr/adr-0008-resized-ssd-training-copy.md)
+> SSD의 640 해상도 축소본으로 학습하기로 했다. [ADR-0008](../../../specs/adr/adr-0008-resized-ssd-training-copy.md)
 
 ## 9. 확인하지 않은 것
 
@@ -596,6 +596,6 @@ LibreYOLO 1.8.0으로 1 epoch를 학습했다(`smoke-v2`).
 > 110 데이터의 COCO 변환은 `detect-person-all`에서 했다(6.4절).
 
 - 원본 해상도인 `detect-person-all` 전체 학습은 확인하지 않았다. 표본으로 1에폭을 확인했다.
-  해상도 축소본은 [모델 5종을 50에폭 학습했다](../../records/experiments/baseline-comparison-e50.md).
-- DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법. DVC는 이 링크를 기록하지 않는다. ([dvc-tracking 1.1절](../../specs/data/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
+  해상도 축소본은 [모델 5종을 50에폭 학습했다](../../../records/experiments/baseline-comparison-e50.md).
+- DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법. DVC는 이 링크를 기록하지 않는다. ([dvc-tracking 1.1절](../../../specs/data/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
 - 추출 프레임과 AI Hub JPG의 화질 차이.

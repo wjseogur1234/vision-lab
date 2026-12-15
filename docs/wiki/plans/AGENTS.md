@@ -5,20 +5,29 @@
 
 ## Phase 폴더
 
-계획은 Phase 폴더에 나눠 둔다.
+계획은 Phase별로 나눈 뒤 주제별로 모은다.
 
 ```
 plans/
-├── phase_0/   # 데이터셋 구조, 전처리, 불러오기
-├── phase_1/   # 학습, 실험 관리
-└── phase_2/   # 추론, 평가, API 설계
+├── phase_0/
+│   └── data/          # 데이터셋 분할과 전처리
+├── phase_1/
+│   ├── baseline/      # 기준 모델과 합격 기준
+│   ├── experiments/   # 학습 실험 설계
+│   └── tracking/      # 실행 이름과 학습 기록
+└── phase_2/
+    ├── roadmap/       # 통합 계획과 작업 순서
+    ├── evaluation/    # 평가와 오류 분석
+    └── inference/     # 추론과 API 설계
 ```
 
 - Phase 정의는 [overview](../overview.md#2-진행-단계)의 진행 단계를 따른다.
 - 폴더 이름은 `phase_N`이다. 새 Phase의 계획을 쓸 때 폴더를 만든다.
 - 계획이 여러 Phase에 걸치면 주된 Phase의 폴더에 둔다.
 - frontmatter의 `phase`에는 걸친 Phase를 모두 적는다.
-- Phase 폴더 안에는 하위 폴더를 만들지 않는다.
+- Phase 안에서 주된 주제에 맞는 폴더를 고른다.
+- 주제 폴더는 `index.md`의 Phase 아래 소제목과 맞춘다.
+- 주제 폴더 안에는 하위 폴더를 만들지 않는다.
 
 ## 상태
 
