@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.2.0-draft.10"
+version: "0.2.0-draft.11"
 tags: [libreyolo, object-detection]
 phase: [1]
-sources: ["wiki/records/libreyolo-model-reference.md", "wiki/records/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation-protocol.md"]
+sources: ["wiki/records/libreyolo-model-reference.md", "wiki/records/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation/evaluation-protocol.md"]
 created: 2026-11-19
 updated: 2026-12-15
 ---
@@ -71,7 +71,7 @@ size: s
 위 설정의 `yolo9-s.pt`는 가중치를 옮길 때 쓰는 원본이다.
 같은 구조의 파인튜닝 전후 비교에는 `yolo9_p2-s.pt`를 쓴다.
 이 파일은 학습 `run-008`에서 따로 저장한 0에폭 가중치다.
-[평가 대상과 가중치 경로](../specs/evaluation-protocol.md#3-평가-대상)
+[평가 대상과 가중치 경로](../specs/evaluation/evaluation-protocol.md#3-평가-대상)
 
 아래는 `detect-person-all-mini`로 1에폭 스모크 학습을 한 결과다.
 

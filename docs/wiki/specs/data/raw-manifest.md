@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.2.0-draft.4"
+version: "0.2.0-draft.5"
 tags: [dataset, manifest, preprocessing]
 phase: [0]
 sources: ["wiki/records/aihub-095-accident.md", "wiki/records/aihub-101-cctv.md", "wiki/records/aihub-110-child-zone.md", "wiki/GLOSSARY.md"]
@@ -10,12 +10,12 @@ updated: 2026-12-15
 
 # 원본 대응표 (raw manifest) — AI Hub 095·101·110
 
-[원본 대응표](../GLOSSARY.md#데이터-분할)는 원본과 라벨의 연결 상태를 담는다.
+[원본 대응표](../../GLOSSARY.md#데이터-분할)는 원본과 라벨의 연결 상태를 담는다.
 AI Hub의 원본 분할을 `source_split`에 기록한다.
 `matched`는 원본과 라벨이 1대1로 연결됐다는 뜻이다.
 사람 상자의 유무는 별도로 확인한다.
-`missing_label`인 이미지는 [배경 이미지](../GLOSSARY.md#검출-대상과-라벨)로 세지 않는다.
-가공 후의 분할과 상자 수는 [분할 계획 5.4절](../plans/phase_0/dataset-split-plan.md#54-결과-구조)을 본다.
+`missing_label`인 이미지는 [배경 이미지](../../GLOSSARY.md#검출-대상과-라벨)로 세지 않는다.
+가공 후의 분할과 상자 수는 [분할 계획 5.4절](../../plans/phase_0/dataset-split-plan.md#54-결과-구조)을 본다.
 
 ## 생성
 
@@ -27,13 +27,13 @@ docker compose run --rm lab python scripts/data/build_raw_manifest.py
 
 결과는 `data/interim/raw-manifests/<번호>/manifest.csv`에 저장한다.
 `dataset=[101]`을 붙이면 101만 처리한다.
-입력 경로와 매칭 규칙은 [생성 코드](../../../src/data/raw_manifest.py)와 [실행 스크립트](../../../scripts/data/build_raw_manifest.py)에 있다.
+입력 경로와 매칭 규칙은 [생성 코드](../../../../src/data/raw_manifest.py)와 [실행 스크립트](../../../../scripts/data/build_raw_manifest.py)에 있다.
 
 | 데이터셋 | 대상 | 매칭 기준 |
 |---|---|---|
-| [095](../records/aihub-095-accident.md) | MP4와 사고 JSON | 원본 분할과 확장자를 뺀 파일명 |
-| [101](../records/aihub-101-cctv.md) | Bbox의 JPG와 JSON 이미지 항목 | 원본 분할, 장소, 카메라, JPG 파일명 |
-| [110](../records/aihub-110-child-zone.md) | JPG 프레임과 XML. JPG가 없는 `fall_down_3`~`10`은 MP4와 XML | 원본 분할, 추가분, 행동 폴더, 영상 폴더, 확장자를 뺀 파일명. MP4는 영상 이름 |
+| [095](../../records/aihub-095-accident.md) | MP4와 사고 JSON | 원본 분할과 확장자를 뺀 파일명 |
+| [101](../../records/aihub-101-cctv.md) | Bbox의 JPG와 JSON 이미지 항목 | 원본 분할, 장소, 카메라, JPG 파일명 |
+| [110](../../records/aihub-110-child-zone.md) | JPG 프레임과 XML. JPG가 없는 `fall_down_3`~`10`은 MP4와 XML | 원본 분할, 추가분, 행동 폴더, 영상 폴더, 확장자를 뺀 파일명. MP4는 영상 이름 |
 
 ## CSV 열과 확인 방법
 
@@ -108,7 +108,7 @@ docker compose run --rm lab python scripts/data/build_raw_manifest.py
 - 크기는 3840×2160으로 적는다. 프레임을 추출할 때 실제 영상과 대조한다.
 - 같은 추가분에서 영상과 파일 이름이 같고 행동 폴더만 다르면 연결한다.
   이번 원본에서 이 규칙으로 늘어난 행은 없다.
-- XML 번호와 MP4 프레임의 대응은 [aihub-110-child-zone 7절](../records/aihub-110-child-zone.md#7-mp4-프레임-대응)을 따른다.
+- XML 번호와 MP4 프레임의 대응은 [aihub-110-child-zone 7절](../../records/aihub-110-child-zone.md#7-mp4-프레임-대응)을 따른다.
 
 수치는 110 CSV의 `match_status`별 행 수다.
 

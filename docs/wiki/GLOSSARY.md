@@ -1,23 +1,23 @@
 ---
 type: glossary
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
   - wiki/records/aihub-101-cctv.md
-  - wiki/specs/raw-manifest.md
+  - wiki/specs/data/raw-manifest.md
   - wiki/plans/phase_0/dataset-split-plan.md
   - wiki/specs/adr/adr-0005-processed-dataset-names.md
   - wiki/specs/adr/adr-0008-resized-ssd-training-copy.md
-  - wiki/specs/training-logging-design.md
-  - wiki/specs/experiment-classification-log-design.md
+  - wiki/specs/training/training-logging-design.md
+  - wiki/specs/tracking/experiment-classification-log-design.md
   - wiki/plans/phase_1/baseline-spec.md
   - wiki/plans/phase_2/evaluation-spec.md
-  - wiki/specs/mlflow-tracking-spec.md
-  - wiki/specs/evaluation-protocol.md
-  - wiki/specs/eval-inference-architecture.md
+  - wiki/specs/tracking/mlflow-tracking-spec.md
+  - wiki/specs/evaluation/evaluation-protocol.md
+  - wiki/specs/evaluation/eval-inference-architecture.md
   - wiki/records/libreyolo-metrics.md
-  - wiki/specs/metadata-schema.md
+  - wiki/specs/data/metadata-schema.md
   - wiki/plans/phase_2/error-analysis-strategy.md
 created: 2026-12-12
 updated: 2026-12-15
@@ -64,7 +64,7 @@ AI Hub 101의 보행자 범주 ID는 7이다.
 실제 사람이 있어도 상자가 모두 누락되면 배경으로 집계된다.\
 _피할 표현_ 사람이 없는 이미지
 
-[101 원본 범주](records/aihub-101-cctv.md#32-클래스) · [라벨 변환](plans/phase_0/dataset-split-plan.md#53-라벨-변환) · [클래스 대응](specs/evaluation-protocol.md#31-class-대응) · [라벨 누락 사례](plans/phase_2/error-analysis-strategy.md#11-확인한-대표-실패비교-사례)
+[101 원본 범주](records/aihub-101-cctv.md#32-클래스) · [라벨 변환](plans/phase_0/dataset-split-plan.md#53-라벨-변환) · [클래스 대응](specs/evaluation/evaluation-protocol.md#31-class-대응) · [라벨 누락 사례](plans/phase_2/error-analysis-strategy.md#11-확인한-대표-실패비교-사례)
 
 ## 데이터 분할
 
@@ -97,7 +97,7 @@ AI Hub 110 영상 한 편에서 고르게 뽑을 프레임 수다.
 혼합 데이터셋에서는 영상당 최대 38장을 뽑는다.\
 _피할 표현_ 프레임 간격
 
-[원본 대응표](specs/raw-manifest.md) · [101 분할](plans/phase_0/dataset-split-plan.md#4-분할-절차) · [110 분할](plans/phase_0/dataset-split-plan.md#61-촬영-묶음-단위-분할) · [프레임 표본 추출](plans/phase_0/dataset-split-plan.md#62-프레임-샘플링)
+[원본 대응표](specs/data/raw-manifest.md) · [101 분할](plans/phase_0/dataset-split-plan.md#4-분할-절차) · [110 분할](plans/phase_0/dataset-split-plan.md#61-촬영-묶음-단위-분할) · [프레임 표본 추출](plans/phase_0/dataset-split-plan.md#62-프레임-샘플링)
 
 ## 가공 데이터셋
 
@@ -158,7 +158,7 @@ _피할 표현_ `-mini`와 `-640`을 통틀어 ‘축소본’
 가공 데이터셋의 원본 폴더 이름을 담은 태그다.
 혼합 데이터셋에는 101과 110의 출처가 함께 들어간다.
 
-[실행과 시도](specs/training-logging-design.md#실행-식별) · [실험과 실행의 구분](specs/experiment-classification-log-design.md#3-experiment-and-run-lifecycle-policy) · [출처 태그](specs/mlflow-tracking-spec.md#52-필수-tags)
+[실행과 시도](specs/training/training-logging-design.md#실행-식별) · [실험과 실행의 구분](specs/tracking/experiment-classification-log-design.md#3-experiment-and-run-lifecycle-policy) · [출처 태그](specs/tracking/mlflow-tracking-spec.md#52-필수-tags)
 
 ## 모델 비교
 
@@ -193,7 +193,7 @@ P2 모델은 가중치를 옮긴 직후의 상태를 기준으로 삼는다.
 한 번의 학습에서 검증 mAP50-95가 가장 높았던 시점의 가중치다.
 각 학습 실행에 하나씩 있을 수 있다.
 
-[기준선 정의](plans/phase_1/baseline-spec.md#1-용어) · [모델 역할](specs/evaluation-protocol.md#2-모델-역할) · [가중치 비교 쌍](specs/evaluation-protocol.md#3-평가-대상)
+[기준선 정의](plans/phase_1/baseline-spec.md#1-용어) · [모델 역할](specs/evaluation/evaluation-protocol.md#2-모델-역할) · [가중치 비교 쌍](specs/evaluation/evaluation-protocol.md#3-평가-대상)
 
 ## 추론과 짝짓기
 
@@ -238,7 +238,7 @@ P2 모델은 가중치를 옮긴 직후의 상태를 기준으로 삼는다.
 같은 사람을 여러 상자로 예측한 경우다.
 정답 1개에 예측 2개가 기준을 넘으면 정검출 1개, 오검출 1개다.
 
-[추론 결과](specs/eval-inference-architecture.md#52-추론-결과-predictionsjsonl) · [고정 평가 조건](specs/evaluation-protocol.md#5-고정-평가-조건) · [짝짓기](specs/evaluation-protocol.md#61-짝짓기)
+[추론 결과](specs/evaluation/eval-inference-architecture.md#52-추론-결과-predictionsjsonl) · [고정 평가 조건](specs/evaluation/evaluation-protocol.md#5-고정-평가-조건) · [짝짓기](specs/evaluation/evaluation-protocol.md#61-짝짓기)
 
 ## 평가 방법
 
@@ -258,7 +258,7 @@ P2 모델은 가중치를 옮긴 직후의 상태를 기준으로 삼는다.
 예를 들어 군중 장면의 재현율을 전체 재현율과 비교하는 일은 정량 평가다.
 군중 장면에서 놓친 보행자가 다른 사람에게 가려졌는지 살피는 일은 정성 평가다.
 
-[정량 평가 방법](specs/quantitative-evaluation.md) · [정성 평가 방법](specs/qualitative-evaluation.md) · [평가 요구사항](plans/phase_2/evaluation-spec.md#24-정량-평가-task-04-task-02) · [개선 실험](plans/phase_2/error-analysis-strategy.md#2-개선-전략-및-실험-설계)
+[정량 평가 방법](specs/evaluation/quantitative-evaluation.md) · [정성 평가 방법](specs/evaluation/qualitative-evaluation.md) · [평가 요구사항](plans/phase_2/evaluation-spec.md#24-정량-평가-task-04-task-02) · [개선 실험](plans/phase_2/error-analysis-strategy.md#2-개선-전략-및-실험-설계)
 
 ## 평가 지표
 
@@ -302,7 +302,7 @@ IoU 0.50부터 0.95까지 0.05 간격으로 평균한다.
 `metrics/recall`은 AR100을 가리킨다.\
 _피할 표현_ 고정 기준 정밀도·재현율
 
-[평가 지표](specs/evaluation-protocol.md#1-지표-이름) · [평가 기준값](specs/evaluation-protocol.md#62-기준값) · [학습 지표와 별칭](records/libreyolo-metrics.md#3-검증-정확도-coco-지표) · [학습 중 신뢰도 기준값](records/libreyolo-metrics.md#4-신뢰도-기준값)
+[평가 지표](specs/evaluation/evaluation-protocol.md#1-지표-이름) · [평가 기준값](specs/evaluation/evaluation-protocol.md#62-기준값) · [학습 지표와 별칭](records/libreyolo-metrics.md#3-검증-정확도-coco-지표) · [학습 중 신뢰도 기준값](records/libreyolo-metrics.md#4-신뢰도-기준값)
 
 ## 조건별 평가와 오류 분석
 
@@ -340,4 +340,4 @@ AI Hub 101에서 날씨 값이 비어 있으면 여기에 해당한다.
 서로 다른 분할에 내용이 같은 이미지가 있는 경우다.
 파일명이 달라도 이미지 내용이 같을 수 있다.
 
-[메타데이터 구분](specs/metadata-schema.md#1-원칙) · [군중 기준](specs/metadata-schema.md#31-density-경계) · [크기 기준](specs/evaluation-protocol.md#5-고정-평가-조건) · [오류 사례](plans/phase_2/error-analysis-strategy.md#12-정성정량-교차-관찰)
+[메타데이터 구분](specs/data/metadata-schema.md#1-원칙) · [군중 기준](specs/data/metadata-schema.md#31-density-경계) · [크기 기준](specs/evaluation/evaluation-protocol.md#5-고정-평가-조건) · [오류 사례](plans/phase_2/error-analysis-strategy.md#12-정성정량-교차-관찰)

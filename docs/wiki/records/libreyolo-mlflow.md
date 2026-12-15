@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.2"
+version: "0.2.3"
 tags: [libreyolo, mlflow, experiment-tracking]
 phase: [1]
 sources: ["wiki/records/libreyolo-model-reference.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -12,7 +12,7 @@ updated: 2026-12-15
 
 LibreYOLO의 MLflow 지원 여부와 도입 방법을 조사했다.
 이 페이지에는 도입 당시의 조사 결과를 남긴다.
-[실험과 실행](../GLOSSARY.md#학습과-실험-기록)의 현행 규칙은 [MLflow 기록 규격](../specs/mlflow-tracking-spec.md)을 따른다.
+[실험과 실행](../GLOSSARY.md#학습과-실험-기록)의 현행 규칙은 [MLflow 기록 규격](../specs/tracking/mlflow-tracking-spec.md)을 따른다.
 
 > [!note] 근거 (2026-11-24)
 > 설치된 `libreyolo==1.8.0` 코드와 [Experiment loggers 문서](https://www.libreyolo.com/docs/train/loggers)를 확인했다.
@@ -30,7 +30,7 @@ LibreYOLO의 MLflow 지원 여부와 도입 방법을 조사했다.
 CLI에는 logger 옵션이 없다. `libreyolo train --help`에는 `--log-interval`만 있다.
 그래서 Python API로 학습한다.
 
-아래는 조사 당시의 예시다. 프로젝트의 값은 [mlflow-tracking-spec](../specs/mlflow-tracking-spec.md)을 따른다.
+아래는 조사 당시의 예시다. 프로젝트의 값은 [mlflow-tracking-spec](../specs/tracking/mlflow-tracking-spec.md)을 따른다.
 
 ```python
 from libreyolo.training import MLflowLogger
@@ -65,7 +65,7 @@ model.train(
 > [!note] 갱신됨 (2026-11-26 시험)
 > 1.8.0은 `results.csv`, `summary.json`을 만들지 않는다. `metrics.jsonl`을 쓴다.
 > 그래서 기본 logger는 `train_config.yaml`만 올린다.
-> 프로젝트는 상속한 logger로 `metrics.jsonl`을 올린다. ([training-architecture 10.1절](../specs/training-architecture.md#101-mlflow-시험-결과-2026-11-26))
+> 프로젝트는 상속한 logger로 `metrics.jsonl`을 올린다. ([training-architecture 10.1절](../specs/training/training-architecture.md#101-mlflow-시험-결과-2026-11-26))
 
 - 검증 결과 그림은 올리지 않는다.
 - 학습 중에 logger가 실패하면 그 logger만 꺼진다. 학습은 계속된다.
@@ -87,7 +87,7 @@ model.train(
 
 > [!warning] callback 방식은 쓰지 않는다
 > 시험에서 callback의 `set_tags`가 run을 먼저 열었다. 그래서 logger의 MLflow 기록이 꺼졌다.
-> 프로젝트는 상속 방식을 쓴다. ([training-architecture 10.1절](../specs/training-architecture.md#101-mlflow-시험-결과-2026-11-26))
+> 프로젝트는 상속 방식을 쓴다. ([training-architecture 10.1절](../specs/training/training-architecture.md#101-mlflow-시험-결과-2026-11-26))
 
 `callbacks`는 함수 또는 `on_train_start`, `on_train_epoch_end`, `on_train_end`, `on_train_exception`을 가진 객체를 받는다.
 앞의 세 hook에서 난 예외는 학습을 끝낸다.
@@ -95,7 +95,7 @@ model.train(
 ## 5. 도입할 때 할 일 (완료)
 
 > [!note] 갱신됨 (2026-12-05)
-> 아래 네 항목은 모두 반영했다. 구현은 [training-architecture](../specs/training-architecture.md)에 있다.
+> 아래 네 항목은 모두 반영했다. 구현은 [training-architecture](../specs/training/training-architecture.md)에 있다.
 
 1. `pyproject.toml`의 `train` 그룹에 `libreyolo[mlflow]`를 추가한다. 이미지를 다시 빌드한다.
 2. CLI 대신 쓸 학습 스크립트를 만든다. 이 스크립트가 데이터·코드 출처 tag를 붙인다.
@@ -110,9 +110,9 @@ model.train(
 > 실행 폴더 이름을 MLflow 표시 이름으로 쓴다.
 > 스모크 학습은 로컬에만 기록한다. [ADR-0011](../specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)
 
-- [x] tracking 저장소: compose `mlflow` 서비스 + SQLite. ([training-architecture 10.2절](../specs/training-architecture.md#102-mlflow-서버-구성))
+- [x] tracking 저장소: compose `mlflow` 서비스 + SQLite. ([training-architecture 10.2절](../specs/training/training-architecture.md#102-mlflow-서버-구성))
 - [x] artifact 위치: `outputs/mlflow/artifacts/`.
-- [x] experiment 이름: `<과제>/<데이터셋>/<단계>`. `person`으로 바꿈 (2026-12-06, [ADR-0004](../specs/adr/adr-0004-short-run-dataset-names.md)). `person-detection`으로 바꿈 (2026-12-07, [ADR-0006](../specs/adr/adr-0006-mlflow-experiment-names.md)). ([training-architecture 10.3절](../specs/training-architecture.md#103-experiment-이름과-tag))
+- [x] experiment 이름: `<과제>/<데이터셋>/<단계>`. `person`으로 바꿈 (2026-12-06, [ADR-0004](../specs/adr/adr-0004-short-run-dataset-names.md)). `person-detection`으로 바꿈 (2026-12-07, [ADR-0006](../specs/adr/adr-0006-mlflow-experiment-names.md)). ([training-architecture 10.3절](../specs/training/training-architecture.md#103-experiment-이름과-tag))
 - [x] tag 목록: training-architecture 10.3절.
 - [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29). `run-<번호 3자리>`로 바꿈 (2026-12-06, ADR-0004).
 - [x] `smoke-mini` 결과를 MLflow에 다시 올릴지: 올리지 않는다(2026-12-05).
@@ -120,9 +120,9 @@ model.train(
   - 같은 조건의 재학습 `yolox-s_aihub101-ped-mini`가 MLflow에 기록돼 있다.
   - 확인한 파일: `outputs/mlflow/artifacts/`의 `best.pt`, `metrics.jsonl`, `train_config.yaml`.
 
-확정한 기록 규격은 [mlflow-tracking-spec](../specs/mlflow-tracking-spec.md)에 정리했다. 이 페이지가 그 근거다.
+확정한 기록 규격은 [mlflow-tracking-spec](../specs/tracking/mlflow-tracking-spec.md)에 정리했다. 이 페이지가 그 근거다.
 
 > [!question] `libreyolo monitor`
 > run 파일을 읽어 보여 주는 읽기 전용 대시보드다. MLflow를 대신하지 못한다. 쓰임은 확인하지 않았다.
 
-관련 페이지: [mlflow-tracking-spec](../specs/mlflow-tracking-spec.md), [libreyolo-models](libreyolo-models.md), [분할 계획 8.2절](../plans/phase_0/dataset-split-plan.md#82-학습-확인)
+관련 페이지: [mlflow-tracking-spec](../specs/tracking/mlflow-tracking-spec.md), [libreyolo-models](libreyolo-models.md), [분할 계획 8.2절](../plans/phase_0/dataset-split-plan.md#82-학습-확인)

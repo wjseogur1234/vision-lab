@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [metadata, schema, slice-evaluation, dataset]
 phase: [2]
 sources: ["wiki/records/aihub-101-cctv.md", "wiki/records/aihub-110-child-zone.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/GLOSSARY.md"]
@@ -10,12 +10,12 @@ updated: 2026-12-15
 
 # 메타데이터 스키마
 
-평가 이미지와 정답 상자(GT)의 [메타데이터](../GLOSSARY.md#조건별-평가와-오류-분석)를 정의한다.
+평가 이미지와 정답 상자(GT)의 [메타데이터](../../GLOSSARY.md#조건별-평가와-오류-분석)를 정의한다.
 슬라이스 평가와 정성 평가에서 이 표를 읽는다.
 메타데이터는 모델·추론 결과와 따로 관리한다. 모델을 바꿔도 같은 표를 쓴다.
 
-- [메타데이터 생성 스크립트](../../../scripts/data/build_metadata.py)는 [추출 코드](../../../src/data/metadata.py)를 호출한다.
-- 쓰는 곳: [evaluation-protocol](evaluation-protocol.md), [eval-inference-architecture](eval-inference-architecture.md)
+- [메타데이터 생성 스크립트](../../../../scripts/data/build_metadata.py)는 [추출 코드](../../../../src/data/metadata.py)를 호출한다.
+- 쓰는 곳: [evaluation-protocol](../evaluation/evaluation-protocol.md), [eval-inference-architecture](../evaluation/eval-inference-architecture.md)
 
 ## 1. 원칙
 
@@ -100,7 +100,7 @@ data/processed/metadata/<데이터셋>/
   110 행은 이 네 열이 모두 비어 있다(2026-12-11 확인, 14,098행). 그래서 `missing`이다.
 - `time_of_day`에는 밤 값이 없다. `dawn`은 원본의 `새벽`이다. 다른 값으로 바꾸지 않는다.
 - 101의 `weather` 값 수(전체 86,181행): `sunny` 70,771, `rainy` 7,973, `cloudy` 3,904, `snow` 2,546, `foggy` 987.
-- 보강 열 5개는 101 원본 라벨 JSON의 `meta`에서 읽는다. [aihub-101-cctv 3.4절](../records/aihub-101-cctv.md#34-촬영-조건-meta)
+- 보강 열 5개는 101 원본 라벨 JSON의 `meta`에서 읽는다. [aihub-101-cctv 3.4절](../../records/aihub-101-cctv.md#34-촬영-조건-meta)
   `manifest.csv`의 `label_file`, `label_image_id`로 원본 라벨을 찾는다.
   `images[].id`와 `label_image_id`가 같은 이미지를 찾는다.
   해당 이미지의 `meta_id`를 `meta[].id`와 연결한다.
@@ -128,7 +128,7 @@ val의 이미지당 GT 수(2026-12-11, 15,055장):
 | `ann_id` | 그 분할 COCO 파일의 상자 `id` | `source` |
 | `x`, `y`, `w`, `h` | COCO `bbox` (px, 평가 이미지 기준) | `source` |
 | `area` | COCO `area` | `source` |
-| `size_bucket` | `small`, `medium`, `large` | `derived` ([evaluation-protocol 5절](evaluation-protocol.md#5-고정-평가-조건)의 구간) |
+| `size_bucket` | `small`, `medium`, `large` | `derived` ([evaluation-protocol 5절](../evaluation/evaluation-protocol.md#5-고정-평가-조건)의 구간) |
 | `touches_border` | 상자가 이미지 가장자리 1 px 안에 닿으면 `true` | `derived` |
 | `source` | `101`, `110` | `source` (이미지에서 복사) |
 

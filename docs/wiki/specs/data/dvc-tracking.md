@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.20"
+version: "0.0.0-draft.21"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0]
-sources: ["wiki/specs/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
 updated: 2026-12-15
 ---
@@ -23,33 +23,33 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 
 ## 1. 추적 대상
 
-[`-mini` 표본과 `-640` 해상도 축소본](../GLOSSARY.md#가공-데이터셋)을 구분한다.
+[`-mini` 표본과 `-640` 해상도 축소본](../../GLOSSARY.md#가공-데이터셋)을 구분한다.
 표본은 이미지 수를 줄인다. 해상도 축소본은 모든 이미지를 유지한다.
 
 기준 가중치의 파일 크기는 각 포인터의 `outs.size`에서 확인한다. 단위는 바이트다.
 
 | 가중치 포인터 | 대상 |
 |---|---|
-| [yolox-s.pt.dvc](../../../weights/baseline/v1/yolox-s.pt.dvc) | `yolox-s` 기준 가중치 |
-| [yolo9-s.pt.dvc](../../../weights/baseline/v1/yolo9-s.pt.dvc) | `yolo9-s` 기준 가중치. `yolo9_p2-s`가 옮겨 받는다 |
-| [yolo9_p2-s.pt.dvc](../../../weights/baseline/v1/yolo9_p2-s.pt.dvc) | `yolo9_p2-s` 전이 직후의 0에폭 가중치 |
-| [dfine-s.pt.dvc](../../../weights/baseline/v1/dfine-s.pt.dvc) | `dfine-s` 기준 가중치 |
-| [rfdetr-s.pt.dvc](../../../weights/baseline/v1/rfdetr-s.pt.dvc) | `rfdetr-s` 기준 가중치 |
+| [yolox-s.pt.dvc](../../../../weights/baseline/v1/yolox-s.pt.dvc) | `yolox-s` 기준 가중치 |
+| [yolo9-s.pt.dvc](../../../../weights/baseline/v1/yolo9-s.pt.dvc) | `yolo9-s` 기준 가중치. `yolo9_p2-s`가 옮겨 받는다 |
+| [yolo9_p2-s.pt.dvc](../../../../weights/baseline/v1/yolo9_p2-s.pt.dvc) | `yolo9_p2-s` 전이 직후의 0에폭 가중치 |
+| [dfine-s.pt.dvc](../../../../weights/baseline/v1/dfine-s.pt.dvc) | `dfine-s` 기준 가중치 |
+| [rfdetr-s.pt.dvc](../../../../weights/baseline/v1/rfdetr-s.pt.dvc) | `rfdetr-s` 기준 가중치 |
 
 `weights/baseline/v2/`에는 50에폭 학습을 마친 시점의 `last.pt`를 둔다(2026-12-13).
 파일 이름은 v1과 같은 모델 이름이다.
 optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
 포인터의 `meta.source`에 학습 실행, 원본 SHA-256, epoch를 적었다.
 지금은 학습 설정과 모델 레지스트리가 v2를 쓰지 않는다.
-버전 폴더 구성과 등록 절차는 [기준 가중치 지침](../../../weights/baseline/AGENTS.md)을 따른다.
+버전 폴더 구성과 등록 절차는 [기준 가중치 지침](../../../../weights/baseline/AGENTS.md)을 따른다.
 
 | v2 가중치 포인터 | 원본 학습 실행 | 모델 ID |
 |---|---|---|
-| [yolox-s.pt.dvc](../../../weights/baseline/v2/yolox-s.pt.dvc) | run-002 | `yolox-s.run-002.e50` |
-| [yolo9_p2-s.pt.dvc](../../../weights/baseline/v2/yolo9_p2-s.pt.dvc) | run-003 | `yolo9_p2-s.run-003.e50` |
-| [yolo9-s.pt.dvc](../../../weights/baseline/v2/yolo9-s.pt.dvc) | run-004 | `yolo9-s.run-004.e50` |
-| [dfine-s.pt.dvc](../../../weights/baseline/v2/dfine-s.pt.dvc) | run-005 | `dfine-s.run-005.e50` |
-| [rfdetr-s.pt.dvc](../../../weights/baseline/v2/rfdetr-s.pt.dvc) | run-007 | `rfdetr-s.run-007.e50` |
+| [yolox-s.pt.dvc](../../../../weights/baseline/v2/yolox-s.pt.dvc) | run-002 | `yolox-s.run-002.e50` |
+| [yolo9_p2-s.pt.dvc](../../../../weights/baseline/v2/yolo9_p2-s.pt.dvc) | run-003 | `yolo9_p2-s.run-003.e50` |
+| [yolo9-s.pt.dvc](../../../../weights/baseline/v2/yolo9-s.pt.dvc) | run-004 | `yolo9-s.run-004.e50` |
+| [dfine-s.pt.dvc](../../../../weights/baseline/v2/dfine-s.pt.dvc) | run-005 | `dfine-s.run-005.e50` |
+| [rfdetr-s.pt.dvc](../../../../weights/baseline/v2/rfdetr-s.pt.dvc) | run-007 | `rfdetr-s.run-007.e50` |
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
@@ -60,7 +60,7 @@ optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
 | `data/processed/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,863 B |
 | `configs/data/detect-person-all.yaml.dvc` | 혼합 데이터셋 YAML | 388 B |
 | `data/processed/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
-| `data/processed/detect-person-all-640.dvc` | SSD 640 해상도 축소본. 파일 100,287개 ([ADR-0008](adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,425 B (약 10.5 GiB) |
+| `data/processed/detect-person-all-640.dvc` | SSD 640 해상도 축소본. 파일 100,287개 ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,425 B (약 10.5 GiB) |
 | `configs/data/detect-person-all-640.yaml.dvc` | 640 해상도 축소본 YAML | 408 B |
 
 - 각 가공 폴더의 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
@@ -83,7 +83,7 @@ optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
 
 ### 1.1 폴더 링크 처리 (2026-12-07 확인)
 
-`detect-person-all/images/`에는 원본과 추출 폴더로 가는 폴더 링크가 있다. [ADR-0007](adr/adr-0007-video-frames-image-root.md)
+`detect-person-all/images/`에는 원본과 추출 폴더로 가는 폴더 링크가 있다. [ADR-0007](../adr/adr-0007-video-frames-image-root.md)
 
 - DVC 3.67.1은 추적 폴더 안의 폴더 링크를 따라가지 않는다.
 - 링크는 해시와 파일 수에 들어가지 않는다. 작업 폴더에는 그대로 남는다.
@@ -128,11 +128,11 @@ docker compose run --rm lab dvc add weights/baseline/v1/yolox-s.pt  # 파일을 
 - `detect-person-all`의 태그는 `b7dd7637b8be`다. `detect-person-all-mini`는 `unknown`이다.
 - `detect-person-all-640`의 태그는 `8ed478d6be04`다.
   폴더 이름을 바꾸면서 `metadata.yaml`의 `name`을 갱신했다. 이전 실행에는 당시 해시가 남는다.
-  [필수 태그](mlflow-tracking-spec.md#52-필수-tags)
+  [필수 태그](../tracking/mlflow-tracking-spec.md#52-필수-tags)
 
 입력별 포인터와 일치 상태 기록은 후속 범위다.
 DVC 입력이 일치하지 않아도 학습은 계속한다.
-([training-logging-design 후속 범위](training-logging-design.md#후속-범위))
+([training-logging-design 후속 범위](../training/training-logging-design.md#후속-범위))
 
 ## 5. 정해야 할 것
 
@@ -141,4 +141,4 @@ DVC 입력이 일치하지 않아도 학습은 계속한다.
 - [x] `detect-person-all/images/` 링크 처리. DVC는 링크를 따라가지 않는다(1.1절).
 - [ ] DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법.
 
-관련 페이지: [dataset-split-plan](../plans/phase_0/dataset-split-plan.md), [overview](../overview.md)
+관련 페이지: [dataset-split-plan](../../plans/phase_0/dataset-split-plan.md), [overview](../../overview.md)

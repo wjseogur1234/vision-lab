@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 status: 진행
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 phase: [1, 2]
-sources: ["wiki/records/baseline-comparison-e50.md", "wiki/records/libreyolo-metrics.md", "wiki/specs/training-architecture.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/baseline-comparison-e50.md", "wiki/records/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -25,7 +25,7 @@ updated: 2026-12-15
 
 ## 1. 용어
 
-[모델 비교 용어](../../GLOSSARY.md#모델-비교)와 [평가 역할](../../specs/evaluation-protocol.md#2-모델-역할)을 따른다.
+[모델 비교 용어](../../GLOSSARY.md#모델-비교)와 [평가 역할](../../specs/evaluation/evaluation-protocol.md#2-모델-역할)을 따른다.
 
 - 기준 모델은 사용자가 지정한 `current_best`다.
 - 기준 가중치(`initial_baseline`)는 파인튜닝 전후를 비교할 때 쓴다.
@@ -84,12 +84,12 @@ updated: 2026-12-15
 ### 4.1 정확도 (test)
 
 test 분할로 평가한다. test는 최종 평가에만 쓴다.
-이 절의 지표 이름은 [평가 규칙](../../specs/evaluation-protocol.md#1-지표-이름)을 따른다.
+이 절의 지표 이름은 [평가 규칙](../../specs/evaluation/evaluation-protocol.md#1-지표-이름)을 따른다.
 
 | 항목 | 값 |
 |---|---|
 | 데이터 | `detect-person-all-640`의 test 분할 |
-| 방법 | Phase 2 평가 코드(`scripts/eval/evaluate.py`). 조건은 [evaluation-protocol 5절](../../specs/evaluation-protocol.md#5-고정-평가-조건)을 따른다. `model.val`은 회귀 확인의 참고값이다 |
+| 방법 | Phase 2 평가 코드(`scripts/eval/evaluate.py`). 조건은 [evaluation-protocol 5절](../../specs/evaluation/evaluation-protocol.md#5-고정-평가-조건)을 따른다. `model.val`은 회귀 확인의 참고값이다 |
 | 입력 크기 | 640 |
 | 주 지표 | `AP50-95` |
 | 보조 지표 | `AP50`, `AP_small`, `AP_medium`, `AR100`, `AR_small` |

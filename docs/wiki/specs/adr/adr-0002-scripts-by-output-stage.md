@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.1.4"
+version: "0.1.5"
 status: 승인
 superseded_by:
 tags: [code-structure, scripts, hydra, preprocessing]
 phase: [0]
-sources: ["wiki/plans/phase_0/dataset-split-plan.md", "wiki/specs/raw-manifest.md"]
+sources: ["wiki/plans/phase_0/dataset-split-plan.md", "wiki/specs/data/raw-manifest.md"]
 created: 2026-11-26
 updated: 2026-12-15
 ---
@@ -48,5 +48,5 @@ updated: 2026-12-15
 
 ## 관련
 
-- [raw-manifest](../raw-manifest.md)
+- [raw-manifest](../data/raw-manifest.md)
 - [dataset-split-plan](../../plans/phase_0/dataset-split-plan.md) 4절, 5절

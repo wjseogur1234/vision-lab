@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 status: 대기
 tags: [error-analysis, qualitative, improvement-strategy, person-detection]
 phase: [2]
-sources: ["wiki/plans/phase_2/phase2-plan.md", "wiki/records/baseline-evaluation-report.md", "wiki/specs/evaluation-protocol.md", "wiki/specs/metadata-schema.md", "wiki/records/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_2/phase2-plan.md", "wiki/records/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/records/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -17,8 +17,8 @@ updated: 2026-12-15
 이 단계에서 새 학습이나 재라벨링은 하지 않는다.
 
 - 평가 결과 종합: [baseline-evaluation-report](../../records/baseline-evaluation-report.md)
-- 평가 기준: [evaluation-protocol](../../specs/evaluation-protocol.md)
-- 메타데이터 기준: [metadata-schema](../../specs/metadata-schema.md)
+- 평가 기준: [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md)
+- 메타데이터 기준: [metadata-schema](../../specs/data/metadata-schema.md)
 
 ## 1. 정성 분석 요약 (val 육안 검증 사례)
 
@@ -29,7 +29,7 @@ updated: 2026-12-15
 - 평가 `run-001`은 `yolo9-s.pretrained`를 썼다.
 
 표의 실행 번호와 파일명은 검토 당시 기록이다.
-원인 분류는 [eval-inference-architecture 5.3절](../../specs/eval-inference-architecture.md#53-평가-실행-폴더)의 `review_cause` 코드 10개를 따른다.
+원인 분류는 [eval-inference-architecture 5.3절](../../specs/evaluation/eval-inference-architecture.md#53-평가-실행-폴더)의 `review_cause` 코드 10개를 따른다.
 
 ### 1.1 확인한 대표 실패·비교 사례
 
@@ -282,4 +282,4 @@ updated: 2026-12-15
 > 위 1~5단계 실험과 하이퍼파라미터 선택은 모두 `val`에서만 수행한다.
 > `test` 평가는 최종 후보 1~2개를 고른 뒤 1회만 실행한다(결정 5A).
 
-관련 페이지: [baseline-evaluation-report](../../records/baseline-evaluation-report.md), [phase2-plan](phase2-plan.md), [evaluation-protocol](../../specs/evaluation-protocol.md)
+관련 페이지: [baseline-evaluation-report](../../records/baseline-evaluation-report.md), [phase2-plan](phase2-plan.md), [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md)

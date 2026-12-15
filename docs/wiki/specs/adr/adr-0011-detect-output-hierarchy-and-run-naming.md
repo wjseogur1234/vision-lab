@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.1.1"
+version: "0.1.2"
 status: 승인
 superseded_by:
 tags: [mlflow, logging, run-naming, outputs]
 phase: [2]
-sources: ["wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/experiment-classification-log-design.md"]
+sources: ["wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/tracking/experiment-classification-log-design.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -64,5 +64,5 @@ updated: 2026-12-15
 
 - 대체 대상: [ADR-0010 로컬 실행 폴더명과 MLflow Run Name 1:1 일치](adr-0010-local-folder-matches-mlflow-run-name.md)
 - 기반 결정: [ADR-0009 실험 분류 기준과 학습·평가 로그 계층 분리](adr-0009-experiment-classification-and-log-separation.md)
-- 설계 문서: [experiment-classification-log-design](../experiment-classification-log-design.md)
-- 규격: [mlflow-tracking-spec](../mlflow-tracking-spec.md)
+- 설계 문서: [experiment-classification-log-design](../tracking/experiment-classification-log-design.md)
+- 규격: [mlflow-tracking-spec](../tracking/mlflow-tracking-spec.md)

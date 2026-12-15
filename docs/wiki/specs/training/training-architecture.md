@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.3.0-draft.36"
+version: "0.3.0-draft.37"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
-sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo-models.md", "wiki/records/libreyolo-mlflow.md", "wiki/specs/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo-models.md", "wiki/records/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
 created: 2026-11-26
 updated: 2026-12-15
 ---
@@ -11,8 +11,8 @@ updated: 2026-12-15
 # Phase 1 학습 구조 설계
 
 학습 설정, 실행 기록, LibreYOLO 연동 구조를 설명한다.
-[실험과 실행](../GLOSSARY.md#학습과-실험-기록) · [체크포인트와 기준 모델](../GLOSSARY.md#모델-비교)
-[학습 실행 기록 설계](training-logging-design.md) · [MLflow 기록 규격](mlflow-tracking-spec.md)
+[실험과 실행](../../GLOSSARY.md#학습과-실험-기록) · [체크포인트와 기준 모델](../../GLOSSARY.md#모델-비교)
+[학습 실행 기록 설계](training-logging-design.md) · [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
 
 ## 1. 요구사항
 
@@ -34,7 +34,7 @@ updated: 2026-12-15
 |---|---|
 | N1 | 모든 실행은 Docker `lab`에서 한다 |
 | N2 | LibreYOLO 패키지 코드는 고치지 않는다 |
-| N3 | Hydra와 OmegaConf는 `scripts/`에서만 쓴다 ([ADR-0002](adr/adr-0002-scripts-by-output-stage.md)) |
+| N3 | Hydra와 OmegaConf는 `scripts/`에서만 쓴다 ([ADR-0002](../adr/adr-0002-scripts-by-output-stage.md)) |
 | N4 | 같은 설정과 seed면 같은 데이터 순서로 학습한다 |
 | N5 | 학습 결과 이름이 겹치면 덮어쓰지 않는다 |
 | N6 | `data/raw/<데이터셋>`은 심볼릭 링크로 둔다. 직접 마운트하면 시작 전 탐색이 3분 이상 걸린다 ([LibreYOLO #1078](https://github.com/LibreYOLO/libreyolo/issues/1078)) |
@@ -62,13 +62,13 @@ updated: 2026-12-15
 | 전처리 | `scripts/data/` 5개, `workflows.preparation`, `src/data/` | Phase 0. COCO 데이터셋과 YAML을 만든다. 110 프레임 추출과 이미지 축소를 포함한다 |
 | 학습 스크립트 | `scripts/train/run_training.py` | Hydra 진입점. 설정을 값으로 풀어 라이브러리에 넘긴다 |
 | 학습 라이브러리 | `src/train/` | 입력 검사, 신규 학습, 재개, LibreYOLO 호출 |
-| 실험 기록 | [`src/tracking/`](../../../src/tracking/) | 실행 폴더, 출처, 설정 차이, MLflow 연동 |
+| 실험 기록 | [`src/tracking/`](../../../../src/tracking) | 실행 폴더, 출처, 설정 차이, MLflow 연동 |
 | 학습 설정 | `configs/train/` | 모델, 학습 값, 기록 설정 |
 | 데이터셋 설정 | `configs/data/<이름>.yaml` | `build_coco`가 만든다. 학습이 읽는다 |
 | LibreYOLO | 패키지 `libreyolo==1.8.0` | 모델, 데이터 로딩, 학습 루프 |
 | MLflow 클라이언트 | 패키지 `mlflow` (`libreyolo[mlflow]`) | 학습 중 서버로 기록한다 |
 | MLflow 서버 | `compose.yaml`의 `mlflow` 서비스 | 기록 저장, 웹 화면. DB는 SQLite 1개 |
-| 결과 | `outputs/runs/detect/train/<실행명>/`, `outputs/runs/detect/smoke/<실행명>/` | 실행 기록, 설정, 로그, 지표, 체크포인트. [실행명 규칙](mlflow-tracking-spec.md#4-run-이름-규칙) |
+| 결과 | `outputs/runs/detect/train/<실행명>/`, `outputs/runs/detect/smoke/<실행명>/` | 실행 기록, 설정, 로그, 지표, 체크포인트. [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙) |
 | 스윕 | `outputs/runs/detect/sweeps/<스윕 ID>/` | Hydra의 `multirun.yaml`. 작업별 기록은 각 실행 폴더에 둔다. |
 | 기록 저장소 | `outputs/mlflow/` | `mlflow.db`, artifact 폴더 |
 
@@ -153,8 +153,8 @@ compose.yaml              # lab과 mlflow 서비스
 | `train.pipeline` | 신규 학습과 재개를 제어한다. 데이터를 검사하고 출처와 기준 가중치를 기록한다. 학습을 호출한다. |
 | `train.checks` | 데이터셋 YAML, COCO JSON, 원본 링크를 확인한다. |
 | `tracking.provenance` | 코드, 데이터, 가중치 해시와 LibreYOLO 버전을 수집한다. |
-| [train.resume](../../../src/train/resume.py) | 재개할 폴더를 잠근다. 설정, 버전, MLflow 실행과 체크포인트를 확인한다. |
-| [train.weights](../../../src/train/weights.py) | 가중치 경로를 해석한다. 공식 파일을 내려받고 전이 결과와 주기별 체크포인트를 보관한다. |
+| [train.resume](../../../../src/train/resume.py) | 재개할 폴더를 잠근다. 설정, 버전, MLflow 실행과 체크포인트를 확인한다. |
+| [train.weights](../../../../src/train/weights.py) | 가중치 경로를 해석한다. 공식 파일을 내려받고 전이 결과와 주기별 체크포인트를 보관한다. |
 | `tracking.session` | 실행 기록을 만든다. 시도별 상태를 저장하고 로거와 실행 로그를 닫는다. |
 | `tracking.rundir` | 폴더를 확보하고 `flock`을 건다. `run.json`을 원자적으로 갱신한다. |
 | `utils.logger` | 로그 파일 핸들러를 연결하고 해제한다. 학습과 평가는 `execution.log`에 쓴다. |
@@ -241,8 +241,8 @@ flowchart TD
 | `_baseline_path` | 새 학습에서 가중치를 옮겨 받을 때만 기준 가중치 경로를 정한다 |
 | `_baseline_weights` | 첫 에폭 직전에 `provenance.baseline_weights`에 쓸 값을 만든다. 학습 중에 내려받은 가중치는 이때 해시를 채운다 |
 
-[tracking.session](../../../src/tracking/session.py)은 시도별 실패 단계와 중단 여부를 저장한다.
-[학습 진입점](../../../scripts/train/run_training.py) · [학습 흐름](../../../src/train/pipeline.py) · [시도 상태](training-logging-design.md#시도-상태)
+[tracking.session](../../../../src/tracking/session.py)은 시도별 실패 단계와 중단 여부를 저장한다.
+[학습 진입점](../../../../scripts/train/run_training.py) · [학습 흐름](../../../../src/train/pipeline.py) · [시도 상태](training-logging-design.md#시도-상태)
 
 ## 8. 데이터 흐름
 
@@ -287,13 +287,13 @@ flowchart TB
 
 | # | 데이터셋 | 이미지 루트 | 읽는 장치 | 근거 |
 |---|---|---|---|---|
-| ① | `person`, `person-mini`, `aihub101-ped*` | `/app/data/raw` | HDD | [ADR-0001](adr/adr-0001-coco-json-labels.md) |
-| ② | `detect-person-all`, `detect-person-all-mini` | `data/processed/<이름>/images/` | 원본은 HDD, 110 추출 프레임은 SSD | [ADR-0007](adr/adr-0007-video-frames-image-root.md), 제안 |
-| ③ | `detect-person-all-640` | `data/processed/<이름>/images/` | SSD만 | [ADR-0008](adr/adr-0008-resized-ssd-training-copy.md) |
+| ① | `person`, `person-mini`, `aihub101-ped*` | `/app/data/raw` | HDD | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
+| ② | `detect-person-all`, `detect-person-all-mini` | `data/processed/<이름>/images/` | 원본은 HDD, 110 추출 프레임은 SSD | [ADR-0007](../adr/adr-0007-video-frames-image-root.md), 제안 |
+| ③ | `detect-person-all-640` | `data/processed/<이름>/images/` | SSD만 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
 
 - ①과 ②는 원본을 복사하지 않는다. 링크를 따라 읽는다.
 - ③은 `resize_dataset`이 ②를 긴 변 640으로 줄여 복사한 것이다. 링크가 없다.
-- 학습 `run-002`~`run-005`와 `run-007`은 ③을 썼다. [50에폭 비교](../records/baseline-comparison-e50.md)
+- 학습 `run-002`~`run-005`와 `run-007`은 ③을 썼다. [50에폭 비교](../../records/baseline-comparison-e50.md)
 - HDD로 학습한 `run-001`은 첫 에폭에 6,061초가 걸렸다. ③으로 학습한 `run-002`는 에폭 중앙값이 472초다. 둘 다 `yolox-s`다.
 - `checks`는 데이터셋과 관계없이 `data/raw/` 링크와 그 대상을 확인한다.
   그래서 ③으로 학습할 때도 HDD가 연결돼 있어야 한다.
@@ -338,7 +338,7 @@ train:                         # LibreYOLO train()에 그대로 넘긴다
   save_period: 10
 ```
 
-아래는 모델과 추적 설정의 주요 항목이다. [전체 추적 설정](../../../configs/train/tracking/mlflow.yaml)
+아래는 모델과 추적 설정의 주요 항목이다. [전체 추적 설정](../../../../configs/train/tracking/mlflow.yaml)
 
 ```yaml
 # model/yolox-s.yaml
@@ -356,7 +356,7 @@ size: s
 
 - `model_class`가 없으면 `weights`에서 모델을 읽는다(`LibreYOLO(weights)`).
 - `model_class`가 있으면 빈 모델을 만든다. `weights`를 `train(pretrained=...)`로 넘긴다.
-  공개 가중치가 없는 모델에 쓴다. [yolo9_p2-s 가중치 옮겨 받기](../records/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
+  공개 가중치가 없는 모델에 쓴다. [yolo9_p2-s 가중치 옮겨 받기](../../records/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
 - 재개할 때는 `model_class`를 쓰지 않는다. `last.pt`에서 모델을 읽는다.
 - `train.pretrained`는 지정할 수 없다. `model_class`로만 정한다.
 
@@ -379,7 +379,7 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
   4. 재개(`resume=<실행 폴더>`)는 위 조합을 쓰지 않는다. 해당 폴더의 `config.yaml`을 그대로 복원한다.
      예외: 학습 연장 값 `train.epochs`, `train.patience`는 함께 받는다. [학습 연장](training-logging-design.md#학습-연장)
 - `tracking/none.yaml`은 MLflow 없이 학습한다. 서버가 꺼져 있을 때 쓴다. 스모크의 기본값이다.
-- `tracking.log_system_metrics=false`면 시스템 지표만 끈다. [MLflow 기록 규격 5.1절](mlflow-tracking-spec.md#51-params와-metrics)
+- `tracking.log_system_metrics=false`면 시스템 지표만 끈다. [MLflow 기록 규격 5.1절](../tracking/mlflow-tracking-spec.md#51-params와-metrics)
 - `project`를 지정하면 그 값을 결과 루트로 쓴다.
 - 재개는 `resume=<실행 폴더>`로 요청한다.
   저장된 `config.yaml`에서 학습 인자를 복원한다.
@@ -388,10 +388,10 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
   추적은 `none`만 허용한다. 결과 루트는 `outputs/runs/detect/smoke/`다.
 - `experiment/baseline.yaml`은 `person`을 학습한다. 목적은 `baseline`이다.
   기본값은 100에폭, `mlflow`, `outputs/runs/detect/train/`이다.
-- [P2 기준 가중치 설정](../../../configs/train/experiment/p2_baseline.yaml)은 가중치를 옮긴 뒤 0에폭에서 끝난다.
+- [P2 기준 가중치 설정](../../../../configs/train/experiment/p2_baseline.yaml)은 가중치를 옮긴 뒤 0에폭에서 끝난다.
   `experiment=p2_baseline`으로 선택한다. 기본 추적은 `none`이다.
 - `experiment`를 고르지 않으면 `purpose`는 `manual`이다.
-- Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](mlflow-tracking-spec.md#53-artifacts)을 따른다.
+- Hydra 설정은 `--cfg job`으로 본다. MLflow Params에는 LibreYOLO 학습 인자를 기록한다. Hydra 설정 파일의 저장 조건은 [MLflow 기록 규격 5.3절](../tracking/mlflow-tracking-spec.md#53-artifacts)을 따른다.
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
 - 전처리와 학습은 `configs/common.yaml`을 공유한다.
   학습은 defaults에서 상위 폴더의 파일을 직접 읽는다.
@@ -408,7 +408,7 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 전처리와 학습은 Hydra 기록 설정을 공유한다.
 학습은 스윕 경로를 별도로 지정한다.
 아래 기본값은 Hydra 1.3 계열 기준이다.
-[공통 설정](../../../configs/common.yaml) · [Hydra 출력 디렉터리](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) · [다중 실행 경로](https://hydra.cc/docs/1.3/configure_hydra/workdir/) · [로그 설정](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/logging/)
+[공통 설정](../../../../configs/common.yaml) · [Hydra 출력 디렉터리](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) · [다중 실행 경로](https://hydra.cc/docs/1.3/configure_hydra/workdir/) · [로그 설정](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/logging/)
 
 | 항목 | Hydra 1.3 기본값 | 프로젝트 설정 |
 |---|---|---|
@@ -464,7 +464,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 검사에서 실패한 실행의 상태는 `run.json`에서 확인한다.
 기본 설정은 MLflow에도 지표와 아티팩트를 기록한다. 스모크 학습은 로컬에만 기록한다.
 재개 지표는 같은 MLflow Run에 추가한다.
-[학습 실행 기록 설계](training-logging-design.md) · [아티팩트 규격](mlflow-tracking-spec.md#53-artifacts)
+[학습 실행 기록 설계](training-logging-design.md) · [아티팩트 규격](../tracking/mlflow-tracking-spec.md#53-artifacts)
 
 ## 10. LibreYOLO 연동 지점
 
@@ -502,7 +502,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 > 1번, 2번, 3번과 MLflow Run 재개를 다시 확인한다.
 > 재개 로거는 상위 클래스의 `_run_active`를 사용한다.
 > 중단 시 최초 설정 업로드도 다시 확인한다.
-> [W9 검증 결과](../plans/phase_1/training-logging-plan.md#54-실행-결과-2026-12-05)
+> [W9 검증 결과](../../plans/phase_1/training-logging-plan.md#54-실행-결과-2026-12-05)
 
 ### 10.2 MLflow 서버 구성
 
@@ -547,12 +547,12 @@ mlflow:
 - 스모크 학습은 로컬에만 기록한다. 재개하면 기존 실행 ID를 유지한다.
 - `dataset`, `dataset_source`, `purpose` 태그로 데이터와 목적을 구분한다.
 - 모델별 검색 예시는 `tags.model = 'yolox-s'`다.
-  [MLflow 실험 구분](mlflow-tracking-spec.md#3-experiment-이름-규칙)
+  [MLflow 실험 구분](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)
 
 스크립트는 출처, 학습 설정, 실행 식별자로 태그를 만든다.
 주요 태그는 Git 전체 SHA, `run_id`, `run_dir`이다.
 신규 학습에서만 태그를 기록한다.
-[필수 태그 목록](mlflow-tracking-spec.md#52-필수-tags)
+[필수 태그 목록](../tracking/mlflow-tracking-spec.md#52-필수-tags)
 
 ## 11. 소프트웨어 아키텍처
 
@@ -630,35 +630,35 @@ flowchart TB
 ```
 
 - 실행 층은 과업별 폴더로 나뉜다. 전처리는 `scripts/data/`, 학습은 `scripts/train/`이다.
-- [전처리 함수](../../../src/workflows/preparation.py)는 단계별로 따로 호출한다.
+- [전처리 함수](../../../../src/workflows/preparation.py)는 단계별로 따로 호출한다.
   분할 안을 검토한 뒤 COCO 데이터셋을 만든다.
 - 학습 진입점은 `train.pipeline.run_training`을 부른다.
   다른 학습 모듈은 `train.pipeline`이 부른다(6절).
-- [공통 설정](../../../scripts/_common.py)의 `resolve_config`가 보간과 로그 설정을 맡는다.
+- [공통 설정](../../../../scripts/_common.py)의 `resolve_config`가 보간과 로그 설정을 맡는다.
 - `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다.
-- Phase 2의 추론·평가 모듈은 [eval-inference-architecture](eval-inference-architecture.md)에 있다.
+- Phase 2의 추론·평가 모듈은 [eval-inference-architecture](../evaluation/eval-inference-architecture.md)에 있다.
 - `extract_child_frames`는 `configs/prep/splits/`의 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/`에 추출한다.
 - `resize_dataset`은 `data/processed/<원본>/`을 읽는다. 새 데이터셋과 `configs/data/<이름>.yaml`을 만든다.
 - 학습 모델은 `configs/train/model/`에서 고른다. 지금 7개(`yolox-s`, `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s`)가 있다.
-- RF-DETR은 `rfdetr-s.yaml`, `rfdetr-train` 의존성, `gcc`/`libc6-dev`까지 설정했다. [libreyolo-models](../records/libreyolo-models.md#phase-1-설정-모델)
+- RF-DETR은 `rfdetr-s.yaml`, `rfdetr-train` 의존성, `gcc`/`libc6-dev`까지 설정했다. [libreyolo-models](../../records/libreyolo-models.md#phase-1-설정-모델)
 
 ## 12. 결정 사항
 
-- [x] 2026-12-11에 [학습·평가 실험을 분리](adr/adr-0009-experiment-classification-and-log-separation.md)했다.
-- [x] [ADR-0011](adr/adr-0011-detect-output-hierarchy-and-run-naming.md)에 따라 실행 폴더와 표시 이름을 맞췄다.
+- [x] 2026-12-11에 [학습·평가 실험을 분리](../adr/adr-0009-experiment-classification-and-log-separation.md)했다.
+- [x] [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)에 따라 실행 폴더와 표시 이름을 맞췄다.
 
 아래는 초기 설정과 변경 이력이다.
 
 - [x] MLflow 저장소: compose `mlflow` 서비스 + SQLite. 아티팩트는 `outputs/mlflow/artifacts/` (2026-11-26).
 - [x] 컨테이너 git: 설치한다 (2026-11-26).
-- [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27). `person`으로 바꿈 (2026-12-06, [ADR-0004](adr/adr-0004-short-run-dataset-names.md)). `person-detection`으로 바꿈 (2026-12-07, [ADR-0006](adr/adr-0006-mlflow-experiment-names.md)).
+- [x] experiment 이름: `ped/aihub101/phase1` 형식 (2026-11-27). `person`으로 바꿈 (2026-12-06, [ADR-0004](../adr/adr-0004-short-run-dataset-names.md)). `person-detection`으로 바꿈 (2026-12-07, [ADR-0006](../adr/adr-0006-mlflow-experiment-names.md)).
 - [x] tag 목록: `git_branch`, `model` 추가 (2026-11-27, 10.3절).
 - [x] run 이름 규칙: `<모델>_<데이터셋>`, 겹치면 `-vN` (2026-11-29). `run-<번호 3자리>`로 바꿈 (2026-12-06, ADR-0004).
-- [x] 결과 경로: 작업별 `outputs/runs/detect/<실행명>/` (2026-12-05, [ADR-0003](adr/adr-0003-training-run-naming.md). ADR-0004가 대체).
+- [x] 결과 경로: 작업별 `outputs/runs/detect/<실행명>/` (2026-12-05, [ADR-0003](../adr/adr-0003-training-run-naming.md). ADR-0004가 대체).
 - [x] 스모크: 결과 루트 `outputs/smoke/`, 기본 추적 `none` (2026-12-07).
 - [x] 시스템 지표: MLflow 추적 시 기본 수집. `tracking.log_system_metrics`로 끈다 (2026-12-07).
-- [x] 첫 학습의 기본 모델은 `yolox-s`였다(2026-11-29). [기준 모델은 미정이다](../plans/phase_1/baseline-spec.md#2-기준-모델).
+- [x] 첫 학습의 기본 모델은 `yolox-s`였다(2026-11-29). [기준 모델은 미정이다](../../plans/phase_1/baseline-spec.md#2-기준-모델).
 - [x] 공통 설정: `configs/common.yaml`로 옮겨 전처리·학습이 공유한다 (2026-11-29).
 - [x] git 수정 상태: 학습을 막지 않고 `git_dirty=true` tag만 남긴다 (2026-11-29).
 
-관련 페이지: [mlflow-tracking-spec](mlflow-tracking-spec.md), [libreyolo-models](../records/libreyolo-models.md), [libreyolo-mlflow](../records/libreyolo-mlflow.md), [libreyolo-dataset-formats](../records/libreyolo-dataset-formats.md)
+관련 페이지: [mlflow-tracking-spec](../tracking/mlflow-tracking-spec.md), [libreyolo-models](../../records/libreyolo-models.md), [libreyolo-mlflow](../../records/libreyolo-mlflow.md), [libreyolo-dataset-formats](../../records/libreyolo-dataset-formats.md)

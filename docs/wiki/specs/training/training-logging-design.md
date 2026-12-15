@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.3.0-draft.9"
+version: "0.3.0-draft.10"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
-sources: ["wiki/specs/training-architecture.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-04
 updated: 2026-12-15
 ---
@@ -22,27 +22,27 @@ MLflow는 현재 SQLite 구성을 사용한다.
 1차 규격 `0.1.0`은 W9 검증 후 발행했다.
 2차 규격 `0.2.0`은 2026-12-06에 발행했다.
 `0.3.0-draft.1`은 스모크 결과 루트를 반영한 초안이다.
-[W9 검증 결과](../plans/phase_1/training-logging-plan.md#54-실행-결과-2026-12-05) · [2차 검증 결과](#2차-검증-결과) · [MLflow 기록 규격](mlflow-tracking-spec.md)
+[W9 검증 결과](../../plans/phase_1/training-logging-plan.md#54-실행-결과-2026-12-05) · [2차 검증 결과](#2차-검증-결과) · [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
 
 > [!note] 갱신됨 (2026-12-12)
-> [실행과 시도](../GLOSSARY.md#학습과-실험-기록)를 구분한다.
+> [실행과 시도](../../GLOSSARY.md#학습과-실험-기록)를 구분한다.
 > 재개하면 실행 ID는 유지하고 시도 기록만 추가한다.
 > 호환성 표와 1·2차 검증 기록은 각 시점의 이름을 유지한다.
 
 > [!note] 2차 구현
-> 실행 폴더 이름과 데이터셋 태그 규칙을 바꿨다. [ADR-0004](adr/adr-0004-short-run-dataset-names.md)
+> 실행 폴더 이름과 데이터셋 태그 규칙을 바꿨다. [ADR-0004](../adr/adr-0004-short-run-dataset-names.md)
 > 이전 규격과의 차이는 [호환성 기준](#호환성-기준)의 2차 표에 있다.
 
 > [!note] 경로 변경 이력
 > 2026-12-07에는 학습과 스모크 결과 루트를 분리했다.
-> 2026-12-11에는 [ADR-0011](adr/adr-0011-detect-output-hierarchy-and-run-naming.md)에 따라 실행 유형별로 모았다.
+> 2026-12-11에는 [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)에 따라 실행 유형별로 모았다.
 
 ## 학습 결과 폴더 이름
 
 기본 결과 루트는 `outputs/runs/detect/train/`이다.
 스모크 학습은 `outputs/runs/detect/smoke/`에 기록한다.
 번호는 결과 루트마다 따로 매긴다. 999 다음은 1000이다.
-[실행 이름 규칙](mlflow-tracking-spec.md#4-run-이름-규칙)
+[실행 이름 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)
 
 ```text
 outputs/runs/detect/
@@ -75,7 +75,7 @@ task: detect
 project: outputs/runs/${task}/train
 ```
 
-- [스모크 설정](../../../configs/train/experiment/smoke.yaml)은 `project`를 `outputs/runs/${task}/smoke`로 바꾼다.
+- [스모크 설정](../../../../configs/train/experiment/smoke.yaml)은 `project`를 `outputs/runs/${task}/smoke`로 바꾼다.
 - `project`를 직접 지정하면 그 값을 결과 루트로 쓴다.
   `task` 폴더를 덧붙이지 않는다.
 - 빈 이름은 결과 루트 안에서 찾는다.
@@ -133,7 +133,7 @@ project: outputs/runs/${task}/train
 Hydra로 실행 설정을 조합한다.
 단일 학습의 날짜별 폴더는 비활성화한다.
 Hydra의 `.hydra/` 자동 저장과 파일 로그를 비활성화한다.
-[현재 Hydra 설정](../../../configs/common.yaml)
+[현재 Hydra 설정](../../../../configs/common.yaml)
 
 ### 실행 폴더 확보
 
@@ -321,13 +321,13 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 
 | 기능 | 1차 동작 |
 |---|---|
-| 설정 조합 | `defaults`로 모델·추적 도구·실험 설정을 조합한다. `${...}` 변수 참조를 유지한다. [학습 설정](../../../configs/train/train.yaml) |
+| 설정 조합 | `defaults`로 모델·추적 도구·실험 설정을 조합한다. `${...}` 변수 참조를 유지한다. [학습 설정](../../../../configs/train/train.yaml) |
 | CLI 오버라이드 | 값 수정, `+` 추가, `~` 삭제를 지원한다. 탭 자동 완성은 명령을 입력하는 셸에 설정한다. [오버라이드 문법](https://hydra.cc/docs/1.3/advanced/override_grammar/basic/) · [탭 자동 완성](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/tab_completion/) |
 | 다중 실행 | 1차는 기본 런처의 로컬 순차 실행(`-m`)을 지원한다. [다중 실행](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/multi-run/) |
-| 출력 폴더와 작업 경로 | 프로젝트가 실행별 폴더를 확보한다. `hydra.job.chdir: false`를 유지한다. `data/raw/`는 기존 작업 경로를 기준으로 읽는다. [공통 설정](../../../configs/common.yaml) · [Hydra 작업 경로](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
+| 출력 폴더와 작업 경로 | 프로젝트가 실행별 폴더를 확보한다. `hydra.job.chdir: false`를 유지한다. `data/raw/`는 기존 작업 경로를 기준으로 읽는다. [공통 설정](../../../../configs/common.yaml) · [Hydra 작업 경로](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
 | 설정 스냅샷 | `.hydra/` 자동 저장을 끈다. 프로젝트가 `config.yaml`과 `overrides.yaml`을 쓴다. Hydra 내부 설정을 담는 `hydra.yaml`은 생략한다. [Hydra 스냅샷](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
 | 자동 로깅 | Hydra의 `job_logging`과 `hydra_logging`을 끈다. 실행 폴더의 [로그 보존과 기록 범위](#로그-보존과-기록-범위)를 따른다. [Hydra 로깅 설정](https://hydra.cc/docs/1.3/configure_hydra/logging/) |
-| 설정 기반 객체 생성 | 출력 설정과 독립된 기능이다. 현재 로거는 `make_loggers()`로 생성한다. `_target_`을 쓰려면 `instantiate()`를 연결한다. [로거 생성 함수](../../../src/tracking/train.py) · [Hydra 객체 생성](https://hydra.cc/docs/1.3/advanced/instantiate_objects/overview/) |
+| 설정 기반 객체 생성 | 출력 설정과 독립된 기능이다. 현재 로거는 `make_loggers()`로 생성한다. `_target_`을 쓰려면 `instantiate()`를 연결한다. [로거 생성 함수](../../../../src/tracking/train.py) · [Hydra 객체 생성](https://hydra.cc/docs/1.3/advanced/instantiate_objects/overview/) |
 
 ### CLI 변경 이력
 
@@ -389,7 +389,7 @@ MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
 재개 시 `mlflow_run_id`로 같은 MLflow Run을 다시 연다.
 `run.json`에서 각 재개의 시작 에폭과 결과를 확인한다.
 스모크 학습은 로컬 전용이다. `tracking=mlflow`를 지정하면 중단한다.
-[MLflow 기록 규격](mlflow-tracking-spec.md)
+[MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
 
 ### 신규 학습의 서버 확인
 
@@ -455,7 +455,7 @@ MLflow 기록 오류는 `execution.log`에서 확인한다.
 
 최초 학습과 재개의 지표를 같은 MLflow Run에 이어 쓴다.
 아래 설명은 에폭별 학습 지표에 적용한다.
-시간 간격으로 수집하는 시스템 지표는 [MLflow 기록 규격 5.1절](mlflow-tracking-spec.md#51-params와-metrics)을 따른다.
+시간 간격으로 수집하는 시스템 지표는 [MLflow 기록 규격 5.1절](../tracking/mlflow-tracking-spec.md#51-params와-metrics)을 따른다.
 재개 에폭은 `last.pt`에 기록된 에폭 다음부터 시작한다.
 예를 들어 MLflow에는 12에폭까지 지표가 남을 수 있다.
 `last.pt`가 10에폭이면 11에폭부터 다시 학습한다.
@@ -468,7 +468,7 @@ LibreYOLO 1.8.0은 재개 시 이 파일에 줄을 덧붙인다.
 
 아티팩트 경로와 업로드 옵션은 MLflow 기록 규격을 따른다.
 파일은 Run 아티팩트의 최상위에 올린다.
-[MLflow 기록 규격 5.3절](mlflow-tracking-spec.md#53-artifacts)
+[MLflow 기록 규격 5.3절](../tracking/mlflow-tracking-spec.md#53-artifacts)
 
 | 아티팩트 | 범위 |
 |---|---|
@@ -487,9 +487,9 @@ MLflow 태그에는 최초 학습의 출처를 기록한다.
 원본 데이터는 원본 폴더 이름으로 식별한다.
 값은 `metadata.yaml`의 `dataset_folder`에서 읽는다.
 가공 데이터 내용은 DVC 포인터의 md5로 식별한다.
-[필수 태그](mlflow-tracking-spec.md#52-필수-tags)
+[필수 태그](../tracking/mlflow-tracking-spec.md#52-필수-tags)
 DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리한다.
-[DVC 추적 대상](dvc-tracking.md)
+[DVC 추적 대상](../data/dvc-tracking.md)
 
 작업 트리가 변경된 경우 Git 커밋만으로 같은 코드를 복원할 수 없다.
 재현이 필요한 실행은 커밋된 코드로 실행하거나 변경 내역을 보관한다.
@@ -500,7 +500,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 
 아래 표는 이전 규격에서 1차 규격으로 바뀐 항목이다.
 명령과 기록 방식은 관련 문서에도 적용했다.
-[MLflow 기록 규격](mlflow-tracking-spec.md) · [학습 구조](training-architecture.md)
+[MLflow 기록 규격](../tracking/mlflow-tracking-spec.md) · [학습 구조](training-architecture.md)
 
 | 항목 | 이전 규격 | 1차 규격 | 영향 |
 |---|---|---|---|
@@ -515,7 +515,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | 로컬 기록 파일 | LibreYOLO 파일만 | `run.json`, `execution.log`, 설정 3개 추가 | 기존 폴더에는 없다. |
 
 아래 표는 2차 구현에서 바뀐 항목이다.
-[ADR-0004](adr/adr-0004-short-run-dataset-names.md)
+[ADR-0004](../adr/adr-0004-short-run-dataset-names.md)
 
 | 항목 | 1차 규격 | 2차 규격 | 영향 |
 |---|---|---|---|
@@ -526,7 +526,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 | 태그 추가 | 없음 | `dataset_source`, `dataset_hash` | 기존 Run에는 두 태그가 없다. |
 
 아래 표는 2026-12-07에 바뀐 항목이다.
-[ADR-0005](adr/adr-0005-processed-dataset-names.md) · [ADR-0006](adr/adr-0006-mlflow-experiment-names.md) · [MLflow 기록 규격](mlflow-tracking-spec.md)
+[ADR-0005](../adr/adr-0005-processed-dataset-names.md) · [ADR-0006](../adr/adr-0006-mlflow-experiment-names.md) · [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
 
 | 항목 | 2차 규격 | 2026-12-07 | 영향 |
 |---|---|---|---|
@@ -539,7 +539,7 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 ## 구현 순서
 
 아래는 1·2차 구현 당시의 파일 이름과 작업 순서다.
-현재 진입점은 [`scripts/train/run_training.py`](../../../scripts/train/run_training.py)다.
+현재 진입점은 [`scripts/train/run_training.py`](../../../../scripts/train/run_training.py)다.
 
 1. 실행 폴더 확보, `flock`, `run.json` 기록을 구현한다.
 2. 최초 설정 저장, 실행 로그 보존, 신규 학습의 서버 확인을 구현한다.
@@ -547,18 +547,18 @@ DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리
 4. 스윕 작업별 기록과 종료 코드 처리를 구현한다.
 5. 검증 후 승인된 항목을 MLflow 규격에 반영한다.
 
-작업 단위, 바꿀 파일, 진행 현황은 [구현 계획](../plans/phase_1/training-logging-plan.md)에 적는다.
+작업 단위, 바꿀 파일, 진행 현황은 [구현 계획](../../plans/phase_1/training-logging-plan.md)에 적는다.
 
-[train.pipeline](../../../src/train/pipeline.py)이 학습 순서를 제어한다.
+[train.pipeline](../../../../src/train/pipeline.py)이 학습 순서를 제어한다.
 학습 호출, MLflow 연결, 출처 수집은 기존 모듈에서 담당한다.
 `tracking.rundir`는 폴더를 잠그고 `run.json`을 읽고 쓴다.
-[tracking.session](../../../src/tracking/session.py)은 시도 상태와 실행 로그를 관리한다.
-[train.resume](../../../src/train/resume.py)은 잠금을 유지하며 재개 조건을 확인한다.
-[tracking.config_diff](../../../src/tracking/config_diff.py)의 `differing_keys`로 설정의 변경 키를 찾는다.
+[tracking.session](../../../../src/tracking/session.py)은 시도 상태와 실행 로그를 관리한다.
+[train.resume](../../../../src/train/resume.py)은 잠금을 유지하며 재개 조건을 확인한다.
+[tracking.config_diff](../../../../src/tracking/config_diff.py)의 `differing_keys`로 설정의 변경 키를 찾는다.
 
 ### 2차 구현 범위
 
-[ADR-0004](adr/adr-0004-short-run-dataset-names.md)의 결정을 구현한다.
+[ADR-0004](../adr/adr-0004-short-run-dataset-names.md)의 결정을 구현한다.
 
 1. `configs/train/tracking/mlflow.yaml`의 experiment를 `person`으로 바꾼다.
 2. `configs/train/train.yaml`의 `name` 기본값과 `src/training/rundir.py`에 실행 번호 규칙을 넣는다.
@@ -621,11 +621,11 @@ RTX 5070 Ti에서 YOLOX-s 신규 학습과 재개를 확인했다.
 이번 재개에서는 중복 에폭을 관찰하지 못했다.
 SIGINT 중단·재개는 `train.workers=0`으로 확인했다.
 워커를 띄운 첫 시험은 45초 안에 끝나지 않았다.
-[W9 시험 조건과 결과](../plans/phase_1/training-logging-plan.md#54-실행-결과-2026-12-05)
+[W9 시험 조건과 결과](../../plans/phase_1/training-logging-plan.md#54-실행-결과-2026-12-05)
 
 ## 2차 검증 기준
 
-[ADR-0004](adr/adr-0004-short-run-dataset-names.md)의 이름 규칙과 출처 태그를 확인한다.
+[ADR-0004](../adr/adr-0004-short-run-dataset-names.md)의 이름 규칙과 출처 태그를 확인한다.
 
 | 실행 조건 | 확인할 결과 |
 |---|---|
@@ -645,7 +645,7 @@ SIGINT 중단·재개는 `train.workers=0`으로 확인했다.
 
 2026-12-06에 `lab`에서 전체 단위 테스트 70개가 통과했다.
 통합 검증은 `outputs/verification/naming-v2/`를 사용했다.
-[데이터 생성과 통합 검증 절차](../plans/phase_1/training-naming-plan.md)
+[데이터 생성과 통합 검증 절차](../../plans/phase_1/training-naming-plan.md)
 
 | 검증 기준 | 방법 | 관찰 결과 |
 |---|---|---|

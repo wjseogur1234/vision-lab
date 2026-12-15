@@ -17,7 +17,7 @@ weights/baseline/
   - 기준은 학습 시점과 조건이다. 예: 학습 전, 50 epoch 학습의 `last.pt`.
   - 한 폴더의 가중치는 `meta.role`이 같다.
   - 기준이 다르면 새 버전 폴더를 만든다. 기존 폴더에 섞지 않는다.
-- 새 버전 폴더를 만들면 그 기준을 [DVC 추적](../../docs/wiki/specs/dvc-tracking.md)에 적는다.
+- 새 버전 폴더를 만들면 그 기준을 [DVC 추적](../../docs/wiki/specs/data/dvc-tracking.md)에 적는다.
 - 버전 폴더에는 모델마다 `.pt` 1개와 포인터 1개를 둔다.
   - 파일 이름은 `<모델>.pt`다. `<모델>`은 `configs/train/model/`의 설정 이름이다.
   - 버전이 달라도 같은 모델은 같은 파일 이름을 쓴다.
@@ -70,7 +70,7 @@ weights/baseline/
 | `meta.pretraining_epochs` | 사전 학습 epoch |
 | `meta.finetuning_epochs` | 프로젝트 데이터로 학습한 epoch. 학습 전 가중치는 `0` |
 
-- 역할의 뜻은 [모델 역할](../../docs/wiki/specs/evaluation-protocol.md#2-모델-역할)을 따른다.
+- 역할의 뜻은 [모델 역할](../../docs/wiki/specs/evaluation/evaluation-protocol.md#2-모델-역할)을 따른다.
 - 확인하지 못한 값은 `null`로 적는다. epoch도 같다.
   - 이유를 같은 줄에 주석으로 적는다.
   - 예: `start_epoch: null  # 체크포인트에 이 필드가 없다.`
@@ -123,7 +123,7 @@ weights/baseline/
 
 | 대상 | 갱신하는 경우 |
 |---|---|
-| [DVC 추적](../../docs/wiki/specs/dvc-tracking.md) 1절 표 | 포인터를 추가하거나 지울 때 |
+| [DVC 추적](../../docs/wiki/specs/data/dvc-tracking.md) 1절 표 | 포인터를 추가하거나 지울 때 |
 | `docs/wiki/log.md` | 위키 문서를 고칠 때 |
 | `configs/eval/models.yaml` | 평가에 쓸 가중치의 경로나 해시가 바뀔 때 |
 | `configs/train/model/*.yaml`, `src/train/weights.py` | v1 경로가 바뀔 때 |

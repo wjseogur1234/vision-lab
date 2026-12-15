@@ -1,16 +1,16 @@
 ---
 type: spec
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
   - wiki/GLOSSARY.md
   - wiki/plans/phase_2/evaluation-spec.md
-  - wiki/specs/mlflow-tracking-spec.md
-  - wiki/specs/evaluation-protocol.md
-  - wiki/specs/quantitative-evaluation.md
-  - wiki/specs/metadata-schema.md
-  - wiki/specs/eval-inference-architecture.md
+  - wiki/specs/tracking/mlflow-tracking-spec.md
+  - wiki/specs/evaluation/evaluation-protocol.md
+  - wiki/specs/evaluation/quantitative-evaluation.md
+  - wiki/specs/data/metadata-schema.md
+  - wiki/specs/evaluation/eval-inference-architecture.md
   - wiki/records/baseline-evaluation-report.md
   - wiki/plans/phase_2/error-analysis-strategy.md
 created: 2026-12-12
@@ -22,7 +22,7 @@ updated: 2026-12-15
 정성적 평가(Qualitative Evaluation)는 실제 장면에서 모델의 동작을 살핀다.
 사람이 정답과 예측을 대조해 실패 원인에 대한 가설을 세운다.
 검토할 이미지 선별과 상자 그리기는 자동화할 수 있다.
-[정성 평가 요구사항](../plans/phase_2/evaluation-spec.md#26-정성-평가-task-07)
+[정성 평가 요구사항](../../plans/phase_2/evaluation-spec.md#26-정성-평가-task-07)
 
 ## 1. 확인할 질문을 정한다
 
@@ -39,14 +39,14 @@ updated: 2026-12-15
 
 오류 분석과 사례 선택에는 검증 분할(`val`)을 쓴다.
 초기 데이터 검증 때도 표본 이미지에서 라벨과 좌표를 확인한다.
-[분할 사용 규칙](evaluation-protocol.md#4-val과-test) · [데이터 품질 검증](../plans/phase_2/evaluation-spec.md#21-데이터-품질-검증-task-01)
+[분할 사용 규칙](evaluation-protocol.md#4-val과-test) · [데이터 품질 검증](../../plans/phase_2/evaluation-spec.md#21-데이터-품질-검증-task-01)
 
 ## 2. 검토할 이미지를 고른다
 
 검증 분할의 메타데이터와 이미지별 지표를 `file_name`으로 연결한다.
 원본 이미지는 데이터셋에 둔다. 조건에 맞는 행에서 이미지 경로를 찾는다.
 같은 분할의 정답과 예측은 `image_id`로 찾는다.
-[메타데이터 저장 방식](metadata-schema.md#2-저장-위치와-파일)
+[메타데이터 저장 방식](../data/metadata-schema.md#2-저장-위치와-파일)
 
 아래 예시는 YOLO9-P2-S의 검증 결과를 읽는다.
 프로젝트 루트에서 실행한다.
@@ -93,7 +93,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 필터는 메타데이터가 있을 때 사례 선별에만 적용된다.
 선별은 그리기와 따로 실행된다. `select_cases`는 이미지 파일 없이 선별 결과만 돌려준다.
 선별 기준을 바꾸면 이 함수의 결과로 먼저 확인한다.
-[평가 설정](../../../configs/eval/evaluate.yaml) · [선별 코드](../../../src/eval/qualitative.py) · [사례 파일 구조](eval-inference-architecture.md#53-평가-실행-폴더)
+[평가 설정](../../../../configs/eval/evaluate.yaml) · [선별 코드](../../../../src/eval/qualitative.py) · [사례 파일 구조](eval-inference-architecture.md#53-평가-실행-폴더)
 
 오류가 많은 장면과 함께 비슷한 조건의 성공 사례도 고른다.
 같은 카메라의 연속 프레임에 결과가 몰리면 다른 장소도 확인한다.
@@ -119,7 +119,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 `best_iou`는 신뢰도 기준을 통과한 예측과의 최대 IoU다.
 신뢰도 0.25 미만의 예측은 `predictions.jsonl`에서 확인한다.
 이 파일에는 추론 하한 0.001을 통과한 예측이 남는다.
-[상자 색상](../../../src/utils/visualizer.py) · [짝짓기 코드](../../../src/eval/metrics.py)
+[상자 색상](../../../../src/utils/visualizer.py) · [짝짓기 코드](../../../../src/eval/metrics.py)
 
 ## 4. 같은 장면에서 파인튜닝 전후를 비교한다
 
@@ -130,7 +130,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 학습 후 합계에서 학습 전 합계를 뺀다.
 음수는 개선, 양수는 저하로 분류한다. 기본값은 각 최대 10장이다.
 합계가 같아도 놓친 사람과 새로 찾은 사람이 다를 수 있다.
-[비교 폴더](eval-inference-architecture.md#56-비교-폴더) · [비교 설정](../../../configs/eval/compare.yaml)
+[비교 폴더](eval-inference-architecture.md#56-비교-폴더) · [비교 설정](../../../../configs/eval/compare.yaml)
 
 ### YOLO9-P2-S 검증 사례
 
@@ -147,7 +147,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 세 장은 모두 역곡남부역사거리에서 촬영했다.
 `5748`은 야간처럼 보인다. 기록된 시간대는 `afternoon`이다.
 메타데이터와 관찰이 다르면 두 값을 검토 기록에 남긴다.
-[기존 관찰 기록](../plans/phase_2/error-analysis-strategy.md#11-확인한-대표-실패비교-사례) · [P2 비교 쌍](../records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
+[기존 관찰 기록](../../plans/phase_2/error-analysis-strategy.md#11-확인한-대표-실패비교-사례) · [P2 비교 쌍](../../records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
 ## 5. 원인 가설을 기록하고 검증한다
 
@@ -166,7 +166,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 검토 결과는 실행 ID와 이미지 ID를 붙여 분석 보고서에 남긴다.
 MLflow에서 파일 기록을 켜면 평가 시점의 사례 목록이 올라간다.
 이미지와 이후 검토 메모는 로컬에서 관리한다.
-[검토 항목과 원인 코드](eval-inference-architecture.md#53-평가-실행-폴더) · [저장 범위](mlflow-tracking-spec.md#77-artifacts)
+[검토 항목과 원인 코드](eval-inference-architecture.md#53-평가-실행-폴더) · [저장 범위](../tracking/mlflow-tracking-spec.md#77-artifacts)
 
 후속 실험에서는 검토한 장면을 포함한 전체 `val`로 가설을 검증한다.
 아래는 원거리 보행자에 대한 실험 설계 예시다.
@@ -180,4 +180,4 @@ MLflow에서 파일 기록을 켜면 평가 시점의 사례 목록이 올라간
 
 입력 크기를 바꾸면 기본 비교 도구의 고정 조건과 달라진다.
 해상도 실험은 변경한 조건과 측정 결과를 별도 표에 기록한다.
-[비교 조건](evaluation-protocol.md#10-비교-규칙) · [후속 실험 설계](../plans/phase_2/error-analysis-strategy.md#2-개선-전략-및-실험-설계)
+[비교 조건](evaluation-protocol.md#10-비교-규칙) · [후속 실험 설계](../../plans/phase_2/error-analysis-strategy.md#2-개선-전략-및-실험-설계)

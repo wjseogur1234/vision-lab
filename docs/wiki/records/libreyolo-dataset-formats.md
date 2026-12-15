@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.2"
+version: "0.2.3"
 tags: [libreyolo, dataset, annotation]
 phase: [0]
 sources: ["wiki/records/libreyolo-model-reference.md", "wiki/GLOSSARY.md"]
@@ -114,7 +114,7 @@ names:
 
 - 이미지마다 `.txt` 라벨 파일을 둔다.
 - 텍스트 라벨 파일이 없거나 비어 있으면 로더는 정답 상자를 0개로 읽는다.
-  프로젝트는 [원본 대응표](../specs/raw-manifest.md)에서 라벨이 누락된 이미지를 먼저 제외한다.
+  프로젝트는 [원본 대응표](../specs/data/raw-manifest.md)에서 라벨이 누락된 이미지를 먼저 제외한다.
 - `class_id`는 `0..nc-1` 범위의 정수다.
 - 좌표는 원본 이미지 크기 기준으로 정규화한다.
 - 좌표는 `0..1` 범위의 유한한 실수다.

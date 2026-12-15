@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.1.1"
+version: "0.1.2"
 status: 대체됨
 superseded_by: adr-0011-detect-output-hierarchy-and-run-naming.md
 tags: [mlflow, logging, run-naming]
 phase: [2]
-sources: ["wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/experiment-classification-log-design.md"]
+sources: ["wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/tracking/experiment-classification-log-design.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -50,5 +50,5 @@ updated: 2026-12-15
 ## 관련
 
 - 보완 대상: [ADR-0009 실험 분류 기준과 학습·평가 로그 계층 분리](adr-0009-experiment-classification-and-log-separation.md)
-- 설계 문서: [experiment-classification-log-design](../experiment-classification-log-design.md)
-- 규격: [mlflow-tracking-spec](../mlflow-tracking-spec.md)
+- 설계 문서: [experiment-classification-log-design](../tracking/experiment-classification-log-design.md)
+- 규격: [mlflow-tracking-spec](../tracking/mlflow-tracking-spec.md)

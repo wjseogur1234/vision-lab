@@ -156,7 +156,7 @@ MLflow UI에서 보행자 탐지 실험 `person-detection`을 선택한다.
 MLflow는 실행 중 받은 지표와 파일을 기록한다. 과거에 로컬에만 저장한 실행은 자동 등록되지 않는다.
 모델과 데이터셋은 `model`, `dataset` 태그로 구분한다.
 예를 들어 `run-002`는 실행 이름이고 `person`은 데이터셋 이름이다.
-이전 `person` 실험에서 시작한 실행은 재개해도 그 실험에 기록된다. [명명 규칙](docs/wiki/specs/mlflow-tracking-spec.md#3-experiment-이름-규칙)
+이전 `person` 실험에서 시작한 실행은 재개해도 그 실험에 기록된다. [명명 규칙](docs/wiki/specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)
 같은 이름의 실행은 `run_dir` 태그로 찾는다.
 실행 하나의 설정, 체크포인트, MLflow 지표를 찾는 순서는 [실제 실행 기록 확인](docs/wiki/plans/phase_1/training-naming-plan.md#실제-실행-기록-확인)을 따른다.
 
@@ -176,4 +176,4 @@ docker compose run --rm lab dvc add weights/baseline/v1/yolox-s.pt
 Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
 팀 저장소를 DVC 원격으로 설정한 뒤 `dvc push`로 업로드한다.
 다른 환경에서는 같은 Git 버전에서 `dvc pull`로 복원한다.
-새 포인터를 등록하려면 [DVC 명령](docs/wiki/specs/dvc-tracking.md#2-명령)을 따른다.
+새 포인터를 등록하려면 [DVC 명령](docs/wiki/specs/data/dvc-tracking.md#2-명령)을 따른다.

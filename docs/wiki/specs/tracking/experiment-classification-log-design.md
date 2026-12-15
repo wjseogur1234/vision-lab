@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.3.9"
+version: "0.3.10"
 tags: [mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [2]
-sources: ["wiki/specs/mlflow-tracking-spec.md", "wiki/specs/training-logging-design.md", "wiki/specs/eval-inference-architecture.md", "wiki/specs/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -11,12 +11,12 @@ updated: 2026-12-15
 # 실험 분류 및 로그 계층 분리 설계
 
 보행자 검출 실험의 분류, 로컬 파일과 MLflow 기록을 정의한다.
-[실험과 실행](../GLOSSARY.md#학습과-실험-기록)의 관계는 3절, 폴더와 표시 이름은 4절에서 다룬다.
+[실험과 실행](../../GLOSSARY.md#학습과-실험-기록)의 관계는 3절, 폴더와 표시 이름은 4절에서 다룬다.
 MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model Registry`) 연동 기준도 함께 정의한다.
-사용자는 2026-12-11에 실험 분류와 로그 분리 규칙을 승인했다. [ADR-0009](adr/adr-0009-experiment-classification-and-log-separation.md)
+사용자는 2026-12-11에 실험 분류와 로그 분리 규칙을 승인했다. [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md)
 
 > [!note] 승인본 (`0.1.0`, 2026-12-11)
-> 사용자가 결정 항목 6건(`1B, 2A, 3A, 4A, 5A, 6A`)을 확정하고 [ADR-0009](adr/adr-0009-experiment-classification-and-log-separation.md)를 승인했다.
+> 사용자가 결정 항목 6건(`1B, 2A, 3A, 4A, 5A, 6A`)을 확정하고 [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md)를 승인했다.
 > `smoke`는 로컬 전용이며 MLflow 기록을 금지한다(`1B`).
 
 ## 1. 목표와 현재 구조 진단
@@ -148,7 +148,7 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 ## 4. Run Naming Convention
 
-> [!note] 갱신됨 (2026-12-11, [ADR-0011](adr/adr-0011-detect-output-hierarchy-and-run-naming.md))
+> [!note] 갱신됨 (2026-12-11, [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md))
 > `outputs/mlflow/`를 제외한 모든 `detect` 산출물을 `outputs/runs/detect/` 아래로 통합했다.
 > 접두사는 `run-NNN`으로 통일하고, 모든 실행에서 모델 식별자를 두 번째 구간에 둔다. 로컬 폴더명과 MLflow Run Name은 1:1 동일하다.
 
@@ -180,7 +180,7 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 | `<ds_short>` | 데이터셋 짧은 이름 | `detect-person-all-640` → `all640`, `detect-person-all-960` → `all960`, `person-mini` → `mini` |
 
 - MLflow 실행은 `mlflow_run_id`로 식별한다. 로컬 실행은 `local.run_id`로 식별한다.
-- 검증 결과 경로는 [검증 설정과 ADR의 차이](eval-inference-architecture.md#55-데이터-검증-폴더)를 확인한다.
+- 검증 결과 경로는 [검증 설정과 ADR의 차이](../evaluation/eval-inference-architecture.md#55-데이터-검증-폴더)를 확인한다.
 
 ---
 
@@ -246,7 +246,7 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 ### 6.1 Dataset 네이티브 기록 (`MetaDataset` + `mlflow.log_input`)
 
 - 학습을 시작할 때와 평가를 기록할 때 `log_dataset_input`을 호출한다.
-- [`build_meta_dataset`](../../../src/tracking/common.py)은 로컬 데이터셋의 URI를 쓴다.
+- [`build_meta_dataset`](../../../../src/tracking/common.py)은 로컬 데이터셋의 URI를 쓴다.
   이름은 `<데이터셋>:<분할>`이다. `digest`는 데이터셋 해시의 앞 8자다.
 - `mlflow.log_input`에 `dataset.source`, `dataset.split_hash`, `dataset.version` 태그를 전달한다.
   `dataset.version`은 `<데이터셋>@<데이터셋 해시>`다.
@@ -265,11 +265,11 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 ### 6.2 Model 네이티브 기록 (`create_external_model` + `log_metrics` + `Model Registry`)
 
 기준 가중치는 `weights/baseline/v1/`에서 읽는다.
-학습 가중치는 [모델 레지스트리](../../../configs/eval/models.yaml)의 `weights` 경로에서 읽는다.
+학습 가중치는 [모델 레지스트리](../../../../configs/eval/models.yaml)의 `weights` 경로에서 읽는다.
 기준선 학습 5개는 `outputs/runs/detect/train/<실행명>/weights/checkpoint/best_e50.pt`다.
 학습을 연장하면 `weights/best.pt`가 바뀌므로, 연장 전에 복사한 사본을 쓴다.
 `mlflow.create_external_model`은 가중치 파일을 복사하지 않고 모델과 지표를 연결한다.
-[학습 추적 설정](../../../configs/train/tracking/mlflow.yaml)의 `register_model` 기본값은 `false`다.
+[학습 추적 설정](../../../../configs/train/tracking/mlflow.yaml)의 `register_model` 기본값은 `false`다.
 Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 
 | 계층 | MLflow 3.18.0 API (실증 완료) | 기록 시점과 동작 | UI 표시 위치 |
@@ -431,7 +431,7 @@ flowchart LR
 ### 10.1 기존 기록 호환성
 
 - **MLflow `person-detection`(ID `1`)의 기존 26개 Run**: 수정·이동·삭제하지 않는다. 읽기 전용 Legacy Experiment로 남긴다.
-- [ADR-0011](adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)에 따라 학습 5건과 평가 19건을 새 경로로 옮겼다.
+- [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)에 따라 학습 5건과 평가 19건을 새 경로로 옮겼다.
   비교 폴더와 데이터 검증 결과 1건도 옮겼다.
 - 로컬 `run.json`과 모델 레지스트리의 경로를 맞췄다.
   새 두 실험의 표시 이름과 경로 태그도 동기화했다.
@@ -441,7 +441,7 @@ flowchart LR
 
 | 단계 | 작업 내용 | 주요 대상 파일 |
 |---|---|---|
-| 1 | ADR-0009 승인, ADR-0006 `대체됨` 전환, 규격 문서 갱신 | `docs/wiki/specs/adr/adr-0009-*.md`, `docs/wiki/specs/adr/adr-0006-*.md`, `docs/wiki/specs/mlflow-tracking-spec.md`, `training-logging-design.md`, `eval-inference-architecture.md` |
+| 1 | ADR-0009 승인, ADR-0006 `대체됨` 전환, 규격 문서 갱신 | `docs/wiki/specs/adr/adr-0009-*.md`, `docs/wiki/specs/adr/adr-0006-*.md`, `docs/wiki/specs/tracking/mlflow-tracking-spec.md`, `training-logging-design.md`, `eval-inference-architecture.md` |
 | 2 | 공용 Diff·명명·접두사 시퀀스 구현 | `src/tracking/config_diff.py`, `src/tracking/rundir.py` |
 | 3 | Train·Eval·Infer 설정 및 MLflow 네이티브 Dataset·Model·추적 코드 반영 | `configs/train/tracking/mlflow.yaml`, `configs/train/experiment/smoke.yaml`, `configs/eval/{evaluate,models}.yaml`, `configs/infer/inference.yaml`, `src/tracking/`, `src/train/pipeline.py`, `src/eval/{pipeline,registry,inputs,comparison}.py` |
 | 4 | 단위·호환성·MLflow SQLite 분리·Dataset/Model 기록 테스트 추가 및 `pytest`·`ruff` 검증 | `tests/src/tracking/`, `tests/src/train/`, `tests/src/eval/` |
@@ -461,7 +461,7 @@ flowchart LR
 
 > [!note] 갱신됨
 > 아래 표에는 최초 승인 내용을 남긴다.
-> 2A와 3A의 경로·이름 규칙은 [ADR-0011](adr/adr-0011-detect-output-hierarchy-and-run-naming.md)로 바뀌었다.
+> 2A와 3A의 경로·이름 규칙은 [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)로 바뀌었다.
 > 새 실행에는 4절을 적용한다.
 
 | # | 항목 | 확정 선택 | 요약 |
@@ -473,4 +473,4 @@ flowchart LR
 | 5 | Dataset 네이티브 기록 | **5A** | 학습·평가 시 `MetaDataset` + `mlflow.log_input()` 필수 호출(파일 복사 없음) |
 | 6 | Model 네이티브 기록 | **6A** | `create_external_model` + 평가 `log_metrics(model_id, dataset)` 교차 연결 + 공식 모델 `Model Registry`(`person-detector`, `@champion`/`@challenger`/`@baseline-*`) 등록 |
 
-관련 페이지: [ADR-0009](adr/adr-0009-experiment-classification-and-log-separation.md), [mlflow-tracking-spec](mlflow-tracking-spec.md), [training-logging-design](training-logging-design.md), [eval-inference-architecture](eval-inference-architecture.md)
+관련 페이지: [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md), [mlflow-tracking-spec](mlflow-tracking-spec.md), [training-logging-design](../training/training-logging-design.md), [eval-inference-architecture](../evaluation/eval-inference-architecture.md)

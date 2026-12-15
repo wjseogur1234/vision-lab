@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.1.1"
+version: "0.1.2"
 status: 승인
 superseded_by:
 tags: [mlflow, logging, run-naming, experiment-tracking]
 phase: [2]
-sources: ["wiki/specs/experiment-classification-log-design.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md"]
+sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -27,7 +27,7 @@ updated: 2026-12-15
 - 모델과 데이터셋을 일반 Tag와 `log_artifact("best.pt")`로만 기록해 `outputs/mlflow/mlflow.db`의 `registered_models`, `logged_models`, `datasets`, `inputs`가 모두 0건이다.
   MLflow 3.18.0 UI의 **Models** 탭과 `Runs` 기본 표의 **Datasets**·**Models** 열이 전부 비어 있다.
 - 비교 기준 대비 설정 차이(Configuration Diff)를 자동 기록하는 구조가 없다.
-- 자세한 분석과 전체 스키마는 [experiment-classification-log-design](../experiment-classification-log-design.md)에 있다.
+- 자세한 분석과 전체 스키마는 [experiment-classification-log-design](../tracking/experiment-classification-log-design.md)에 있다.
 
 ## 선택지
 
@@ -74,11 +74,11 @@ updated: 2026-12-15
   - 기존 실행과의 비교는 로컬 `compare_models.py`와 MLflow 계보 ID(`baseline.run_id`, `train.run_id`)로 이어야 한다.
 - **승인 후 해야 할 일**:
   1. [ADR-0006](adr-0006-mlflow-experiment-names.md) 상태를 `대체됨`으로 바꾸고 이 ADR을 링크한다.
-  2. [mlflow-tracking-spec](../mlflow-tracking-spec.md), [training-logging-design](../training-logging-design.md), [eval-inference-architecture](../eval-inference-architecture.md)를 갱신한다.
+  2. [mlflow-tracking-spec](../tracking/mlflow-tracking-spec.md), [training-logging-design](../training/training-logging-design.md), [eval-inference-architecture](../evaluation/eval-inference-architecture.md)를 갱신한다.
   3. `src/utils/config_diff.py`, `src/train/rundir.py`, `src/train/tracking.py`, `src/eval/tracking.py`, `src/train/session.py`, `src/eval/session.py`, 설정 파일을 구현하고 호환성 테스트를 추가한다.
 
 ## 관련
 
 - 대체 대상(승인 시): [ADR-0006 MLflow Experiment를 문제 단위로 명명](adr-0006-mlflow-experiment-names.md), [ADR-0004 짧은 실행·데이터셋 이름과 출처 태그](adr-0004-short-run-dataset-names.md), [ADR-0005 가공 데이터셋의 첫 이름과 반복 생성](adr-0005-processed-dataset-names.md)
-- 상세 설계: [experiment-classification-log-design](../experiment-classification-log-design.md)
-- 현행 규격: [mlflow-tracking-spec](../mlflow-tracking-spec.md), [training-logging-design](../training-logging-design.md)
+- 상세 설계: [experiment-classification-log-design](../tracking/experiment-classification-log-design.md)
+- 현행 규격: [mlflow-tracking-spec](../tracking/mlflow-tracking-spec.md), [training-logging-design](../training/training-logging-design.md)

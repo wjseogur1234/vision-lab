@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.2.0-draft.6"
+version: "0.2.0-draft.7"
 tags: [dataset, aihub, cctv, bbox, video]
 phase: [0]
-sources: ["wiki/specs/raw-manifest.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/data/raw-manifest.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
 updated: 2026-12-15
 ---
@@ -44,11 +44,11 @@ updated: 2026-12-15
 - XML과 JPG는 행동 묶음과 영상 이름 아래에 있다.
 - MP4는 `clip/` 아래의 행동 묶음에 있다.
 - 대응을 찾을 때 이름의 대소문자 차이를 확인한다.
-- 프레임별 대응 수는 [원본 대응표](../specs/raw-manifest.md#2026-11-24-생성-결과)에 있다. JPG 114,901개 중 84,600개가 XML과 연결됐다.
+- 프레임별 대응 수는 [원본 대응표](../specs/data/raw-manifest.md#2026-11-24-생성-결과)에 있다. JPG 114,901개 중 84,600개가 XML과 연결됐다.
 
 > [!note] 갱신됨 (2026-12-07)
 > XML만 있는 영상 89개를 MP4와 연결했다. 26,700행이다.
-> `matched`는 111,300행이 됐다. [원본 대응표](../specs/raw-manifest.md#2026-12-07-110-재생성-결과)
+> `matched`는 111,300행이 됐다. [원본 대응표](../specs/data/raw-manifest.md#2026-12-07-110-재생성-결과)
 > 대응 규칙은 7절에 있다.
 
 ## 4. 이전 조사 기록
@@ -122,5 +122,5 @@ Pascal VOC 형식이다. 프레임마다 XML 1개다.
 > 정지 장면은 이웃 프레임끼리 거의 같다. 그래서 최근접 프레임이 규칙과 다를 수 있다고 본다.
 > 프레임마다 원인을 확인하지는 않았다.
 
-- 영상 `2020_11_09_13_25_fall_down_sun_B_2`는 라벨이 여러 벌이다. 이 영상은 쓰지 않는다. ([원본 대응표](../specs/raw-manifest.md#2026-12-07-110-재생성-결과))
+- 영상 `2020_11_09_13_25_fall_down_sun_B_2`는 라벨이 여러 벌이다. 이 영상은 쓰지 않는다. ([원본 대응표](../specs/data/raw-manifest.md#2026-12-07-110-재생성-결과))
 - 추출 방법과 저장 위치: [분할 계획 6.3절](../plans/phase_0/dataset-split-plan.md#63-mp4-프레임-복구), [ADR-0007](../specs/adr/adr-0007-video-frames-image-root.md)

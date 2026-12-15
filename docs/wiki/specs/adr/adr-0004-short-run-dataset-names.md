@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.1.1"
+version: "0.1.2"
 status: 대체됨
 superseded_by: adr-0005-processed-dataset-names.md
 tags: [training, logging, run-naming, dataset-naming, mlflow]
 phase: [1]
-sources: ["wiki/specs/mlflow-tracking-spec.md", "wiki/specs/training-logging-design.md", "wiki/specs/adr/adr-0003-training-run-naming.md"]
+sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0003-training-run-naming.md"]
 created: 2026-12-06
 updated: 2026-12-15
 ---
@@ -75,5 +75,5 @@ updated: 2026-12-15
 ## 관련
 
 - 대체: [ADR-0003 학습 실행 폴더 명명 규칙](adr-0003-training-run-naming.md)
-- [MLflow 기록 규격](../mlflow-tracking-spec.md)
-- [학습 실행 기록 설계](../training-logging-design.md#학습-결과-폴더-이름)
+- [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
+- [학습 실행 기록 설계](../training/training-logging-design.md#학습-결과-폴더-이름)

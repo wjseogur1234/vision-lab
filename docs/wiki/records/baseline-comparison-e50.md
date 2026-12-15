@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.0.0-draft.6"
+version: "0.0.0-draft.7"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 phase: [1]
-sources: ["wiki/records/libreyolo-models.md", "wiki/records/libreyolo-metrics.md", "wiki/specs/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/libreyolo-models.md", "wiki/records/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -200,4 +200,4 @@ updated: 2026-12-15
 - 5.2절의 가설을 확인하려면 검증 간격을 5에폭으로 줄여 비교한다.
 - Orin Nano의 30 fps 충족 여부는 Phase 2 이후에 측정한다.
 
-관련 페이지: [libreyolo-models](libreyolo-models.md), [libreyolo-metrics](libreyolo-metrics.md), [training-architecture](../specs/training-architecture.md)
+관련 페이지: [libreyolo-models](libreyolo-models.md), [libreyolo-metrics](libreyolo-metrics.md), [training-architecture](../specs/training/training-architecture.md)

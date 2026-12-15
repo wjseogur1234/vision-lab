@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 status: 진행
 tags: [requirements, evaluation, inference, metadata, api]
 phase: [2]
-sources: ["wiki/plans/phase_2/phase2-plan.md", "wiki/plans/phase_1/baseline-spec.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/specs/evaluation-protocol.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_2/phase2-plan.md", "wiki/plans/phase_1/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -18,14 +18,14 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 |---|---|
 | 이 페이지 | 추론·평가 시스템의 기능·비기능 요구사항 |
 | [baseline-spec](../phase_1/baseline-spec.md) | 기준 모델, 학습 조건, 합격 기준(test AP, Orin Nano 30 fps) |
-| [evaluation-protocol](../../specs/evaluation-protocol.md) | 비교 조건의 값, 지표 정의, 모델 역할 |
-| [eval-inference-architecture](../../specs/eval-inference-architecture.md) | 모듈, 파일 형식 |
-| [mlflow-tracking-spec](../../specs/mlflow-tracking-spec.md) | MLflow 이름, tag, 기록 항목 |
+| [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md) | 비교 조건의 값, 지표 정의, 모델 역할 |
+| [eval-inference-architecture](../../specs/evaluation/eval-inference-architecture.md) | 모듈, 파일 형식 |
+| [mlflow-tracking-spec](../../specs/tracking/mlflow-tracking-spec.md) | MLflow 이름, tag, 기록 항목 |
 
 ## 1. 범위
 
 - 대상 데이터: `detect-person-all-640`의 val, test.
-- [평가 대상](../../specs/evaluation-protocol.md#3-평가-대상)은 모델 구조 5개와 가중치 10개다.
+- [평가 대상](../../specs/evaluation/evaluation-protocol.md#3-평가-대상)은 모델 구조 5개와 가중치 10개다.
   각 구조의 기준 가중치와 학습 가중치를 짝지어 비교한다.
   기준 가중치에는 COCO 사전 학습 4개와 P2 초기 가중치 1개가 포함된다.
 - 새 학습, 재라벨링, 배포, Orin Nano 최적화는 범위 밖이다.
@@ -57,7 +57,7 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 | MD-5 | 입력 파일 해시를 기록한다. 입력이 바뀌면 평가 도구가 알아챈다 |
 | MD-6 | 저장 전에 행 수와 값 목록을 검사한다 |
 
-스키마: [metadata-schema](../../specs/metadata-schema.md)
+스키마: [metadata-schema](../../specs/data/metadata-schema.md)
 
 ### 2.3 추론 (TASK-03)
 
@@ -89,7 +89,7 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 | EV-10 | recall과 FN을 AP와 함께 보고한다 |
 | EV-11 | test는 확정한 조건으로 모델마다 1회만 평가한다 |
 
-조건과 정의: [evaluation-protocol](../../specs/evaluation-protocol.md)
+조건과 정의: [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md)
 
 ### 2.5 슬라이스 평가 (TASK-06)
 
@@ -122,7 +122,7 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 | TR-4 | 실패한 Run을 지우지 않는다. 비교에서 뺄 수 있게 표시한다 |
 | TR-5 | 기존 Run 기록을 바꾸거나 지우지 않는다 |
 
-규칙: [mlflow-tracking-spec 7절](../../specs/mlflow-tracking-spec.md#7-평가-run)
+규칙: [mlflow-tracking-spec 7절](../../specs/tracking/mlflow-tracking-spec.md#7-평가-run)
 
 ### 2.8 추론 API (TASK-09)
 
@@ -155,5 +155,5 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 추가로 다음을 만족한다.
 
 - 가중치 10개 각각에 `experiment.status=valid`인 검증 실행이 있다.
-- 학습 가중치 5개의 val `AP50-95`가 회귀 확인을 통과한다. [evaluation-protocol 10.1절](../../specs/evaluation-protocol.md#101-회귀-확인)
+- 학습 가중치 5개의 val `AP50-95`가 회귀 확인을 통과한다. [evaluation-protocol 10.1절](../../specs/evaluation/evaluation-protocol.md#101-회귀-확인)
 - 코드와 설계 문서의 파일 형식이 같다.

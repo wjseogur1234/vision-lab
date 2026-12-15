@@ -1,16 +1,16 @@
 ---
 type: record
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
-sources: ["wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation-protocol.md", "wiki/specs/metadata-schema.md", "wiki/plans/phase_1/baseline-spec.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/records/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
 
 # Phase 2 기준 평가 보고서 (val · 최종 1회 test)
 
-[모델 구조 5개](../specs/evaluation-protocol.md#3-평가-대상)를 `detect-person-all-640`에서 평가했다.
+[모델 구조 5개](../specs/evaluation/evaluation-protocol.md#3-평가-대상)를 `detect-person-all-640`에서 평가했다.
 각 구조의 [기준 가중치와 학습 가중치](../GLOSSARY.md#모델-비교)를 비교했다.
 최종 수치는 [6절의 파인튜닝 전후 비교](#6-모델별-파인튜닝-전후-비교)를 쓴다.
 
@@ -19,8 +19,8 @@ updated: 2026-12-15
 > 6절에서는 기존 예측에 P2 기준 가중치의 예측을 추가했다.
 > 기존 가중치 9개는 재추론하지 않았다.
 
-- 평가 조건과 지표 정의: [evaluation-protocol](../specs/evaluation-protocol.md)
-- 메타데이터 스키마: [metadata-schema](../specs/metadata-schema.md)
+- 평가 조건과 지표 정의: [evaluation-protocol](../specs/evaluation/evaluation-protocol.md)
+- 메타데이터 스키마: [metadata-schema](../specs/data/metadata-schema.md)
 - 오류 분석과 개선 전략: [error-analysis-strategy](../plans/phase_2/error-analysis-strategy.md)
 
 ## 1. 공통 평가 조건
@@ -90,7 +90,7 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 
 ### 3.2 Phase 1 학습 기록 대비 회귀 확인 및 `run-008` 무효 처리
 
-[evaluation-protocol 10.1절](../specs/evaluation-protocol.md#101-회귀-확인)에 따라 학습 가중치 5개의 `val AP50-95`를 Phase 1 [baseline-comparison-e50](baseline-comparison-e50.md) 기록과 대조했다(허용 오차 `<= 0.005`).
+[evaluation-protocol 10.1절](../specs/evaluation/evaluation-protocol.md#101-회귀-확인)에 따라 학습 가중치 5개의 `val AP50-95`를 Phase 1 [baseline-comparison-e50](baseline-comparison-e50.md) 기록과 대조했다(허용 오차 `<= 0.005`).
 
 | 모델 ID | Phase 1 `val AP50-95` | Phase 2 `val AP50-95` | 절대 차이 | 판정 | 비고 |
 |---|---:|---:|---:|---|---|
@@ -104,7 +104,7 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 > [!important] 회귀 검사로 잡은 LibreYOLO 1.8.0 버그
 > `LibreDFINE._load_weights()`는 `nc != 80` 체크포인트 로딩 시 `_rebuild_for_new_classes(1)`을 호출한 뒤 `self.model.eval()`을 호출하지 않는다.
 > 이로 인해 `run-008`이 `training=True` 상태로 추론돼 `AP50-95=0.1636`이 나왔다.
-> `run-008`은 [기록 규격 7.8절](../specs/mlflow-tracking-spec.md#78-실패무효-run)에 따라 삭제하지 않고 MLflow와 `run.json`에 `experiment.status=invalid`와 사유를 남겼다.
+> `run-008`은 [기록 규격 7.8절](../specs/tracking/mlflow-tracking-spec.md#78-실패무효-run)에 따라 삭제하지 않고 MLflow와 `run.json`에 `experiment.status=invalid`와 사유를 남겼다.
 > `src/infer/models.py::load()`에 내부 모듈 `eval()` 강제를 넣고 재평가한 `run-010`은 `0.324049`(차이 `0.000051`)로 통과했다.
 
 ### 3.3 최초 검증 비교
@@ -253,4 +253,4 @@ P2의 저장된 예측을 분할별 정답과 다시 대조했다.
 전체 지표와 가중치 해시, MLflow Run ID는 `outputs/runs/compare/finetuning-gains.csv`에 있다.
 모델별 결과는 `outputs/runs/compare/<모델>/<분할>/comparison.json`에 있다.
 
-관련 페이지: [error-analysis-strategy](../plans/phase_2/error-analysis-strategy.md), [phase2-plan](../plans/phase_2/phase2-plan.md), [baseline-spec](../plans/phase_1/baseline-spec.md), [evaluation-protocol](../specs/evaluation-protocol.md)
+관련 페이지: [error-analysis-strategy](../plans/phase_2/error-analysis-strategy.md), [phase2-plan](../plans/phase_2/phase2-plan.md), [baseline-spec](../plans/phase_1/baseline-spec.md), [evaluation-protocol](../specs/evaluation/evaluation-protocol.md)

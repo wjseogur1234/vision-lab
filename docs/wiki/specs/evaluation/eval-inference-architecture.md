@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.27"
+version: "0.0.0-draft.28"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
-sources: ["wiki/specs/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation-protocol.md", "wiki/specs/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-15
 ---
@@ -12,12 +12,12 @@ updated: 2026-12-15
 
 데이터 검증, 메타데이터, 추론, 평가, 실험 기록의 코드 구조다.
 모듈의 책임, 입력, 출력, 의존 관계를 정한다.
-[추론과 짝짓기](../GLOSSARY.md#추론과-짝짓기)의 용어를 따른다.
+[추론과 짝짓기](../../GLOSSARY.md#추론과-짝짓기)의 용어를 따른다.
 5절은 모듈 사이에 주고받는 파일 형식을 정의한다.
 
-- 계획: [phase2-plan](../plans/phase_2/phase2-plan.md)
-- 요구사항: [evaluation-spec](../plans/phase_2/evaluation-spec.md)
-- 학습 쪽 구조: [training-architecture](training-architecture.md)
+- 계획: [phase2-plan](../../plans/phase_2/phase2-plan.md)
+- 요구사항: [evaluation-spec](../../plans/phase_2/evaluation-spec.md)
+- 학습 쪽 구조: [training-architecture](../training/training-architecture.md)
 
 > [!note] 구현 반영 완료 (2026-12-11)
 > Phase 2 모듈과 스크립트 구현을 마쳤다.
@@ -25,16 +25,16 @@ updated: 2026-12-15
 
 ## 1. 원칙
 
-- [ADR-0002](adr/adr-0002-scripts-by-output-stage.md)를 따른다. Hydra·OmegaConf는 `scripts/`에서만 쓴다.
+- [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md)를 따른다. Hydra·OmegaConf는 `scripts/`에서만 쓴다.
   `src/` 함수는 일반 Python 값만 받는다.
 - 추론 결과를 먼저 파일로 쓴다. 전체 평가와 슬라이스 평가, 정성 분석, 모델 비교는 그 파일을 읽는다.
   모델을 다시 돌리지 않고 분석을 반복한다.
 - `infer` 패키지는 학습·평가·API 모듈을 불러오지 않는다.
-- [workflows.detection](../../../src/workflows/detection.py)이 추론 실행을 맡는다.
+- [workflows.detection](../../../../src/workflows/detection.py)이 추론 실행을 맡는다.
   실행 폴더 확보, 출처 기록, 모델 적재, 추론, 지연 측정 순서다.
   평가할 때는 같은 추론 함수를 `eval.pipeline`에 넘긴다.
-  [eval.pipeline](../../../src/eval/pipeline.py)이 평가 순서를 제어한다.
-  [tracking.session](../../../src/tracking/session.py)은 실행 상태와 로그를 관리한다.
+  [eval.pipeline](../../../../src/eval/pipeline.py)이 평가 순서를 제어한다.
+  [tracking.session](../../../../src/tracking/session.py)은 실행 상태와 로그를 관리한다.
   전체 지표 계산, 슬라이스 평가와 정성 사례 선별은 같은 라벨과 예측을 쓴다.
   `tracking.eval.record_mlflow`가 평가 결과를 기록하고 `run.json`에 Run ID를 저장한다.
 - 새 라이브러리를 들이지 않는다. `lab` 이미지에 있는 것을 쓴다(5.7절).
@@ -50,18 +50,18 @@ updated: 2026-12-15
 | `data.dataset_input` | COCO와 선택적 `manifest.csv` 읽기, 이미지 루트 해석, 해시 계산과 이미지별 라벨 묶기 | 데이터셋 폴더, 분할 목록 | 메타데이터, COCO 문서, 파일 해시 | 공용 |
 | `data.dataset_output` | 임시 폴더 준비와 결과 폴더 교체 | 결과 경로, 저장할 파일 | 결과 폴더 | 공용 |
 | `data.validate` | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·누출 검사. GT 그리기 | 데이터셋 폴더 | 검증 결과 폴더(5.5절) | 01 |
-| `data.metadata` | 이미지·객체 메타데이터 추출, 검사, 저장 | `manifest.csv`, COCO JSON, 101 원본 `meta` | [metadata-schema](metadata-schema.md)의 파일 | 05 |
+| `data.metadata` | 이미지·객체 메타데이터 추출, 검사, 저장 | `manifest.csv`, COCO JSON, 101 원본 `meta` | [metadata-schema](../data/metadata-schema.md)의 파일 | 05 |
 | `infer.schema` | 추론 결과 형식. 쓰기와 읽기. 추론 조건 변환 | 추론 설정 | `Detection`, `ImagePrediction`, 추론 조건 4개 | 03 |
 | `infer.models` | 레지스트리 항목으로 모델 로딩. class 대응. 가중치 해시 확인 | `ModelSpec` | `Detector` | 03 |
 | `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSONL 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.jsonl`, `latency.json` | 03 |
 | `eval.schema` | 평가 CSV의 열과 순서 정의 | 공통 지표 이름 | 이미지별 결과, 곡선, 슬라이스의 열 목록 | 공용 |
 | `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/*.csv` | 04 |
-| [eval.plots](../../../src/eval/plots.py) | PR, F1-신뢰도, IoU 스윕 곡선 그리기. `matplotlib`은 이 모듈만 쓴다 | 곡선 표 | `curves/*.png` | 04 |
+| [eval.plots](../../../../src/eval/plots.py) | PR, F1-신뢰도, IoU 스윕 곡선 그리기. `matplotlib`은 이 모듈만 쓴다 | 곡선 표 | `curves/*.png` | 04 |
 | `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
 | `eval.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
-| [eval.registry](../../../src/eval/registry.py) | 모델 레지스트리와 학습 기록 읽기 | `configs/eval/models.yaml`, 학습 `run.json` | `ModelSpec`, 모델 출처 | 02 |
-| [eval.inputs](../../../src/eval/inputs.py) | 라벨과 예측 읽기, 해시와 이미지별 대응 검사 | 평가 폴더와 데이터셋 | 평가 입력과 이미지별 예측 | 04 |
-| [eval.comparison](../../../src/eval/comparison.py) | 완료 상태와 평가 조건 검사, 지표 차이와 사례 비교 | 평가 결과 두 건 | 비교 폴더 | 02, 06, 07 |
+| [eval.registry](../../../../src/eval/registry.py) | 모델 레지스트리와 학습 기록 읽기 | `configs/eval/models.yaml`, 학습 `run.json` | `ModelSpec`, 모델 출처 | 02 |
+| [eval.inputs](../../../../src/eval/inputs.py) | 라벨과 예측 읽기, 해시와 이미지별 대응 검사 | 평가 폴더와 데이터셋 | 평가 입력과 이미지별 예측 | 04 |
+| [eval.comparison](../../../../src/eval/comparison.py) | 완료 상태와 평가 조건 검사, 지표 차이와 사례 비교 | 평가 결과 두 건 | 비교 폴더 | 02, 06, 07 |
 | `tracking.eval` | 평가 Run의 MLflow 기록. tag, Description, 학습 Run 연결 | 평가 결과, Run 정보 | MLflow Run | 08 |
 | `workflows.detection` | 단독 추론 실행. 평가에 같은 추론 함수를 넘긴다 | 설정 사전, 프로젝트 경로 | 추론 실행 폴더 | 02~08 |
 | `eval.pipeline` | 평가 순서 제어와 평가 모듈 호출. 예측이 없으면 넘겨받은 추론 함수를 부른다 | Hydra에서 푼 설정 값 | 평가 실행 폴더 | 02~08 |
@@ -88,7 +88,7 @@ updated: 2026-12-15
 
 - 데이터 스크립트는 기존 전처리 스크립트처럼 `configs/prep/`을 쓴다.
 - 설정은 `configs/common.yaml`을 공유한다. `configs/infer/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
-- 단독 추론과 평가는 [detection.yaml](../../../configs/detection.yaml)을 함께 읽는다.
+- 단독 추론과 평가는 [detection.yaml](../../../../configs/detection.yaml)을 함께 읽는다.
   모델, 데이터셋, 추론과 지연 측정의 기본값을 여기서 정한다.
   출력 경로와 평가 기준은 각 실행 설정에 둔다.
 - `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`, `src/tracking`, `src/workflows`가 포함된다.
@@ -301,7 +301,7 @@ models:
 예측을 재사용할 때는 `run.json`에 저장된 해시가 있으면 먼저 대조한다.
 `eval.inputs.index_predictions`가 분할의 이미지 ID와 예측 행을 대조한다.
 행 누락, 중복, 분할 밖 ID, 파일명이나 모델 ID 불일치가 있으면 계산을 중단한다.
-[eval.metrics](../../../src/eval/metrics.py)는 전체 평가의 고정 지표, PR 곡선과 스윕에 같은 이미지별 입력을 쓴다.
+[eval.metrics](../../../../src/eval/metrics.py)는 전체 평가의 고정 지표, PR 곡선과 스윕에 같은 이미지별 입력을 쓴다.
 평가를 다시 시작하면 이전 종료 시각, 오류와 짝짓기·이미지별 결과 해시를 초기화한다.
 
 ```json
@@ -352,7 +352,7 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 ```
 
 - 새 실행의 번호는 해당 결과 루트의 최대 번호 다음부터 시작한다.
-- [실행명 규칙](mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 학습·평가·단독 추론 번호를 따로 매긴다.
+- [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 학습·평가·단독 추론 번호를 따로 매긴다.
 - 평가 `run-003`과 학습 `run-003`은 다른 실행이다. `run_dir` tag와 `experiment.type` tag로 구분한다.
 
 `run.json`의 키:
@@ -421,7 +421,7 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 | `review_note` | 검토 메모 |
 
 - 유형마다 20장을 고른다. 같은 점수는 `file_name` 순이다. `tp_sample`은 seed 0으로 뽑는다.
-- [eval.qualitative](../../../src/eval/qualitative.py)의 `select_cases`가 사례를 고른다. 이 함수는 파일을 쓰지 않는다.
+- [eval.qualitative](../../../../src/eval/qualitative.py)의 `select_cases`가 사례를 고른다. 이 함수는 파일을 쓰지 않는다.
   `select_and_render_cases`가 고른 사례를 그리고 `cases.csv`를 쓴다.
 - `review_cause` 값: `low_illumination`, `low_contrast`, `small_object`, `occlusion`, `motion_blur`, `background_confusion`, `annotation_error`, `localization_error`, `domain_shift`, `other`.
 - 코드는 `review_cause`를 채우지 않는다. 수치만으로 원인을 정하지 않는다.
@@ -439,9 +439,9 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 ### 5.5 데이터 검증 폴더
 
 > [!warning] 모순
-> [ADR-0011](adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)은 `outputs/runs/detect/valid/<dataset>/`을 지정한다.
-> [검증 설정](../../../configs/prep/validate_dataset.yaml)은 `outputs/runs/detect/eval/data/<dataset>/`에 쓴다.
-> 아래 예시는 검증 설정과 [평가 보고서](../records/baseline-evaluation-report.md)의 경로를 따른다.
+> [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)은 `outputs/runs/detect/valid/<dataset>/`을 지정한다.
+> [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/runs/detect/eval/data/<dataset>/`에 쓴다.
+> 아래 예시는 검증 설정과 [평가 보고서](../../records/baseline-evaluation-report.md)의 경로를 따른다.
 
 ```text
 outputs/runs/detect/eval/data/detect-person-all-640/
@@ -455,7 +455,7 @@ outputs/runs/detect/eval/data/detect-person-all-640/
 - 데이터셋 파일은 읽기만 한다. 문제를 찾아도 고치지 않는다.
 - 분할 간 누출 검사: 같은 `file_name`, 같은 장소·카메라(101), 같은 촬영 묶음(110)이 두 분할에 있는지 본다.
 - 중복 검사: 같은 파일 내용(해시)이 다른 `file_name`으로 있는지 본다.
-- 검사 순서가 `issues.csv`의 행 순서다. [data.validate](../../../src/data/validate.py)는 단계마다 함수 1개를 쓴다.
+- 검사 순서가 `issues.csv`의 행 순서다. [data.validate](../../../../src/data/validate.py)는 단계마다 함수 1개를 쓴다.
 
 | 순서 | 함수 | 검사 | 요구사항 |
 |---:|---|---|---|

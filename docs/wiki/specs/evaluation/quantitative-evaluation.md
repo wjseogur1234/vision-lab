@@ -1,15 +1,15 @@
 ---
 type: spec
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
   - wiki/GLOSSARY.md
   - wiki/plans/phase_2/evaluation-spec.md
-  - wiki/specs/mlflow-tracking-spec.md
-  - wiki/specs/evaluation-protocol.md
-  - wiki/specs/metadata-schema.md
-  - wiki/specs/eval-inference-architecture.md
+  - wiki/specs/tracking/mlflow-tracking-spec.md
+  - wiki/specs/evaluation/evaluation-protocol.md
+  - wiki/specs/data/metadata-schema.md
+  - wiki/specs/evaluation/eval-inference-architecture.md
   - wiki/records/baseline-evaluation-report.md
   - wiki/plans/phase_2/error-analysis-strategy.md
 created: 2026-12-12
@@ -20,7 +20,7 @@ updated: 2026-12-15
 
 정량적 평가(Quantitative Evaluation)는 정답과 예측을 비교해 검출 성능을 측정한다.
 먼저 전체 성능을 구한다. 이어서 환경별로 취약한 조건을 찾는다.
-두 작업 모두 정량 평가에 속한다. [평가 방법 용어](../GLOSSARY.md#평가-방법)
+두 작업 모두 정량 평가에 속한다. [평가 방법 용어](../../GLOSSARY.md#평가-방법)
 
 예시에서는 파인튜닝 전후의 보행자 검출 성능을 비교한다.
 군중 장면의 재현율을 보고 검토할 이미지를 좁힌다.
@@ -38,7 +38,7 @@ flowchart LR
 
 ## 1. 비교할 가중치와 분할을 정한다
 
-[모델 레지스트리](../../../configs/eval/models.yaml)에서 학습 가중치의 `initial_baseline`을 찾는다.
+[모델 레지스트리](../../../../configs/eval/models.yaml)에서 학습 가중치의 `initial_baseline`을 찾는다.
 기준 가중치를 A, 학습 가중치를 B로 둔다.
 B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best.pt`다.
 
@@ -63,21 +63,21 @@ B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best.pt`다.
 
 이미지마다 예측 기록이 한 줄씩 있어야 한다.
 검출 결과가 없으면 `"detections": []`로 기록한다.
-[평가 입력 검사](../../../src/eval/inputs.py)는 행 누락이나 중복을 확인한다.
+[평가 입력 검사](../../../../src/eval/inputs.py)는 행 누락이나 중복을 확인한다.
 이미지 ID와 파일명, 모델 ID도 대조한다.
 검사에서 실패하면 추론 범위와 저장 과정을 점검한다.
 일부 이미지만 추론한 결과는 전체 평가에 사용할 수 없다.
 전체 성능이 예상보다 낮으면 입력과 라벨부터 확인한다.
 클래스 대응, 가중치 로딩, 상자 좌표 복원을 차례로 점검한다.
-[검증 항목](../plans/phase_2/evaluation-spec.md#21-데이터-품질-검증-task-01) · [예측 파일 형식](eval-inference-architecture.md#52-추론-결과-predictionsjsonl)
+[검증 항목](../../plans/phase_2/evaluation-spec.md#21-데이터-품질-검증-task-01) · [예측 파일 형식](eval-inference-architecture.md#52-추론-결과-predictionsjsonl)
 
 현재 혼합 데이터에서 분할 간 중복 27그룹이 발견됐다.
 모두 AI Hub 110에 속한다. 해당 출처의 성능이 높게 측정됐을 수 있다.
-[데이터 품질 검증 결과](../records/baseline-evaluation-report.md#2-데이터-품질-검증과-메타데이터)
+[데이터 품질 검증 결과](../../records/baseline-evaluation-report.md#2-데이터-품질-검증과-메타데이터)
 
 ## 3. 전체 성능을 측정한다
 
-[평가 스크립트](../../../scripts/eval/evaluate.py)는 가중치별로 예측과 지표를 저장한다.
+[평가 스크립트](../../../../scripts/eval/evaluate.py)는 가중치별로 예측과 지표를 저장한다.
 검증 입력 크기는 640이다. 이미지당 예측은 최대 300개다.
 중복 억제에 쓰는 IoU는 0.60이다.
 D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
@@ -97,7 +97,7 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 `per_image.csv`에서 이미지별로 `gt = tp + fn`과 `pred = tp + fp`를 확인한다.
 정밀도는 `TP / (TP + FP)`, 재현율은 `TP / (TP + FN)`이다.
 분모가 0이면 JSON은 `null`, CSV는 빈칸으로 표시한다.
-[평가 지표](../GLOSSARY.md#평가-지표) · [짝짓기와 기준값](evaluation-protocol.md#6-고정-기준값-지표)
+[평가 지표](../../GLOSSARY.md#평가-지표) · [짝짓기와 기준값](evaluation-protocol.md#6-고정-기준값-지표)
 
 ## 4. 환경별 성능을 측정한다
 
@@ -113,15 +113,15 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 배경 이미지는 정답이 0개이므로 오검출 수로 판단한다.
 `missing`과 `unknown`은 각각 따로 집계한다.
 예를 들어 110은 날씨 정보가 없어 `missing`에 속한다.
-[현재 메타데이터 항목](metadata-schema.md#3-imagescsv)
+[현재 메타데이터 항목](../data/metadata-schema.md#3-imagescsv)
 크기별 재현율은 개별 정답 상자의 크기를 기준으로 구한다.
-[메타데이터 키](metadata-schema.md#2-저장-위치와-파일) · [슬라이스 계산](../../../src/eval/slices.py) · [크기와 배경](evaluation-protocol.md#7-크기별배경-이미지-분석)
+[메타데이터 키](../data/metadata-schema.md#2-저장-위치와-파일) · [슬라이스 계산](../../../../src/eval/slices.py) · [크기와 배경](evaluation-protocol.md#7-크기별배경-이미지-분석)
 
 ## 5. 변화량을 읽고 검토할 문제를 고른다
 
 완료된 유효 실행 두 건의 `metrics.json`에서 `conditions`를 대조한다.
 데이터셋·분할 해시, 입력 크기, 추론과 짝짓기 기준이 같아야 한다.
-[비교 스크립트](../../../scripts/eval/compare_models.py)에 A를 `run_a`, B를 `run_b`로 지정한다.
+[비교 스크립트](../../../../scripts/eval/compare_models.py)에 A를 `run_a`, B를 `run_b`로 지정한다.
 기본 저장 위치는 `outputs/runs/detect/eval/compare/<A 실행명>__<B 실행명>/`이다.
 `comparison.json`은 전체 변화량을 담는다.
 `slices_delta.csv`는 조건별 변화량을 담는다.
@@ -143,7 +143,7 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 군중 재현율은 여전히 전체보다 10.30%p 낮다.
 전체 미검출의 45.6%가 군중 장면에서 발생했다.
 이제 군중 장면에서 놓친 보행자의 크기와 겹침을 확인한다.
-[파인튜닝 전후 실측값](../records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) · [군중 장면 집계](../plans/phase_2/error-analysis-strategy.md#12-정성정량-교차-관찰)
+[파인튜닝 전후 실측값](../../records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) · [군중 장면 집계](../../plans/phase_2/error-analysis-strategy.md#12-정성정량-교차-관찰)
 
 이번 비교 자료는 `outputs/runs/compare/yolo9_p2-s/val/`에 있다.
 아래 명령으로 저장된 두 검증 실행의 비교표를 다시 만들 수 있다.
@@ -165,4 +165,4 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 `metrics.json`에서 `best_conf.source`가 `val_fixed`인지 확인한다.
 MLflow 추적을 켜면 실행별 지표와 요약 파일을 조회할 수 있다.
 이미지별 예측과 짝짓기 결과는 로컬 실행 폴더에서 확인한다.
-[실험 기록 규격](mlflow-tracking-spec.md#77-artifacts)
+[실험 기록 규격](../tracking/mlflow-tracking-spec.md#77-artifacts)

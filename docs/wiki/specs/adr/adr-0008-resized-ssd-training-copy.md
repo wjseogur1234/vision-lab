@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.1.2"
+version: "0.1.3"
 status: 승인
 superseded_by:
 tags: [dataset, resize, ssd, hdd, training-speed]
 phase: [0]
-sources: ["wiki/specs/adr/adr-0001-coco-json-labels.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/specs/training-architecture.md"]
+sources: ["wiki/specs/adr/adr-0001-coco-json-labels.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/plans/phase_0/dataset-split-plan.md", "wiki/specs/training/training-architecture.md"]
 created: 2026-12-09
 updated: 2026-12-15
 ---
@@ -74,5 +74,5 @@ updated: 2026-12-15
 - [ADR-0001](adr-0001-coco-json-labels.md): 대체하지 않는다.
   라벨은 계속 COCO JSON이다. 이 결정은 학습용 축소본에만 적용한다.
 - [ADR-0007](adr-0007-video-frames-image-root.md): 축소 입력은 ADR-0007의 합친 데이터셋이다.
-- [training-architecture 8절](../training-architecture.md#8-데이터-흐름)
+- [training-architecture 8절](../training/training-architecture.md#8-데이터-흐름)
 - [dataset-split-plan 8절](../../plans/phase_0/dataset-split-plan.md#8-mini-검증-결과-2026-11-24)

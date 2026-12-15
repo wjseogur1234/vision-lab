@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.3.0-draft.12"
+version: "0.3.0-draft.13"
 status: 진행
 tags: [dataset, split, preprocessing, coco]
 phase: [0]
-sources: ["wiki/specs/raw-manifest.md", "wiki/records/aihub-101-cctv.md", "wiki/records/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/data/raw-manifest.md", "wiki/records/aihub-101-cctv.md", "wiki/records/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
 updated: 2026-12-15
 ---
@@ -80,7 +80,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 4.1 배정 안 (`v2`, 검토 전)
 
-기준: [원본 대응표](../../specs/raw-manifest.md)의 `matched` 행. 파일: `configs/prep/splits/aihub101-ped-v2.splits.yaml` (2026-11-24, 시드 0, `min_locations=6`, `min_person_images=500`).
+기준: [원본 대응표](../../specs/data/raw-manifest.md)의 `matched` 행. 파일: `configs/prep/splits/aihub101-ped-v2.splits.yaml` (2026-11-24, 시드 0, `min_locations=6`, `min_person_images=500`).
 
 > [!note] 갱신됨 (2026-11-29)
 > `v1` 안은 val이 4곳뿐이었다.
@@ -101,7 +101,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 입력은 101 Bbox의 `1.Training`과 `2.Validation`이다.
 이 표는 101 단독 배정이다. 혼합 데이터셋은 101 장소도 다시 배정했다. [6.4절](#64-detect-person-all-구성)
-`missing_media` 4건과 `ambiguous` 12건은 뺐다. ([raw-manifest](../../specs/raw-manifest.md))
+`missing_media` 4건과 `ambiguous` 12건은 뺐다. ([raw-manifest](../../specs/data/raw-manifest.md))
 
 ### 4.2 장소별 수
 
@@ -193,7 +193,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 5.1 입력 파일 찾기
 
-[원본 대응표](../../specs/raw-manifest.md)에서 실제 파일 대응 결과를 확인한다.
+[원본 대응표](../../specs/data/raw-manifest.md)에서 실제 파일 대응 결과를 확인한다.
 
 1. 각 분할의 JSON을 읽어 이미지 목록을 만든다.
 2. 분할, 카메라 ID, 파일 이름으로 JPG를 찾는다.
@@ -395,7 +395,7 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 - 추출 스크립트는 분할 안의 K와 폴더 이름을 읽는다.
 - 폴더가 이미 있으면 멈춘다. 영상 규격(3840×2160, 15 fps, 450프레임)이 다르면 멈춘다.
 - 대응 규칙과 확인 방법: [aihub-110-child-zone 7절](../../records/aihub-110-child-zone.md#7-mp4-프레임-대응)
-- 매칭 결과와 남은 불일치: [raw-manifest](../../specs/raw-manifest.md#2026-12-07-110-재생성-결과)
+- 매칭 결과와 남은 불일치: [raw-manifest](../../specs/data/raw-manifest.md#2026-12-07-110-재생성-결과)
 - 추출과 이미지 루트를 정한 이유: [ADR-0007](../../specs/adr/adr-0007-video-frames-image-root.md) (제안)
 
 ### 6.4 `detect-person-all` 구성
@@ -497,7 +497,7 @@ data/processed/detect-person-all/
 - [x] 101은 장소별로 나눈다. 110은 촬영 묶음별로 나눈다.
 - [x] 클래스: 보행자 1개(`person`)로 정했다.
 - [x] 결과는 `data/processed/`, 중간 파일은 `data/interim/`에 둔다. 원본 해상도 이미지는 링크로 읽는다.
-  - 학습 결과는 `outputs/runs/`에 둔다. 기록 규격은 [mlflow-tracking-spec](../../specs/mlflow-tracking-spec.md)을 따른다.
+  - 학습 결과는 `outputs/runs/`에 둔다. 기록 규격은 [mlflow-tracking-spec](../../specs/tracking/mlflow-tracking-spec.md)을 따른다.
 - [ ] `v2` 장소 배정 안(4.1절) 최종 검토와 고정.
   - 큰 장소 6곳 이상 조건(`min_locations=6`, `min_person_images=500`)과 `AY` 카메라 `train` 고정은 반영했다.
   - 부천 시내 인접 장소를 한 묶음으로 볼지 정한다(4.3절).
@@ -554,7 +554,7 @@ docker compose run --rm lab libreyolo train --data configs/data/aihub101-ped-min
 
 - `--cache disk`를 쓰지 않는다. 이미지 옆에 `.npy`를 쓰려다 실패한다. 원본은 읽기 전용이다.
 - 가중치는 프로젝트 루트의 `weights/`에 내려받는다. git에서 제외한다.
-- `weights/LibreYOLOXs.pt`는 DVC로 추적한다. ([dvc-tracking](../../specs/dvc-tracking.md))
+- `weights/LibreYOLOXs.pt`는 DVC로 추적한다. ([dvc-tracking](../../specs/data/dvc-tracking.md))
 - 다음 경고는 무시한다.
   - `No images found for split ... at /app/data/raw`. COCO 경로로 이미지를 읽으므로 학습에 문제가 없다.
   - 로그 경로에 `//`가 보이는 표시.
@@ -597,5 +597,5 @@ LibreYOLO 1.8.0으로 1 epoch를 학습했다(`smoke-v2`).
 
 - 원본 해상도인 `detect-person-all` 전체 학습은 확인하지 않았다. 표본으로 1에폭을 확인했다.
   해상도 축소본은 [모델 5종을 50에폭 학습했다](../../records/baseline-comparison-e50.md).
-- DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법. DVC는 이 링크를 기록하지 않는다. ([dvc-tracking 1.1절](../../specs/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
+- DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법. DVC는 이 링크를 기록하지 않는다. ([dvc-tracking 1.1절](../../specs/data/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
 - 추출 프레임과 AI Hub JPG의 화질 차이.

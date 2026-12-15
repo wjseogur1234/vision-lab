@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.1.1"
+version: "0.1.2"
 status: 대체됨
 superseded_by: adr-0009-experiment-classification-and-log-separation.md
 tags: [training, logging, mlflow]
 phase: [1]
-sources: ["wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/mlflow-tracking-spec.md"]
+sources: ["wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/tracking/mlflow-tracking-spec.md"]
 created: 2026-12-07
 updated: 2026-12-15
 ---
@@ -30,4 +30,4 @@ MLflow는 같은 목표의 Run을 Experiment로 묶는다. [MLflow Tracking](htt
 
 이전 결과를 찾을 때는 원래 Experiment를 연다.
 재개 시에는 로컬에 저장된 MLflow Run ID를 사용한다.
-이름 변경 전후의 결과를 비교할 때는 두 Experiment에서 실행을 찾는다. [MLflow 기록 규격](../mlflow-tracking-spec.md#3-experiment-이름-규칙)
+이름 변경 전후의 결과를 비교할 때는 두 Experiment에서 실행을 찾는다. [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)

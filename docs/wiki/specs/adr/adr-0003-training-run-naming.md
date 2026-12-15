@@ -1,11 +1,11 @@
 ---
 type: adr
-version: "0.0.1"
+version: "0.0.2"
 status: 대체됨
 superseded_by: adr-0004-short-run-dataset-names.md
 tags: [training, logging, run-naming, mlflow]
 phase: [1]
-sources: ["wiki/specs/training-logging-design.md", "wiki/specs/mlflow-tracking-spec.md"]
+sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md"]
 created: 2026-12-05
 updated: 2026-12-15
 ---
@@ -23,7 +23,7 @@ MLflow에는 실행 폴더 이름을 표시한다.
 기존 실행명에서 모델과 데이터셋을 바로 확인할 수 있다.
 작업 종류가 늘면 경로에서 산출물을 구분해야 한다.
 이름 규칙을 바꾸면 저장된 경로와 재개 명령에 영향을 준다.
-[현행 MLflow 실행명 규격](../mlflow-tracking-spec.md#4-run-이름-규칙)
+[현행 MLflow 실행명 규격](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)
 
 ## 선택지
 
@@ -53,5 +53,5 @@ MLflow 목록에서 기본 실행명의 모델과 데이터셋을 확인한다.
 
 ## 관련
 
-- [학습 기록 설계 초안](../training-logging-design.md#학습-결과-폴더-이름)
+- [학습 기록 설계 초안](../training/training-logging-design.md#학습-결과-폴더-이름)
 - [Ultralytics YOLO 학습 결과 경로](https://docs.ultralytics.com/modes/train/#where-training-results-are-saved)

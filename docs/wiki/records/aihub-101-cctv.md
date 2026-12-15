@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.2"
+version: "0.2.3"
 tags: [dataset, aihub, cctv, bbox, tracking, segmentation]
 phase: [0]
 sources: ["wiki/GLOSSARY.md"]
@@ -46,7 +46,7 @@ Validation Tracking 라벨은 장소 폴더 없이 카메라 폴더에 있다.
 | Segmantation | 24,691 / 61 | 1,028 / 39 |
 
 Training Tracking JPG 수는 추가분 31,200장을 포함한다.
-Bbox의 JPG와 라벨 대응은 [원본 manifest](../specs/raw-manifest.md#2026-11-24-생성-결과)에 있다. 163,901장이 1대1로 연결됐다.
+Bbox의 JPG와 라벨 대응은 [원본 manifest](../specs/data/raw-manifest.md#2026-11-24-생성-결과)에 있다. 163,901장이 1대1로 연결됐다.
 
 ## 3. 교통안전(Bbox)
 

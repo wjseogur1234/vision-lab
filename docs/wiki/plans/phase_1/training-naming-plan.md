@@ -1,10 +1,10 @@
 ---
 type: plan
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 status: 완료
 tags: [training, mlflow, dvc, hydra]
 phase: [1]
-sources: ["wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/training-logging-design.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-06
 updated: 2026-12-15
 ---
@@ -31,7 +31,7 @@ updated: 2026-12-15
 | P2 기준 가중치 생성 | [`experiment=p2_baseline`](../../../../configs/train/experiment/p2_baseline.yaml) | `detect-person-all-640`, 0에폭 | `train/<실행명>/` | 기본값은 로컬 기록 |
 | 평가 | [`evaluate.yaml`](../../../../configs/eval/evaluate.yaml) | 가중치와 분할별로 실행 | `eval/<실행명>/` | `person-detection/eval` |
 
-[실행명 규칙](../../specs/mlflow-tracking-spec.md#4-run-이름-규칙)에 유형별 예시가 있다.
+[실행명 규칙](../../specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 유형별 예시가 있다.
 
 ### 로컬에서 설정과 가중치 확인
 
@@ -77,7 +77,7 @@ MLflow로 기록한 학습은 다음 순서로 찾는다.
 | Tags | `purpose`, `run_dir`, `run_id`, `model`, `dataset` |
 | Artifacts | `config.yaml`, `train_config.yaml`, `metrics.jsonl`, `best.pt` |
 
-두 지표의 차이는 [MLflow 기록 규격 5.1절](../../specs/mlflow-tracking-spec.md#51-params와-metrics)에 있다.
+두 지표의 차이는 [MLflow 기록 규격 5.1절](../../specs/tracking/mlflow-tracking-spec.md#51-params와-metrics)에 있다.
 
 ## 2026-12-06 검증 기록
 
@@ -95,8 +95,8 @@ MLflow로 기록한 학습은 다음 순서로 찾는다.
 | W2 | 자동 번호와 지정 이름의 충돌 처리 | 전체 테스트 61개 통과 |
 | W3 | 원본 폴더 이름과 DVC 해시 수집 | 전체 테스트 66개 통과 |
 | W4 | 기본 데이터와 스모크 데이터를 새 이름으로 생성 | 전체 테스트 70개 통과. 기준 데이터와 YAML의 DVC 상태 일치 |
-| W5 | 실제 학습, 스윕, 중단·재개 검증 | 아래 절차와 [설계 검증 기준](../../specs/training-logging-design.md#2차-검증-기준) 참조 |
-| W6 | 설계, MLflow 규격과 사용 안내 갱신 | 2차 검증 후 2026-12-06 발행. [학습 기록 설계 0.2.0](../../specs/training-logging-design.md), [MLflow 기록 규격 0.3.0](../../specs/mlflow-tracking-spec.md) |
+| W5 | 실제 학습, 스윕, 중단·재개 검증 | 아래 절차와 [설계 검증 기준](../../specs/training/training-logging-design.md#2차-검증-기준) 참조 |
+| W6 | 설계, MLflow 규격과 사용 안내 갱신 | 2차 검증 후 2026-12-06 발행. [학습 기록 설계 0.2.0](../../specs/training/training-logging-design.md), [MLflow 기록 규격 0.3.0](../../specs/tracking/mlflow-tracking-spec.md) |
 
 ### 데이터 생성과 확인
 
@@ -212,7 +212,7 @@ docker compose run --rm lab tail -n 1 "$R/metrics.jsonl"
 | Artifacts | `config.yaml`, `train_config.yaml`, `metrics.jsonl`, `best.pt` |
 
 `tracking=none`으로 학습한 `run-005`는 로컬 파일에서 확인한다.
-이 실행의 `mlflow_run_id`는 `null`이다. [MLflow 기록 규격 0.3.0](../../specs/mlflow-tracking-spec.md)
+이 실행의 `mlflow_run_id`는 `null`이다. [MLflow 기록 규격 0.3.0](../../specs/tracking/mlflow-tracking-spec.md)
 
 ### 보완 검증
 

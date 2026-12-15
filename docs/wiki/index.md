@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.34"
+version: "0.8.0-draft.35"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -36,24 +36,26 @@ updated: 2026-12-15
 - **대기** [error-analysis-strategy](plans/phase_2/error-analysis-strategy.md) — 라벨 누락과 미검출 사례, 분할 간 중복, 후속 실험 8건
 
 ## 스펙 — 현재 구조, 코드, 규격, 결정
+중분류는 `specs/`의 주제 폴더와 같다: 데이터 `data/`, 학습 `training/`, 추론·평가 `evaluation/`, 실험 기록 `tracking/`, 결정 `adr/`. [specs 규칙](specs/AGENTS.md#주제-폴더)을 따른다.
+
 ### 데이터
-- [raw-manifest](specs/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
-- [dvc-tracking](specs/dvc-tracking.md) — 가공 데이터셋, 추출 프레임, YAML과 가중치의 DVC 추적 범위
-- [metadata-schema](specs/metadata-schema.md) — 이미지·정답 상자별 메타데이터, 항목 없음과 값 미상 구분
+- [raw-manifest](specs/data/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
+- [dvc-tracking](specs/data/dvc-tracking.md) — 가공 데이터셋, 추출 프레임, YAML과 가중치의 DVC 추적 범위
+- [metadata-schema](specs/data/metadata-schema.md) — 이미지·정답 상자별 메타데이터, 항목 없음과 값 미상 구분
 
 ### 학습
-- [training-architecture](specs/training-architecture.md) — 전처리와 학습 진입점, Hydra 설정과 LibreYOLO 연동
-- [training-logging-design](specs/training-logging-design.md) — 학습 실행과 시도, 재개, 로그, 체크포인트와 MLflow 연결
+- [training-architecture](specs/training/training-architecture.md) — 전처리와 학습 진입점, Hydra 설정과 LibreYOLO 연동
+- [training-logging-design](specs/training/training-logging-design.md) — 학습 실행과 시도, 재개, 로그, 체크포인트와 MLflow 연결
 
 ### 추론·평가
-- [eval-inference-architecture](specs/eval-inference-architecture.md) — 추론·평가 공통 실행 절차와 예측, 지표, 비교 결과의 파일 형식
-- [evaluation-protocol](specs/evaluation-protocol.md) — 가중치 5쌍, 검증·최종 평가 분리, 짝짓기와 지표 계산
-- [quantitative-evaluation](specs/quantitative-evaluation.md) — 정량 평가 방법. 전체·환경별 성능 비교와 검토 대상 선정
-- [qualitative-evaluation](specs/qualitative-evaluation.md) — 정성 평가 방법. 사례 선별, 상자 대조, 실패 원인 가설과 검증
+- [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md) — 추론·평가 공통 실행 절차와 예측, 지표, 비교 결과의 파일 형식
+- [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 5쌍, 검증·최종 평가 분리, 짝짓기와 지표 계산
+- [quantitative-evaluation](specs/evaluation/quantitative-evaluation.md) — 정량 평가 방법. 전체·환경별 성능 비교와 검토 대상 선정
+- [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — 정성 평가 방법. 사례 선별, 상자 대조, 실패 원인 가설과 검증
 
 ### 실험 기록
-- [mlflow-tracking-spec](specs/mlflow-tracking-spec.md) — 학습·평가 실험, 실행명, 필수 태그와 저장 파일
-- [experiment-classification-log-design](specs/experiment-classification-log-design.md) — 실험 분류, 로컬 기록과 MLflow 연결, 설정 차이와 실행 이력
+- [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 학습·평가 실험, 실행명, 필수 태그와 저장 파일
+- [experiment-classification-log-design](specs/tracking/experiment-classification-log-design.md) — 실험 분류, 로컬 기록과 MLflow 연결, 설정 차이와 실행 이력
 
 ### 결정
 - [adr-0001-coco-json-labels](specs/adr/adr-0001-coco-json-labels.md) — 라벨 형식 COCO JSON, 이미지 복사 없음 (승인)
