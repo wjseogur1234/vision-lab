@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.71"
+version: "0.15.0-draft.72"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,12 @@ updated: 2026-12-15
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-15] schema | 승인 ADR의 링크 경로 수정 예외 추가
+
+- 규칙: 링크한 파일이 옮겨지면 승인 ADR의 링크와 `sources` 경로만 고칠 수 있다. 버전 규칙을 따른다.
+- 배경: 계획·스펙 폴더를 옮기며 승인 ADR 0001, 0002, 0008, 0009, 0011의 경로를 고쳤다. 결정 내용은 바꾸지 않았다.
+- 갱신: [wiki/AGENTS.md](AGENTS.md) — "결정 기록 (ADR)" 절.
 
 ## [2026-12-15] schema | 스펙을 주제 폴더로 분리
 
