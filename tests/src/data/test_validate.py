@@ -89,6 +89,19 @@ def test_validate_clean_dataset(tmp_path: Path):
         validate_dataset(ds, out, overwrite=False)
 
 
+def test_validate_default_preserves_review_files(tmp_path: Path):
+    ds = _make_fake_dataset(tmp_path)
+    out = tmp_path / "report"
+    audit = out / "train-review-v1" / "delta.csv"
+    audit.parent.mkdir(parents=True)
+    audit.write_text("keep")
+    report = validate_dataset(ds, out, overwrite=True)
+    assert audit.read_text() == "keep"
+    assert report["samples"] == []
+    assert not (out / "samples").exists()
+    assert (out / "report.json").is_file()
+
+
 def test_validate_detects_corrupt_and_cross_split_duplicates(tmp_path: Path):
     ds_corrupt = _make_fake_dataset(tmp_path / "c", corrupt_image=True)
     rep_c = validate_dataset(ds_corrupt, tmp_path / "out_c", sample_count=1, workers=1)
