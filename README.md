@@ -87,6 +87,48 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini f
 | `configs/data/` | 학습용 LibreYOLO 데이터셋 YAML |
 | `configs/train/` | 학습, 모델, 실험, 추적 설정 |
 
+## 검증과 평가의 이미지 저장
+
+기본 실행은 검수용 JPG를 만들지 않는다. 이미지 디코딩과 중복 검사, 평가 지표와 곡선은 유지한다.
+평가 사례는 `qualitative/cases.csv`에, 모델 간 개선·저하 사례는 `comparison.json`에 기록한다.
+내보낸 JPG가 없으면 `image_path`는 빈 값이다. 분할과 `image_id`, `file_name`으로 원본을 찾는다.
+FiftyOne에서 새 평가 결과를 보려면 별도로 가져와야 한다.
+
+| 실행 파일 | JPG 내보내기 인자 예시 |
+|---|---|
+| `scripts/data/validate_dataset.py` | `sample_count=12` |
+| `scripts/eval/evaluate.py` | `eval.save_case_images=true` |
+| `scripts/eval/compare_models.py` | `save_case_images=true` |
+| `scripts/infer/run_inference.py` | `visualize.count=12` |
+
+데이터 검증에서 `overwrite=true`를 쓰면 이번에 생성한 결과 파일만 교체한다.
+검수 폴더와 과거 JPG는 남으므로 현재 실행의 샘플은 `report.json`의 `samples`로 확인한다.
+
+## AI Hub 110 검수 화면
+
+`data/processed/detect-person-110-100k-640/`에 COCO 3개 분할과 이미지가 필요하다.
+검수 기록은 `outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1/`의
+`groups.csv`, `reviewed.csv`, `delta.csv`를 사용한다.
+
+```bash
+docker compose up -d --build --no-deps fiftyone
+docker compose logs -f fiftyone
+```
+
+첫 등록이 끝나면 [FiftyOne](http://127.0.0.1:5151/datasets/aihub-110-100k-640)을 연다.
+저장된 보기에서 `train`, `val`, `test`로 분할을 선택한다.
+`pending-4`는 검수 번호 477, 494, 535, 550의 미보정 사례를 모은다.
+`added-v1`은 1차 보정 12장, `votes-4plus`는 4개 이상 모델이 동의한 후보를 보여준다.
+
+- `ground_truth`는 원본 COCO 사람 박스다.
+- `candidates`는 학습 이미지에서 기존 라벨과 겹치지 않은 모델 예측을 통합한 검수 후보이다.
+- `added_v1`은 1차 검수에서 추가한 박스만 표시한다.
+
+`docker compose stop fiftyone`으로 종료한다. 원본 파일은 읽기 전용이며 검수 태그와
+가져온 라벨은 Docker 볼륨 `fiftyone-state`에 남는다. 재시작하면 저장된 데이터를 다시 연다.
+COCO나 검수 CSV가 바뀌어도 자동 갱신되지 않는다. 새 버전을 가져올 때는
+`docker/viewer.py`의 데이터셋 이름과 입력 경로, 예상 건수를 함께 확인한다.
+
 ## 학습
 
 MLflow에 기록할 때만 서버를 먼저 띄운다.
