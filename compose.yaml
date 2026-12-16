@@ -44,3 +44,20 @@ services:
       - ./outputs/mlflow:/mlflow
     ports:
       - "127.0.0.1:5000:5000"
+
+  fiftyone:
+    profiles: [review]
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.fiftyone
+    init: true
+    volumes:
+      - ./data/processed/detect-person-110-100k-640:/dataset:ro
+      - ./outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1:/audit:ro
+      - ./docker/viewer.py:/viewer.py:ro
+      - fiftyone-state:/state
+    ports:
+      - "127.0.0.1:5151:5151"
+
+volumes:
+  fiftyone-state:

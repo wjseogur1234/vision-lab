@@ -166,22 +166,23 @@ def _render_cases(
     image_root: Path,
     output_dir: Path,
     model_id: str,
+    save_images: bool,
 ) -> list[dict]:
     """고른 사례를 유형별 폴더에 그리고 cases.csv 행을 만든다. 이미지가 없으면 행만 남긴다."""
-    gt_by_img = annotations_by_image(coco_doc)
-    pred_by_img = {int(p.image_id): p for p in predictions}
-    match_by_img = {int(m["image_id"]): m for m in match_records}
+    if save_images:
+        gt_by_img = annotations_by_image(coco_doc)
+        pred_by_img = {int(p.image_id): p for p in predictions}
+        match_by_img = {int(m["image_id"]): m for m in match_records}
 
     case_rows: list[dict] = []
     for case_type, items in selections:
-        type_dir = output_dir / case_type
-        type_dir.mkdir(parents=True, exist_ok=True)
         for rank, (row, reason) in enumerate(items, start=1):
             img_id = int(row["image_id"])
             fname = row["file_name"]
             img_path = image_root / fname
-            rel_out = f"{case_type}/{rank:02d}_id{img_id}.jpg"
-            if img_path.is_file():
+            rel_out = ""
+            if save_images and img_path.is_file():
+                rel_out = f"{case_type}/{rank:02d}_id{img_id}.jpg"
                 title = f"{model_id} | {case_type} | {reason}"
                 rendered = _render_single_case(
                     img_path,
@@ -214,13 +215,14 @@ def select_and_render_cases(
     output_dir: Path,
     *,
     model_id: str,
+    save_images: bool = False,
     cases_per_type: int = 20,
     seed: int = 0,
     metadata_by_file: dict[str, dict] | None = None,
     filter_key: str | None = None,
     filter_value: str | None = None,
 ) -> list[dict]:
-    """6가지 정성 사례 유형을 자동 선별하고 이미지를 그린다(eval-inference-architecture 5.3절)."""
+    """6가지 정성 사례를 선별하고 요청 시 JPG를 저장한다(eval-inference-architecture 5.3절)."""
     image_root = Path(image_root)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -234,7 +236,7 @@ def select_and_render_cases(
         filter_value=filter_value,
     )
     case_rows = _render_cases(
-        selections, coco_doc, predictions, match_records, image_root, output_dir, model_id
+        selections, coco_doc, predictions, match_records, image_root, output_dir, model_id, save_images
     )
     write_csv(output_dir / "cases.csv", CASE_FIELDS, case_rows)
     return case_rows
@@ -253,20 +255,19 @@ def render_side_by_side_comparisons(
     *,
     label_a: str,
     label_b: str,
+    save_images: bool = False,
     max_improved: int = 10,
     max_degraded: int = 10,
 ) -> list[dict]:
-    """두 모델의 동일 이미지 결과를 나란히 그린다(개선 상위 + 저하 상위)."""
+    """개선·저하 사례를 반환하고 요청 시 두 모델의 결과를 나란히 그린다."""
     image_root = Path(image_root)
     output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    gt_by_img = annotations_by_image(coco_doc)
-
-    pa_map = {int(p.image_id): p for p in preds_a}
-    pb_map = {int(p.image_id): p for p in preds_b}
-    ma_map = {int(m["image_id"]): m for m in matches_a}
-    mb_map = {int(m["image_id"]): m for m in matches_b}
+    if save_images:
+        gt_by_img = annotations_by_image(coco_doc)
+        pa_map = {int(p.image_id): p for p in preds_a}
+        pb_map = {int(p.image_id): p for p in preds_b}
+        ma_map = {int(m["image_id"]): m for m in matches_a}
+        mb_map = {int(m["image_id"]): m for m in matches_b}
     ra_map = {int(r["image_id"]): r for r in per_image_a}
     rb_map = {int(r["image_id"]): r for r in per_image_b}
 
@@ -293,20 +294,22 @@ def render_side_by_side_comparisons(
     for tag, items in (("improved", improved), ("degraded", degraded)):
         for rank, (delta_err, fn_delta, fname, img_id) in enumerate(items, start=1):
             img_path = image_root / fname
-            if not img_path.is_file():
-                continue
-            ra, rb = ra_map[img_id], rb_map[img_id]
-            title_a = f"{label_a} | TP={ra['tp']} FP={ra['fp']} FN={ra['fn']}"
-            title_b = f"{label_b} | TP={rb['tp']} FP={rb['fp']} FN={rb['fn']}"
-            left = _render_single_case(
-                img_path, gt_by_img.get(img_id, []), pa_map.get(img_id), ma_map.get(img_id, {}), title_a
-            )
-            right = _render_single_case(
-                img_path, gt_by_img.get(img_id, []), pb_map.get(img_id), mb_map.get(img_id, {}), title_b
-            )
-            combined = make_side_by_side(left, right)
-            out_name = f"{tag}_{rank:02d}_id{img_id}.jpg"
-            save_image(combined, output_dir / out_name)
+            out_name = ""
+            if save_images and img_path.is_file():
+                ra, rb = ra_map[img_id], rb_map[img_id]
+                title_a = f"{label_a} | TP={ra['tp']} FP={ra['fp']} FN={ra['fn']}"
+                title_b = f"{label_b} | TP={rb['tp']} FP={rb['fp']} FN={rb['fn']}"
+                left = _render_single_case(
+                    img_path, gt_by_img.get(img_id, []), pa_map.get(img_id),
+                    ma_map.get(img_id, {}), title_a,
+                )
+                right = _render_single_case(
+                    img_path, gt_by_img.get(img_id, []), pb_map.get(img_id),
+                    mb_map.get(img_id, {}), title_b,
+                )
+                combined = make_side_by_side(left, right)
+                out_name = f"{tag}_{rank:02d}_id{img_id}.jpg"
+                save_image(combined, output_dir / out_name)
             saved.append(
                 {
                     "category": tag,

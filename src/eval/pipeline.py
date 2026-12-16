@@ -120,6 +120,7 @@ def _evaluate_details(
             image_root,
             inputs.run_dir / "qualitative",
             model_id=inputs.model_id,
+            save_images=eval_cfg.get("save_case_images", False),
             cases_per_type=cases_per_type,
             seed=int(eval_cfg.get("qualitative_seed", 0)),
             metadata_by_file=metadata_by_file,

@@ -149,6 +149,7 @@ def compare_runs(
     *,
     dataset_dir: Path,
     output_root: Path = Path("outputs/runs/detect/eval/compare"),
+    save_case_images: bool = False,
     max_improved: int = 10,
     max_degraded: int = 10,
 ) -> Path:
@@ -198,6 +199,7 @@ def compare_runs(
                 out_dir / "side_by_side",
                 label_a=str(info_a["model_id"]),
                 label_b=str(info_b["model_id"]),
+                save_images=save_case_images,
                 max_improved=max_improved,
                 max_degraded=max_degraded,
             )

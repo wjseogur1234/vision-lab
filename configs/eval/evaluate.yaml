@@ -22,6 +22,7 @@ eval:
   override_best_conf: null
   low_sample_threshold: 50
   qualitative_cases_per_type: 20
+  save_case_images: false
   qualitative_seed: 0
   qualitative_filter_key: null
   qualitative_filter_value: null

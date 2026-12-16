@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from PIL import Image, UnidentifiedImageError
 
@@ -20,7 +21,6 @@ from utils.visualizer import GT_COLOR, draw_boxes, save_image
 
 from .child_zone import capture_group
 from .dataset_input import read_dataset_inputs, read_dataset_metadata, resolve_image_root
-from .dataset_output import prepare_output_directory, publish_directory
 from .metadata import size_bucket
 
 logger = logging.getLogger(__name__)
@@ -112,9 +112,9 @@ def _save_gt_samples(
     sample_count: int,
     seed: int,
 ) -> list[str]:
-    samples_dir.mkdir(parents=True, exist_ok=True)
     if sample_count <= 0:
         return []
+    samples_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
     splits = [split for split in documents if documents[split].get("images")]
     if not splits:
@@ -512,7 +512,7 @@ def validate_dataset(
     output_dir: Path,
     *,
     splits: Sequence[str] = ("train", "val", "test"),
-    sample_count: int = 12,
+    sample_count: int = 0,
     seed: int = 0,
     overwrite: bool = False,
     check_image_decode: bool = True,
@@ -550,36 +550,44 @@ def validate_dataset(
         content_hashes, scan.file_to_splits, issues
     )
 
-    temporary = prepare_output_directory(output_dir)
-    _write_tables(temporary, issues, scan)
-    saved_samples = _save_gt_samples(
-        documents, scan.anns_by_split_image, image_root, temporary / "samples", sample_count, seed
-    )
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output_dir.parent) as staging:
+        temporary = Path(staging)
+        _write_tables(temporary, issues, scan)
+        saved_samples = _save_gt_samples(
+            documents, scan.anns_by_split_image, image_root, temporary / "samples", sample_count, seed
+        )
 
-    issue_counts = dict(sorted(Counter(row["check"] for row in issues.rows).items()))
-    report = {
-        "schema_version": 1,
-        "dataset": metadata.get("name") or dataset_dir.name,
-        "dataset_dir": str(dataset_dir),
-        "image_root": str(image_root),
-        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "inputs": inputs_hash,
-        "checks": {
-            "images_checked": image_checked,
-            "check_image_decode": check_image_decode,
-            "check_content_duplicates": check_content_duplicates,
-            "duplicate_content_groups_within_split": dup_groups_within,
-            "duplicate_content_groups_cross_split": dup_groups_cross,
-            "total_issues": len(issues.rows),
-            "issue_counts": issue_counts,
-            "passed_critical": not any(k in CRITICAL_CHECKS for k in issue_counts),
-        },
-        "splits": scan.split_summary,
-        "samples": saved_samples,
-    }
-    write_json(temporary / "report.json", report)
+        issue_counts = dict(sorted(Counter(row["check"] for row in issues.rows).items()))
+        report = {
+            "schema_version": 1,
+            "dataset": metadata.get("name") or dataset_dir.name,
+            "dataset_dir": str(dataset_dir),
+            "image_root": str(image_root),
+            "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "inputs": inputs_hash,
+            "checks": {
+                "images_checked": image_checked,
+                "check_image_decode": check_image_decode,
+                "check_content_duplicates": check_content_duplicates,
+                "duplicate_content_groups_within_split": dup_groups_within,
+                "duplicate_content_groups_cross_split": dup_groups_cross,
+                "total_issues": len(issues.rows),
+                "issue_counts": issue_counts,
+                "passed_critical": not any(k in CRITICAL_CHECKS for k in issue_counts),
+            },
+            "splits": scan.split_summary,
+            "samples": saved_samples,
+        }
+        write_json(temporary / "report.json", report)
 
-    publish_directory(temporary, output_dir)
+        # 같은 경로에 있는 검수 기록과 이전 미리보기는 보존한다.
+        output_dir.mkdir(exist_ok=overwrite)
+        for source in temporary.rglob("*"):
+            if source.is_file():
+                target = output_dir / source.relative_to(temporary)
+                target.parent.mkdir(exist_ok=True)
+                source.replace(target)
     logger.info(
         "데이터 검증 완료: %s (issues=%d, passed_critical=%s)",
         output_dir,

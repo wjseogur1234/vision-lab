@@ -18,6 +18,7 @@ def main(cfg):
         Path(config["run_b"]),
         dataset_dir=Path(config["dataset_dir"]),
         output_root=Path(config["output_root"]),
+        save_case_images=config.get("save_case_images", False),
         max_improved=int(config.get("max_improved", 10)),
         max_degraded=int(config.get("max_degraded", 10)),
     )

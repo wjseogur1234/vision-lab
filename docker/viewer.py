@@ -1,0 +1,117 @@
+"""Local, read-only COCO import for the AI Hub 110 review app."""
+
+import csv
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import fiftyone as fo
+from fiftyone import ViewField as F
+
+ROOT = Path("/dataset")
+NAME = "aihub-110-100k-640"
+SIZES = {"train": 70000, "val": 15000, "test": 15000}
+
+
+def detection(box, width, height, **attrs):
+    x, y, w, h = map(float, box)
+    return fo.Detection(
+        label="person", bounding_box=[x / width, y / height, w / width, h / height], **attrs
+    )
+
+
+def rows(name):
+    with (Path("/audit") / name).open() as stream:
+        yield from csv.DictReader(stream)
+
+
+def samples(split):
+    doc = json.loads((ROOT / "annotations" / f"{split}.json").read_bytes())
+    assert len(doc["images"]) == SIZES[split]
+    boxes = defaultdict(list)
+    for ann in doc["annotations"]:
+        boxes[ann["image_id"]].append(ann)
+    candidates = defaultdict(list)
+    fixes = {}
+    if split == "train":
+        reviewed = {r["group"]: int(r["n"]) for r in rows("reviewed.csv")}
+        for r in rows("groups.csv"):
+            candidates[int(r["image_id"])].append((
+                [float(r[k]) for k in "xywh"], int(r["votes"]), reviewed.get(r["group"])
+            ))
+        fixes = {int(r["image_id"]): r for r in rows("delta.csv")}
+
+    for img in doc["images"]:
+        idx = img["id"]
+        width, height = img["width"], img["height"]
+        path = ROOT / "images" / img["file_name"]
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        gt = [
+            detection(a["bbox"], width, height, coco_id=a["id"])
+            for a in boxes.pop(idx, [])
+        ]
+        tags = [split]
+        predictions = []
+        for box, votes, case in candidates.get(idx, []):
+            predictions.append(detection(box, width, height, votes=votes, case_no=case))
+            if case in (477, 494, 535, 550):
+                tags.extend(["pending-4", f"case-{case}"])
+            if votes >= 4 and "votes-4plus" not in tags:
+                tags.append("votes-4plus")
+        added = []
+        if idx in fixes:
+            fix = fixes[idx]
+            tags.append("added-v1")
+            added.append(detection(json.loads(fix["bbox"]), width, height, case_no=int(fix["case"])))
+        yield fo.Sample(
+            filepath=str(path), tags=tags, split=split, image_id=idx, video=path.parent.name,
+            metadata=fo.ImageMetadata(width=width, height=height),
+            ground_truth=fo.Detections(detections=gt),
+            candidates=fo.Detections(detections=predictions),
+            added_v1=fo.Detections(detections=added),
+        )
+    assert not boxes
+
+
+def import_dataset():
+    # Publish only a complete import. An interrupted staging dataset has no user edits.
+    staging = NAME + "-importing"
+    if fo.dataset_exists(staging):
+        fo.delete_dataset(staging)
+    ds = fo.Dataset(staging)
+    for split, size in SIZES.items():
+        print("Importing", split)
+        ds.add_samples(samples(split), num_samples=size, progress=False)
+        print(split, len(ds))
+    for field, expected in (("ground_truth", 384035), ("candidates", 117827), ("added_v1", 12)):
+        count = ds.count(field + ".detections")
+        print(field, count)
+        if count != expected:
+            raise ValueError(field)
+    for tag in [*SIZES, "pending-4", "added-v1", "votes-4plus"]:
+        view = ds.match_tags(tag)
+        if tag == "votes-4plus":
+            view = view.filter_labels("candidates", F("votes") >= 4)
+        ds.save_view(tag, view)
+        print(tag, len(view))
+    ds.name = NAME
+    ds.persistent = True
+    return ds
+
+
+if __name__ == "__main__":
+    dataset = fo.load_dataset(NAME) if fo.dataset_exists(NAME) else import_dataset()
+    if dataset.app_config.color_scheme is None:
+        dataset.app_config.color_scheme = fo.ColorScheme(
+            color_by="field",
+            fields=[
+                {"path": "ground_truth", "fieldColor": "#33ee55"},
+                {"path": "candidates", "fieldColor": "#ffdc00"},
+                {"path": "added_v1", "fieldColor": "#ff3333"},
+            ],
+        )
+        dataset.save()
+    print("Ready", len(dataset), dataset.list_saved_views())
+    session = fo.launch_app(dataset, address="0.0.0.0", port=5151, remote=True)
+    session.wait(-1)
