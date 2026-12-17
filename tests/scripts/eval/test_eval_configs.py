@@ -96,13 +96,13 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     pred_file = predicted / "predictions.jsonl"
     original = pred_file.read_bytes()
     render = Mock()
-    monkeypatch.setattr(qualitative, "select_and_render_cases", render)
+    monkeypatch.setattr(qualitative, "write_cases", render)
     review = {**config["eval"], "qualitative_cases_per_type": 1}
     reused = run_evaluation_job({**config, "run_dir": str(predicted), "eval": review}, tmp_path)
     render.assert_called_once()
-    labels, predictions, rows, matches = render.call_args.args[:4]
-    assert labels["images"][0]["file_name"] == "a.jpg"
-    assert predictions[0].image_id == rows[0]["image_id"] == matches[0]["image_id"] == 1
+    rows, matches = render.call_args.args[:2]
+    assert rows[0]["file_name"] == "a.jpg"
+    assert rows[0]["image_id"] == matches[0]["image_id"] == 1
     assert reused == predicted
     evaluation = json.loads((reused / "run.json").read_text())
     assert evaluation["id"] == prediction["id"]

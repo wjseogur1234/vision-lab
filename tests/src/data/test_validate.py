@@ -75,7 +75,7 @@ def _make_fake_dataset(root: Path, *, corrupt_image: bool = False, cross_dup: bo
 def test_validate_clean_dataset(tmp_path: Path):
     ds = _make_fake_dataset(tmp_path)
     out = tmp_path / "val_out"
-    report = validate_dataset(ds, out, sample_count=3, workers=2)
+    report = validate_dataset(ds, out, workers=2)
     assert report["checks"]["passed_critical"] is True
     assert report["checks"]["total_issues"] == 0
     assert (out / "report.json").is_file()
@@ -83,7 +83,8 @@ def test_validate_clean_dataset(tmp_path: Path):
     assert (out / "stats" / "presence.csv").is_file()
     assert (out / "stats" / "objects_per_image.csv").is_file()
     assert (out / "stats" / "size_distribution.csv").is_file()
-    assert len(report["samples"]) == 3
+    assert report["samples"] == []
+    assert not list(out.rglob("*.jpg"))
 
     with pytest.raises(FileExistsError):
         validate_dataset(ds, out, overwrite=False)
@@ -104,11 +105,11 @@ def test_validate_default_preserves_review_files(tmp_path: Path):
 
 def test_validate_detects_corrupt_and_cross_split_duplicates(tmp_path: Path):
     ds_corrupt = _make_fake_dataset(tmp_path / "c", corrupt_image=True)
-    rep_c = validate_dataset(ds_corrupt, tmp_path / "out_c", sample_count=1, workers=1)
+    rep_c = validate_dataset(ds_corrupt, tmp_path / "out_c", workers=1)
     assert rep_c["checks"]["passed_critical"] is False
     assert rep_c["checks"]["issue_counts"]["corrupt_image"] == 1
 
     ds_dup = _make_fake_dataset(tmp_path / "d", cross_dup=True)
-    rep_d = validate_dataset(ds_dup, tmp_path / "out_d", sample_count=1, workers=1)
+    rep_d = validate_dataset(ds_dup, tmp_path / "out_d", workers=1)
     assert rep_d["checks"]["passed_critical"] is False
     assert rep_d["checks"]["duplicate_content_groups_cross_split"] == 1

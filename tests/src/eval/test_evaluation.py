@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from PIL import Image
 
 from data.dataset_input import annotations_by_image
 from eval.comparison import check_comparable, compare_metrics
@@ -20,11 +19,7 @@ from eval.metrics import (
     safe_prf1,
 )
 from eval.pipeline import parse_sweep, run_evaluation_job
-from eval.qualitative import (
-    render_side_by_side_comparisons,
-    select_and_render_cases,
-    select_cases,
-)
+from eval.qualitative import select_cases, select_comparisons, write_cases
 from eval.registry import load_registry, prediction_model_fields
 from eval.slices import compute_slices_delta, evaluate_slices
 from infer.schema import Detection, ImagePrediction, ModelSpec, write_predictions_jsonl
@@ -175,11 +170,6 @@ def test_slice_delta_preserves_blank_rates_and_integer_counts(tmp_path: Path):
 
 def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
     coco, preds = _sample_coco_and_preds()
-    img_root = tmp_path / "imgs"
-    img_root.mkdir()
-    for img in coco["images"]:
-        Image.new("RGB", (640, 360), (20, 30, 40)).save(img_root / img["file_name"], "JPEG")
-
     cond = {
         "dataset": "ds",
         "dataset_hash": "abc",
@@ -221,20 +211,11 @@ def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
     assert missing_weather[0]["missing_share"] == pytest.approx(1 / 3, abs=1e-4)
     assert missing_weather[0]["low_sample"] == "true"
 
-    cases = select_and_render_cases(
-        coco, preds, per_a, mat_a, img_root, run_a / "qualitative", model_id="m_a", cases_per_type=2
-    )
+    cases = write_cases(per_a, mat_a, run_a / "qualitative", cases_per_type=2)
     assert (run_a / "qualitative" / "cases.csv").is_file()
     assert all(c["review_cause"] == "" for c in cases)
     assert cases and all(not c["image_path"] for c in cases)
     assert not list((run_a / "qualitative").rglob("*.jpg"))
-    exported = select_and_render_cases(
-        coco, preds, per_a, mat_a, img_root, tmp_path / "export", model_id="m_a",
-        cases_per_type=2, save_images=True,
-    )
-    assert [dict(row, image_path="") for row in exported] == cases
-    assert all((tmp_path / "export" / row["image_path"]).is_file() for row in exported)
-
     # 비교 조건 불일치 거부 (EV-8)
     m_bad = json.loads(json.dumps(m_a))
     m_bad["conditions"]["imgsz"] = 512
@@ -255,7 +236,7 @@ def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
         ),
         ImagePrediction(image_id=3, file_name="img3.jpg", width=640, height=360, model_id="m_b", detections=[]),
     ]
-    m_b, per_b, mat_b = evaluate_predictions(coco, preds_b, run_b, conditions=cond, model_id="m_b")
+    m_b, per_b, _ = evaluate_predictions(coco, preds_b, run_b, conditions=cond, model_id="m_b")
     evaluate_slices(
         coco, preds_b, per_b, meta_map, single_keys=("source", "weather", "presence"), composite_keys=(("weather", "time_of_day"),), output_csv=run_b / "slices.csv"
     )
@@ -266,18 +247,11 @@ def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
     delta_rows = compute_slices_delta(run_a / "slices.csv", run_b / "slices.csv", tmp_path / "slices_delta.csv")
     assert len(delta_rows) > 0
 
-    sbs = render_side_by_side_comparisons(
-        coco, preds, preds_b, per_a, per_b, mat_a, mat_b, img_root, tmp_path / "sbs", label_a="A", label_b="B"
-    )
+    sbs = select_comparisons(per_a, per_b)
     assert len(sbs) >= 1
     assert all(not row["image_path"] for row in sbs)
     assert not (tmp_path / "sbs").exists()
-    rendered = render_side_by_side_comparisons(
-        coco, preds, preds_b, per_a, per_b, mat_a, mat_b, img_root, tmp_path / "sbs",
-        label_a="A", label_b="B", save_images=True,
-    )
-    assert [dict(row, image_path="") for row in rendered] == sbs
-    assert all((tmp_path / "sbs" / row["image_path"]).is_file() for row in rendered)
+    assert {row["image_id"] for row in sbs} == {2, 3}
 
 
 def test_project_model_registry_valid():
