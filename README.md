@@ -87,22 +87,14 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini f
 | `configs/data/` | 학습용 LibreYOLO 데이터셋 YAML |
 | `configs/train/` | 학습, 모델, 실험, 추적 설정 |
 
-## 검증과 평가의 이미지 저장
+## 검증과 평가 기록
 
-기본 실행은 검수용 JPG를 만들지 않는다. 이미지 디코딩과 중복 검사, 평가 지표와 곡선은 유지한다.
+데이터 검증, 추론, 평가, 모델 비교에서는 검수용 JPG를 생성하지 않는다.
+기존 명령에서 `sample_count`, `save_case_images`, `eval.save_case_images`, `visualize.*` 옵션을 제거한다.
+이미지 디코딩, 중복 검사, 평가 지표와 성능 곡선은 유지한다.
 평가 사례는 `qualitative/cases.csv`에, 모델 간 개선·저하 사례는 `comparison.json`에 기록한다.
-내보낸 JPG가 없으면 `image_path`는 빈 값이다. 분할과 `image_id`, `file_name`으로 원본을 찾는다.
-FiftyOne에서 새 평가 결과를 보려면 별도로 가져와야 한다.
-
-| 실행 파일 | JPG 내보내기 인자 예시 |
-|---|---|
-| `scripts/data/validate_dataset.py` | `sample_count=12` |
-| `scripts/eval/evaluate.py` | `eval.save_case_images=true` |
-| `scripts/eval/compare_models.py` | `save_case_images=true` |
-| `scripts/infer/run_inference.py` | `visualize.count=12` |
-
+이전 파일 형식과의 호환을 위해 `image_path`는 빈 값으로, 검증 보고서의 `samples`는 빈 목록으로 둔다.
 데이터 검증에서 `overwrite=true`를 쓰면 이번에 생성한 결과 파일만 교체한다.
-검수 폴더와 과거 JPG는 남으므로 현재 실행의 샘플은 `report.json`의 `samples`로 확인한다.
 
 ## AI Hub 110 검수 화면
 
@@ -128,6 +120,32 @@ docker compose logs -f fiftyone
 가져온 라벨은 Docker 볼륨 `fiftyone-state`에 남는다. 재시작하면 저장된 데이터를 다시 연다.
 COCO나 검수 CSV가 바뀌어도 자동 갱신되지 않는다. 새 버전을 가져올 때는
 `docker/viewer.py`의 데이터셋 이름과 입력 경로, 예상 건수를 함께 확인한다.
+
+### 검증 세트의 모델별 판정
+
+[YOLO9-P2-S 전체 보기](http://127.0.0.1:5151/datasets/aihub-110-100k-640?view=yolo9-p2-s)에서
+검증 이미지 15,000장을 열 수 있다. 저장된 보기에서 모델 이름을 선택하면 세 가지 판정을 함께 표시한다.
+이름 끝에 `-tp`, `-fp`, `-fn`이 붙은 보기는 해당 박스가 있는 이미지와 그 판정의 박스만 표시한다.
+한 이미지에 여러 판정이 있을 수 있다. 왼쪽에서 표시할 필드를 선택하거나 해제한다.
+
+| 평가 실행 | 전체 보기 | 오검출 보기 | 미검출 보기 |
+|---|---|---|---|
+| 022 | `yolo9-p2-s` | `yolo9-p2-s-fp` | `yolo9-p2-s-fn` |
+| 023 | `dfine-s` | `dfine-s-fp` | `dfine-s-fn` |
+| 024 | `yolo9-s` | `yolo9-s-fp` | `yolo9-s-fn` |
+| 025 | `yolox-s` | `yolox-s-fp` | `yolox-s-fn` |
+| 026 | `rfdetr-s` | `rfdetr-s-fp` | `rfdetr-s-fn` |
+
+- 초록색 TP와 빨간색 FP는 모델의 예측 박스다. 신뢰도 0.25 이상인 예측을 신뢰도 순으로 평가하고 IoU 0.50 이상인 정답과 일대일로 연결한다.
+- 노란색 FN은 연결되지 않은 COCO 정답 박스다. 라벨 누락이 있으면 실제 사람도 FP로 집계될 수 있다.
+- 원본 정답과 여러 모델을 함께 보려면 `val`에서 `ground_truth`와 필요한 모델 필드만 켠다.
+
+서비스는 `outputs/runs/detect/eval/`을 읽기 전용으로 연결한다.
+`run.json`과 `metrics.json`으로 실행 조건을 확인하고 `matches.jsonl`의 예측 인덱스를
+`predictions.jsonl`에, 미검출 정답 ID를 `annotations/val.json`에 연결한다.
+재시작 시 실행 ID와 두 JSONL의 기록된 해시가 같으면 기존 필드를 재사용한다.
+실행 폴더가 없으면 기존 결과를 유지한다. 다른 실행으로 교체하려면
+`docker/viewer.py`의 `RUNS`와 폴더 패턴을 확인하고 `docker compose restart fiftyone`을 실행한다.
 
 ## 학습
 
