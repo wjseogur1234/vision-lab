@@ -39,7 +39,7 @@
 전처리, 학습, 추론, 평가는 모두 `lab`에서 실행한다.
 
 - `data/raw/`를 읽고 `data/processed/`에 결과를 쓴다.
-- 중간 파일은 `data/interim/`에 쓴다. 이 폴더는 지워도 된다.
+- 데이터셋 처리 중간 파일은 `data/interim/`에 쓴다. 이 폴더는 지워도 된다.
 - 학습 결과는 `outputs/`에 쓴다. [MLflow 기록 규격](docs/wiki/specs/tracking/mlflow-tracking-spec.md)을 따른다.
 - `.env`의 `RAW_DATA_DIR`은 읽기 전용으로 연결된다.
 - 호스트의 NVIDIA GPU를 `lab`에 할당한다.
