@@ -7,6 +7,7 @@ from pathlib import Path
 
 import fiftyone as fo
 from fiftyone import ViewField as F
+from review_results import review_rows
 
 ROOT = Path("/dataset")
 NAME = "aihub-110-100k-640"
@@ -100,6 +101,84 @@ def import_dataset():
     return ds
 
 
+RUNS = {22: "yolo9_p2-s", 23: "dfine-s", 24: "yolo9-s", 25: "yolox-s", 26: "rfdetr-s"}
+COLORS = {"tp": "#00cc66", "fp": "#ff3344", "fn": "#ffbf00"}
+
+
+def import_results(ds):
+    doc = json.loads((ROOT / "annotations/val.json").read_bytes())
+    images = {img["id"]: img for img in doc["images"]}
+    annotations = defaultdict(dict)
+    for ann in doc["annotations"]:
+        annotations[ann["image_id"]][ann["id"]] = ann["bbox"]
+    val = ds.match(F("split") == "val")
+    ids, indices, paths = val.values(["id", "image_id", "filepath"])
+    sample_ids = dict(zip(indices, ids))
+    if len(ids) != SIZES["val"] or sample_ids.keys() != images.keys():
+        raise ValueError("Unexpected validation split")
+    for idx, path in zip(indices, paths):
+        if Path(path) != ROOT / "images" / images[idx]["file_name"]:
+            raise ValueError(path)
+
+    for number, model in RUNS.items():
+        runs = list(Path("/eval").glob(f"run-{number:03d}__*__val__ft__110_100k"))
+        if not runs:
+            print("No local evaluation for", model, "leaving saved data unchanged")
+            continue
+        (run,) = runs
+        record = json.loads((run / "run.json").read_bytes())
+        metrics = json.loads((run / "metrics.json").read_bytes())
+        fixed = metrics["fixed"]
+        if (record["status"], record["model"], record["dataset"], record["split"],
+            fixed["conf"], fixed["iou"]) != (
+            "completed", model, "detect-person-110-100k-640", "val", 0.25, 0.5
+        ):
+            raise ValueError(run)
+        fields = {k: model.replace("-", "_") + "_" + k for k in COLORS}
+        versions = ds.info.get("val_results", {})
+        version = [record[k] for k in ("id", "predictions_sha256", "matches_sha256")]
+        if versions.get(model) == version and all(
+            ds.has_sample_field(f) for f in fields.values()
+        ):
+            print("Reusing", model)
+            continue
+
+        print("Importing", run.name)
+        values = {k: {} for k in fields}
+        for idx, boxes in review_rows(run, record, images, annotations):
+            img = images[idx]
+            for key, items in boxes.items():
+                if items:
+                    values[key][sample_ids[idx]] = fo.Detections(detections=[
+                        detection(box, img["width"], img["height"], result=key, **attrs)
+                        for box, attrs in items
+                    ])
+        for key, rows_by_id in values.items():
+            if sum(len(v.detections) for v in rows_by_id.values()) != fixed[key]:
+                raise ValueError(f"{model}: unexpected {key} count")
+        for key, field in fields.items():
+            if not ds.has_sample_field(field):
+                ds.add_sample_field(field, fo.EmbeddedDocumentField, embedded_doc_type=fo.Detections)
+            data = {sid: values[key].get(sid) for sid in ids}
+            ds.set_values(field, data, key_field="id", expand_schema=False, progress=False)
+            count = val.count(field + ".detections")
+            print(field, count, "boxes in", len(values[key]), "images")
+            if count != fixed[key]:
+                raise ValueError(field)
+        name = model.replace("_", "-")
+        visible = ["split", "image_id", "video"]
+        ds.save_view(name, val.select_fields(visible + list(fields.values())), overwrite=True)
+        for key, field in fields.items():
+            view = val.exists(field).select_fields(visible + [field])
+            ds.save_view(name + "-" + key, view, color=COLORS[key], overwrite=True)
+        scheme = ds.app_config.color_scheme
+        scheme.fields = [item for item in scheme.fields if item["path"] not in fields.values()] + [
+            {"path": field, "fieldColor": COLORS[key]} for key, field in fields.items()
+        ]
+        ds.info["val_results"] = {**versions, model: version}
+        ds.save()
+
+
 if __name__ == "__main__":
     dataset = fo.load_dataset(NAME) if fo.dataset_exists(NAME) else import_dataset()
     if dataset.app_config.color_scheme is None:
@@ -112,6 +191,7 @@ if __name__ == "__main__":
             ],
         )
         dataset.save()
+    import_results(dataset)
     print("Ready", len(dataset), dataset.list_saved_views())
     session = fo.launch_app(dataset, address="0.0.0.0", port=5151, remote=True)
     session.wait(-1)

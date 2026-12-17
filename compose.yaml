@@ -55,6 +55,8 @@ services:
       - ./data/processed/detect-person-110-100k-640:/dataset:ro
       - ./outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1:/audit:ro
       - ./docker/viewer.py:/viewer.py:ro
+      - ./src/eval/review_results.py:/review_results.py:ro
+      - ./outputs/runs/detect/eval:/eval:ro
       - fiftyone-state:/state
     ports:
       - "127.0.0.1:5151:5151"

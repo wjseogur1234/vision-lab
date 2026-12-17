@@ -8,7 +8,6 @@ import math
 from collections.abc import Callable
 from pathlib import Path
 
-from data.dataset_input import resolve_image_root
 from data.metadata import verify_metadata_inputs
 from eval import metrics as eval_metrics
 from eval import qualitative as eval_qual
@@ -82,7 +81,6 @@ def _evaluation_directory(
         name=config.get("name"),
         run_kind="eval",
         change_method=str(config["tracking"].get("change_method") or "eval"),
-        visualize={"count": 0, "conf": 0.25},
     )
     return run_inference(inference, repo_dir)
 
@@ -110,17 +108,11 @@ def _evaluate_details(
 
     cases_per_type = int(eval_cfg.get("qualitative_cases_per_type", 20))
     if cases_per_type > 0:
-        image_root = resolve_image_root(inputs.dataset_dir)
         logger.info("정성 사례 선별 시작: 유형별 최대 %d장", cases_per_type)
-        eval_qual.select_and_render_cases(
-            inputs.coco,
-            inputs.predictions,
+        eval_qual.write_cases(
             per_image_rows,
             match_records,
-            image_root,
             inputs.run_dir / "qualitative",
-            model_id=inputs.model_id,
-            save_images=eval_cfg.get("save_case_images", False),
             cases_per_type=cases_per_type,
             seed=int(eval_cfg.get("qualitative_seed", 0)),
             metadata_by_file=metadata_by_file,

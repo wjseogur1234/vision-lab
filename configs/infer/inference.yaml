@@ -5,7 +5,3 @@ defaults:
   - _self_
 
 output_root: outputs/runs/detect/infer
-
-visualize:
-  count: 0
-  conf: 0.25

@@ -7,6 +7,5 @@ run_a: null
 run_b: null
 dataset_dir: data/processed/detect-person-all-640
 output_root: outputs/runs/detect/eval/compare
-save_case_images: false
 max_improved: 10
 max_degraded: 10

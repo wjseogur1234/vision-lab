@@ -7,9 +7,6 @@ dataset: detect-person-all-640
 dataset_dir: data/processed/${dataset}
 output_dir: outputs/runs/detect/eval/data/${dataset}
 splits: [train, val, test]
-# GT 미리보기 JPG가 필요할 때만 양수로 지정한다.
-sample_count: 0
-seed: 0
 overwrite: false
 check_image_decode: true
 check_content_duplicates: true

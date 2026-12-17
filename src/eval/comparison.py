@@ -3,13 +3,12 @@
 import logging
 from pathlib import Path
 
-from data.dataset_input import resolve_image_root
 from eval import qualitative as eval_qual
 from eval import slices as eval_slices
 from eval.inputs import index_predictions, read_run_predictions
 from tracking import rundir
 from tracking.schema import BEST_CONF_KEYS, COCO_KEYS, FIXED_KEYS, LATENCY_KEYS, NEGATIVE_KEYS
-from utils.file_io import read_csv, read_json, read_jsonl, write_json
+from utils.file_io import read_csv, read_json, write_json
 
 logger = logging.getLogger(__name__)
 
@@ -130,17 +129,13 @@ def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:
     return info, metrics, latency
 
 
-def load_run_artifacts(
+def load_comparison_rows(
     run_dir: Path, record: dict, coco_doc: dict
-) -> tuple[list, list[dict], list[dict]]:
-    """나란히 비교에 필요한 predictions·per_image·matches를 읽는다."""
+) -> list[dict]:
+    """예측과 COCO의 대응을 검증하고 이미지별 집계를 읽는다."""
     predictions = read_run_predictions(run_dir, record)
     index_predictions(coco_doc, predictions, model_id=record["model_id"])
-    return (
-        predictions,
-        read_csv(run_dir / "per_image.csv"),
-        read_jsonl(run_dir / "matches.jsonl"),
-    )
+    return read_csv(run_dir / "per_image.csv")
 
 
 def compare_runs(
@@ -149,7 +144,6 @@ def compare_runs(
     *,
     dataset_dir: Path,
     output_root: Path = Path("outputs/runs/detect/eval/compare"),
-    save_case_images: bool = False,
     max_improved: int = 10,
     max_degraded: int = 10,
 ) -> Path:
@@ -185,21 +179,9 @@ def compare_runs(
         ann_path = Path(dataset_dir) / "annotations" / f"{split}.json"
         if ann_path.is_file():
             coco_doc = read_json(ann_path)
-            preds_a, per_a, matches_a = load_run_artifacts(run_a_dir, info_a, coco_doc)
-            preds_b, per_b, matches_b = load_run_artifacts(run_b_dir, info_b, coco_doc)
-            comparison["side_by_side"] = eval_qual.render_side_by_side_comparisons(
-                coco_doc,
-                preds_a,
-                preds_b,
-                per_a,
-                per_b,
-                matches_a,
-                matches_b,
-                resolve_image_root(Path(dataset_dir)),
-                out_dir / "side_by_side",
-                label_a=str(info_a["model_id"]),
-                label_b=str(info_b["model_id"]),
-                save_images=save_case_images,
+            comparison["side_by_side"] = eval_qual.select_comparisons(
+                load_comparison_rows(run_a_dir, info_a, coco_doc),
+                load_comparison_rows(run_b_dir, info_b, coco_doc),
                 max_improved=max_improved,
                 max_degraded=max_degraded,
             )

@@ -20,8 +20,6 @@ def main(cfg):
             Path(config["dataset_dir"]),
             Path(config["output_dir"]),
             splits=config["splits"],
-            sample_count=int(config["sample_count"]),
-            seed=int(config["seed"]),
             overwrite=bool(config["overwrite"]),
             check_image_decode=bool(config["check_image_decode"]),
             check_content_duplicates=bool(config["check_content_duplicates"]),

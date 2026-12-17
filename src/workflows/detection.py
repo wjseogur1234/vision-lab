@@ -124,8 +124,6 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
             detector = load(spec, device=str(config["device"]))
             record["inference"]["device"] = detector.device
 
-            vis_cfg = config.get("visualize") or {}
-            vis_count = int(vis_cfg.get("count", 0))
             pred_path = run_dir / "predictions.jsonl"
             summary = run_dataset_inference(
                 detector,
@@ -135,9 +133,6 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
                 **options,
                 batch_size=int(inf_cfg["batch"]),
                 limit=inf_cfg.get("limit"),
-                visualize_dir=(run_dir / "visualizations") if vis_count > 0 else None,
-                visualize_count=vis_count,
-                visualize_conf=float(vis_cfg.get("conf", 0.25)),
             )
             record["predictions_sha256"] = provenance.short_sha256(pred_path)
             record["inference_summary"] = summary

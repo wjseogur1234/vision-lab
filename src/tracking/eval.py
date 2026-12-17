@@ -189,7 +189,7 @@ def flatten_evaluation_metrics(
 def _log_eval_artifacts(run_dir: Path) -> None:
     """ADR-0009 4A: 경량 요약·차트·diff만 올린다.
 
-    predictions.jsonl, matches.jsonl, per_image.csv, qualitative/*.jpg는 로컬 SoT로 남긴다.
+    predictions.jsonl, matches.jsonl, per_image.csv는 로컬 SoT로 남긴다.
     """
     single_files = (
         "config.yaml",

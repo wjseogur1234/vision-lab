@@ -5,7 +5,6 @@
 
 import logging
 import math
-import random
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -17,7 +16,6 @@ from tempfile import TemporaryDirectory
 from PIL import Image, UnidentifiedImageError
 
 from utils.file_io import sha256_file, write_csv, write_json
-from utils.visualizer import GT_COLOR, draw_boxes, save_image
 
 from .child_zone import capture_group
 from .dataset_input import read_dataset_inputs, read_dataset_metadata, resolve_image_root
@@ -102,60 +100,6 @@ def _inspect_image_file(
             return file_name, "size_mismatch", digest_hex, actual_size
 
     return file_name, None, digest_hex, actual_size
-
-
-def _save_gt_samples(
-    documents: dict[str, dict],
-    anns_by_split_image: dict[str, dict[int, list[dict]]],
-    image_root: Path,
-    samples_dir: Path,
-    sample_count: int,
-    seed: int,
-) -> list[str]:
-    if sample_count <= 0:
-        return []
-    samples_dir.mkdir(parents=True, exist_ok=True)
-    rng = random.Random(seed)
-    splits = [split for split in documents if documents[split].get("images")]
-    if not splits:
-        return []
-    per_split = max(1, math.ceil(sample_count / len(splits)))
-    saved: list[str] = []
-
-    for split in splits:
-        images = sorted(documents[split]["images"], key=lambda item: item["file_name"])
-        anns_map = anns_by_split_image[split]
-        positives = [img for img in images if anns_map.get(img["id"])]
-        negatives = [img for img in images if not anns_map.get(img["id"])]
-        chosen: list[dict] = []
-        pos_quota = max(1, per_split - (1 if negatives and per_split >= 3 else 0))
-        if positives:
-            chosen.extend(rng.sample(positives, min(pos_quota, len(positives))))
-        rem = per_split - len(chosen)
-        if rem > 0 and negatives:
-            chosen.extend(rng.sample(negatives, min(rem, len(negatives))))
-
-        for idx, img in enumerate(chosen):
-            if len(saved) >= sample_count:
-                break
-            path = image_root / img["file_name"]
-            if not path.is_file():
-                continue
-            try:
-                with Image.open(path) as raw:
-                    gt_boxes = [
-                        {"bbox": ann["bbox"], "label": "person"}
-                        for ann in anns_map.get(img["id"], [])
-                    ]
-                    rendered = draw_boxes(
-                        raw, gt_boxes, color=GT_COLOR, width=2, label_key=None, score_key=None
-                    )
-            except (OSError, UnidentifiedImageError):
-                continue
-            out_name = f"{split}_{idx:02d}_id{img['id']}.jpg"
-            save_image(rendered, samples_dir / out_name)
-            saved.append(out_name)
-    return saved
 
 
 class _IssueLog:
@@ -512,8 +456,6 @@ def validate_dataset(
     output_dir: Path,
     *,
     splits: Sequence[str] = ("train", "val", "test"),
-    sample_count: int = 0,
-    seed: int = 0,
     overwrite: bool = False,
     check_image_decode: bool = True,
     check_content_duplicates: bool = True,
@@ -554,10 +496,6 @@ def validate_dataset(
     with TemporaryDirectory(dir=output_dir.parent) as staging:
         temporary = Path(staging)
         _write_tables(temporary, issues, scan)
-        saved_samples = _save_gt_samples(
-            documents, scan.anns_by_split_image, image_root, temporary / "samples", sample_count, seed
-        )
-
         issue_counts = dict(sorted(Counter(row["check"] for row in issues.rows).items()))
         report = {
             "schema_version": 1,
@@ -577,7 +515,7 @@ def validate_dataset(
                 "passed_critical": not any(k in CRITICAL_CHECKS for k in issue_counts),
             },
             "splits": scan.split_summary,
-            "samples": saved_samples,
+            "samples": [],
         }
         write_json(temporary / "report.json", report)
 

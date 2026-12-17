@@ -15,7 +15,6 @@ from tqdm import tqdm
 from infer.models import Detector, sync_if_cuda
 from infer.schema import ImagePrediction, write_predictions_jsonl
 from utils.file_io import read_json
-from utils.visualizer import PRED_COLOR, draw_boxes, save_image
 
 logger = logging.getLogger(__name__)
 
@@ -125,9 +124,6 @@ def run_dataset_inference(
     max_det: int = 300,
     batch_size: int = 16,
     limit: int | None = None,
-    visualize_dir: Path | None = None,
-    visualize_count: int = 0,
-    visualize_conf: float = 0.25,
 ) -> dict:
     """COCO 분할 JSON 전체를 배치 추론해 predictions.jsonl에 스트리밍 저장한다."""
     _validate_batch_size(batch_size)
@@ -142,7 +138,6 @@ def run_dataset_inference(
 
     def predictions() -> Iterator[ImagePrediction]:
         nonlocal total_detections
-        vis_saved = 0
         batches = _predict_batches(
             detector,
             images,
@@ -154,19 +149,9 @@ def run_dataset_inference(
             batch_size=batch_size,
             show_progress=True,
         )
-        for imgs, preds in batches:
-            for img, pred in zip(imgs, preds):
+        for _, preds in batches:
+            for pred in preds:
                 total_detections += len(pred.detections)
-                if visualize_dir is not None and vis_saved < visualize_count:
-                    vis_boxes = [
-                        {"bbox": d.bbox, "label": "person", "score": d.score}
-                        for d in pred.detections
-                        if d.score >= visualize_conf
-                    ]
-                    rendered = draw_boxes(img, vis_boxes, color=PRED_COLOR, label_key="label")
-                    filename = f"pred_{vis_saved:02d}_id{pred.image_id}.jpg"
-                    save_image(rendered, Path(visualize_dir) / filename)
-                    vis_saved += 1
                 yield pred
 
     t_start = time.perf_counter()

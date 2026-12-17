@@ -1,4 +1,4 @@
-"""정성 평가: 사례 자동 선별, GT·예측 시각화, 두 모델 나란히 비교 (TASK-07, QL-1~QL-5).
+"""정성 평가: 사례 자동 선별, 두 모델의 개선·저하 비교 (TASK-07, QL-1~QL-5).
 
 review_cause는 사람이 검토해 적는다. 코드는 빈 값으로 둔다.
 """
@@ -7,20 +7,7 @@ import random
 from collections.abc import Sequence
 from pathlib import Path
 
-from PIL import Image
-
-from data.dataset_input import annotations_by_image
-from infer.schema import ImagePrediction
 from utils.file_io import write_csv
-from utils.visualizer import (
-    FN_COLOR,
-    FP_COLOR,
-    GT_COLOR,
-    TP_COLOR,
-    draw_gt_and_predictions,
-    make_side_by_side,
-    save_image,
-)
 
 CASE_FIELDS = (
     "case_type",
@@ -34,43 +21,6 @@ CASE_FIELDS = (
 
 # (사례 유형, [(이미지별 결과 행, 선택 이유)])
 CaseSelection = list[tuple[str, list[tuple[dict, str]]]]
-
-
-def _render_single_case(
-    image_path: Path,
-    gts: Sequence[dict],
-    pred_obj: ImagePrediction | None,
-    match_rec: dict,
-    title: str,
-) -> Image.Image:
-    with Image.open(image_path) as raw:
-        img = raw.convert("RGB")
-
-    missed_ids = {int(m["ann_id"]) for m in match_rec.get("missed", [])}
-    gt_boxes = [
-        {
-            "bbox": ann["bbox"],
-            "color": FN_COLOR if int(ann["id"]) in missed_ids else GT_COLOR,
-        }
-        for ann in gts
-    ]
-
-    dets = pred_obj.detections if pred_obj is not None else []
-    pred_boxes = []
-    for rec in match_rec.get("predictions", []):
-        idx = int(rec["index"])
-        if idx >= len(dets):
-            continue
-        is_tp = rec["result"] == "tp"
-        pred_boxes.append(
-            {
-                "bbox": dets[idx].bbox,
-                "label": "TP" if is_tp else "FP",
-                "score": rec["score"],
-                "color": TP_COLOR if is_tp else FP_COLOR,
-            }
-        )
-    return draw_gt_and_predictions(img, gt_boxes, pred_boxes, title=title)
 
 
 def _filter_rows(
@@ -158,72 +108,18 @@ def select_cases(
     ]
 
 
-def _render_cases(
-    selections: CaseSelection,
-    coco_doc: dict,
-    predictions: Sequence[ImagePrediction],
-    match_records: Sequence[dict],
-    image_root: Path,
-    output_dir: Path,
-    model_id: str,
-    save_images: bool,
-) -> list[dict]:
-    """고른 사례를 유형별 폴더에 그리고 cases.csv 행을 만든다. 이미지가 없으면 행만 남긴다."""
-    if save_images:
-        gt_by_img = annotations_by_image(coco_doc)
-        pred_by_img = {int(p.image_id): p for p in predictions}
-        match_by_img = {int(m["image_id"]): m for m in match_records}
-
-    case_rows: list[dict] = []
-    for case_type, items in selections:
-        for rank, (row, reason) in enumerate(items, start=1):
-            img_id = int(row["image_id"])
-            fname = row["file_name"]
-            img_path = image_root / fname
-            rel_out = ""
-            if save_images and img_path.is_file():
-                rel_out = f"{case_type}/{rank:02d}_id{img_id}.jpg"
-                title = f"{model_id} | {case_type} | {reason}"
-                rendered = _render_single_case(
-                    img_path,
-                    gt_by_img.get(img_id, []),
-                    pred_by_img.get(img_id),
-                    match_by_img.get(img_id, {}),
-                    title,
-                )
-                save_image(rendered, output_dir / rel_out)
-            case_rows.append(
-                {
-                    "case_type": case_type,
-                    "file_name": fname,
-                    "image_id": img_id,
-                    "reason": reason,
-                    "image_path": rel_out,
-                    "review_cause": "",
-                    "review_note": "",
-                }
-            )
-    return case_rows
-
-
-def select_and_render_cases(
-    coco_doc: dict,
-    predictions: Sequence[ImagePrediction],
+def write_cases(
     per_image_rows: Sequence[dict],
     match_records: Sequence[dict],
-    image_root: Path,
     output_dir: Path,
     *,
-    model_id: str,
-    save_images: bool = False,
     cases_per_type: int = 20,
     seed: int = 0,
     metadata_by_file: dict[str, dict] | None = None,
     filter_key: str | None = None,
     filter_value: str | None = None,
 ) -> list[dict]:
-    """6가지 정성 사례를 선별하고 요청 시 JPG를 저장한다(eval-inference-architecture 5.3절)."""
-    image_root = Path(image_root)
+    """검수할 사례를 선별해 CSV로 저장한다."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     selections = select_cases(
@@ -235,39 +131,31 @@ def select_and_render_cases(
         filter_key=filter_key,
         filter_value=filter_value,
     )
-    case_rows = _render_cases(
-        selections, coco_doc, predictions, match_records, image_root, output_dir, model_id, save_images
-    )
+    case_rows = [
+        {
+            "case_type": case_type,
+            "file_name": row["file_name"],
+            "image_id": int(row["image_id"]),
+            "reason": reason,
+            "image_path": "",
+            "review_cause": "",
+            "review_note": "",
+        }
+        for case_type, items in selections
+        for row, reason in items
+    ]
     write_csv(output_dir / "cases.csv", CASE_FIELDS, case_rows)
     return case_rows
 
 
-def render_side_by_side_comparisons(
-    coco_doc: dict,
-    preds_a: Sequence[ImagePrediction],
-    preds_b: Sequence[ImagePrediction],
+def select_comparisons(
     per_image_a: Sequence[dict],
     per_image_b: Sequence[dict],
-    matches_a: Sequence[dict],
-    matches_b: Sequence[dict],
-    image_root: Path,
-    output_dir: Path,
     *,
-    label_a: str,
-    label_b: str,
-    save_images: bool = False,
     max_improved: int = 10,
     max_degraded: int = 10,
 ) -> list[dict]:
-    """개선·저하 사례를 반환하고 요청 시 두 모델의 결과를 나란히 그린다."""
-    image_root = Path(image_root)
-    output_dir = Path(output_dir)
-    if save_images:
-        gt_by_img = annotations_by_image(coco_doc)
-        pa_map = {int(p.image_id): p for p in preds_a}
-        pb_map = {int(p.image_id): p for p in preds_b}
-        ma_map = {int(m["image_id"]): m for m in matches_a}
-        mb_map = {int(m["image_id"]): m for m in matches_b}
+    """두 평가의 FP와 FN 합계가 가장 많이 변한 사례를 고른다."""
     ra_map = {int(r["image_id"]): r for r in per_image_a}
     rb_map = {int(r["image_id"]): r for r in per_image_b}
 
@@ -292,24 +180,7 @@ def render_side_by_side_comparisons(
 
     saved: list[dict] = []
     for tag, items in (("improved", improved), ("degraded", degraded)):
-        for rank, (delta_err, fn_delta, fname, img_id) in enumerate(items, start=1):
-            img_path = image_root / fname
-            out_name = ""
-            if save_images and img_path.is_file():
-                ra, rb = ra_map[img_id], rb_map[img_id]
-                title_a = f"{label_a} | TP={ra['tp']} FP={ra['fp']} FN={ra['fn']}"
-                title_b = f"{label_b} | TP={rb['tp']} FP={rb['fp']} FN={rb['fn']}"
-                left = _render_single_case(
-                    img_path, gt_by_img.get(img_id, []), pa_map.get(img_id),
-                    ma_map.get(img_id, {}), title_a,
-                )
-                right = _render_single_case(
-                    img_path, gt_by_img.get(img_id, []), pb_map.get(img_id),
-                    mb_map.get(img_id, {}), title_b,
-                )
-                combined = make_side_by_side(left, right)
-                out_name = f"{tag}_{rank:02d}_id{img_id}.jpg"
-                save_image(combined, output_dir / out_name)
+        for delta_err, fn_delta, fname, img_id in items:
             saved.append(
                 {
                     "category": tag,
@@ -317,7 +188,7 @@ def render_side_by_side_comparisons(
                     "file_name": fname,
                     "delta_error": delta_err,
                     "fn_delta": fn_delta,
-                    "image_path": out_name,
+                    "image_path": "",
                 }
             )
     return saved
