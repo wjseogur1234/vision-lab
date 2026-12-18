@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.3.0-draft.41"
+version: "0.3.0-draft.42"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
@@ -636,7 +636,7 @@ flowchart TB
 - 학습 진입점은 `train.pipeline.run_training`을 부른다.
   다른 학습 모듈은 `train.pipeline`이 부른다(6절).
 - [공통 설정](../../../../scripts/_common/cli.py)의 `resolve_config`가 보간과 로그 설정을 맡는다.
-- 전처리 진입점은 `exit_on_error`로 예상한 오류를 로그에 남기고 끝낸다. 사용법 오류는 종료 코드 2, 나머지는 1이다.
+- 전처리 진입점과 `compare_models`는 `exit_on_error`로 예상한 오류를 로그에 남기고 끝낸다. 사용법 오류는 종료 코드 2, 나머지는 1이다.
   실행 기록의 `command`는 `command_line()`으로 만든다.
 - `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다.
 - Phase 2의 추론·평가 모듈은 [eval-inference-architecture](../evaluation/eval-inference-architecture.md)에 있다.

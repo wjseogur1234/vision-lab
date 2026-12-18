@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.77"
+version: "0.15.0-draft.78"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,13 @@ updated: 2026-12-18
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-18] schema | 남은 진입점에 `exit_on_error` 적용
+
+- 적용: `compare_models`, `extract_child_frames`, `propose_splits`.
+- `compare_models`는 `run_a`나 `run_b`가 없으면 종료 코드 2로 끝난다.
+- `extract_child_frames`는 결과를 `print` 대신 로그로 남긴다.
+- 갱신: [training-architecture](specs/training/training-architecture.md)
 
 ## [2026-12-18] schema | 전처리 진입점의 오류 종료 처리를 `_common`으로 모음
 
