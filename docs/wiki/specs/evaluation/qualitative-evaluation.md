@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.9"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -14,7 +14,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # 정성적 평가 방법
@@ -127,14 +127,16 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 `max_improved=10 max_degraded=10`으로 실행하면 비교 그림도 저장한다.
 왼쪽은 기준 가중치 A, 오른쪽은 학습 가중치 B의 결과다.
 비교 도구는 이미지마다 FP와 FN을 더한다.
-학습 후 합계에서 학습 전 합계를 뺀다.
+B의 합계에서 A의 합계를 뺀다.
 음수는 개선, 양수는 저하로 분류한다. 기본값은 각 최대 10장이다.
 합계가 같아도 놓친 사람과 새로 찾은 사람이 다를 수 있다.
 [비교 폴더](eval-inference-architecture.md#56-비교-폴더) · [비교 설정](../../../../configs/eval/compare.yaml)
 
 ### YOLO9-P2-S 검증 사례
 
-평가 `run-020`과 `run-002`의 비교 그림은
+아래 표는 과거 0에폭 초기화 확인 기록이다.
+현재 성능 비교는 학습한 YOLO9-S(평가 `run-007`)를 A로 쓴다.
+당시 평가 `run-020`과 `run-002`의 비교 그림은
 `outputs/runs/compare/yolo9_p2-s/val/side_by_side/`에 있다.
 단일 실행의 사례는 2절의 `run` 폴더에서 찾는다.
 
@@ -147,7 +149,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 세 장은 모두 역곡남부역사거리에서 촬영했다.
 `5748`은 야간처럼 보인다. 기록된 시간대는 `afternoon`이다.
 메타데이터와 관찰이 다르면 두 값을 검토 기록에 남긴다.
-[기존 관찰 기록](../../plans/phase_2/evaluation/error-analysis-strategy.md#11-확인한-대표-실패비교-사례) · [P2 비교 쌍](../../records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
+[기존 관찰 기록](../../plans/phase_2/evaluation/error-analysis-strategy.md#11-확인한-대표-실패비교-사례) · [P2 초기화 확인](../../records/experiments/baseline-evaluation-report.md#부록-p2-초기화-확인)
 
 ## 5. 원인 가설을 기록하고 검증한다
 

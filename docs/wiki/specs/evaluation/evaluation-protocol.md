@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.14"
+version: "0.0.0-draft.17"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
 sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # 평가 프로토콜
@@ -56,31 +56,33 @@ updated: 2026-12-15
 ## 3. 평가 대상
 
 같은 구조의 기준 가중치와 학습 가중치를 1쌍으로 묶는다.
-5쌍의 경로와 해시는 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 확인한다.
+파인튜닝 전후 비교는 COCO 사전 학습 4쌍만 보고한다.
+[P2 성능 비교](../../records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교)는 학습한 `yolo9-s.run-004.best`를 기준으로 한다.
+가중치 9개의 경로와 해시는 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 확인한다.
 
 | 모델 ID | 역할 | 가중치 | 비교할 기준 가중치 |
 |---|---|---|---|
 | `yolox-s.pretrained` | `initial_baseline` | `weights/baseline/v1/yolox-s.pt` | — |
 | `yolo9-s.pretrained` | `initial_baseline` | `weights/baseline/v1/yolo9-s.pt` | — |
-| `yolo9_p2-s.init` | `initial_baseline` | `weights/baseline/v1/yolo9_p2-s.pt` | — |
 | `dfine-s.pretrained` | `initial_baseline` | `weights/baseline/v1/dfine-s.pt` | — |
 | `rfdetr-s.pretrained` | `initial_baseline` | `weights/baseline/v1/rfdetr-s.pt` | — |
 | `yolox-s.run-002.best` | `finetuned` | `outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640/weights/checkpoint/best_e50.pt` | `yolox-s.pretrained` |
-| `yolo9_p2-s.run-003.best` | `finetuned` | `outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/checkpoint/best_e50.pt` | `yolo9_p2-s.init` |
+| `yolo9_p2-s.run-003.best` | `finetuned` | `outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/checkpoint/best_e50.pt` | — |
 | `yolo9-s.run-004.best` | `finetuned` | `outputs/runs/detect/train/run-004__yolo9-s__finetuning-vanilla_finetune__all640/weights/checkpoint/best_e50.pt` | `yolo9-s.pretrained` |
 | `dfine-s.run-005.best` | `finetuned` | `outputs/runs/detect/train/run-005__dfine-s__finetuning-vanilla_finetune__all640/weights/checkpoint/best_e50.pt` | `dfine-s.pretrained` |
 | `rfdetr-s.run-007.best` | `finetuned` | `outputs/runs/detect/train/run-007__rfdetr-s__finetuning-vanilla_finetune__all640/weights/checkpoint/best_e50.pt` | `rfdetr-s.pretrained` |
 
-- 기준 가중치 ID는 `<모델>.pretrained` 또는 `yolo9_p2-s.init`이다.
+- 기준 가중치 ID는 `<모델>.pretrained` 형식이다.
 - 학습 가중치 ID는 `<모델>.<학습 실행 번호>.best`다.
 - 학습 가중치 5개는 50에폭 학습의 `best.pt` 사본이다(2026-12-13).
   같은 학습을 100에폭으로 늘리면 원래 경로의 `best.pt`가 바뀔 수 있다.
   그래서 연장 전에 `weights/checkpoint/best_e50.pt`로 복사했다. SHA-256은 같다.
   [학습 연장](../training/training-logging-design.md#학습-연장)
 - `<모델>`은 `configs/train/model/`의 이름과 같다.
-- `yolo9_p2-s`는 공개된 사전 학습 가중치가 없다. 학습은 `yolo9-s` 가중치를 옮겨 받아 시작했다.
+- `yolo9_p2-s`는 YOLO9-S의 헤드에 P2 검출 분기를 추가한 모델이다.
+  공통 층의 가중치를 유지하고 P2 연결층과 검출 분기를 초기화했다.
   학습 `run-003`의 초기 상태는 저장되지 않았다.
-  비교에는 학습 `run-008`에서 별도로 만든 0에폭 가중치를 쓴다.
+  학습 `run-008`의 0에폭 가중치는 레지스트리에서 제외했다.
   새 P2 학습의 초기 상태는 각 실행의 `provenance.baseline_weights`에서 확인한다.
   [P2 가중치 준비](../../records/libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
 - 학습 가중치는 검증 `mAP50-95`가 가장 높은 [최고 체크포인트](../../plans/phase_1/baseline/baseline-spec.md#3-학습-조건-제안)를 쓴다.
@@ -90,9 +92,9 @@ updated: 2026-12-15
 | 모델 | 모델 class | 평가 category |
 |---|---|---|
 | 사전 학습 4종 | COCO 80개. `person`은 index 0 | index 0만 남긴다. `category_id` 1로 바꾼다 |
-| P2 초기 가중치와 학습 가중치 5개 | 1개. `person`은 index 0 | `category_id` 1로 바꾼다 |
+| 학습 가중치 5개 | 1개. `person`은 index 0 | `category_id` 1로 바꾼다 |
 
-- 기존 가중치 9개의 `names`는 2026-12-11에 `lab`에서 읽었다. P2 초기 가중치의 대응은 레지스트리에서 확인한다.
+- 기존 가중치 9개의 `names`는 2026-12-11에 `lab`에서 읽었다.
 - 평가 데이터의 `categories`는 `[{"id": 1, "name": "person"}]`이다.
 - 사전 학습 모델은 추론할 때 `classes=[0]`으로 거른다. 나머지 class의 예측은 버린다.
 - class 대응은 레지스트리의 `class_map`에 적는다. 예: `{0: 1}`.
@@ -213,7 +215,8 @@ class가 1개라서 2×2 표로 적는다.
   비교 도구는 조건이 다르면 멈춘다.
 - 같은 데이터셋 이름이라도 `dataset_hash`나 `split_hash`가 다르면 비교하지 않는다.
 - `experiment.status`가 `valid`인 Run만 비교한다. [mlflow-tracking-spec 7.3절](../tracking/mlflow-tracking-spec.md#73-확장-tags)
-- 학습 가중치와 구조가 같은 기준 가중치를 비교한다. 변화량(Δ)을 적는다.
+- 파인튜닝 전후는 같은 구조의 가중치끼리 비교한다.
+- P2 구조 비교에서는 학습한 YOLO9-S를 기준으로 삼는다. Δ는 P2에서 YOLO9-S를 뺀 값이다.
 
 ### 10.1 회귀 확인
 

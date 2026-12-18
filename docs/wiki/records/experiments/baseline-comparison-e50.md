@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.11"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # 기준선 50 epoch 모델 비교
@@ -13,7 +13,7 @@ updated: 2026-12-15
 `detect-person-all-640`으로 5개 모델을 50 epoch 학습했다.
 이 페이지는 그 결과를 비교한다.
 이 문서의 수치는 검증 분할(`val`)에서 얻었다.
-최종 평가(`test`)는 [파인튜닝 전후 비교](baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)에 있다.
+최종 평가(`test`)는 [파인튜닝 전후 비교](baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)와 [YOLO9-S 대비 P2 비교](baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교)에 있다.
 각 실행의 [최고 체크포인트](../../GLOSSARY.md#모델-비교)와 프로젝트 기준 모델을 구분한다.
 
 > [!note] 근거
@@ -45,7 +45,7 @@ updated: 2026-12-15
 | 데이터 | `detect-person-all-640` (640×360 해상도 축소본, [ADR-0008](../../specs/adr/adr-0008-resized-ssd-training-copy.md)) |
 | 분할 | train 70,169장, val 15,055장 |
 | 클래스 | `person` 1개 |
-| 시작 가중치 | 각 모델의 COCO 사전 학습 가중치. `yolo9_p2-s`는 `yolo9-s`에서 옮겨 받음 ([libreyolo-models](../libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)) |
+| 시작 가중치 | 4개 모델은 COCO 사전 학습 가중치를 썼다. P2 헤드 변형 모델은 YOLO9-S의 호환 가중치로 초기화했다 ([libreyolo-models](../libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)) |
 | epoch | 50 (`train.epochs=50`) |
 | 검증 | 10 epoch마다, 입력 640, COCO 평가(`maxDets` 100) |
 | seed | 0 |

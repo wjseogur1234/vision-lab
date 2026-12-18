@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.6.0-draft.28"
+version: "0.6.0-draft.30"
 tags: [overview]
 sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # Overview — vision-lab
@@ -37,7 +37,7 @@ updated: 2026-12-15
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
 | Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의 초안을 썼다. 확정이 남았다 |
-| Phase 2 | 추론, test 평가, 체크포인트 비교, API 설계 | 5개 모델의 기준 가중치와 학습 가중치를 val·test에서 비교했다. 추론 API는 설계 단계다. [평가 보고서](records/experiments/baseline-evaluation-report.md) · [API 설계](plans/phase_2/inference/inference-api-spec.md) |
+| Phase 2 | 추론, test 평가, 체크포인트 비교, API 설계 | val·test에서 4개 모델의 파인튜닝 전후와 학습한 YOLO9-S·P2를 비교했다. 추론 API는 설계 단계다. [평가 보고서](records/experiments/baseline-evaluation-report.md) · [API 설계](plans/phase_2/inference/inference-api-spec.md) |
 | Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
 지금까지 확인한 것은 다음과 같다.
@@ -58,8 +58,8 @@ updated: 2026-12-15
   - 50 epoch 학습의 최고 가중치는 각 실행의 `weights/checkpoint/best_e50.pt`에 보존했다. 평가는 이 사본을 쓴다.
   - 50 epoch 시점의 `last.pt`는 기준 가중치 v2로 DVC에 등록했다. [dvc-tracking](specs/data/dvc-tracking.md)
 - Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](plans/phase_2/roadmap/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
-- Phase 2에서 모델 5종의 기준 가중치와 학습 가중치를 비교했다.
-  P2는 가중치 전이 직후의 0에폭 모델을 기준으로 썼다.
+- Phase 2에서 모델 4종의 파인튜닝 전후를 비교했다.
+  [P2 비교](records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교)는 학습한 YOLO9-S를 기준으로 삼았다.
   [모델별 파인튜닝 전후 비교](records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
 ## 3. 전체 흐름
@@ -177,7 +177,7 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
 - 혼합 데이터셋은 `images/` 아래의 링크를 따라 읽는다. 해상도 축소본은 같은 구조의 복사본을 읽는다.
 - MP4만 있는 110 영상은 필요한 프레임만 `data/processed/aihub110-frames/`에 추출한다. ([ADR-0007](specs/adr/adr-0007-video-frames-image-root.md), 제안)
-- 전체 가공 데이터셋과 YAML, 기준 가중치 10개(v1 5개, v2 5개)는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/data/dvc-tracking.md))
+- 전체 가공 데이터셋과 YAML, 기준 가중치 9개(v1 4개, v2 5개)는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/data/dvc-tracking.md))
 
 ## 5. 학습
 
@@ -308,7 +308,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 5. [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 기록 규격
 6. [training-logging-design](specs/training/training-logging-design.md) — 실행 폴더, 로그, 재개 설계
 7. [phase2-plan](plans/phase_2/roadmap/phase2-plan.md) — 추론·평가 작업과 완료 조건
-8. [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 5쌍과 비교 조건
+8. [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개와 비교 조건
 9. [정량 평가 방법](specs/evaluation/quantitative-evaluation.md) — 전체와 환경별 성능 비교
 10. [정성 평가 방법](specs/evaluation/qualitative-evaluation.md) — 검토할 장면 선별과 실패 원인 분석
 11. [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) — 파인튜닝 전후 결과

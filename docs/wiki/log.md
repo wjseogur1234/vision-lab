@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.79"
+version: "0.15.0-draft.82"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,21 @@ updated: 2026-12-18
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-18] schema | P2 0에폭 이력 보존과 v2 가중치 메타데이터 정리
+
+- [평가 보고서 부록](records/experiments/baseline-evaluation-report.md#v1에서-제외한-p2-가중치-기록)에 출처, 해시, 클래스와 헤드 초기화 범위를 남겼다.
+- [DVC 추적](specs/data/dvc-tracking.md)에 v1 4개와 v2 5개의 기준을 기록했다.
+
+## [2026-12-18] schema | P2 성능 비교 기준을 학습한 YOLO9-S로 변경
+
+- [평가 보고서 7절](records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교)에 검증과 테스트 차이를 기록했다.
+- 0에폭 결과는 초기화 확인용 부록으로 옮겼다.
+
+## [2026-12-18] schema | P2 헤드 변형 모델의 0에폭 비교 분리
+
+- [평가 보고서](records/experiments/baseline-evaluation-report.md)에 공통 층의 대조 결과를 기록했다.
+- [평가 규칙](specs/evaluation/evaluation-protocol.md)과 [학습 비교](records/experiments/baseline-comparison-e50.md)에 P2 초기화 조건을 구분했다.
 
 ## [2026-12-18] schema | FiftyOne 검수 App을 `scripts/review/fiftyone/`으로 분할
 

@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.12"
+version: "0.0.0-draft.13"
 status: 진행
 tags: [plan, evaluation, inference, roadmap]
 phase: [2]
 sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_2/evaluation/error-analysis-strategy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # Phase 2 통합 개발 계획
@@ -41,8 +41,8 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 > 아래 표는 2026-12-11 승인 당시의 기록이다.
 > 1A·2A의 현행 규칙은 [ADR-0009](../../../specs/adr/adr-0009-experiment-classification-and-log-separation.md)와 [ADR-0011](../../../specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)을 따른다.
 > 새 평가의 기본 결과 경로는 `outputs/runs/detect/eval/`이다.
-> 4A의 P2 비교 기준은 `yolo9_p2-s.init`으로 바뀌었다.
-> [평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)은 구조 5개, 가중치 10개다.
+> 2026-12-18에 P2의 비교 기준을 학습한 YOLO9-S로 변경했다.
+> [평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)은 구조 5개, 가중치 9개다.
 
 | # | 항목 | 결정 | 자세한 곳 |
 |---|---|---|---|
@@ -68,7 +68,7 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 | 03 | 추론 파이프라인 (TASK-03) | w8:pE | `infer` 패키지, `scripts/infer/run_inference.py` |
 | 04 | 정량 평가 (TASK-04) | w8:pE | `eval.metrics`, `scripts/eval/evaluate.py` |
 | 09a | 평가 Run의 MLflow 기록 (TASK-08 일부) | w8:pE | `tracking.eval` |
-| 05 | 파인튜닝 전후 평가 (TASK-02) | w8:pE | 가중치 10개의 검증 결과와 모델 레지스트리 |
+| 05 | 파인튜닝 전후 평가 (TASK-02) | w8:pE | 가중치 9개의 검증 결과와 모델 레지스트리 |
 | 06 | 메타데이터 (TASK-05) | w8:pE | `data.metadata`, `scripts/data/build_metadata.py` |
 | 07 | 슬라이스 평가 (TASK-06) | w8:pE | `eval.slices` |
 | 08 | 정성 평가 (TASK-07) | w8:pE | `eval.qualitative`, `scripts/eval/compare_models.py` |
@@ -87,7 +87,7 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 | TASK | 하는 일 | 완료 조건 | 입력 | 출력 |
 |---|---|---|---|---|
 | TASK-01 품질 검증 | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·분할 간 누출을 검사한다. GT 상자를 그린다 | 수치와 이미지로 데이터가 목적에 맞는지 확인한다 | `data/processed/<데이터셋>/` | `outputs/runs/detect/eval/data/<데이터셋>/` |
-| TASK-02 기준 관리 | 모델 레지스트리를 만든다. 가중치 5쌍을 평가한다 | 같은 구조에서 파인튜닝 전후 차이를 비교한다 | `weights/`, `outputs/runs/detect/train/` | `configs/eval/models.yaml`, 평가 실행 |
+| TASK-02 기준 관리 | 모델 레지스트리를 만든다. 가중치 9개를 평가한다 | 파인튜닝 전후 4쌍과 YOLO9-S 대비 P2를 비교한다 | `weights/`, `outputs/runs/detect/train/` | `configs/eval/models.yaml`, 평가 실행 |
 | TASK-03 추론 | 모델 로딩, 배치 추론, 좌표 변환, 직렬화, 지연 측정, 시각화 | 모델·checkpoint만 바꿔 여러 이미지를 추론하고 저장한다 | 레지스트리, 이미지 | `predictions.jsonl` |
 | TASK-04 정량 평가 | COCO AP, 고정 기준값 P/R/F1/TP/FP/FN, 곡선, 이미지별 결과, 배경 이미지 오검출 | 같은 조건에서 개선·저하를 판단한다 | `predictions.jsonl`, COCO JSON | `metrics.json` 외 |
 | TASK-05 메타데이터 | 이미지·객체 메타데이터 표를 만든다. 출처와 누락을 구분한다 | 모델과 무관하게 같은 표로 평가셋을 나눈다 | `manifest.csv`, COCO JSON, 101 원본 `meta` | `data/processed/metadata/<데이터셋>/` |

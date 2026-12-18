@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.11"
+version: "0.0.0-draft.12"
 status: 진행
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 phase: [1, 2]
 sources: ["wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # 기준선 정의
@@ -170,7 +170,7 @@ Orin Nano의 속도는 별도로 측정해야 한다.
 |---|---|
 | 기준선 후보 학습 | 완료. run-003, run-005 (50 epoch) |
 | 평가 스크립트 | [`scripts/eval/evaluate.py`](../../../../../scripts/eval/evaluate.py) |
-| 최종 평가 | 완료. [5개 모델의 파인튜닝 전후 비교](../../../records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) |
+| 최종 평가 | 완료. [파인튜닝 전후 4쌍과 YOLO9-S 대비 P2 비교](../../../records/experiments/baseline-evaluation-report.md) |
 | 기준 모델 | 미지정 |
 | ONNX·TensorRT 변환 | 하지 않았다 |
 | Orin Nano 측정 | 하지 않았다 |

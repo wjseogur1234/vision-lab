@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.5.0-draft.13"
+version: "0.5.0-draft.14"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-11-29
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # MLflow 실험 기록 규격
@@ -24,7 +24,7 @@ updated: 2026-12-15
   `experiment=baseline`은 `person`을 기본 100에폭 학습한다.
   결과는 `outputs/runs/detect/train/<실행명>/`에 저장한다.
 - [P2 기준 가중치 생성](../../../../configs/train/experiment/p2_baseline.yaml)은 `experiment=p2_baseline`으로 실행한다.
-  `train/`에 0에폭 가중치를 저장한다. 기본 추적은 `none`이다.
+  `weights/baseline/v1/<run_id>/`에 0에폭 가중치를 저장한다. 기본 추적은 `none`이다.
 - 스모크 학습은 기본 설정에서 `person-mini`로 1에폭 실행한다.
   `tracking=none`만 허용한다. MLflow를 켜면 학습 전에 중단한다.
   결과는 `outputs/runs/detect/smoke/<실행명>/`에 저장한다.

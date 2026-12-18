@@ -1,6 +1,6 @@
 ---
 type: glossary
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
@@ -20,7 +20,7 @@ sources:
   - wiki/specs/data/metadata-schema.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # vision-lab 용어집
@@ -173,14 +173,14 @@ _피할 표현_ 최고 체크포인트, 초기 가중치
 
 **기준 가중치 (`initial_baseline`)**\
 프로젝트 데이터로 학습하기 전의 비교용 가중치다.
-P2 모델은 가중치를 옮긴 직후의 상태를 기준으로 삼는다.
+P2는 전용 기준 가중치가 없다. 학습한 YOLO9-S와 성능을 비교한다.
 
 **파인튜닝 (fine-tuning)**\
 기존 가중치에서 시작해 보행자 검출 데이터로 더 학습하는 과정이다.
 
 **학습 가중치 (`finetuned`)**\
 프로젝트 데이터로 파인튜닝한 모델의 가중치다.
-같은 모델 구조의 기준 가중치와 성능을 비교한다.
+같은 구조의 기준 가중치가 있으면 파인튜닝 전후를 비교한다.
 
 **후보 모델 (`candidate`)**\
 개선 실험에서 기준 모델과 비교할 새 모델이다.

@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -13,7 +13,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # 정량적 평가 방법
@@ -45,7 +45,7 @@ B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best.pt`다.
 | 대상 | A의 출처 | 비교할 때 확인할 점 |
 |---|---|---|
 | YOLOX-S, YOLO9-S, D-FINE-S, RF-DETR-S | COCO 80클래스 사전 학습 | 보행자만 평가한다. 개선 폭에는 1클래스 전환 효과도 포함된다. |
-| YOLO9-P2-S | YOLO9-S 가중치를 옮긴 0에폭 모델 | 학습 `run-003`의 시작 파일은 저장되지 않았다. 같은 구조로 `run-008`에서 다시 만든 가중치를 쓴다. |
+| YOLO9-P2-S | 학습한 YOLO9-S | 두 모델의 50에폭 구간 최고 체크포인트를 비교한다. |
 
 모든 가중치에서 모델 클래스 0을 정답 범주 1로 연결한다.
 개발, 조건 선택, 오류 분석에는 `val`을 쓴다.
@@ -130,28 +130,27 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 
 ### YOLO9-P2-S 검증 사례
 
-`detect-person-all-640`의 평가 `run-020`(A)과 `run-002`(B)를 비교했다.
+`detect-person-all-640`의 평가 `run-007`(A)과 `run-002`(B)를 비교했다.
 군중은 사람 정답 상자가 10개 이상인 장면이다.
 아래 재현율과 오류 수에는 공통 기준을 적용했다.
 
 | 범위 | 이미지 수 | 정답 수 | AP50-95 (A → B) | 재현율 (A → B) | FN (A → B) | FP (A → B) |
 |---|---:|---:|---:|---:|---:|---:|
-| 검증 전체 | 15,055 | 59,607 | 0.000020 → 0.344786 | 0.00% → 53.79% | 59,607 → 27,543 | 9 → 11,242 |
-| 군중 | 1,078 | 22,236 | 0.000000 → 0.295573 | 0.00% → 43.49% | 22,236 → 12,566 | 0 → 2,090 |
+| 검증 전체 | 15,055 | 59,607 | 0.289537 → 0.344786 | 48.83% → 53.79% | 30,503 → 27,543 | 11,815 → 11,242 |
+| 군중 | 1,078 | 22,236 | 0.222560 → 0.295573 | 37.78% → 43.49% | 13,836 → 12,566 | 2,400 → 2,090 |
 
-학습 후 군중 장면의 미검출은 9,670개 줄었다.
+P2의 군중 장면 미검출이 1,270개 적었다.
 군중 재현율은 여전히 전체보다 10.30%p 낮다.
 전체 미검출의 45.6%가 군중 장면에서 발생했다.
 이제 군중 장면에서 놓친 보행자의 크기와 겹침을 확인한다.
-[파인튜닝 전후 실측값](../../records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) · [군중 장면 집계](../../plans/phase_2/evaluation/error-analysis-strategy.md#12-정성정량-교차-관찰)
+[두 모델의 실측값](../../records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교) · [군중 장면 집계](../../plans/phase_2/evaluation/error-analysis-strategy.md#12-정성정량-교차-관찰)
 
-이번 비교 자료는 `outputs/runs/compare/yolo9_p2-s/val/`에 있다.
 아래 명령으로 저장된 두 검증 실행의 비교표를 다시 만들 수 있다.
 프로젝트 루트에서 실행한다. 새 비교표는 기본 저장 위치에 생긴다.
 
 ```bash
 docker compose run --rm lab python scripts/eval/compare_models.py \
-  run_a=outputs/runs/detect/eval/run-020__yolo9_p2-s-init__val__init__p2_init \
+  run_a=outputs/runs/detect/eval/run-007__yolo9-s-run004__val__ft__vanilla_finetune \
   run_b=outputs/runs/detect/eval/run-002__yolo9_p2-s-run003__val__ft__p2_head \
   max_improved=0 max_degraded=0
 ```

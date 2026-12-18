@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.30"
+version: "0.0.0-draft.31"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # Phase 2 추론·평가 구조 설계
@@ -270,14 +270,6 @@ flowchart TD
 ```yaml
 current_best: null            # 모델 ID 1개. test 최종 비교 뒤 사용자가 정한다
 models:
-  yolo9_p2-s.init:
-    model: yolo9_p2-s            # configs/train/model/ 이름
-    role: initial_baseline
-    weights: weights/baseline/v1/yolo9_p2-s.pt
-    weights_sha256: <앞 12자리>
-    class_map: {0: 1}         # 모델 class index → 평가 category_id. 나머지는 버린다
-    train_run_dir: outputs/runs/detect/train/run-008__yolo9_p2-s__architecture-p2_init__all640
-    initial_baseline: null
   yolo9_p2-s.run-003.best:
     model: yolo9_p2-s
     role: finetuned
@@ -285,10 +277,10 @@ models:
     weights_sha256: <앞 12자리>
     class_map: {0: 1}
     train_run_dir: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640
-    initial_baseline: yolo9_p2-s.init
+    initial_baseline: null  # P2 전용 사전 학습 가중치 없음
 ```
 
-- 10개 항목의 목록: [evaluation-protocol 3절](evaluation-protocol.md#3-평가-대상)
+- 9개 항목의 목록: [evaluation-protocol 3절](evaluation-protocol.md#3-평가-대상)
 - 로딩할 때 가중치 SHA-256이 다르면 멈춘다. 가중치가 바뀌었다는 뜻이다.
 - `initial_baseline` 역할 항목은 고치지 않는다.
 - 학습 Run의 MLflow ID는 `train_run_dir`의 `run.json`(`mlflow_run_id`)에서 읽는다.
@@ -497,7 +489,7 @@ outputs/runs/detect/eval/compare/<A>__<B>/
 | 지점 | 확인한 동작 | 우리 쪽 |
 |---|---|---|
 | 모델 생성 | `LibreYOLO(<가중치 경로>)`가 모델 계열 객체를 돌려준다. 예: `LibreYOLO9P2` | `infer.models` |
-| 클래스 이름 | `model.names`. 사전 학습 4개는 COCO 80개 중 `person`만 남긴다. P2 초기 가중치와 학습 가중치 5개는 `person`만 있다 | `class_map`으로 클래스 번호 0을 범주 ID 1에 대응 |
+| 클래스 이름 | `model.names`. 사전 학습 4개는 COCO 80개 중 `person`만 남긴다. 학습 가중치 5개는 `person`만 있다 | `class_map`으로 클래스 번호 0을 범주 ID 1에 대응 |
 | 기본 입력 크기 | `model.input_size`. `rfdetr-s` 사전 학습은 512, 나머지 640 | 항상 `imgsz=640`을 넘긴다 |
 | 추론 호출 | `model(source, conf=0.25, iou=0.45, imgsz=None, classes=None, max_det=300, batch=1, ...)` | 평가 조건 값을 모두 명시한다 |
 | 결과 | `Results` 목록. `boxes.xyxy`, `boxes.conf`, `boxes.cls`. `orig_shape`은 `(높이, 너비)` | `xyxy`를 COCO `xywh`로 바꾼다 |

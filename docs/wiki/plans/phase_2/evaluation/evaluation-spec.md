@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.6"
+version: "0.0.0-draft.7"
 status: 진행
 tags: [requirements, evaluation, inference, metadata, api]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # 추론·평가 요구사항
@@ -25,9 +25,9 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 ## 1. 범위
 
 - 대상 데이터: `detect-person-all-640`의 val, test.
-- [평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)은 모델 구조 5개와 가중치 10개다.
-  각 구조의 기준 가중치와 학습 가중치를 짝지어 비교한다.
-  기준 가중치에는 COCO 사전 학습 4개와 P2 초기 가중치 1개가 포함된다.
+- [평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)은 모델 구조 5개와 가중치 9개다.
+  COCO 사전 학습 4개와 학습 가중치 5개를 쓴다.
+  P2는 학습한 YOLO9-S와 비교한다.
 - 새 학습, 재라벨링, 배포, Orin Nano 최적화는 범위 밖이다.
 
 ## 2. 기능 요구사항
@@ -154,6 +154,6 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 [phase2-plan 4절](../roadmap/phase2-plan.md#4-작업-분해와-완료-조건)의 TASK별 완료 조건을 모두 만족한다.
 추가로 다음을 만족한다.
 
-- 가중치 10개 각각에 `experiment.status=valid`인 검증 실행이 있다.
+- 가중치 9개 각각에 `experiment.status=valid`인 검증 실행이 있다.
 - 학습 가중치 5개의 val `AP50-95`가 회귀 확인을 통과한다. [evaluation-protocol 10.1절](../../../specs/evaluation/evaluation-protocol.md#101-회귀-확인)
 - 코드와 설계 문서의 파일 형식이 같다.

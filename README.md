@@ -184,9 +184,10 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 경로는 `weights/baseline/v1/<run_id>/yolo9_p2-s.pt`다.
 실행의 `run.json`에 기준 가중치 경로와 SHA-256을 기록한다.
 
-P2 기준 가중치만 만들 때는 다음 명령을 쓴다.
-결과는 `weights/baseline/v1/yolo9_p2-s.pt`에 저장한다.
-가중치 전이 후 0에폭에서 종료한다. [P2 기준 가중치 기록](weights/baseline/v1/yolo9_p2-s.pt.dvc)
+P2 초기화만 확인할 때는 다음 명령을 쓴다.
+0에폭 결과도 위의 실행별 경로에 저장한다.
+공용 v1에는 COCO 사전 학습 가중치 4개만 둔다.
+[기존 P2 초기화 기록](docs/wiki/records/experiments/baseline-evaluation-report.md#부록-p2-초기화-확인)
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py experiment=p2_baseline

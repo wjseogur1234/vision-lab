@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.22"
+version: "0.0.0-draft.23"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0]
 sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -32,12 +32,16 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 |---|---|
 | [yolox-s.pt.dvc](../../../../weights/baseline/v1/yolox-s.pt.dvc) | `yolox-s` 기준 가중치 |
 | [yolo9-s.pt.dvc](../../../../weights/baseline/v1/yolo9-s.pt.dvc) | `yolo9-s` 기준 가중치. `yolo9_p2-s`가 옮겨 받는다 |
-| [yolo9_p2-s.pt.dvc](../../../../weights/baseline/v1/yolo9_p2-s.pt.dvc) | `yolo9_p2-s` 전이 직후의 0에폭 가중치 |
 | [dfine-s.pt.dvc](../../../../weights/baseline/v1/dfine-s.pt.dvc) | `dfine-s` 기준 가중치 |
 | [rfdetr-s.pt.dvc](../../../../weights/baseline/v1/rfdetr-s.pt.dvc) | `rfdetr-s` 기준 가중치 |
 
 `weights/baseline/v2/`에는 50에폭 학습을 마친 시점의 `last.pt`를 둔다(2026-12-13).
-파일 이름은 v1과 같은 모델 이름이다.
+P2의 학습 원본은 v1의 `yolo9-s.pt`다.
+[0에폭 P2의 이력](../../records/experiments/baseline-evaluation-report.md#v1에서-제외한-p2-가중치-기록)은 평가 보고서에 남겼다.
+각 v2 포인터는 원본 클래스, 학습 설정, 클래스 대응과 검출 헤드 정보를 담는다.
+체크포인트의 `epoch=49`는 0부터 센 50번째 에폭이다.
+D-FINE의 `class_0`은 학습 데이터의 `person`이다.
+RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
 포인터의 `meta.source`에 학습 실행, 원본 SHA-256, epoch를 적었다.
 지금은 학습 설정과 모델 레지스트리가 v2를 쓰지 않는다.
@@ -72,7 +76,7 @@ optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
 | 구분 | 추적 여부 | 이유 |
 |---|---|---|
 | 전체 가공 데이터셋·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
-| 위 표의 기준 가중치 10개 (v1 5개, v2 5개) | 추적한다 | v1은 학습 시작과 비교 평가에 쓴다. v2는 50에폭 학습 시점의 보관본이다 |
+| 위 표의 기준 가중치 9개 (v1 4개, v2 5개) | 추적한다 | v1은 학습 시작과 비교 평가에 쓴다. v2는 50에폭 학습 시점의 보관본이다 |
 | 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
 | 표본 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
 | 나머지 후보 가중치 2개(`yolox-m.pt`, `yolo9-t.pt`) | 제외한다 | 없으면 LibreYOLO가 공식 가중치를 자동 내려받는다 |
