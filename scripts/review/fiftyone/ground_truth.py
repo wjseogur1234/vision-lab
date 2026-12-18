@@ -1,0 +1,188 @@
+"""
+Builds the persistent review dataset from the COCO export and audit CSVs.
+"""
+import csv
+import json
+from collections import defaultdict
+
+import fiftyone as fo
+import fiftyone.core.labels as fol
+from common import (
+    AUDIT_DIR,
+    DATASET_DIR,
+    DATASET_NAME,
+    LABEL_COUNTS,
+    PENDING_CASES,
+    SPLIT_SIZES,
+    logger,
+    make_detection,
+    read_json,
+)
+from fiftyone import ViewField as F
+
+
+def import_dataset():
+    """Imports all splits into a new persistent dataset.
+
+    Samples are added to a staging dataset that is renamed and made
+    persistent only after every label count has been verified, so an
+    interrupted import never publishes a partial dataset. The staging dataset
+    holds no user edits, so a leftover one is deleted.
+
+    Returns:
+        a :class:`fiftyone.core.dataset.Dataset`
+
+    Raises:
+        ValueError: if a split or label count does not match the expected
+            value
+    """
+    staging_name = DATASET_NAME + "-importing"
+    if fo.dataset_exists(staging_name):
+        fo.delete_dataset(staging_name)
+
+    dataset = fo.Dataset(staging_name)
+    for split, num_samples in SPLIT_SIZES.items():
+        logger.info("Importing %s", split)
+        dataset.add_samples(
+            _iter_samples(split), num_samples=num_samples, progress=False
+        )
+        logger.info("%s %d", split, len(dataset))
+
+    for field, expected in LABEL_COUNTS.items():
+        count = dataset.count(field + ".detections")
+        logger.info("%s %d", field, count)
+        if count != expected:
+            raise ValueError(
+                f"Expected {expected} {field} detections, found {count}"
+            )
+
+    for tag in [*SPLIT_SIZES, "pending-4", "added-v1", "votes-4plus"]:
+        view = dataset.match_tags(tag)
+        if tag == "votes-4plus":
+            view = view.filter_labels("candidates", F("votes") >= 4)
+
+        dataset.save_view(tag, view)
+        logger.info("%s %d", tag, len(view))
+
+    dataset.name = DATASET_NAME
+    dataset.persistent = True
+    return dataset
+
+
+def _iter_samples(split):
+    """Yields the samples of the given COCO split.
+
+    Args:
+        split: the split name, a key of ``SPLIT_SIZES``
+
+    Returns:
+        a generator of :class:`fiftyone.core.sample.Sample` instances
+
+    Raises:
+        FileNotFoundError: if an image file is missing
+        ValueError: if the split size or annotations are unexpected
+    """
+    coco = read_json(DATASET_DIR / "annotations" / f"{split}.json")
+    num_images = len(coco["images"])
+    if num_images != SPLIT_SIZES[split]:
+        raise ValueError(
+            f"Expected {SPLIT_SIZES[split]} {split} images, found {num_images}"
+        )
+
+    boxes = defaultdict(list)
+    for ann in coco["annotations"]:
+        boxes[ann["image_id"]].append(ann)
+
+    if split == "train":
+        candidates, fixes = _load_train_audit()
+    else:
+        candidates, fixes = {}, {}
+
+    for image in coco["images"]:
+        image_id = image["id"]
+        width, height = image["width"], image["height"]
+        filepath = DATASET_DIR / "images" / image["file_name"]
+        if not filepath.is_file():
+            raise FileNotFoundError(filepath)
+
+        ground_truth = [
+            make_detection(ann["bbox"], width, height, coco_id=ann["id"])
+            for ann in boxes.pop(image_id, [])
+        ]
+
+        tags = [split]
+        predictions = []
+        for box, votes, case in candidates.get(image_id, []):
+            predictions.append(
+                make_detection(box, width, height, votes=votes, case_no=case)
+            )
+            if case in PENDING_CASES:
+                tags.extend(["pending-4", f"case-{case}"])
+
+            if votes >= 4 and "votes-4plus" not in tags:
+                tags.append("votes-4plus")
+
+        added = []
+        fix = fixes.get(image_id)
+        if fix is not None:
+            tags.append("added-v1")
+            added.append(
+                make_detection(
+                    json.loads(fix["bbox"]),
+                    width,
+                    height,
+                    case_no=int(fix["case"]),
+                )
+            )
+
+        yield fo.Sample(
+            filepath=str(filepath),
+            tags=tags,
+            split=split,
+            image_id=image_id,
+            video=filepath.parent.name,
+            metadata=fo.ImageMetadata(width=width, height=height),
+            ground_truth=fol.Detections(detections=ground_truth),
+            candidates=fol.Detections(detections=predictions),
+            added_v1=fol.Detections(detections=added),
+        )
+
+    if boxes:
+        raise ValueError(
+            f"{sum(len(anns) for anns in boxes.values())} {split} "
+            "annotations reference unknown images"
+        )
+
+
+def _load_train_audit():
+    """Loads the train audit candidates and accepted fixes.
+
+    Returns:
+        a tuple of
+
+        -   a dict mapping image IDs to lists of ``(box, votes, case_no)``
+            candidate tuples
+        -   a dict mapping image IDs to accepted fix rows
+    """
+    reviewed = {
+        row["group"]: int(row["n"])
+        for row in _read_audit_rows("reviewed.csv")
+    }
+
+    candidates = defaultdict(list)
+    for row in _read_audit_rows("groups.csv"):
+        box = [float(row[key]) for key in "xywh"]
+        candidates[int(row["image_id"])].append(
+            (box, int(row["votes"]), reviewed.get(row["group"]))
+        )
+
+    fixes = {
+        int(row["image_id"]): row for row in _read_audit_rows("delta.csv")
+    }
+    return candidates, fixes
+
+
+def _read_audit_rows(filename):
+    """Yields the rows of the given audit CSV as dicts."""
+    with (AUDIT_DIR / filename).open() as stream:
+        yield from csv.DictReader(stream)

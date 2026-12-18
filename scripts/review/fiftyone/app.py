@@ -1,0 +1,54 @@
+"""
+Read-only review App for the AI Hub 110 person detection dataset.
+
+Builds the persistent ``aihub-110-100k-640`` dataset from the mounted COCO
+export and audit CSVs, attaches per-model TP/FP/FN validation results, and
+launches the FiftyOne App.
+
+Runs in the ``fiftyone`` Compose service rather than ``lab``. Settings such
+as the dataset name, expected counts, and ``EVAL_RUNS`` live in
+``common.py``.
+"""
+import logging
+import sys
+
+import fiftyone as fo
+from common import DATASET_NAME, logger
+from ground_truth import import_dataset
+from results import import_results
+
+
+def main():
+    """Imports the dataset and validation results, then launches the App."""
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+
+    if fo.dataset_exists(DATASET_NAME):
+        dataset = fo.load_dataset(DATASET_NAME)
+    else:
+        dataset = import_dataset()
+
+    if dataset.app_config.color_scheme is None:
+        dataset.app_config.color_scheme = fo.ColorScheme(
+            color_by="field",
+            fields=[
+                {"path": "ground_truth", "fieldColor": "#33ee55"},
+                {"path": "candidates", "fieldColor": "#ffdc00"},
+                {"path": "added_v1", "fieldColor": "#ff3333"},
+            ],
+        )
+        dataset.save()
+
+    import_results(dataset)
+    logger.info("Ready %d %s", len(dataset), dataset.list_saved_views())
+
+    session = fo.launch_app(
+        dataset, address="0.0.0.0", port=5151, remote=True
+    )
+    session.wait(-1)
+
+
+if __name__ == "__main__":
+    main()

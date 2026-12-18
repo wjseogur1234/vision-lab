@@ -4,7 +4,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2
 RUN pip install --no-cache-dir fiftyone==1.22.1
 RUN apt-get update && apt-get install -y --no-install-recommends libcurl4 \
     && rm -rf /var/lib/apt/lists/*
-ENV HOME=/state FIFTYONE_DO_NOT_TRACK=true PYTHONUNBUFFERED=1
+ENV HOME=/state FIFTYONE_DO_NOT_TRACK=true PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/
 RUN mkdir /state && chown 1000:1000 /state
 USER 1000:1000
-CMD ["python", "/fiftyone_app.py"]
+CMD ["python", "/review/app.py"]

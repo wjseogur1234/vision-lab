@@ -1,126 +1,24 @@
 """
-Read-only review App for the AI Hub 110 person detection dataset.
-
-Builds the persistent ``aihub-110-100k-640`` dataset from the mounted COCO
-export and audit CSVs, attaches per-model TP/FP/FN validation results, and
-launches the FiftyOne App.
-
-Runs in the ``fiftyone`` Compose service rather than ``lab``; Compose mounts
-this file at ``/fiftyone_app.py`` next to ``/review_results.py``.
+Attaches per-model TP/FP/FN validation results to the review dataset.
 """
-import csv
-import json
-import logging
-import sys
 from collections import defaultdict
 from pathlib import Path
 
-import fiftyone as fo
 import fiftyone.core.fields as fof
 import fiftyone.core.labels as fol
+from common import (
+    DATASET_DIR,
+    EVAL_DATASET,
+    EVAL_DIR,
+    EVAL_RUNS,
+    RESULT_COLORS,
+    SPLIT_SIZES,
+    logger,
+    make_detection,
+    read_json,
+)
 from fiftyone import ViewField as F
 from review_results import review_rows
-
-logger = logging.getLogger(__name__)
-
-DATASET_DIR = Path("/dataset")
-AUDIT_DIR = Path("/audit")
-EVAL_DIR = Path("/eval")
-
-DATASET_NAME = "aihub-110-100k-640"
-SPLIT_SIZES = {"train": 70000, "val": 15000, "test": 15000}
-LABEL_COUNTS = {"ground_truth": 384035, "candidates": 117827, "added_v1": 12}
-PENDING_CASES = (477, 494, 535, 550)
-
-EVAL_DATASET = "detect-person-110-100k-640"
-EVAL_RUNS = {
-    22: "yolo9_p2-s",
-    23: "dfine-s",
-    24: "yolo9-s",
-    25: "yolox-s",
-    26: "rfdetr-s",
-}
-RESULT_COLORS = {"tp": "#00cc66", "fp": "#ff3344", "fn": "#ffbf00"}
-
-
-def main():
-    """Imports the dataset and validation results, then launches the App."""
-    handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(logging.Formatter("%(message)s"))
-    logger.addHandler(handler)
-    logger.setLevel(logging.INFO)
-
-    if fo.dataset_exists(DATASET_NAME):
-        dataset = fo.load_dataset(DATASET_NAME)
-    else:
-        dataset = import_dataset()
-
-    if dataset.app_config.color_scheme is None:
-        dataset.app_config.color_scheme = fo.ColorScheme(
-            color_by="field",
-            fields=[
-                {"path": "ground_truth", "fieldColor": "#33ee55"},
-                {"path": "candidates", "fieldColor": "#ffdc00"},
-                {"path": "added_v1", "fieldColor": "#ff3333"},
-            ],
-        )
-        dataset.save()
-
-    import_results(dataset)
-    logger.info("Ready %d %s", len(dataset), dataset.list_saved_views())
-
-    session = fo.launch_app(
-        dataset, address="0.0.0.0", port=5151, remote=True
-    )
-    session.wait(-1)
-
-
-def import_dataset():
-    """Imports all splits into a new persistent dataset.
-
-    Samples are added to a staging dataset that is renamed and made
-    persistent only after every label count has been verified, so an
-    interrupted import never publishes a partial dataset. The staging dataset
-    holds no user edits, so a leftover one is deleted.
-
-    Returns:
-        a :class:`fiftyone.core.dataset.Dataset`
-
-    Raises:
-        ValueError: if a split or label count does not match the expected
-            value
-    """
-    staging_name = DATASET_NAME + "-importing"
-    if fo.dataset_exists(staging_name):
-        fo.delete_dataset(staging_name)
-
-    dataset = fo.Dataset(staging_name)
-    for split, num_samples in SPLIT_SIZES.items():
-        logger.info("Importing %s", split)
-        dataset.add_samples(
-            _iter_samples(split), num_samples=num_samples, progress=False
-        )
-        logger.info("%s %d", split, len(dataset))
-
-    for field, expected in LABEL_COUNTS.items():
-        count = dataset.count(field + ".detections")
-        logger.info("%s %d", field, count)
-        if count != expected:
-            raise ValueError(
-                f"Expected {expected} {field} detections, found {count}"
-            )
-
-    for tag in [*SPLIT_SIZES, "pending-4", "added-v1", "votes-4plus"]:
-        view = dataset.match_tags(tag)
-        if tag == "votes-4plus":
-            view = view.filter_labels("candidates", F("votes") >= 4)
-
-        dataset.save_view(tag, view)
-        logger.info("%s %d", tag, len(view))
-
-    dataset.name = DATASET_NAME
-    dataset.persistent = True
-    return dataset
 
 
 def import_results(dataset):
@@ -214,150 +112,6 @@ def import_results(dataset):
         dataset.save()
 
 
-def _iter_samples(split):
-    """Yields the samples of the given COCO split.
-
-    Args:
-        split: the split name, a key of ``SPLIT_SIZES``
-
-    Returns:
-        a generator of :class:`fiftyone.core.sample.Sample` instances
-
-    Raises:
-        FileNotFoundError: if an image file is missing
-        ValueError: if the split size or annotations are unexpected
-    """
-    coco = _read_json(DATASET_DIR / "annotations" / f"{split}.json")
-    num_images = len(coco["images"])
-    if num_images != SPLIT_SIZES[split]:
-        raise ValueError(
-            f"Expected {SPLIT_SIZES[split]} {split} images, found {num_images}"
-        )
-
-    boxes = defaultdict(list)
-    for ann in coco["annotations"]:
-        boxes[ann["image_id"]].append(ann)
-
-    if split == "train":
-        candidates, fixes = _load_train_audit()
-    else:
-        candidates, fixes = {}, {}
-
-    for image in coco["images"]:
-        image_id = image["id"]
-        width, height = image["width"], image["height"]
-        filepath = DATASET_DIR / "images" / image["file_name"]
-        if not filepath.is_file():
-            raise FileNotFoundError(filepath)
-
-        ground_truth = [
-            _make_detection(ann["bbox"], width, height, coco_id=ann["id"])
-            for ann in boxes.pop(image_id, [])
-        ]
-
-        tags = [split]
-        predictions = []
-        for box, votes, case in candidates.get(image_id, []):
-            predictions.append(
-                _make_detection(box, width, height, votes=votes, case_no=case)
-            )
-            if case in PENDING_CASES:
-                tags.extend(["pending-4", f"case-{case}"])
-
-            if votes >= 4 and "votes-4plus" not in tags:
-                tags.append("votes-4plus")
-
-        added = []
-        fix = fixes.get(image_id)
-        if fix is not None:
-            tags.append("added-v1")
-            added.append(
-                _make_detection(
-                    json.loads(fix["bbox"]),
-                    width,
-                    height,
-                    case_no=int(fix["case"]),
-                )
-            )
-
-        yield fo.Sample(
-            filepath=str(filepath),
-            tags=tags,
-            split=split,
-            image_id=image_id,
-            video=filepath.parent.name,
-            metadata=fo.ImageMetadata(width=width, height=height),
-            ground_truth=fol.Detections(detections=ground_truth),
-            candidates=fol.Detections(detections=predictions),
-            added_v1=fol.Detections(detections=added),
-        )
-
-    if boxes:
-        raise ValueError(
-            f"{sum(len(anns) for anns in boxes.values())} {split} "
-            "annotations reference unknown images"
-        )
-
-
-def _load_train_audit():
-    """Loads the train audit candidates and accepted fixes.
-
-    Returns:
-        a tuple of
-
-        -   a dict mapping image IDs to lists of ``(box, votes, case_no)``
-            candidate tuples
-        -   a dict mapping image IDs to accepted fix rows
-    """
-    reviewed = {
-        row["group"]: int(row["n"])
-        for row in _read_audit_rows("reviewed.csv")
-    }
-
-    candidates = defaultdict(list)
-    for row in _read_audit_rows("groups.csv"):
-        box = [float(row[key]) for key in "xywh"]
-        candidates[int(row["image_id"])].append(
-            (box, int(row["votes"]), reviewed.get(row["group"]))
-        )
-
-    fixes = {
-        int(row["image_id"]): row for row in _read_audit_rows("delta.csv")
-    }
-    return candidates, fixes
-
-
-def _read_audit_rows(filename):
-    """Yields the rows of the given audit CSV as dicts."""
-    with (AUDIT_DIR / filename).open() as stream:
-        yield from csv.DictReader(stream)
-
-
-def _read_json(path):
-    """Reads the given JSON file."""
-    return json.loads(path.read_bytes())
-
-
-def _make_detection(box, width, height, **attributes):
-    """Creates a person detection from a COCO ``[x, y, w, h]`` box.
-
-    Args:
-        box: the absolute ``[x, y, w, h]`` box in pixels
-        width: the image width in pixels
-        height: the image height in pixels
-        **attributes: additional label attributes
-
-    Returns:
-        a :class:`fiftyone.core.labels.Detection`
-    """
-    x, y, w, h = map(float, box)
-    return fol.Detection(
-        label="person",
-        bounding_box=[x / width, y / height, w / width, h / height],
-        **attributes,
-    )
-
-
 def _load_val_annotations():
     """Loads the validation COCO images and boxes.
 
@@ -367,7 +121,7 @@ def _load_val_annotations():
         -   a dict mapping image IDs to COCO image dicts
         -   a dict mapping image IDs to dicts of annotation ID to bbox
     """
-    coco = _read_json(DATASET_DIR / "annotations" / "val.json")
+    coco = read_json(DATASET_DIR / "annotations" / "val.json")
     images = {image["id"]: image for image in coco["images"]}
     annotations = defaultdict(dict)
     for ann in coco["annotations"]:
@@ -446,8 +200,8 @@ def _load_eval_run(run_dir, model):
     Raises:
         ValueError: if the run does not match the expected evaluation
     """
-    record = _read_json(run_dir / "run.json")
-    fixed = _read_json(run_dir / "metrics.json")["fixed"]
+    record = read_json(run_dir / "run.json")
+    fixed = read_json(run_dir / "metrics.json")["fixed"]
     actual = (
         record["status"],
         record["model"],
@@ -489,7 +243,7 @@ def _load_result_labels(run_dir, record, images, annotations, sample_ids):
 
             labels[key][sample_ids[image_id]] = fol.Detections(
                 detections=[
-                    _make_detection(
+                    make_detection(
                         box,
                         image["width"],
                         image["height"],
@@ -529,7 +283,3 @@ def _update_color_scheme(dataset, fields):
         {"path": field, "fieldColor": RESULT_COLORS[key]}
         for key, field in fields.items()
     ]
-
-
-if __name__ == "__main__":
-    main()
