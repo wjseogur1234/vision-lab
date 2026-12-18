@@ -145,7 +145,7 @@ COCO나 검수 CSV가 바뀌어도 자동 갱신되지 않는다. 새 버전을 
 `predictions.jsonl`에, 미검출 정답 ID를 `annotations/val.json`에 연결한다.
 재시작 시 실행 ID와 두 JSONL의 기록된 해시가 같으면 기존 필드를 재사용한다.
 실행 폴더가 없으면 기존 결과를 유지한다. 다른 실행으로 교체하려면
-`docker/viewer.py`의 `RUNS`와 폴더 패턴을 확인하고 `docker compose restart fiftyone`을 실행한다.
+`docker/viewer.py`의 `EVAL_RUNS`와 폴더 패턴을 확인하고 `docker compose restart fiftyone`을 실행한다.
 
 ## 학습
 
