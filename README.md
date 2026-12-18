@@ -107,7 +107,7 @@ docker compose up -d --build --no-deps fiftyone
 docker compose logs -f fiftyone
 ```
 
-서비스는 `scripts/review/fiftyone_app.py`를 실행한다. 이 스크립트만 `lab`이 아니라 `fiftyone` 컨테이너에서 실행한다.
+서비스는 `scripts/review/fiftyone/app.py`를 실행한다. 이 폴더의 스크립트만 `lab`이 아니라 `fiftyone` 컨테이너에서 실행한다.
 
 첫 등록이 끝나면 [FiftyOne](http://127.0.0.1:5151/datasets/aihub-110-100k-640)을 연다.
 저장된 보기에서 `train`, `val`, `test`로 분할을 선택한다.
@@ -121,7 +121,7 @@ docker compose logs -f fiftyone
 `docker compose stop fiftyone`으로 종료한다. 원본 파일은 읽기 전용이며 검수 태그와
 가져온 라벨은 Docker 볼륨 `fiftyone-state`에 남는다. 재시작하면 저장된 데이터를 다시 연다.
 COCO나 검수 CSV가 바뀌어도 자동 갱신되지 않는다. 새 버전을 가져올 때는
-`scripts/review/fiftyone_app.py`의 데이터셋 이름과 입력 경로, 예상 건수를 함께 확인한다.
+`scripts/review/fiftyone/common.py`의 데이터셋 이름과 입력 경로, 예상 건수를 함께 확인한다.
 
 ### 검증 세트의 모델별 판정
 
@@ -147,7 +147,7 @@ COCO나 검수 CSV가 바뀌어도 자동 갱신되지 않는다. 새 버전을 
 `predictions.jsonl`에, 미검출 정답 ID를 `annotations/val.json`에 연결한다.
 재시작 시 실행 ID와 두 JSONL의 기록된 해시가 같으면 기존 필드를 재사용한다.
 실행 폴더가 없으면 기존 결과를 유지한다. 다른 실행으로 교체하려면
-`scripts/review/fiftyone_app.py`의 `EVAL_RUNS`와 폴더 패턴을 확인하고 `docker compose restart fiftyone`을 실행한다.
+`scripts/review/fiftyone/common.py`의 `EVAL_RUNS`와 `results.py`의 폴더 패턴을 확인하고 `docker compose restart fiftyone`을 실행한다.
 
 ## 학습
 

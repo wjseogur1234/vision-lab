@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.78"
+version: "0.15.0-draft.79"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,14 @@ updated: 2026-12-18
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-18] schema | FiftyOne 검수 App을 `scripts/review/fiftyone/`으로 분할
+
+- 분할: `scripts/review/fiftyone_app.py`(535줄)를 `app.py`(진입점), `common.py`(설정 상수와 공용 헬퍼), `ground_truth.py`(데이터셋 등록), `results.py`(모델별 판정)로 나눴다. 함수 본문은 그대로다.
+- import는 `app` → `ground_truth`·`results` → `common` 한 방향이다. 세 모듈은 logger `fiftyone_review`를 함께 쓰고 `app.main()`이 출력을 설정한다.
+- 연결: compose가 폴더를 `/review`로 읽기 전용 연결한다. 이미지에 `PYTHONPATH=/`와 `PYTHONDONTWRITEBYTECODE=1`을 추가했다. `review_results.py`는 `/review_results.py` 그대로다.
+- 확인: 재시작 후 기존 데이터셋과 모델 5개의 결과를 다시 만들지 않고 재사용했다.
+- 갱신: README의 검수 App 경로
 
 ## [2026-12-18] schema | 남은 진입점에 `exit_on_error` 적용
 
