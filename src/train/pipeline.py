@@ -40,9 +40,7 @@ def _baseline_path(
     model_options = config["model"]
     if checkpoint is not None or not model_options.get("model_class"):
         return None
-    return transferred_baseline_path(
-        repo_dir, model_options["id"], config["purpose"], record["run_id"]
-    )
+    return transferred_baseline_path(repo_dir, model_options["id"], record["run_id"])
 
 
 def _baseline_weights(

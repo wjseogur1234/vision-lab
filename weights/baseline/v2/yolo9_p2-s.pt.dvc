@@ -11,12 +11,16 @@ meta:
   role: finetuned
   source:
     run_dir: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640
-    checkpoint: weights/last.pt
+    checkpoint: weights/last.pt  # 50에폭 종료 시점의 사본. 연장 학습 후 원본 경로는 바뀔 수 있다.
+    checkpoint_epoch_index: 49
+    is_ema_weights: true
     sha256: c09a9876cb1db43a51359aa308372899031cd5f5e384e0087cdc1ae8324c94ba
     mlflow_run_id: a261d5b81f5e4f389b8562438c7475d3
     epoch: 50
     best_epoch: 30  # val mAP50-95 최고점. best.pt는 이 시점이다.
   initial_weights:
+    dataset: COCO
+    num_classes: 80
     # 학습 run-003은 YOLO9-S 가중치를 전이해 시작했다. v1/yolo9_p2-s.pt는 나중에 따로 만들었다.
     model_id: yolo9-s.pretrained
     path: weights/baseline/v1/yolo9-s.pt
@@ -24,6 +28,30 @@ meta:
   training:
     dataset: detect-person-all-640
     libreyolo_version: 1.8.0
+    seed: 0
+    imgsz: 640
+    batch: 16
+    optimizer: sgd
     classes: [person]
-  pretraining_epochs: null
+    num_classes: 1
+    checkpoint_names: {0: person}
+    # 데이터셋 클래스 대응이다. 분류층 가중치 복사를 뜻하지 않는다.
+    class_mapping:
+      - name: person
+        source_index: 0
+        output_index: 0
+        category_id: 1
+  detection_head:
+    strides: {P2: 4, P3: 8, P4: 16, P5: 32}
+    classification: head.class_convs
+    regression: head.anchor_convs
+    channels_per_level: {classification: 1, regression: 64}
+    added_level: P2
+    added_neck_blocks: [elan_up3, down0, elan_down0]
+    initialization:
+      # run-003의 초기 파일은 남지 않았다. run-008은 별도 초기화 기록이다.
+      original_snapshot_available: false
+      source_levels: [P3, P4, P5]
+      new_layers: [P2_branch, final_classifier_all_levels]
+  pretraining_epochs: null  # 원본의 총 사전 학습 에폭은 확인되지 않았다.
   finetuning_epochs: 50

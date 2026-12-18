@@ -26,14 +26,9 @@ def resolve_weights_path(weights: Path) -> Path:
     return weights
 
 
-def transferred_baseline_path(
-    repo_dir: Path, model_id: str, purpose: str, run_id: str
-) -> Path:
-    """최초 기준 가중치만 공용 폴더에 둔다. 다른 전이 결과는 실행별로 보관한다."""
-    directory = repo_dir / BASELINE_DIR
-    if purpose != "initial_baseline":
-        directory = directory / run_id
-    return directory / f"{model_id}.pt"
+def transferred_baseline_path(repo_dir: Path, model_id: str, run_id: str) -> Path:
+    """전이 직후의 가중치는 0에폭 실험도 실행별로 보관한다."""
+    return repo_dir / BASELINE_DIR / run_id / f"{model_id}.pt"
 
 
 def save_baseline(path: Path, save: Callable[[str], object]) -> None:
