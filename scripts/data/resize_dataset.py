@@ -6,10 +6,9 @@
 
 import argparse
 import logging
-import sys
 from pathlib import Path
 
-from scripts._common import setup_logging
+from scripts._common import command_line, exit_on_error, setup_logging
 
 from workflows.preparation import resize_dataset
 
@@ -29,11 +28,8 @@ def main():
     args = parser.parse_args()
     setup_logging()
 
-    try:
-        resize_dataset(**vars(args), command=" ".join(sys.argv))
-    except (OSError, ValueError, KeyError) as error:
-        logger.error("%s", error)
-        sys.exit(1)
+    with exit_on_error(logger):
+        resize_dataset(**vars(args), command=command_line())
 
 
 if __name__ == "__main__":

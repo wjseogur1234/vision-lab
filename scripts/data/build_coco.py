@@ -1,10 +1,9 @@
 import logging
-import sys
 from pathlib import Path
 
 import hydra
 from hydra.core.hydra_config import HydraConfig
-from scripts._common import CONFIG_PATH, prep_options
+from scripts._common import CONFIG_PATH, command_line, exit_on_error, prep_options
 from tqdm.contrib.logging import logging_redirect_tqdm
 
 from workflows.preparation import InvalidPreparationOptions, build_coco_dataset
@@ -28,17 +27,13 @@ def _split_plan_path() -> str | None:
 def main(cfg):
     paths = ("manifest", "raw_dir", "output_dir", "config_dir")
     options = prep_options(cfg, paths=paths)
-    try:
-        with logging_redirect_tqdm():
-            metadata = build_coco_dataset(
-                **options, splits_file=_split_plan_path(), command=" ".join(sys.argv)
-            )
-    except InvalidPreparationOptions as error:
-        logger.error("%s", error)
-        sys.exit(2)
-    except (OSError, ValueError, KeyError) as error:
-        logger.error("%s", error)
-        sys.exit(1)
+    with (
+        exit_on_error(logger, usage_errors=(InvalidPreparationOptions,)),
+        logging_redirect_tqdm(),
+    ):
+        metadata = build_coco_dataset(
+            **options, splits_file=_split_plan_path(), command=command_line()
+        )
     for split, counts in metadata["summary"].items():
         logger.info("%s 결과: %s", split, counts)
 

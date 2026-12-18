@@ -1,5 +1,8 @@
 import logging
 import signal
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from omegaconf import DictConfig, OmegaConf
@@ -61,3 +64,33 @@ def prep_options(cfg: DictConfig, *, paths: tuple[str, ...]) -> dict:
     for key in paths:
         options[key] = Path(options[key])
     return options
+
+
+def command_line() -> str:
+    """실행 기록에 남길 명령줄 문자열을 만든다."""
+    return " ".join(sys.argv)
+
+
+@contextmanager
+def exit_on_error(
+    log: logging.Logger,
+    prefix: str | None = None,
+    *,
+    errors: tuple[type[BaseException], ...] = (OSError, ValueError, KeyError),
+    usage_errors: tuple[type[BaseException], ...] = (),
+) -> Iterator[None]:
+    """예상한 오류를 로그에 남기고 프로세스를 끝낸다.
+
+    usage_errors는 종료 코드 2, errors는 종료 코드 1로 끝낸다.
+    usage_errors를 먼저 잡으므로 errors의 하위 클래스여도 된다.
+    그 밖의 예외는 그대로 올린다.
+    """
+    message = f"{prefix}: %s" if prefix else "%s"
+    try:
+        yield
+    except usage_errors as error:
+        log.error(message, error)
+        sys.exit(2)
+    except errors as error:
+        log.error(message, error)
+        sys.exit(1)
