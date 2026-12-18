@@ -1,5 +1,7 @@
+import logging
 import os
 import signal
+import sys
 from importlib import import_module
 from pathlib import Path
 
@@ -47,3 +49,37 @@ def test_resolved_config_keeps_logging_but_prep_options_only_pass_job_values(com
     cfg.log_level = "ERROR"
     with pytest.raises(ValueError, match="log_level"):
         common.resolve_config(cfg)
+
+
+class UsageError(ValueError):
+    pass
+
+
+def test_exit_on_error_logs_and_exits_with_code_by_error_kind(common, caplog):
+    log = logging.getLogger("test_common")
+
+    with pytest.raises(SystemExit) as exited, common.exit_on_error(log, "작업 실패"):
+        raise KeyError("missing")
+    assert exited.value.code == 1
+    assert caplog.records[-1].getMessage() == "작업 실패: 'missing'"
+
+    # 사용법 오류는 errors의 하위 클래스여도 먼저 잡혀 2로 끝난다.
+    with pytest.raises(SystemExit) as exited, common.exit_on_error(
+        log, usage_errors=(UsageError,)
+    ):
+        raise UsageError("bad option")
+    assert exited.value.code == 2
+    assert caplog.records[-1].getMessage() == "bad option"
+
+
+def test_exit_on_error_passes_unexpected_errors_through(common):
+    log = logging.getLogger("test_common")
+    with pytest.raises(OSError), common.exit_on_error(log, errors=(ValueError,)):
+        raise OSError("disk")
+    with common.exit_on_error(log):
+        pass
+
+
+def test_command_line_joins_argv(common, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["scripts/data/build_coco.py", "name=people"])
+    assert common.command_line() == "scripts/data/build_coco.py name=people"
