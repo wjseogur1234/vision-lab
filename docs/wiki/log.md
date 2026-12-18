@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.76"
+version: "0.15.0-draft.77"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,12 @@ updated: 2026-12-18
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-18] schema | 전처리 진입점의 오류 종료 처리를 `_common`으로 모음
+
+- 추가: `scripts/_common/cli.py`에 `exit_on_error`와 `command_line`을 추가했다.
+- 적용: `build_coco`, `build_raw_manifest`, `build_metadata`, `validate_dataset`, `resize_dataset`. 종료 코드와 오류 메시지는 그대로다.
+- 갱신: [training-architecture](specs/training/training-architecture.md)
 
 ## [2026-12-18] schema | scripts 공통 코드를 `_common/cli.py`로 이동
 
