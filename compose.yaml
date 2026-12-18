@@ -54,7 +54,7 @@ services:
     volumes:
       - ./data/processed/detect-person-110-100k-640:/dataset:ro
       - ./outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1:/audit:ro
-      - ./docker/viewer.py:/viewer.py:ro
+      - ./scripts/review/fiftyone_app.py:/fiftyone_app.py:ro
       - ./src/eval/review_results.py:/review_results.py:ro
       - ./outputs/runs/detect/eval:/eval:ro
       - fiftyone-state:/state

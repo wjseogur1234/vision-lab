@@ -7,4 +7,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends libcurl4 \
 ENV HOME=/state FIFTYONE_DO_NOT_TRACK=true PYTHONUNBUFFERED=1
 RUN mkdir /state && chown 1000:1000 /state
 USER 1000:1000
-CMD ["python", "/viewer.py"]
+CMD ["python", "/fiftyone_app.py"]

@@ -4,6 +4,9 @@ Read-only review App for the AI Hub 110 person detection dataset.
 Builds the persistent ``aihub-110-100k-640`` dataset from the mounted COCO
 export and audit CSVs, attaches per-model TP/FP/FN validation results, and
 launches the FiftyOne App.
+
+Runs in the ``fiftyone`` Compose service rather than ``lab``; Compose mounts
+this file at ``/fiftyone_app.py`` next to ``/review_results.py``.
 """
 import csv
 import json
@@ -16,7 +19,6 @@ import fiftyone as fo
 import fiftyone.core.fields as fof
 import fiftyone.core.labels as fol
 from fiftyone import ViewField as F
-
 from review_results import review_rows
 
 logger = logging.getLogger(__name__)
@@ -105,8 +107,7 @@ def import_dataset():
         logger.info("%s %d", field, count)
         if count != expected:
             raise ValueError(
-                "Expected %d %s detections, found %d"
-                % (expected, field, count)
+                f"Expected {expected} {field} detections, found {count}"
             )
 
     for tag in [*SPLIT_SIZES, "pending-4", "added-v1", "votes-4plus"]:
@@ -175,8 +176,7 @@ def import_results(dataset):
             )
             if num_boxes != expected_counts[key]:
                 raise ValueError(
-                    "%s: expected %d %s boxes, found %d"
-                    % (model, expected_counts[key], key, num_boxes)
+                    f"{model}: expected {expected_counts[key]} {key} boxes, found {num_boxes}"
                 )
 
         for key, field in fields.items():
@@ -205,8 +205,7 @@ def import_results(dataset):
             )
             if count != expected_counts[key]:
                 raise ValueError(
-                    "Expected %d %s detections, found %d"
-                    % (expected_counts[key], field, count)
+                    f"Expected {expected_counts[key]} {field} detections, found {count}"
                 )
 
         _save_result_views(dataset, val_view, model, fields)
@@ -232,8 +231,7 @@ def _iter_samples(split):
     num_images = len(coco["images"])
     if num_images != SPLIT_SIZES[split]:
         raise ValueError(
-            "Expected %d %s images, found %d"
-            % (SPLIT_SIZES[split], split, num_images)
+            f"Expected {SPLIT_SIZES[split]} {split} images, found {num_images}"
         )
 
     boxes = defaultdict(list)
@@ -296,8 +294,8 @@ def _iter_samples(split):
 
     if boxes:
         raise ValueError(
-            "%d %s annotations reference unknown images"
-            % (sum(len(anns) for anns in boxes.values()), split)
+            f"{sum(len(anns) for anns in boxes.values())} {split} "
+            "annotations reference unknown images"
         )
 
 
@@ -403,8 +401,7 @@ def _get_val_sample_ids(val_view, images):
         expected = DATASET_DIR / "images" / images[image_id]["file_name"]
         if Path(filepath) != expected:
             raise ValueError(
-                "Unexpected filepath '%s'; expected '%s'"
-                % (filepath, expected)
+                f"Unexpected filepath '{filepath}'; expected '{expected}'"
             )
 
     return sample_ids
@@ -429,7 +426,7 @@ def _find_eval_run(number):
 
     if len(run_dirs) > 1:
         raise ValueError(
-            "Found multiple evaluation runs matching '%s'" % pattern
+            f"Found multiple evaluation runs matching '{pattern}'"
         )
 
     return run_dirs[0]
@@ -462,8 +459,7 @@ def _load_eval_run(run_dir, model):
     expected = ("completed", model, EVAL_DATASET, "val", 0.25, 0.5)
     if actual != expected:
         raise ValueError(
-            "Unexpected evaluation run '%s': %s != %s"
-            % (run_dir, actual, expected)
+            f"Unexpected evaluation run '{run_dir}': {actual} != {expected}"
         )
 
     return record, fixed
