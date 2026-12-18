@@ -1,15 +1,20 @@
 ---
 type: overview
-version: "0.15.0-draft.75"
+version: "0.15.0-draft.76"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-18] schema | scripts 공통 코드를 `_common/cli.py`로 이동
+
+- 이동: `scripts/_common.py` → `scripts/_common/cli.py`. `_common/__init__.py`가 이름을 다시 내보내서 기존 import는 그대로 쓴다.
+- 갱신: [training-architecture](specs/training/training-architecture.md)
 
 ## [2026-12-15] query | AI Hub 110 중심 학습 실험 설계
 

@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.3.0-draft.39"
+version: "0.3.0-draft.40"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
 created: 2026-11-26
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 
 # Phase 1 학습 구조 설계
@@ -89,7 +89,8 @@ configs/
     ├── tracking/
     └── experiment/
 scripts/
-├── _common.py             # Hydra 설정 변환, 콘솔 로그, SIGTERM 처리, 워커 시작 방식
+├── _common/
+│   └── cli.py             # Hydra 설정 변환, 콘솔 로그, SIGTERM 처리, 워커 시작 방식
 ├── data/                  # 데이터 준비 5개, 검증과 메타데이터 생성 2개
 ├── infer/                 # 단독 추론
 ├── eval/                  # 평가와 비교
@@ -634,7 +635,7 @@ flowchart TB
   분할 안을 검토한 뒤 COCO 데이터셋을 만든다.
 - 학습 진입점은 `train.pipeline.run_training`을 부른다.
   다른 학습 모듈은 `train.pipeline`이 부른다(6절).
-- [공통 설정](../../../../scripts/_common.py)의 `resolve_config`가 보간과 로그 설정을 맡는다.
+- [공통 설정](../../../../scripts/_common/cli.py)의 `resolve_config`가 보간과 로그 설정을 맡는다.
 - `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다.
 - Phase 2의 추론·평가 모듈은 [eval-inference-architecture](../evaluation/eval-inference-architecture.md)에 있다.
 - `extract_child_frames`는 `configs/prep/splits/`의 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/`에 추출한다.
