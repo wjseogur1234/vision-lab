@@ -8,6 +8,7 @@ launches the FiftyOne App.
 import csv
 import json
 import logging
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -42,7 +43,10 @@ RESULT_COLORS = {"tp": "#00cc66", "fp": "#ff3344", "fn": "#ffbf00"}
 
 def main():
     """Imports the dataset and validation results, then launches the App."""
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
 
     if fo.dataset_exists(DATASET_NAME):
         dataset = fo.load_dataset(DATASET_NAME)
