@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.84"
+version: "0.15.0-draft.85"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,9 @@ updated: 2026-12-19
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-19] schema | 최종 평가 기준값 검사와 지연 측정 조건 비교
+- 갱신: [evaluation-protocol](specs/evaluation/evaluation-protocol.md), [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md), [evaluation-code-review](records/experiments/evaluation-code-review.md)
 
 ## [2026-12-19] query | LibreYOLO 추론·평가 코드 리뷰
 - 근거: 사용자가 제공한 멘토링 발췌와 `feat/phase2-eval`의 `da71b08`을 대조했다.

@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.32"
+version: "0.0.0-draft.33"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -418,10 +418,18 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 
 ```json
 {"device": "NVIDIA GeForce RTX 5070 Ti", "batch": 1, "warmup": 20, "images": 200,
+ "annotation_split": "val", "sample_sha256": "<SHA-256 64자리>",
  "mean_ms": 0.0, "p50_ms": 0.0, "p95_ms": 0.0, "gpu_busy_before": false}
 ```
 
 - 측정 조건: [evaluation-protocol 9절](evaluation-protocol.md#9-지연-시간)
+- [측정 코드](../../../../src/infer/pipeline.py)는 분할 파일명에서 확장자를 뺀 값을 `annotation_split`에 쓴다.
+- `sample_sha256`은 측정 순서대로 나열한 `[이미지 ID, 파일명]` 목록의 해시다.
+  공백 없이 JSON으로 직렬화한다. 비ASCII 문자는 이스케이프한다.
+  이미지 파일의 내용은 해시에 포함하지 않는다.
+- [비교 코드](../../../../src/eval/comparison.py)는 장치명, 배치, 준비 횟수, 실제 장수, 분할, 표본 해시를 비교한다.
+  측정 결과가 없거나 조건이 빠진 이전 실행도 지연 비교에서 제외한다.
+  제외 시 `comparison.json`에 `latency` 대신 `latency_skip_reason`을 쓴다.
 - `gpu_busy_before`는 측정 직전에 다른 프로세스가 GPU를 쓰고 있었는지다.
 
 ### 5.5 데이터 검증 폴더

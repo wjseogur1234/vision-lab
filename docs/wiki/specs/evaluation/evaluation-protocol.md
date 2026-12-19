@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.17"
+version: "0.0.0-draft.18"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
 sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # 평가 프로토콜
@@ -161,8 +161,11 @@ updated: 2026-12-18
 - 공통 기준(0.25)으로 모든 모델을 먼저 비교한다.
 - `best_conf` 지표는 따로 적는다. 공통 기준 지표를 대신하지 않는다.
 - 최종 평가 때 `eval.override_best_conf`에 검증에서 정한 값을 넣는다.
-  [평가 코드](../../../../src/eval/pipeline.py)는 값이 없어도 경고 후 계속한다.
-  최종 평가에 쓰기 전에 검증 기준값이 적용됐는지 확인한다.
+  [평가 코드](../../../../src/eval/pipeline.py)는 `test`와 `test-*`에서 값이 없으면 중단한다.
+  새 실행은 추론 전에 검사한다.
+  재평가는 `run.json`의 분할을 읽고 상태 변경 전에 검사한다.
+  값은 0 이상 1 이하로 지정한다.
+  해당 모델의 검증 결과와 일치하는지는 사용자가 확인한다.
 - LibreYOLO 학습 기록의 `best_conf`와 이 `best_conf`는 계산 방법이 다르다. 섞어 쓰지 않는다.
 
 ### 6.3 confusion matrix
@@ -206,6 +209,8 @@ class가 1개라서 2×2 표로 적는다.
 
 - LibreYOLO 결과의 `speed`는 비어 있다. 지연 시간은 프로젝트 코드가 잰다.
 - GPU 시간은 CUDA 동기화 뒤에 잰다.
+- [지연 측정](../../../../src/workflows/detection.py)을 켜면 지정한 분할 파일이 필요하다.
+  파일이 없으면 모델을 불러오기 전에 멈춘다.
 - 정확도 추론(배치 16)의 지연 값은 참고만 한다. 비교에는 9절 값을 쓴다.
 - Orin Nano 속도 기준(30 fps)은 Phase 2 범위 밖이다. [baseline-spec 4.2절](../../plans/phase_1/baseline/baseline-spec.md#42-속도-orin-nano)
 
@@ -214,6 +219,8 @@ class가 1개라서 2×2 표로 적는다.
 - 두 평가 Run의 5절 조건이 모두 같을 때만 비교한다.
   비교 도구는 조건이 다르면 멈춘다.
 - 같은 데이터셋 이름이라도 `dataset_hash`나 `split_hash`가 다르면 비교하지 않는다.
+- 지연 시간은 [측정 조건](eval-inference-architecture.md#54-지연-측정-latencyjson)도 대조한다.
+  조건이 다르거나 누락되면 지연 비교만 제외한다.
 - `experiment.status`가 `valid`인 Run만 비교한다. [mlflow-tracking-spec 7.3절](../tracking/mlflow-tracking-spec.md#73-확장-tags)
 - 파인튜닝 전후는 같은 구조의 가중치끼리 비교한다.
 - P2 구조 비교에서는 학습한 YOLO9-S를 기준으로 삼는다. Δ는 P2에서 YOLO9-S를 뺀 값이다.

@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.1"
+version: "0.0.0-draft.2"
 tags: [evaluation, inference, libreyolo, code-review]
 phase: [2]
 sources: ["wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/qualitative-evaluation.md", "../src/infer/models.py", "../src/infer/pipeline.py", "../src/workflows/detection.py", "../src/eval/pipeline.py", "../src/eval/metrics.py", "../src/eval/comparison.py", "../src/eval/qualitative.py"]
@@ -9,6 +9,12 @@ updated: 2026-12-19
 ---
 
 # LibreYOLO 추론·평가 코드 리뷰
+
+> [!note] 갱신됨
+> 2026-12-19에 3.1절과 3.2절의 P1 개선안을 구현했다.
+> 현재 동작은 [평가 프로토콜](../../specs/evaluation/evaluation-protocol.md)과
+> [지연 측정 규격](../../specs/evaluation/eval-inference-architecture.md#54-지연-측정-latencyjson)을 따른다.
+> 아래 내용은 변경 전 리뷰 기록이다.
 
 다음 모델 비교 전에 평가 조건부터 확인한다.
 특히 `test` 기준값과 지연 측정 표본을 고정한다.
