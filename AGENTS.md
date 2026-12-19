@@ -40,7 +40,7 @@
 - 에이전트의 임시 스크립트와 백업은 `.agents/tmp/`에 쓴다.
   - `lab`에서는 `/app/.agents/tmp/`로 보인다.
   - 이 폴더는 git과 이미지 빌드에서 빠진다. 지워도 된다.
-- 학습 결과는 `outputs/`에 쓴다. [MLflow 기록 규격](docs/wiki/requirements/mlflow-tracking-spec.md)을 따른다.
+- 학습 결과는 `outputs/`에 쓴다. [MLflow 기록 규격](docs/wiki/specs/mlflow-tracking-spec.md)을 따른다.
 - `.env`의 `RAW_DATA_DIR`은 읽기 전용으로 연결된다.
 - 호스트의 NVIDIA GPU를 `lab`에 할당한다.
 

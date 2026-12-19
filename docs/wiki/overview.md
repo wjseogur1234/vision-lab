@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.6.0-draft.23"
+version: "0.6.0-draft.24"
 tags: [overview]
-sources: ["wiki/phase_0/analyses/dataset-split-plan.md", "wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
+sources: ["wiki/plans/dataset-split-plan.md", "wiki/specs/training-architecture.md", "wiki/specs/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase2-plan.md", "wiki/records/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # Overview — vision-lab
@@ -13,7 +13,7 @@ updated: 2026-12-14
 
 이 페이지는 프로젝트 전체를 한 번에 설명한다.
 자세한 내용은 각 절의 링크를 따라 읽는다.
-처음 읽을 때는 [용어집](../GLOSSARY.md)에서 같은 이름의 뜻을 구분한다.
+처음 읽을 때는 [용어집](GLOSSARY.md)에서 같은 이름의 뜻을 구분한다.
 
 ## 1. 한눈에 보기
 
@@ -25,7 +25,7 @@ updated: 2026-12-14
 | 클래스 | 사람(`person`) 1개. `person` 데이터셋은 101만 포함한다 |
 | 라벨 형식 | COCO JSON. 해상도 축소본은 이미지와 상자를 함께 줄인다 |
 | 분할 기준 | 101은 장소, 110은 촬영 묶음. 양성 이미지 수 기준 목표는 train 70%, val 15%, test 15% |
-| 기준 모델 | 미정. 후보 `yolo9_p2-s`, `dfine-s` ([baseline-spec](requirements/baseline-spec.md)). 기본 학습 설정은 `yolox-s` |
+| 기준 모델 | 미정. 후보 `yolo9_p2-s`, `dfine-s` ([baseline-spec](plans/baseline-spec.md)). 기본 학습 설정은 `yolox-s` |
 | 실험 기록 | MLflow 서버 (`compose.yaml`의 `mlflow`) |
 | 데이터 버전 | DVC로 가공 데이터와 가중치를 추적한다 |
 | 실행 환경 | Docker `lab` 서비스 |
@@ -37,35 +37,35 @@ updated: 2026-12-14
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
 | Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의 초안을 썼다. 확정이 남았다 |
-| Phase 2 | 추론, test 평가, 체크포인트 비교, API 설계 | 5개 모델의 기준 가중치와 학습 가중치를 val·test에서 비교했다. 추론 API는 설계 단계다. [평가 보고서](phase_2/analyses/baseline-evaluation-report.md) · [API 설계](phase_2/analyses/inference-api-spec.md) |
+| Phase 2 | 추론, test 평가, 체크포인트 비교, API 설계 | 5개 모델의 기준 가중치와 학습 가중치를 val·test에서 비교했다. 추론 API는 설계 단계다. [평가 보고서](records/baseline-evaluation-report.md) · [API 설계](plans/inference-api-spec.md) |
 | Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
 지금까지 확인한 것은 다음과 같다.
 
 - 전체 `aihub101-ped-v2` 데이터셋을 만들었다.
-- `person-v3`의 분할별 집계가 v2와 일치했다. 기준 데이터와 학습용 YAML을 DVC에 등록했다. [2차 구현과 검증](phase_1/analyses/training-naming-plan.md)
+- `person-v3`의 분할별 집계가 v2와 일치했다. 기준 데이터와 학습용 YAML을 DVC에 등록했다. [2차 구현과 검증](plans/training-naming-plan.md)
 - `yolox-s`로 1 epoch 학습을 확인했다(`smoke-v2`, 약 22분).
 - `scripts/training/train.py`로 mini 1 epoch 학습을 마쳤다(`yolox-s_aihub101-ped-mini`, 2026-11-29).
 - 101·110 혼합 `detect-person-all`(100,279장)을 만들었다. mini로 1 epoch 스모크를 마쳤다(2026-12-07).
-- SSD에 저장할 640×360 해상도 축소본 `detect-person-all-640`(100,279장)을 만들고 DVC에 등록했다(2026-12-07). [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)
-- `yolo9_p2-s`가 `yolo9-s` 가중치를 옮겨 받아 1 epoch 스모크를 마쳤다(2026-12-08). [libreyolo-models](phase_1/analyses/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
+- SSD에 저장할 640×360 해상도 축소본 `detect-person-all-640`(100,279장)을 만들고 DVC에 등록했다(2026-12-07). [ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md)
+- `yolo9_p2-s`가 `yolo9-s` 가중치를 옮겨 받아 1 epoch 스모크를 마쳤다(2026-12-08). [libreyolo-models](records/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
 - `rfdetr-s` 학습 설정과 의존성(`rfdetr-train`, `torch-hungarian`, C 컴파일러)을 추가했다(2026-12-09~10).
-- 기준선 50 epoch 학습 5개를 마쳤다(2026-12-08~10). `yolo9_p2-s`가 val mAP50-95 0.3450으로 가장 높다. [baseline-comparison-e50](phase_1/analyses/baseline-comparison-e50.md)
-- 5개 모두 epoch 30~40에서 최고점이고 epoch 50에서 떨어졌다. 원인은 확인하지 않았다. [5.2절](phase_1/analyses/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
-- 50 epoch 학습 5개를 재개해 100 epoch까지 늘리고 있다(2026-12-13~). [학습 연장](phase_1/analyses/training-logging-design.md#학습-연장)
+- 기준선 50 epoch 학습 5개를 마쳤다(2026-12-08~10). `yolo9_p2-s`가 val mAP50-95 0.3450으로 가장 높다. [baseline-comparison-e50](records/baseline-comparison-e50.md)
+- 5개 모두 epoch 30~40에서 최고점이고 epoch 50에서 떨어졌다. 원인은 확인하지 않았다. [5.2절](records/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
+- 50 epoch 학습 5개를 재개해 100 epoch까지 늘리고 있다(2026-12-13~). [학습 연장](specs/training-logging-design.md#학습-연장)
   - `yolox-s`, `yolo9_p2-s`, `yolo9-s`를 마쳤다. `dfine-s`는 학습 중이고 `rfdetr-s`는 대기 중이다.
   - 마친 3개의 val mAP50-95 최고점은 0.006~0.010 올랐다. 최고 epoch는 80~90이고, epoch 100에서 다시 떨어졌다.
   - 50 epoch 학습의 최고 가중치는 각 실행의 `weights/checkpoint/best_e50.pt`에 보존했다. 평가는 이 사본을 쓴다.
-  - 50 epoch 시점의 `last.pt`는 기준 가중치 v2로 DVC에 등록했다. [dvc-tracking](phase_0/entities/dvc-tracking.md)
-- Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](phase_2/analyses/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
+  - 50 epoch 시점의 `last.pt`는 기준 가중치 v2로 DVC에 등록했다. [dvc-tracking](specs/dvc-tracking.md)
+- Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](plans/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
 - Phase 2에서 모델 5종의 기준 가중치와 학습 가중치를 비교했다.
   P2는 가중치 전이 직후의 0에폭 모델을 기준으로 썼다.
-  [모델별 파인튜닝 전후 비교](phase_2/analyses/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
+  [모델별 파인튜닝 전후 비교](records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
 ## 3. 전체 흐름
 
 원본에서 학습 결과까지 일곱 단계를 거친다. 4번과 6번은 필요할 때만 실행한다.
-각 단계는 별도 스크립트로 실행한다. 이유: [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md)
+각 단계는 별도 스크립트로 실행한다. 이유: [ADR-0002](specs/adr/adr-0002-scripts-by-output-stage.md)
 
 ```mermaid
 flowchart LR
@@ -95,17 +95,17 @@ flowchart LR
 
 | 순서 | 명령 | 만드는 것 | 자세한 문서 |
 |---|---|---|---|
-| 1 | 원본 연결 (README) | `data/raw/<데이터셋>` 심볼릭 링크 | [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) |
-| 2 | `scripts/data/build_raw_manifest.py` | 원본과 라벨의 대응표 | [raw-manifest](phase_0/analyses/raw-manifest.md) |
-| 3 | `scripts/data/propose_splits.py` | 장소별 분할 안 | [dataset-split-plan 4절](phase_0/analyses/dataset-split-plan.md#4-분할-절차) |
-| 4 | `scripts/data/extract_child_frames.py` | 110 MP4에서 뽑은 JPG. MP4만 있는 영상에 쓴다 | [ADR-0007](../adr/adr-0007-video-frames-image-root.md) |
-| 5 | `scripts/data/build_coco.py` | COCO JSON과 데이터셋 YAML | [dataset-split-plan 5절](phase_0/analyses/dataset-split-plan.md#5-데이터셋-만들기) |
-| 6 | `scripts/data/resize_dataset.py` | 해상도 축소본(640×360)과 데이터셋 YAML. SSD에 둔다 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
-| 7 | `scripts/train/run_training.py` | 실행 기록, 가중치, 지표. 추적을 켜면 MLflow에도 기록 | [training-architecture](phase_1/analyses/training-architecture.md) |
+| 1 | 원본 연결 (README) | `data/raw/<데이터셋>` 심볼릭 링크 | [aihub-101-cctv](records/aihub-101-cctv.md) |
+| 2 | `scripts/data/build_raw_manifest.py` | 원본과 라벨의 대응표 | [raw-manifest](specs/raw-manifest.md) |
+| 3 | `scripts/data/propose_splits.py` | 장소별 분할 안 | [dataset-split-plan 4절](plans/dataset-split-plan.md#4-분할-절차) |
+| 4 | `scripts/data/extract_child_frames.py` | 110 MP4에서 뽑은 JPG. MP4만 있는 영상에 쓴다 | [ADR-0007](specs/adr/adr-0007-video-frames-image-root.md) |
+| 5 | `scripts/data/build_coco.py` | COCO JSON과 데이터셋 YAML | [dataset-split-plan 5절](plans/dataset-split-plan.md#5-데이터셋-만들기) |
+| 6 | `scripts/data/resize_dataset.py` | 해상도 축소본(640×360)과 데이터셋 YAML. SSD에 둔다 | [ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md) |
+| 7 | `scripts/train/run_training.py` | 실행 기록, 가중치, 지표. 추적을 켜면 MLflow에도 기록 | [training-architecture](specs/training-architecture.md) |
 
 Hydra 스크립트(2, 3, 5, 7번)는 `docker compose run --rm lab python <스크립트> [키=값 ...]` 형식으로 실행한다.
 4번과 6번은 `--옵션 값` 형식으로 실행한다. 예: `--source detect-person-all --name detect-person-all-640`.
-이미지를 읽는 경로: [training-architecture 8절](phase_1/analyses/training-architecture.md#8-데이터-흐름)
+이미지를 읽는 경로: [training-architecture 8절](specs/training-architecture.md#8-데이터-흐름)
 
 ## 4. 데이터
 
@@ -113,9 +113,9 @@ Hydra 스크립트(2, 3, 5, 7번)는 `docker compose run --rm lab python <스크
 
 | 데이터셋 | 내용 | 쓰임 |
 |---|---|---|
-| [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) | 시내도로 CCTV. Bbox, Tracking, Segmantation | Bbox는 학습에 쓴다. 나머지는 Phase 3 후보 |
-| [aihub-110-child-zone](phase_0/entities/aihub-110-child-zone.md) | 어린이 보호구역 CCTV. 4K 프레임, VOC XML, MP4 | `detect-person-all`에 넣었다. 영상 371개, 영상마다 38장 |
-| [aihub-095-accident](phase_0/entities/aihub-095-accident.md) | 교통사고 영상. 상자 라벨 없음 | 학습에 쓰지 않는다. Phase 2 확인 영상 후보 |
+| [aihub-101-cctv](records/aihub-101-cctv.md) | 시내도로 CCTV. Bbox, Tracking, Segmantation | Bbox는 학습에 쓴다. 나머지는 Phase 3 후보 |
+| [aihub-110-child-zone](records/aihub-110-child-zone.md) | 어린이 보호구역 CCTV. 4K 프레임, VOC XML, MP4 | `detect-person-all`에 넣었다. 영상 371개, 영상마다 38장 |
+| [aihub-095-accident](records/aihub-095-accident.md) | 교통사고 영상. 상자 라벨 없음 | 학습에 쓰지 않는다. Phase 2 확인 영상 후보 |
 
 - 원본은 `RAW_DATA_DIR`에 있다. 컨테이너에 읽기 전용으로 연결된다.
 - `data/raw/` 아래 항목은 심볼릭 링크다. 직접 마운트하면 학습 시작이 느리다.
@@ -138,9 +138,9 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 | val | 6곳 | 12,928장 | 1,293장 |
 | test | 6곳 | 12,927장 | 1,293장 |
 
-- 101의 각 분할에서 [배경 이미지](../GLOSSARY.md#검출-대상과-라벨)의 목표 비율은 10%다.
+- 101의 각 분할에서 [배경 이미지](GLOSSARY.md#검출-대상과-라벨)의 목표 비율은 10%다.
 - test는 Phase 2의 최종 평가에만 쓴다.
-- 자세한 배정 표: [dataset-split-plan 4.1절](phase_0/analyses/dataset-split-plan.md#41-배정-안-v2-검토-전)
+- 자세한 배정 표: [dataset-split-plan 4.1절](plans/dataset-split-plan.md#41-배정-안-v2-검토-전)
 
 `detect-person-all`은 101과 110을 합친 데이터셋이다. 전체 100,279장이다.
 
@@ -151,11 +151,11 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 | test | 8곳 | 35개 | 15,055장 | 1,384장 |
 
 - 혼합 데이터셋은 101의 장소를 다시 배정했다.
-- 110은 분 단위로 [촬영 묶음](../GLOSSARY.md#데이터-분할)을 나눴다. 같은 시각의 A·B 카메라는 한 분할에 속한다.
+- 110은 분 단위로 [촬영 묶음](GLOSSARY.md#데이터-분할)을 나눴다. 같은 시각의 A·B 카메라는 한 분할에 속한다.
 - 110은 배경 이미지가 부족해 목표 비율 10%에 미달했다.
 - 110에서 분할을 넘나드는 동일 이미지 27쌍을 확인했다.
-  [데이터 품질 검증](phase_2/analyses/baseline-evaluation-report.md#2-데이터-품질-검증과-메타데이터)
-- 자세한 구성: [dataset-split-plan 6절](phase_0/analyses/dataset-split-plan.md#6-ai-hub-110-사용-계획)
+  [데이터 품질 검증](records/baseline-evaluation-report.md#2-데이터-품질-검증과-메타데이터)
+- 자세한 구성: [dataset-split-plan 6절](plans/dataset-split-plan.md#6-ai-hub-110-사용-계획)
 
 ### 4.3 저장 방식
 
@@ -165,19 +165,19 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 |---|---|---:|---|---|
 | `person` | AI Hub 101 | 86,181장 | HDD (`data/raw/` 링크) | 101 단일 기준 데이터셋 |
 | `detect-person-all` | AI Hub 101 + 110 | 100,279장 | HDD 원본 + SSD 110 프레임 (`images/` 링크) | 101·110 혼합 원본 해상도 |
-| `detect-person-all-640` | `detect-person-all` 해상도 축소 | 100,279장 | SSD (`images/` 640×360 복사본) | 빠른 본격 학습용 ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)) |
+| `detect-person-all-640` | `detect-person-all` 해상도 축소 | 100,279장 | SSD (`images/` 640×360 복사본) | 빠른 본격 학습용 ([ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md)) |
 | `person-mini`, `detect-person-all-mini` | 각 전체의 약 6.5% | 각각 5,601장, 6,581장 | 원본 링크와 같음 | 빠른 동작 확인(smoke) |
 
-- 라벨은 COCO JSON이다. 이유: [ADR-0001](../adr/adr-0001-coco-json-labels.md)
+- 라벨은 COCO JSON이다. 이유: [ADR-0001](specs/adr/adr-0001-coco-json-labels.md)
 - COCO의 `file_name`은 각 데이터셋의 이미지 루트 기준 상대 경로다.
   101 단독 데이터셋은 `data/raw/`를 기준으로 한다.
-- 해상도 축소본은 `data/processed/<이름>-640/`에 둔다. SSD에서 읽는다. ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md))
+- 해상도 축소본은 `data/processed/<이름>-640/`에 둔다. SSD에서 읽는다. ([ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md))
 - 가공 결과는 `data/processed/<이름>/`에 쓴다.
 - LibreYOLO용 YAML은 `configs/data/<이름>.yaml`에 쓴다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
 - 혼합 데이터셋은 `images/` 아래의 링크를 따라 읽는다. 해상도 축소본은 같은 구조의 복사본을 읽는다.
-- MP4만 있는 110 영상은 필요한 프레임만 `data/processed/aihub110-frames/`에 추출한다. ([ADR-0007](../adr/adr-0007-video-frames-image-root.md), 제안)
-- 전체 가공 데이터셋과 YAML, 기준 가중치 10개(v1 5개, v2 5개)는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](phase_0/entities/dvc-tracking.md))
+- MP4만 있는 110 영상은 필요한 프레임만 `data/processed/aihub110-frames/`에 추출한다. ([ADR-0007](specs/adr/adr-0007-video-frames-image-root.md), 제안)
+- 전체 가공 데이터셋과 YAML, 기준 가중치 10개(v1 5개, v2 5개)는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/dvc-tracking.md))
 
 ## 5. 학습
 
@@ -201,8 +201,8 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=base
 - 스모크는 로컬에서 `tracking=none`으로 실행한다. `tracking=mlflow`를 지정하면 실행이 중단된다. [스모크 설정](../../configs/train/experiment/smoke.yaml)
 - 과거에 로컬에만 기록한 실행은 MLflow에 자동 등록되지 않는다.
 - MLflow 추적 시 시스템 지표도 수집한다. 에폭별 학습 지표와 별개다.
-  `tracking.log_system_metrics=false`로 끈다. [mlflow-tracking-spec 5.1절](requirements/mlflow-tracking-spec.md#51-params와-metrics)
-- 조회 순서: [실제 실행 기록 확인](phase_1/analyses/training-naming-plan.md#실제-실행-기록-확인)
+  `tracking.log_system_metrics=false`로 끈다. [mlflow-tracking-spec 5.1절](specs/mlflow-tracking-spec.md#51-params와-metrics)
+- 조회 순서: [실제 실행 기록 확인](plans/training-naming-plan.md#실제-실행-기록-확인)
 
 학습을 재개할 때는 아래 예시에 중단된 실행의 폴더명을 넣는다.
 
@@ -213,7 +213,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 재개는 저장한 설정과 `weights/last.pt`를 쓴다.
 재개 명령에는 다른 설정값을 추가할 수 없다.
-[재개 설정 이력](phase_1/analyses/training-logging-design.md#재개-설정-이력)
+[재개 설정 이력](specs/training-logging-design.md#재개-설정-이력)
 
 | 설정 그룹 | 값 | 위치 |
 |---|---|---|
@@ -222,7 +222,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 | `experiment` | `smoke`, `baseline`, `p2_baseline` | `configs/train/experiment/` |
 
 - `cache`는 항상 `false`다. 원본이 읽기 전용이다.
-- 모델 후보와 설치 조건: [libreyolo-models](phase_1/analyses/libreyolo-models.md)
+- 모델 후보와 설치 조건: [libreyolo-models](records/libreyolo-models.md)
 
 ### 5.2 결과와 기록
 
@@ -241,13 +241,13 @@ docker compose run --rm lab python scripts/train/run_training.py \
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.
 - MLflow에서 학습 Run은 `person-detection/train`, 평가 Run은 `person-detection/eval`에서 조회한다.
 - 태그에는 Git 커밋, 데이터셋과 출처, 데이터·분할 해시, 모델과 목적을 남긴다.
-- 로컬 실행 폴더와 MLflow Run은 같은 이름을 쓴다. [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)
-- 기록 규격: [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md)
-- 학습 실행 기록: [training-logging-design](phase_1/analyses/training-logging-design.md)
+- 로컬 실행 폴더와 MLflow Run은 같은 이름을 쓴다. [ADR-0011](specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)
+- 기록 규격: [mlflow-tracking-spec](specs/mlflow-tracking-spec.md)
+- 학습 실행 기록: [training-logging-design](specs/training-logging-design.md)
 
 ### 5.3 확인한 성능
 
-모델 비교는 [학습 중 검증 결과](phase_1/analyses/baseline-comparison-e50.md)와 [최종 평가 결과](phase_2/analyses/baseline-evaluation-report.md#테스트-결과)를 본다.
+모델 비교는 [학습 중 검증 결과](records/baseline-comparison-e50.md)와 [최종 평가 결과](records/baseline-evaluation-report.md#테스트-결과)를 본다.
 아래 표는 초기 동작 확인 기록이다.
 
 | 실행 | 데이터 | epoch | val mAP50 | val mAP50-95 | 시간 |
@@ -260,58 +260,58 @@ docker compose run --rm lab python scripts/train/run_training.py \
 - `smoke-mini`는 MLflow 연동 전 실행이다. 결과 폴더는 지금 없다.
 - `yolox-s_aihub101-ped-mini`는 `scripts/training/train.py`로 실행했다. MLflow에도 기록돼 있다.
 - 초기 스모크 학습의 `mAP_small`은 약 0.03이었다.
-- [학습 지표](phase_1/concepts/libreyolo-metrics.md)의 `metrics/precision`과 `metrics/recall`은 각각 `mAP50-95`와 `AR100`의 별칭이다.
-- HDD 원본에서 읽으면 100 epoch에 약 37시간이 걸린다. 그래서 SSD 해상도 축소본으로 학습한다. ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md))
-- 출처: [dataset-split-plan 8절](phase_0/analyses/dataset-split-plan.md#8-mini-검증-결과-2026-11-24)
+- [학습 지표](records/libreyolo-metrics.md)의 `metrics/precision`과 `metrics/recall`은 각각 `mAP50-95`와 `AR100`의 별칭이다.
+- HDD 원본에서 읽으면 100 epoch에 약 37시간이 걸린다. 그래서 SSD 해상도 축소본으로 학습한다. ([ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md))
+- 출처: [dataset-split-plan 8절](plans/dataset-split-plan.md#8-mini-검증-결과-2026-11-24)
 
 ## 6. 주요 결정
 
 | 결정 | 근거 문서 |
 |---|---|
-| 101은 장소 단위 분할 | [dataset-split-plan 3절](phase_0/analyses/dataset-split-plan.md#3-분할-방법-비교) |
-| 클래스 `person` 1개 | [dataset-split-plan 5.2절](phase_0/analyses/dataset-split-plan.md#52-거르는-기준) |
-| 원본 해상도는 COCO JSON과 이미지 링크 사용 | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
-| 110은 촬영 묶음 단위 분할, 영상마다 38장 | [dataset-split-plan 6.1절](phase_0/analyses/dataset-split-plan.md#61-촬영-묶음-단위-분할) |
-| 110 MP4 프레임 추출, 합친 데이터셋의 이미지 루트 링크 (제안) | [ADR-0007](../adr/adr-0007-video-frames-image-root.md) |
-| 학습용 해상도 축소본(640×360)은 SSD에 둔다 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
-| 장소 배정은 지역 탐색 유지. sklearn 분할은 쓰지 않음 | [dataset-split-plan 4.4절](phase_0/analyses/dataset-split-plan.md#44-배정-도구-비교-2026-12-07) |
-| 전처리 스크립트는 산출물 단계별 | [ADR-0002](../adr/adr-0002-scripts-by-output-stage.md) |
-| 작업별 결과 폴더와 `run-` 접두사 | [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md) |
-| 학습·평가 Experiment 분리와 로컬 스모크 | [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md) |
-| 데이터셋은 같은 이름으로 다시 생성할 때 버전을 붙인다 | [ADR-0005](../adr/adr-0005-processed-dataset-names.md) |
-| MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](phase_1/analyses/training-architecture.md#10-libreyolo-연동-지점) |
-| git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](requirements/mlflow-tracking-spec.md#52-필수-tags) |
+| 101은 장소 단위 분할 | [dataset-split-plan 3절](plans/dataset-split-plan.md#3-분할-방법-비교) |
+| 클래스 `person` 1개 | [dataset-split-plan 5.2절](plans/dataset-split-plan.md#52-거르는-기준) |
+| 원본 해상도는 COCO JSON과 이미지 링크 사용 | [ADR-0001](specs/adr/adr-0001-coco-json-labels.md) |
+| 110은 촬영 묶음 단위 분할, 영상마다 38장 | [dataset-split-plan 6.1절](plans/dataset-split-plan.md#61-촬영-묶음-단위-분할) |
+| 110 MP4 프레임 추출, 합친 데이터셋의 이미지 루트 링크 (제안) | [ADR-0007](specs/adr/adr-0007-video-frames-image-root.md) |
+| 학습용 해상도 축소본(640×360)은 SSD에 둔다 | [ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md) |
+| 장소 배정은 지역 탐색 유지. sklearn 분할은 쓰지 않음 | [dataset-split-plan 4.4절](plans/dataset-split-plan.md#44-배정-도구-비교-2026-12-07) |
+| 전처리 스크립트는 산출물 단계별 | [ADR-0002](specs/adr/adr-0002-scripts-by-output-stage.md) |
+| 작업별 결과 폴더와 `run-` 접두사 | [ADR-0011](specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md) |
+| 학습·평가 Experiment 분리와 로컬 스모크 | [ADR-0009](specs/adr/adr-0009-experiment-classification-and-log-separation.md) |
+| 데이터셋은 같은 이름으로 다시 생성할 때 버전을 붙인다 | [ADR-0005](specs/adr/adr-0005-processed-dataset-names.md) |
+| MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](specs/training-architecture.md#10-libreyolo-연동-지점) |
+| git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](specs/mlflow-tracking-spec.md#52-필수-tags) |
 
 ## 7. 열린 질문
 
-- 기준 모델, epoch, 합격 기준, Orin Nano 측정 조건을 정해야 한다. ([baseline-spec 7절](requirements/baseline-spec.md#7-정해야-할-것))
-- `v2` 장소 배정 안을 고정해야 한다. ([dataset-split-plan 7절](phase_0/analyses/dataset-split-plan.md#7-정해야-할-것))
+- 기준 모델, epoch, 합격 기준, Orin Nano 측정 조건을 정해야 한다. ([baseline-spec 7절](plans/baseline-spec.md#7-정해야-할-것))
+- `v2` 장소 배정 안을 고정해야 한다. ([dataset-split-plan 7절](plans/dataset-split-plan.md#7-정해야-할-것))
 - 배경 비율(현재 10%)과 카메라별 프레임 상한을 정해야 한다.
 - 101 단독 학습과 101·110 혼합 학습의 결과를 비교해야 한다.
 - 110 배경 이미지 부족을 어떻게 다룰지 정해야 한다.
-- DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법을 정해야 한다. ([dvc-tracking 1.1절](phase_0/entities/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
+- DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법을 정해야 한다. ([dvc-tracking 1.1절](specs/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
 - DVC 원격 저장소를 정해야 한다.
-- 101 라벨의 `guideline`이 무엇인지 확인해야 한다. ([aihub-101-cctv 3.3절](phase_0/entities/aihub-101-cctv.md#33-라벨-json-형식))
+- 101 라벨의 `guideline`이 무엇인지 확인해야 한다. ([aihub-101-cctv 3.3절](records/aihub-101-cctv.md#33-라벨-json-형식))
 
 ## 8. 용어
 
-[vision-lab 용어집](../GLOSSARY.md)에서 데이터, 학습, 추론, 평가 용어를 확인한다.
+[vision-lab 용어집](GLOSSARY.md)에서 데이터, 학습, 추론, 평가 용어를 확인한다.
 
 ## 9. 읽는 순서
 
 처음 읽는 사람은 다음 순서를 따른다.
 
 1. 이 페이지
-2. [aihub-101-cctv](phase_0/entities/aihub-101-cctv.md) — 데이터 구조
-3. [dataset-split-plan](phase_0/analyses/dataset-split-plan.md) — 분할과 데이터셋 생성
-4. [training-architecture](phase_1/analyses/training-architecture.md) — 학습 코드 구조
-5. [mlflow-tracking-spec](requirements/mlflow-tracking-spec.md) — 기록 규격
-6. [training-logging-design](phase_1/analyses/training-logging-design.md) — 실행 폴더, 로그, 재개 설계
-7. [phase2-plan](phase_2/analyses/phase2-plan.md) — 추론·평가 작업과 완료 조건
-8. [evaluation-protocol](phase_2/concepts/evaluation-protocol.md) — 가중치 5쌍과 비교 조건
-9. [정량 평가 방법](phase_2/concepts/quantitative-evaluation.md) — 전체와 환경별 성능 비교
-10. [정성 평가 방법](phase_2/concepts/qualitative-evaluation.md) — 검토할 장면 선별과 실패 원인 분석
-11. [baseline-evaluation-report](phase_2/analyses/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) — 파인튜닝 전후 결과
-12. [error-analysis-strategy](phase_2/analyses/error-analysis-strategy.md) — 실패 사례와 후속 실험
+2. [aihub-101-cctv](records/aihub-101-cctv.md) — 데이터 구조
+3. [dataset-split-plan](plans/dataset-split-plan.md) — 분할과 데이터셋 생성
+4. [training-architecture](specs/training-architecture.md) — 학습 코드 구조
+5. [mlflow-tracking-spec](specs/mlflow-tracking-spec.md) — 기록 규격
+6. [training-logging-design](specs/training-logging-design.md) — 실행 폴더, 로그, 재개 설계
+7. [phase2-plan](plans/phase2-plan.md) — 추론·평가 작업과 완료 조건
+8. [evaluation-protocol](specs/evaluation-protocol.md) — 가중치 5쌍과 비교 조건
+9. [정량 평가 방법](specs/quantitative-evaluation.md) — 전체와 환경별 성능 비교
+10. [정성 평가 방법](specs/qualitative-evaluation.md) — 검토할 장면 선별과 실패 원인 분석
+11. [baseline-evaluation-report](records/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) — 파인튜닝 전후 결과
+12. [error-analysis-strategy](plans/error-analysis-strategy.md) — 실패 사례와 후속 실험
 
 전체 목록은 [index](index.md)에 있다.
