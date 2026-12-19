@@ -118,9 +118,66 @@ def test_warn_on_changed_config_skips_requested_extension(tmp_path, caplog):
     (tmp_path / "train_config.yaml").write_text("epochs: 100\n", encoding="utf-8")
 
     with caplog.at_level("WARNING"):
-        resume.warn_on_changed_config(tmp_path, frozenset({"epochs"}))
+        resume.warn_on_changed_config(tmp_path, {"epochs": 100})
 
     assert "달라진 학습 설정" not in caplog.text
+    assert "반영되지 않았습니다" not in caplog.text
+
+
+def test_warn_on_changed_config_reports_unapplied_extension(tmp_path, caplog):
+    (tmp_path / "train_config.initial.yaml").write_text("epochs: 50\n", encoding="utf-8")
+    (tmp_path / "train_config.yaml").write_text("epochs: 50\n", encoding="utf-8")
+
+    with caplog.at_level("WARNING"):
+        resume.warn_on_changed_config(tmp_path, {"epochs": 100})
+
+    assert "epochs가 학습에 반영되지 않았습니다: 요청 100, 실제 50" in caplog.text
+
+
+def test_requested_values_keep_the_latest_change_of_every_attempt():
+    record = {
+        "resumes": [
+            {"config_changes": {"train.epochs": {"from": 50, "to": 100}}},
+            {},
+            {"config_changes": {"train.patience": {"from": 50, "to": 0}}},
+        ]
+    }
+    assert resume.requested_values(record) == {"epochs": 100, "patience": 0}
+    assert resume.requested_values({"resumes": []}) == {}
+
+
+def test_plan_changes_continues_an_unfinished_extension():
+    config = {"train": {"epochs": 100}}
+    unfinished = {"train.epochs": {"from": 50, "to": 100}}
+    assert resume.plan_changes(config, {"train.epochs": 100}, unfinished) == unfinished
+    # config.yaml을 쓰기 전에 멈췄어도 같은 변경으로 잇는다.
+    assert resume.plan_changes({"train": {"epochs": 50}}, {"train.epochs": 100}, unfinished) == (
+        unfinished
+    )
+    # 다른 값을 주면 config.yaml이 아니라 그 변경 전 값과 비교한다.
+    assert resume.plan_changes(config, {"train.epochs": 80}, unfinished) == {
+        "train.epochs": {"from": 50, "to": 80}
+    }
+    with pytest.raises(ValueError, match="저장된 값\\(50\\)보다 커야"):
+        resume.plan_changes(config, {"train.epochs": 50}, unfinished)
+    # 값을 주지 않고 resume만 해도 끝나지 않은 변경을 잇는다.
+    assert resume.plan_changes(config, {}, unfinished) == unfinished
+    assert resume.plan_changes(config, {"train.patience": 0}, unfinished) == {
+        **unfinished,
+        "train.patience": {"from": None, "to": 0},
+    }
+    with pytest.raises(ValueError, match="저장된 값\\(100\\)보다 커야"):
+        resume.plan_changes(config, {"train.epochs": 100})
+
+
+def test_apply_to_config_returns_a_copy():
+    config = {"train": {"epochs": 50, "batch": 8}}
+    updated = resume.apply_to_config(config, {"train.epochs": {"from": 50, "to": 100}})
+    assert updated == {"train": {"epochs": 100, "batch": 8}}
+    assert config == {"train": {"epochs": 50, "batch": 8}}
+    assert resume.apply_to_config({}, {"train.patience": {"from": None, "to": 0}}) == {
+        "train": {"patience": 0}
+    }
 
 
 def test_warn_on_changed_config_reports_missing_files(tmp_path, caplog):

@@ -43,7 +43,7 @@ def test_extract_child_frames_without_child_zone_exits_1(tmp_path):
     plan.write_text("splits: {}\n", encoding="utf-8")
     result = run("data/extract_child_frames", "--split-plan", str(plan))
     assert result.returncode == 1
-    assert "프레임 추출 실패: 'child_zone'" in result.stderr
+    assert "프레임 추출 실패: 키 없음 'child_zone' (preparation.py:" in result.stderr
 
 
 def test_propose_splits_with_missing_manifest_exits_1(tmp_path):

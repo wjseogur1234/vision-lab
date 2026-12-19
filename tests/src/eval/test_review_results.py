@@ -1,13 +1,26 @@
 """FiftyOne용 평가 결과 연결 검증."""
 
+import ast
+import json
+import sys
+from pathlib import Path
+
 import pytest
 
-from eval.review_results import review_boxes
+from eval.metrics import evaluate_predictions
+from eval.review_results import review_boxes, review_rows
+from infer.schema import Detection, ImagePrediction, read_predictions_jsonl, write_predictions_jsonl
+from tracking.provenance import short_sha256
+
+MODULE = Path(__file__).resolve().parents[3] / "src" / "eval" / "review_results.py"
 
 
-def test_review_boxes_use_raw_index_and_missed_annotation():
-    image = {"id": 1, "file_name": "a.jpg", "width": 640, "height": 360}
-    pred = {
+def _image():
+    return {"id": 1, "file_name": "a.jpg", "width": 640, "height": 360}
+
+
+def _pred():
+    return {
         "image_id": 1, "file_name": "a.jpg", "width": 640, "height": 360,
         "detections": [
             {"score": 0.1, "bbox": [0, 0, 1, 1]},
@@ -15,7 +28,10 @@ def test_review_boxes_use_raw_index_and_missed_annotation():
             {"score": 0.9, "bbox": [5, 6, 7, 8]},
         ],
     }
-    match = {
+
+
+def _match():
+    return {
         "image_id": 1, "file_name": "a.jpg",
         "predictions": [
             {"result": "tp", "score": 0.9, "index": 2, "iou": 0.9, "ann_id": 9},
@@ -23,12 +39,183 @@ def test_review_boxes_use_raw_index_and_missed_annotation():
         ],
         "missed": [{"ann_id": 10, "best_iou": 0.2}],
     }
-    gt = {9: [5, 6, 7, 9], 10: [22, 33, 44, 55]}
-    boxes = review_boxes(pred, match, image, gt)
-    assert boxes["tp"][0][0] == pred["detections"][2]["bbox"]
-    assert boxes["fp"][0][0] == pred["detections"][1]["bbox"]
-    assert boxes["fn"] == [(gt[10], {"coco_id": 10, "best_iou": 0.2})]
-    with pytest.raises(ValueError, match="Image mismatch"):
-        review_boxes(pred, match, dict(image, file_name="b.jpg"), gt)
-    with pytest.raises(ValueError, match="Missing ground truth"):
-        review_boxes(pred, dict(match, missed=[]), image, gt)
+
+
+GT = {9: [5, 6, 7, 9], 10: [22, 33, 44, 55]}
+
+
+def test_review_boxes_use_raw_index_and_missed_annotation():
+    pred = _pred()
+    boxes = review_boxes(pred, _match(), _image(), GT)
+    assert boxes["tp"] == [
+        (pred["detections"][2]["bbox"], {"confidence": 0.9, "iou": 0.9, "prediction_index": 2, "coco_id": 9})
+    ]
+    assert boxes["fp"] == [
+        (pred["detections"][1]["bbox"], {"confidence": 0.4, "iou": 0.0, "prediction_index": 1})
+    ]
+    assert boxes["fn"] == [(GT[10], {"coco_id": 10, "best_iou": 0.2})]
+
+
+def _with_prediction(position=0, **changes):
+    match = _match()
+    match["predictions"][position] = {**match["predictions"][position], **changes}
+    return match
+
+
+@pytest.mark.parametrize(
+    ("pred", "match", "image", "message"),
+    [
+        (_pred(), _match(), dict(_image(), file_name="b.jpg"), "Image mismatch"),
+        (_pred(), _match(), dict(_image(), width=320), "Image size mismatch"),
+        (_pred(), dict(_match(), missed=[]), _image(), "Missing ground truth"),
+        (_pred(), _with_prediction(index=-1), _image(), "Invalid prediction index -1"),
+        (_pred(), _with_prediction(index=3), _image(), "Invalid prediction index 3"),
+        (_pred(), _with_prediction(1, index=2), _image(), "Invalid prediction index 2"),
+        (_pred(), _with_prediction(score=0.8), _image(), "Prediction mismatch"),
+        (_pred(), _with_prediction(result="tn"), _image(), "Prediction mismatch"),
+        (_pred(), _with_prediction(ann_id=99), _image(), "Unknown or duplicate annotation"),
+        (_pred(), _with_prediction(ann_id=10), _image(), "Unknown or duplicate annotation"),
+    ],
+)
+def test_review_boxes_reject_inconsistent_records(pred, match, image, message):
+    with pytest.raises(ValueError, match=message):
+        review_boxes(pred, match, image, GT)
+
+
+def _write_run(run: Path, predictions: list[dict], matches: list[dict]) -> dict:
+    run.mkdir(exist_ok=True)
+    for key, rows in (("predictions", predictions), ("matches", matches)):
+        text = "".join(json.dumps(row) + "\n" for row in rows)
+        (run / f"{key}.jsonl").write_text(text, encoding="utf-8")
+    return {
+        "model_id": "m",
+        "predictions_sha256": short_sha256(run / "predictions.jsonl"),
+        "matches_sha256": short_sha256(run / "matches.jsonl"),
+    }
+
+
+@pytest.fixture
+def stored_run(tmp_path):
+    pred = {**_pred(), "model_id": "m"}
+    second = {**pred, "image_id": 2, "file_name": "b.jpg", "detections": []}
+    empty = {"image_id": 2, "file_name": "b.jpg", "predictions": [], "missed": []}
+    images = {1: _image(), 2: {**_image(), "id": 2, "file_name": "b.jpg"}}
+    return tmp_path / "run", [pred, second], [_match(), empty], images, {1: GT}
+
+
+def test_review_rows_join_every_image(stored_run):
+    run, predictions, matches, images, annotations = stored_run
+    record = _write_run(run, predictions, matches)
+    rows = dict(review_rows(run, record, images, annotations))
+    assert rows.keys() == {1, 2}
+    assert [len(rows[1][kind]) for kind in ("tp", "fp", "fn")] == [1, 1, 1]
+    assert rows[2] == {"tp": [], "fp": [], "fn": []}
+
+
+def _drop_last(rows):
+    return rows[:-1]
+
+
+def _duplicate_first(rows):
+    return [rows[0], *rows]
+
+
+@pytest.mark.parametrize(
+    ("target", "change", "message"),
+    [
+        ("matches", _duplicate_first, "Duplicate match row"),
+        ("matches", _drop_last, "incomplete split"),
+        ("predictions", _drop_last, "incomplete predictions"),
+        ("predictions", _duplicate_first, "Unknown or duplicate .*prediction image 1"),
+        ("model", None, "unexpected model"),
+    ],
+)
+def test_review_rows_reject_inconsistent_runs(stored_run, target, change, message):
+    run, predictions, matches, images, annotations = stored_run
+    if target == "matches":
+        matches = change(matches)
+    elif target == "predictions":
+        predictions = change(predictions)
+    else:
+        predictions = [{**row, "model_id": "other"} for row in predictions]
+    record = _write_run(run, predictions, matches)
+    with pytest.raises(ValueError, match=message):
+        list(review_rows(run, record, images, annotations))
+
+
+@pytest.mark.parametrize("key", ["predictions", "matches"])
+def test_review_rows_reject_changed_files(stored_run, key):
+    run, predictions, matches, images, annotations = stored_run
+    record = _write_run(run, predictions, matches)
+    path = run / f"{key}.jsonl"
+    path.write_text(path.read_text().replace('"a.jpg"', '"a.jpg" '), encoding="utf-8")
+    with pytest.raises(ValueError, match=f"{key} checksum mismatch"):
+        list(review_rows(run, record, images, annotations))
+
+
+def test_review_rows_match_the_evaluator_output(tmp_path):
+    """평가가 쓴 matches.jsonl의 index는 저장한 predictions.jsonl의 상자를 가리킨다."""
+    coco = {
+        "images": [
+            {"id": 1, "file_name": "a.jpg", "width": 640, "height": 360},
+            {"id": 2, "file_name": "b.jpg", "width": 640, "height": 360},
+        ],
+        "annotations": [
+            {"id": 10, "image_id": 1, "category_id": 1, "bbox": [10, 10, 20, 20], "area": 400, "iscrowd": 0},
+            {"id": 11, "image_id": 1, "category_id": 1, "bbox": [100, 100, 40, 40], "area": 1600, "iscrowd": 0},
+        ],
+        "categories": [{"id": 1, "name": "person"}],
+    }
+    predictions = [
+        ImagePrediction(
+            image_id=1, file_name="a.jpg", width=640, height=360, model_id="m",
+            # 점수 순서가 아니고, 같은 점수도 있다.
+            detections=[
+                Detection(1, [300, 300, 20, 20], 0.5),
+                Detection(1, [10, 10, 20, 20], 0.9),
+                Detection(1, [100, 100, 40, 40], 0.5),
+                Detection(1, [500, 100, 30, 30], 0.1),
+            ],
+        ),
+        ImagePrediction(
+            image_id=2, file_name="b.jpg", width=640, height=360, model_id="m",
+            detections=[Detection(1, [20, 20, 20, 20], 0.4)],
+        ),
+    ]
+    run = tmp_path / "run"
+    run.mkdir()
+    write_predictions_jsonl(run / "predictions.jsonl", predictions)
+    stored = read_predictions_jsonl(run / "predictions.jsonl")
+    metrics, _, _ = evaluate_predictions(coco, stored, run, conditions={}, model_id="m")
+    record = {
+        "model_id": "m",
+        "predictions_sha256": short_sha256(run / "predictions.jsonl"),
+        "matches_sha256": short_sha256(run / "matches.jsonl"),
+    }
+    images = {image["id"]: image for image in coco["images"]}
+    annotations = {1: {ann["id"]: ann["bbox"] for ann in coco["annotations"]}}
+
+    rows = dict(review_rows(run, record, images, annotations))
+
+    by_image = {pred.image_id: pred for pred in stored}
+    for image_id, boxes in rows.items():
+        for kind in ("tp", "fp"):
+            for bbox, attrs in boxes[kind]:
+                assert bbox == by_image[image_id].detections[attrs["prediction_index"]].bbox
+    for kind in ("tp", "fp", "fn"):
+        assert sum(len(boxes[kind]) for boxes in rows.values()) == metrics["fixed"][kind]
+
+
+def test_review_results_imports_only_the_standard_library():
+    """fiftyone 컨테이너에는 이 파일만 연결한다. 프로젝트나 외부 패키지를 import하면 App이 멈춘다."""
+    tree = ast.parse(MODULE.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            assert node.level == 0, "상대 import는 쓸 수 없습니다."
+            names = [node.module]
+        elif isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        else:
+            continue
+        for name in names:
+            assert name.split(".")[0] in sys.stdlib_module_names, name

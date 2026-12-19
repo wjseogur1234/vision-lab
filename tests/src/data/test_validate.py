@@ -103,6 +103,28 @@ def test_validate_default_preserves_review_files(tmp_path: Path):
     assert (out / "report.json").is_file()
 
 
+def test_validate_overwrite_replaces_generated_files(tmp_path: Path):
+    out = tmp_path / "report"
+    validate_dataset(_make_fake_dataset(tmp_path / "clean"), out, workers=1)
+    audit = out / "train-review-v1" / "delta.csv"
+    audit.parent.mkdir()
+    audit.write_text("keep")
+    stale = out / "stats" / "old.csv"
+    stale.write_text("old")
+
+    report = validate_dataset(
+        _make_fake_dataset(tmp_path / "corrupt", corrupt_image=True), out, overwrite=True, workers=1
+    )
+
+    saved = json.loads((out / "report.json").read_text())
+    assert saved["checks"]["passed_critical"] is False
+    assert saved == report
+    assert "corrupt_image" in (out / "issues.csv").read_text()
+    assert audit.read_text() == "keep"
+    assert not stale.exists()
+    assert (out / "stats" / "presence.csv").is_file()
+
+
 def test_validate_detects_corrupt_and_cross_split_duplicates(tmp_path: Path):
     ds_corrupt = _make_fake_dataset(tmp_path / "c", corrupt_image=True)
     rep_c = validate_dataset(ds_corrupt, tmp_path / "out_c", workers=1)

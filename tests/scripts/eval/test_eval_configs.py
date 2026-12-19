@@ -130,6 +130,14 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     assert comparison["conditions_matched"] is True
     assert comparison["fixed"]["tp"]["delta"] == 0
 
+    # 사례를 고르려면 정답 파일이 있어야 한다. 없으면 조용히 건너뛰지 않는다.
+    with pytest.raises(FileNotFoundError, match="정답 파일"):
+        compare_runs(
+            reused, fresh, dataset_dir=tmp_path / "missing", output_root=tmp_path / "compare2",
+            max_improved=1, max_degraded=0,
+        )
+    assert not (tmp_path / "compare2").exists()
+
 
 def test_partial_inference_is_refused_before_evaluation_loads_model(tmp_path, monkeypatch):
     (tmp_path / "images").mkdir()

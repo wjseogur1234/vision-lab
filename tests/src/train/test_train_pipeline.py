@@ -218,7 +218,14 @@ def test_resume_uses_saved_batch_exact_folder_and_same_run(saved_run, tmp_path, 
     assert "config_changes" not in record["resumes"][0]
 
 
+def _mark_finished(run_dir: Path) -> None:
+    record = rundir.read_record(run_dir)
+    record["execution"]["status"] = "completed"
+    rundir.write_record(run_dir, record)
+
+
 def test_extended_resume_updates_epochs_and_keeps_previous_best(saved_run, tmp_path, monkeypatch):
+    _mark_finished(saved_run)
     best = saved_run / "weights" / "best.pt"
     best.write_bytes(b"best before extension")
     seen = {}
@@ -261,6 +268,118 @@ def test_extended_resume_updates_epochs_and_keeps_previous_best(saved_run, tmp_p
     }
     assert archived.read_bytes() == b"best before extension"
     assert attempt["execution"]["status"] == "completed"
+
+
+def test_failed_extension_can_be_retried_with_the_same_epochs(
+    saved_run, tmp_path, monkeypatch, caplog
+):
+    _mark_finished(saved_run)
+    best = saved_run / "weights" / "best.pt"
+    best.write_bytes(b"best of 1 epoch")
+    tags = []
+
+    def make_loggers(**kwargs):
+        tags.append(kwargs["resume_tags"])
+        return []
+
+    def broken(*args, **kwargs):
+        # 기록과 설정은 학습 전에 이미 바뀌어 있다.
+        record = rundir.read_record(saved_run)
+        assert record["resumes"][-1]["config_changes"] == {"train.epochs": {"from": 1, "to": 3}}
+        assert yaml.safe_load((saved_run / "config.yaml").read_text())["train"]["epochs"] == 3
+        raise RuntimeError("OOM")
+
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
+        assert options["epochs"] == 3
+        (saved_run / "train_config.yaml").write_text("batch: 8\nepochs: 3\n", encoding="utf-8")
+        on_start(1)
+        return {"save_dir": str(saved_run)}
+
+    monkeypatch.setattr(common, "check_run", lambda *args: None)
+    monkeypatch.setattr(train_tracking, "make_loggers", make_loggers)
+    monkeypatch.setattr(checks, "check_dataset", lambda *args: tmp_path)
+    folder = str(saved_run.relative_to(tmp_path))
+    overrides = [f"resume={folder}", "train.epochs=3"]
+
+    monkeypatch.setattr(runner, "train", broken)
+    with pytest.raises(RuntimeError, match="OOM"):
+        pipeline.run_resume(folder, overrides, tmp_path)
+    best.write_bytes(b"partial best")
+
+    monkeypatch.setattr(runner, "train", train)
+    with caplog.at_level("WARNING"):
+        pipeline.run_resume(folder, overrides, tmp_path)
+
+    first, second = rundir.read_record(saved_run)["resumes"]
+    assert first["execution"]["status"] == "failed"
+    assert second["execution"]["status"] == "completed"
+    assert second["config_changes"] == first["config_changes"]
+    assert second["archived_best"] == first["archived_best"]
+    archived = saved_run / "weights" / "checkpoint" / "best_e1.pt"
+    assert archived.read_bytes() == b"best of 1 epoch"
+    assert tags == [{"resume.1.train.epochs": "1→3"}, {"resume.2.train.epochs": "1→3"}]
+    assert "달라진 학습 설정" not in caplog.text
+    assert "반영되지 않았습니다" not in caplog.text
+
+
+def test_extending_an_unfinished_run_does_not_archive_best(saved_run, tmp_path, monkeypatch):
+    (saved_run / "weights" / "best.pt").write_bytes(b"best of an interrupted run")
+
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
+        on_start(1)
+        return {"save_dir": str(saved_run)}
+
+    monkeypatch.setattr(common, "check_run", lambda *args: None)
+    monkeypatch.setattr(train_tracking, "make_loggers", lambda **kwargs: [])
+    monkeypatch.setattr(checks, "check_dataset", lambda *args: tmp_path)
+    monkeypatch.setattr(runner, "train", train)
+    folder = str(saved_run.relative_to(tmp_path))
+
+    pipeline.run_resume(folder, [f"resume={folder}", "train.epochs=3"], tmp_path)
+
+    attempt = rundir.read_record(saved_run)["resumes"][0]
+    assert attempt["config_changes"] == {"train.epochs": {"from": 1, "to": 3}}
+    assert attempt["archived_best"] is None
+    assert not (saved_run / "weights" / "checkpoint").exists()
+
+
+def test_later_resume_of_an_extended_run_does_not_warn_about_epochs(
+    saved_run, tmp_path, monkeypatch, caplog
+):
+    (saved_run / "train_config.initial.yaml").write_text("batch: 8\nepochs: 1\n", encoding="utf-8")
+    record = rundir.read_record(saved_run)
+    record["resumes"].append(
+        {
+            "number": 1,
+            "config_changes": {"train.epochs": {"from": 1, "to": 3}},
+            "execution": {"status": "interrupted"},
+        }
+    )
+    rundir.write_record(saved_run, record)
+
+    def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
+        (saved_run / "train_config.yaml").write_text(
+            f"batch: {options['batch'] * 2}\nepochs: 3\n", encoding="utf-8"
+        )
+        on_start(2)
+        return {"save_dir": str(saved_run)}
+
+    monkeypatch.setattr(common, "check_run", lambda *args: None)
+    monkeypatch.setattr(train_tracking, "make_loggers", lambda **kwargs: [])
+    monkeypatch.setattr(checks, "check_dataset", lambda *args: tmp_path)
+    monkeypatch.setattr(runner, "train", train)
+    folder = str(saved_run.relative_to(tmp_path))
+
+    with caplog.at_level("WARNING"):
+        pipeline.run_resume(folder, [f"resume={folder}"], tmp_path)
+
+    assert "재개 후 달라진 학습 설정: batch" in caplog.text
+    assert "epochs" not in caplog.text
+    # resume만 지정해도 끝나지 않은 연장을 잇는다.
+    attempt = rundir.read_record(saved_run)["resumes"][-1]
+    assert attempt["config_changes"] == {"train.epochs": {"from": 1, "to": 3}}
+    saved = yaml.safe_load((saved_run / "config.yaml").read_text(encoding="utf-8"))
+    assert saved["train"]["epochs"] == 3
 
 
 def test_extended_resume_rejects_fewer_epochs_without_writing(saved_run, tmp_path, monkeypatch):

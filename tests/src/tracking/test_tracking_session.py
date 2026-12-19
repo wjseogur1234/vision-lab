@@ -42,6 +42,22 @@ def test_finish_execution_records_status(error, status, stage, message):
     assert execution["ended_at"]
 
 
+def test_add_resume_refuses_extension_keys_that_replace_the_attempt_fields():
+    record = {"resumes": []}
+    attempt = session.add_resume(
+        record, checkpoint="weights/last.pt", sha256="abc", extension={"config_changes": {}}
+    )
+    assert attempt["config_changes"] == {}
+    with pytest.raises(ValueError, match="checkpoint, number"):
+        session.add_resume(
+            record,
+            checkpoint="weights/last.pt",
+            sha256="abc",
+            extension={"number": 9, "checkpoint": None},
+        )
+    assert len(record["resumes"]) == 1
+
+
 def test_interrupted_resume_marks_only_the_current_attempt_and_closes_loggers(tmp_path):
     record = session.new_training_record(tmp_path, tmp_path.parent, task="detect")
     session.finish_execution(record["execution"], "finalize")

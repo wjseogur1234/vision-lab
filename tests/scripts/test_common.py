@@ -59,9 +59,22 @@ def test_exit_on_error_logs_and_exits_with_code_by_error_kind(common, caplog):
     log = logging.getLogger("test_common")
 
     with pytest.raises(SystemExit) as exited, common.exit_on_error(log, "작업 실패"):
+        raise ValueError("bad value")
+    assert exited.value.code == 1
+    assert caplog.records[-1].getMessage() == "작업 실패: bad value"
+
+    # KeyError는 키만으로는 원인을 알 수 없어 위치를 함께 남긴다.
+    with (
+        caplog.at_level(logging.DEBUG, logger="test_common"),
+        pytest.raises(SystemExit) as exited,
+        common.exit_on_error(log, "작업 실패"),
+    ):
         raise KeyError("missing")
     assert exited.value.code == 1
-    assert caplog.records[-1].getMessage() == "작업 실패: 'missing'"
+    error, detail = caplog.records[-2:]
+    assert error.getMessage().startswith("작업 실패: 키 없음 'missing' (test_common.py:")
+    assert detail.levelno == logging.DEBUG
+    assert detail.exc_info[0] is KeyError
 
     # 사용법 오류는 errors의 하위 클래스여도 먼저 잡혀 2로 끝난다.
     with pytest.raises(SystemExit) as exited, common.exit_on_error(
