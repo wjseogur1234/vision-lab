@@ -4,6 +4,7 @@ Shared settings and helpers of the FiftyOne review App.
 The other review modules import from this module, never from
 ``app``, so imports only point one way.
 """
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -33,10 +34,44 @@ EVAL_RUNS = {
 }
 RESULT_COLORS = {"tp": "#00cc66", "fp": "#ff3344", "fn": "#ffbf00"}
 
+# The inputs the review dataset is built from. ``source_fingerprint()``
+# hashes them so a saved dataset can be checked against them.
+SOURCE_FILES = [
+    *(DATASET_DIR / "annotations" / f"{split}.json" for split in SPLIT_SIZES),
+    *(AUDIT_DIR / name for name in ("groups.csv", "reviewed.csv", "delta.csv")),
+]
+
+REBUILD_COMMAND = (
+    "docker compose stop fiftyone && docker compose --profile review run --rm "
+    "--service-ports fiftyone python /review/app.py --rebuild"
+)
+
 
 def read_json(path):
     """Reads the given JSON file."""
     return json.loads(path.read_bytes())
+
+
+def source_fingerprint():
+    """Hashes the source files and the expected counts.
+
+    Returns:
+        the first 12 hex digits of the SHA-256 digest
+    """
+    digest = hashlib.sha256()
+    settings = {
+        "splits": SPLIT_SIZES,
+        "labels": LABEL_COUNTS,
+        "pending": PENDING_CASES,
+    }
+    digest.update(json.dumps(settings, sort_keys=True).encode())
+    for path in SOURCE_FILES:
+        digest.update(str(path).encode())
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1 << 20), b""):
+                digest.update(chunk)
+
+    return digest.hexdigest()[:12]
 
 
 def make_detection(box, width, height, **attributes):

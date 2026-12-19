@@ -51,12 +51,33 @@ services:
       context: ./docker
       dockerfile: Dockerfile.fiftyone
     init: true
+    # 입력이 없으면 Docker가 root 소유의 빈 폴더를 만들지 않고 시작을 멈춘다.
     volumes:
-      - ./data/processed/detect-person-110-100k-640:/dataset:ro
-      - ./outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1:/audit:ro
-      - ./scripts/review/fiftyone:/review:ro
-      - ./src/eval/review_results.py:/review_results.py:ro
-      - ./outputs/runs/detect/eval:/eval:ro
+      - type: bind
+        source: ./data/processed/detect-person-110-100k-640
+        target: /dataset
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1
+        target: /audit
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./scripts/review/fiftyone
+        target: /review
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./src/eval/review_results.py
+        target: /review_results.py
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./outputs/runs/detect/eval
+        target: /eval
+        read_only: true
+        bind: {create_host_path: false}
       - fiftyone-state:/state
     ports:
       - "127.0.0.1:5151:5151"

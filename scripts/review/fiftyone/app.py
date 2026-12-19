@@ -8,25 +8,43 @@ launches the FiftyOne App.
 Runs in the ``fiftyone`` Compose service rather than ``lab``. Settings such
 as the dataset name, expected counts, and ``EVAL_RUNS`` live in
 ``common.py``.
+
+A saved dataset is reused only while its inputs are unchanged. Pass
+``--rebuild`` to delete it, including review tags and edits, and import it
+again.
 """
+import argparse
 import logging
 import sys
 
 import fiftyone as fo
 from common import DATASET_NAME, logger
-from ground_truth import import_dataset
+from ground_truth import check_dataset, import_dataset
 from results import import_results
 
 
 def main():
     """Imports the dataset and validation results, then launches the App."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    parser.add_argument(
+        "--rebuild",
+        action="store_true",
+        help="delete the saved dataset, including review tags, and import it again",
+    )
+    args = parser.parse_args()
+
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(logging.Formatter("%(message)s"))
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
 
+    if args.rebuild and fo.dataset_exists(DATASET_NAME):
+        logger.warning("Deleting '%s' to rebuild it", DATASET_NAME)
+        fo.delete_dataset(DATASET_NAME)
+
     if fo.dataset_exists(DATASET_NAME):
         dataset = fo.load_dataset(DATASET_NAME)
+        check_dataset(dataset)
     else:
         dataset = import_dataset()
 

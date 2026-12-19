@@ -13,10 +13,12 @@ from common import (
     DATASET_NAME,
     LABEL_COUNTS,
     PENDING_CASES,
+    REBUILD_COMMAND,
     SPLIT_SIZES,
     logger,
     make_detection,
     read_json,
+    source_fingerprint,
 )
 from fiftyone import ViewField as F
 
@@ -40,6 +42,7 @@ def import_dataset():
     if fo.dataset_exists(staging_name):
         fo.delete_dataset(staging_name)
 
+    fingerprint = source_fingerprint()
     dataset = fo.Dataset(staging_name)
     for split, num_samples in SPLIT_SIZES.items():
         logger.info("Importing %s", split)
@@ -48,13 +51,7 @@ def import_dataset():
         )
         logger.info("%s %d", split, len(dataset))
 
-    for field, expected in LABEL_COUNTS.items():
-        count = dataset.count(field + ".detections")
-        logger.info("%s %d", field, count)
-        if count != expected:
-            raise ValueError(
-                f"Expected {expected} {field} detections, found {count}"
-            )
+    _check_counts(dataset)
 
     for tag in [*SPLIT_SIZES, "pending-4", "added-v1", "votes-4plus"]:
         view = dataset.match_tags(tag)
@@ -64,9 +61,65 @@ def import_dataset():
         dataset.save_view(tag, view)
         logger.info("%s %d", tag, len(view))
 
+    dataset.info["source"] = fingerprint
+    dataset.save()
     dataset.name = DATASET_NAME
     dataset.persistent = True
     return dataset
+
+
+def check_dataset(dataset):
+    """Checks that a saved dataset was built from the current inputs.
+
+    A saved dataset holds review tags and edits, so it is never rebuilt
+    automatically. A dataset saved before fingerprints were recorded gets the
+    current fingerprint once its counts match.
+
+    Args:
+        dataset: the saved :class:`fiftyone.core.dataset.Dataset`
+
+    Raises:
+        ValueError: if the inputs changed or a count does not match
+    """
+    fingerprint = source_fingerprint()
+    saved = dataset.info.get("source")
+    if saved is not None and saved != fingerprint:
+        raise ValueError(
+            f"The COCO export, audit CSVs or expected counts changed since "
+            f"'{DATASET_NAME}' was built ({saved} -> {fingerprint}). "
+            f"Rebuild it, which deletes review tags and edits: {REBUILD_COMMAND}"
+        )
+
+    _check_counts(dataset)
+    if saved is None:
+        logger.warning(
+            "'%s' has no source fingerprint; recording the current inputs",
+            DATASET_NAME,
+        )
+        dataset.info["source"] = fingerprint
+        dataset.save()
+
+
+def _check_counts(dataset):
+    """Checks the split sizes and label counts of the dataset.
+
+    Raises:
+        ValueError: if a count does not match the expected value
+    """
+    if len(dataset) != sum(SPLIT_SIZES.values()):
+        raise ValueError(
+            f"Expected {sum(SPLIT_SIZES.values())} samples, found {len(dataset)}. "
+            f"Rebuild: {REBUILD_COMMAND}"
+        )
+
+    for field, expected in LABEL_COUNTS.items():
+        count = dataset.count(field + ".detections")
+        logger.info("%s %d", field, count)
+        if count != expected:
+            raise ValueError(
+                f"Expected {expected} {field} detections, found {count}. "
+                f"Rebuild: {REBUILD_COMMAND}"
+            )
 
 
 def _iter_samples(split):

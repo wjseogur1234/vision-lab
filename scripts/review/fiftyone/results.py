@@ -33,21 +33,40 @@ def import_results(dataset):
     Args:
         dataset: a :class:`fiftyone.core.dataset.Dataset`
 
+    A model without a local run keeps its saved results, with a warning.
+
     Raises:
+        FileNotFoundError: if no evaluation runs are mounted
         ValueError: if the validation split or an evaluation run does not
-            match the expected data
+            match the expected data, or no model has any results
     """
+    if not EVAL_DIR.is_dir() or not any(EVAL_DIR.iterdir()):
+        raise FileNotFoundError(
+            f"No evaluation runs are mounted at {EVAL_DIR}; check compose.yaml"
+        )
+
     images, annotations = _load_val_annotations()
     val_view = dataset.match(F("split") == "val")
     sample_ids = _get_val_sample_ids(val_view, images)
 
+    missing = []
     for number, model in EVAL_RUNS.items():
         run_dir = _find_eval_run(number)
         if run_dir is None:
-            logger.info(
-                "No local evaluation for %s, leaving saved data unchanged",
-                model,
-            )
+            if model in dataset.info.get("val_results", {}):
+                logger.warning(
+                    "No local evaluation run-%03d for %s, keeping saved results",
+                    number,
+                    model,
+                )
+            else:
+                logger.warning(
+                    "No local evaluation run-%03d for %s and no saved results; "
+                    "its fields and views are missing",
+                    number,
+                    model,
+                )
+                missing.append(model)
             continue
 
         record, expected_counts = _load_eval_run(run_dir, model)
@@ -111,6 +130,12 @@ def import_results(dataset):
         _update_color_scheme(dataset, fields)
         dataset.info["val_results"] = {**versions, model: version}
         dataset.save()
+
+    if len(missing) == len(EVAL_RUNS):
+        raise ValueError(
+            f"No validation results for any model in {EVAL_DIR}; check "
+            "EVAL_RUNS in common.py and the folder pattern in _find_eval_run()"
+        )
 
 
 def _load_val_annotations():
