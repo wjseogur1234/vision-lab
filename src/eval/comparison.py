@@ -147,7 +147,7 @@ def compare_runs(
     max_improved: int = 10,
     max_degraded: int = 10,
 ) -> Path:
-    """두 평가 Run의 정량·slice·나란히 비교 결과를 생성한다."""
+    """두 평가 Run의 정량·slice 비교와 개선·저하 사례 목록을 생성한다."""
     run_a_dir = Path(run_a_dir)
     run_b_dir = Path(run_b_dir)
     info_a, metrics_a, lat_a = load_completed_run(run_a_dir)
@@ -164,6 +164,12 @@ def compare_runs(
         latency_b=lat_b,
     )
 
+    select_cases = max_improved > 0 or max_degraded > 0
+    ann_path = Path(dataset_dir) / "annotations" / f"{info_a['split']}.json"
+    if select_cases and not ann_path.is_file():
+        # 결과 폴더를 만들기 전에 멈춘다.
+        raise FileNotFoundError(f"개선·저하 사례를 고를 정답 파일이 없습니다: {ann_path}")
+
     out_dir = Path(output_root) / f"{run_a_dir.name}__{run_b_dir.name}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -174,17 +180,15 @@ def compare_runs(
             out_dir / "slices_delta.csv",
         )
 
-    if max_improved > 0 or max_degraded > 0:
-        split = str(info_a["split"])
-        ann_path = Path(dataset_dir) / "annotations" / f"{split}.json"
-        if ann_path.is_file():
-            coco_doc = read_json(ann_path)
-            comparison["side_by_side"] = eval_qual.select_comparisons(
-                load_comparison_rows(run_a_dir, info_a, coco_doc),
-                load_comparison_rows(run_b_dir, info_b, coco_doc),
-                max_improved=max_improved,
-                max_degraded=max_degraded,
-            )
+    if select_cases:
+        coco_doc = read_json(ann_path)
+        # 키 이름은 이전 결과와 맞춘다. 이미지는 그리지 않고 사례 목록만 남긴다.
+        comparison["side_by_side"] = eval_qual.select_comparisons(
+            load_comparison_rows(run_a_dir, info_a, coco_doc),
+            load_comparison_rows(run_b_dir, info_b, coco_doc),
+            max_improved=max_improved,
+            max_degraded=max_degraded,
+        )
 
     write_json(out_dir / "comparison.json", comparison)
 

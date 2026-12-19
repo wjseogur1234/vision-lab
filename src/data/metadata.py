@@ -1,6 +1,6 @@
 """평가용 이미지·객체 메타데이터 구축 및 검증 모듈 (TASK-05, MD-1~MD-6).
 
-스키마 기준: docs/wiki/specs/metadata-schema.md
+스키마 기준: docs/wiki/specs/data/metadata-schema.md
 """
 
 import logging

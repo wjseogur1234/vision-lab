@@ -5,6 +5,7 @@
 
 import logging
 import math
+import shutil
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -515,13 +516,20 @@ def validate_dataset(
                 "passed_critical": not any(k in CRITICAL_CHECKS for k in issue_counts),
             },
             "splits": scan.split_summary,
+            # 이미지를 그리지 않아 늘 비어 있다. 기존 보고서 형식을 유지하려고 남긴다.
             "samples": [],
         }
         write_json(temporary / "report.json", report)
 
         # 같은 경로에 있는 검수 기록과 이전 미리보기는 보존한다.
+        # 이전 report.json을 먼저 지우고 새 보고서를 마지막에 옮긴다. 중간에 멈추면
+        # 보고서가 없어서, 남은 표가 어느 실행의 결과인지 헷갈리지 않는다.
         output_dir.mkdir(exist_ok=overwrite)
-        for source in temporary.rglob("*"):
+        (output_dir / "report.json").unlink(missing_ok=True)
+        stats_dir = output_dir / "stats"
+        if stats_dir.is_dir():
+            shutil.rmtree(stats_dir)
+        for source in sorted(temporary.rglob("*"), key=lambda path: path.name == "report.json"):
             if source.is_file():
                 target = output_dir / source.relative_to(temporary)
                 target.parent.mkdir(exist_ok=True)

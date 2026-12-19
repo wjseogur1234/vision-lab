@@ -1,6 +1,7 @@
 import logging
 import signal
 import sys
+import traceback
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -83,14 +84,24 @@ def exit_on_error(
 
     usage_errors는 종료 코드 2, errors는 종료 코드 1로 끝낸다.
     usage_errors를 먼저 잡으므로 errors의 하위 클래스여도 된다.
-    그 밖의 예외는 그대로 올린다.
+    그 밖의 예외는 그대로 올린다. KeyError는 키만으로는 원인을 알 수 없어
+    오류가 난 위치를 함께 남긴다. 전체 traceback은 DEBUG 로그에 남긴다.
     """
     message = f"{prefix}: %s" if prefix else "%s"
     try:
         yield
     except usage_errors as error:
         log.error(message, error)
+        log.debug("오류 상세", exc_info=True)
         sys.exit(2)
     except errors as error:
-        log.error(message, error)
+        log.error(message, _describe(error))
+        log.debug("오류 상세", exc_info=True)
         sys.exit(1)
+
+
+def _describe(error: BaseException) -> str:
+    if not isinstance(error, KeyError) or error.__traceback__ is None:
+        return str(error)
+    frame = traceback.extract_tb(error.__traceback__)[-1]
+    return f"키 없음 {error} ({Path(frame.filename).name}:{frame.lineno})"

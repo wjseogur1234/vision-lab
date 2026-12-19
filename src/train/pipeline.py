@@ -78,6 +78,9 @@ def _run_attempt(
             write_yaml(run_dir / "overrides.yaml", overrides, sort_keys=True)
         else:
             logger.info("재개 %d 시작: %s", attempt["number"], record["run_dir"])
+            if attempt.get("config_changes"):
+                # 시도를 기록한 뒤에 쓴다. 실패해도 다음 재개가 이 변경을 잇는다.
+                resume.save_config(run_dir, config)
         weights, data_yaml, options = runner.build_train_call(
             config, checkpoint=repo_dir / checkpoint["path"] if checkpoint is not None else None
         )
@@ -119,7 +122,7 @@ def _run_attempt(
             record=record,
             tags=tags,
             resuming=checkpoint is not None,
-            # MLflow param은 바꿀 수 없다. 재개할 때 늘린 값은 tag로 남긴다.
+            # MLflow param은 바꿀 수 없다. 재개할 때 바꾼 값은 tag로 남긴다.
             resume_tags={
                 f"resume.{attempt['number']}.{key}": f"{change['from']}→{change['to']}"
                 for key, change in changes.items()
@@ -148,8 +151,7 @@ def _run_attempt(
         if checkpoint is None:
             rundir.preserve_initial_config(run_dir)
         else:
-            expected = frozenset(key.split(".", 1)[1] for key in changes)
-            resume.warn_on_changed_config(run_dir, expected)
+            resume.warn_on_changed_config(run_dir, resume.requested_values(record))
         return result
 
 
@@ -218,13 +220,16 @@ def run_new(
 
 
 def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
-    """중단된 학습을 잇는다. train.epochs를 주면 끝난 학습을 그 epoch까지 늘린다."""
+    """중단된 학습을 잇는다.
+
+    train.epochs를 주면 그 epoch까지 늘리고, train.patience를 주면 조기 종료 기준을 바꾼다.
+    """
     with resume.prepare(folder, overrides, repo_dir) as state:
         rundir.preserve_initial_config(state.run_dir)
         attempt = session.add_resume(
             state.record,
             checkpoint=rundir.relative_path(state.checkpoint, repo_dir),
             sha256=state.sha256,
-            extension=resume.apply_changes(state, repo_dir),
+            extension=resume.extension_record(state, repo_dir),
         )
         return _run_attempt(state.config, repo_dir, state.run_dir, state.record, attempt)

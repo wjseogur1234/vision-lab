@@ -1,5 +1,6 @@
 """학습 재개 전 상태를 검증하고 학습이 끝날 때까지 실행 폴더를 잠근다."""
 
+import copy
 import logging
 import os
 import shlex
@@ -14,26 +15,56 @@ import yaml
 
 from tracking import common, provenance, rundir
 from tracking.config_diff import differing_keys
-from utils.file_io import read_yaml, write_yaml
+from utils.file_io import read_yaml
 
 logger = logging.getLogger(__name__)
 
 
 LAST_CHECKPOINT = Path("weights/last.pt")
 BEST_CHECKPOINT = Path("weights/best.pt")
-# 끝난 학습을 더 이어 갈 때만 resume과 함께 받는 설정이다.
+# resume과 함께 바꿀 수 있는 설정이다. epoch는 늘리기만 한다.
 EXTENSION_KEYS = ("train.epochs", "train.patience")
+
+
+def _train_name(key: str) -> str:
+    """`train.epochs` 같은 연장 키에서 학습 설정 이름을 꺼낸다."""
+    return key.removeprefix("train.")
 
 
 @dataclass(frozen=True)
 class ResumeState:
     run_dir: Path
     record: dict
+    # 이번 재개에 쓸 학습 설정이다. 바꾼 값을 반영했고, 파일에는 시도를 기록한 뒤 쓴다.
     config: dict
     checkpoint: Path
     sha256: str
     # {"train.epochs": {"from": 50, "to": 100}}. 바꿀 값이 없으면 비어 있다.
-    changes: dict = field(default_factory=dict)
+    changes: dict[str, dict] = field(default_factory=dict)
+
+
+def latest_attempt(record: dict) -> dict:
+    """가장 최근 학습 시도다. 재개한 적이 없으면 최초 학습 기록이다."""
+    return record["resumes"][-1] if record["resumes"] else record
+
+
+def _unfinished_changes(record: dict) -> dict[str, dict]:
+    """끝나지 않은 마지막 재개가 바꾼 값이다. 다음 재개가 그대로 잇는다."""
+    if not record["resumes"]:
+        return {}
+    last = record["resumes"][-1]
+    if (last.get("execution") or {}).get("status") == "completed":
+        return {}
+    return last.get("config_changes") or {}
+
+
+def requested_values(record: dict) -> dict[str, object]:
+    """지금까지 재개하며 바꾼 학습 설정의 마지막 값이다. 키는 `epochs`처럼 쓴다."""
+    values: dict[str, object] = {}
+    for attempt in record["resumes"]:
+        for key, change in (attempt.get("config_changes") or {}).items():
+            values[_train_name(key)] = change["to"]
+    return values
 
 
 def _non_negative_int(key: str, value: str) -> int:
@@ -66,13 +97,26 @@ def check_overrides(task_overrides: list[str]) -> dict[str, int]:
     return values
 
 
-def plan_changes(config: dict, values: dict[str, int]) -> dict[str, dict]:
-    """저장된 학습 설정과 비교해 바꿀 값을 정한다. epoch는 늘리기만 한다."""
+def plan_changes(
+    config: dict, values: dict[str, int], unfinished: dict[str, dict] | None = None
+) -> dict[str, dict]:
+    """저장된 학습 설정과 비교해 바꿀 값을 정한다. epoch는 늘리기만 한다.
+
+    끝나지 않은 마지막 재개(`unfinished`)의 변경은 그대로 잇는다. 같은 값을 다시 주거나
+    값을 주지 않아도 된다.
+    """
     train = config.get("train") or {}
-    changes = {}
+    unfinished = unfinished or {}
+    changes = {key: change for key, change in unfinished.items() if key not in values}
     for key, value in values.items():
-        name = key.split(".", 1)[1]
-        previous = train.get(name)
+        retried = unfinished.get(key)
+        if retried is not None and retried["to"] == value:
+            changes[key] = retried
+            continue
+        name = _train_name(key)
+        # 끝나지 않은 변경을 다른 값으로 바꾸면 그 변경 전 값과 비교한다.
+        # config.yaml은 이미 그 변경을 반영했을 수도 있다.
+        previous = retried["from"] if retried is not None else train.get(name)
         if name == "epochs" and (not isinstance(previous, int) or value <= previous):
             raise ValueError(f"train.epochs는 저장된 값({previous})보다 커야 합니다: {value}")
         if previous != value:
@@ -101,18 +145,60 @@ def archive_best(run_dir: Path, epochs: int, repo_dir: Path) -> dict | None:
     }
 
 
-def apply_changes(state: ResumeState, repo_dir: Path) -> dict:
-    """확인한 연장 값을 저장된 설정에 쓴다. 기록에 남길 내용을 돌려준다."""
+def apply_to_config(config: dict, changes: dict[str, dict]) -> dict:
+    """바꾼 값을 반영한 학습 설정 사본을 돌려준다. 원본은 바꾸지 않는다."""
+    updated = copy.deepcopy(config)
+    if changes:
+        train = updated.setdefault("train", {})
+        for key, change in changes.items():
+            train[_train_name(key)] = change["to"]
+    return updated
+
+
+def _archived_best(state: ResumeState, epochs: int, repo_dir: Path) -> dict | None:
+    """epoch를 늘리기 전 best.pt의 보존 기록이다.
+
+    끝난 학습만 `best_e<epoch>.pt`로 보존한다. 끝나지 않은 학습의 best.pt는 그 epoch의
+    결과가 아니다. 끝나지 않은 연장을 다시 재개하면 그때의 기록을 잇는다.
+    """
+    latest = latest_attempt(state.record)
+    if (latest.get("execution") or {}).get("status") != "completed":
+        if "train.epochs" in (latest.get("config_changes") or {}):
+            # 같은 연장을 다시 시도한다. 목표 epoch를 바꿔도 보존한 사본은 같다.
+            return latest.get("archived_best")
+        logger.info("끝나지 않은 학습이라 best.pt를 따로 보존하지 않습니다.")
+        return None
+    archived = archive_best(state.run_dir, epochs, repo_dir)
+    if archived is None:
+        logger.warning(
+            "끝난 학습의 best.pt가 없어 보존하지 못했습니다: %s", state.run_dir / BEST_CHECKPOINT
+        )
+    return archived
+
+
+def extension_record(state: ResumeState, repo_dir: Path) -> dict:
+    """재개 시도에 남길 변경 내용이다. epoch를 늘리면 이전 best.pt를 보존한다."""
     if not state.changes:
         return {}
     extension: dict = {"config_changes": state.changes}
     epochs = state.changes.get("train.epochs")
     if epochs is not None:
-        extension["archived_best"] = archive_best(state.run_dir, epochs["from"], repo_dir)
-    for key, change in state.changes.items():
-        state.config["train"][key.split(".", 1)[1]] = change["to"]
-    write_yaml(state.run_dir / "config.yaml", state.config, sort_keys=True)
+        extension["archived_best"] = _archived_best(state, epochs["from"], repo_dir)
     return extension
+
+
+def save_config(run_dir: Path, config: dict) -> None:
+    """바꾼 학습 설정을 config.yaml에 쓴다. 중간에 끊겨도 이전 파일이 남는다."""
+    text = yaml.safe_dump(config, allow_unicode=True, sort_keys=True)
+    fd, temporary = tempfile.mkstemp(dir=run_dir, prefix=".config-", suffix=".yaml")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, run_dir / "config.yaml")
+    finally:
+        Path(temporary).unlink(missing_ok=True)
 
 
 def check_files(run_dir: Path) -> None:
@@ -149,11 +235,13 @@ def load_config(path: Path) -> dict:
     return values
 
 
-def warn_on_changed_config(run_dir: Path, expected: frozenset[str] = frozenset()) -> None:
+def warn_on_changed_config(run_dir: Path, expected: dict[str, object] | None = None) -> None:
     """재개 전후의 학습 설정이 다르면 경고한다.
 
-    실행 위치를 정하는 키와 재개할 때 지정한 연장 값(`expected`)은 뺀다.
+    실행 위치를 정하는 키는 뺀다. 재개하며 바꾼 값(`expected`)은 차이에서 빼고,
+    학습 설정에 그 값이 실제로 들어갔는지 따로 확인한다.
     """
+    expected = expected or {}
     try:
         initial = load_config(run_dir / "train_config.initial.yaml")
         current = load_config(run_dir / "train_config.yaml")
@@ -164,6 +252,14 @@ def warn_on_changed_config(run_dir: Path, expected: frozenset[str] = frozenset()
     changed = diff_config(initial, current, ignore)
     if changed:
         logger.warning("재개 후 달라진 학습 설정: %s", ", ".join(changed))
+    for name, value in expected.items():
+        if current.get(name) != value:
+            logger.warning(
+                "재개할 때 바꾼 %s가 학습에 반영되지 않았습니다: 요청 %s, 실제 %s",
+                name,
+                value,
+                current.get(name),
+            )
 
 
 def _load_state(run_dir: Path, repo_dir: Path, values: dict[str, int]) -> ResumeState:
@@ -175,14 +271,16 @@ def _load_state(run_dir: Path, repo_dir: Path, values: dict[str, int]) -> Resume
     check_location(record, rundir.relative_path(run_dir, repo_dir))
     check_version(record, provenance.libreyolo_version())
     config = load_config(run_dir / "config.yaml")
-    changes = plan_changes(config, values)
+    changes = plan_changes(config, values, _unfinished_changes(record))
     if record["mlflow_run_id"] is not None:
         common.check_run(config["tracking"]["uri"], record["mlflow_run_id"])
     checkpoint = run_dir / LAST_CHECKPOINT
     digest = provenance.file_sha256(checkpoint)
     if digest is None:
         raise FileNotFoundError(f"재개 체크포인트를 읽을 수 없습니다: {checkpoint}")
-    return ResumeState(run_dir, record, config, checkpoint, digest, changes)
+    return ResumeState(
+        run_dir, record, apply_to_config(config, changes), checkpoint, digest, changes
+    )
 
 
 @contextmanager

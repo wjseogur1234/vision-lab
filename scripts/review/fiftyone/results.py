@@ -27,7 +27,8 @@ def import_results(dataset):
     For each run in ``EVAL_RUNS`` with a local evaluation, adds one
     :class:`fiftyone.core.labels.Detections` field per result type, saves
     review views, and updates the App color scheme. Runs whose version
-    matches ``dataset.info["val_results"]`` are skipped.
+    matches ``dataset.info["val_results"]`` and whose result fields all
+    exist are skipped.
 
     Args:
         dataset: a :class:`fiftyone.core.dataset.Dataset`

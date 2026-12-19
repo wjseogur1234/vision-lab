@@ -82,7 +82,8 @@ def add_resume(
 ) -> dict:
     """재개 검사가 끝난 뒤 새 시도를 추가한다.
 
-    학습을 늘리면 `extension`의 `config_changes`와 `archived_best`를 함께 남긴다.
+    설정을 바꾸면 `extension`의 `config_changes`를 함께 남긴다. epoch를 늘리면
+    `archived_best`도 남기며, 보존한 best.pt가 없으면 None이다.
     """
     attempt = {
         "number": len(record["resumes"]) + 1,
@@ -93,8 +94,10 @@ def add_resume(
         "start_epoch": None,
         "execution": new_execution(),
         "provenance": None,
-        **(extension or {}),
     }
+    if overlap := attempt.keys() & (extension or {}).keys():
+        raise ValueError(f"재개 기록의 기본 항목은 바꿀 수 없습니다: {', '.join(sorted(overlap))}")
+    attempt.update(extension or {})
     record["resumes"].append(attempt)
     return attempt
 

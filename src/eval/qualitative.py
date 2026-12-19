@@ -14,6 +14,7 @@ CASE_FIELDS = (
     "file_name",
     "image_id",
     "reason",
+    # 이미지를 그리지 않아 늘 비어 있다. 기존 CSV 형식을 유지하려고 남긴다.
     "image_path",
     "review_cause",
     "review_note",

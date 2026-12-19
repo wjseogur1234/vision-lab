@@ -1,5 +1,5 @@
 """
-Read-only review App for the AI Hub 110 person detection dataset.
+Review App over read-only inputs for the AI Hub 110 person detection dataset.
 
 Builds the persistent ``aihub-110-100k-640`` dataset from the mounted COCO
 export and audit CSVs, attaches per-model TP/FP/FN validation results, and

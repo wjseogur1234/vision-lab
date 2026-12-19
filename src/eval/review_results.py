@@ -6,6 +6,11 @@ from pathlib import Path
 
 
 def read_records(run: Path, key: str, checksum: str):
+    """Yield JSONL rows, then check the file checksum.
+
+    Rows come before the checksum check, so callers must not write anything
+    until the generator is exhausted.
+    """
     digest = hashlib.sha256()
     with (run / f"{key}.jsonl").open("rb") as stream:
         for line in stream:
@@ -13,6 +18,12 @@ def read_records(run: Path, key: str, checksum: str):
             yield json.loads(line)
     if digest.hexdigest()[:12] != checksum:
         raise ValueError(f"{run}: {key} checksum mismatch")
+
+
+def _take(items: dict, key, what: str):
+    if key not in items:
+        raise ValueError(f"Unknown or duplicate {what} {key}")
+    return items.pop(key)
 
 
 def review_boxes(pred, match, image, annotations):
@@ -36,11 +47,11 @@ def review_boxes(pred, match, image, annotations):
             raise ValueError("Prediction mismatch")
         attrs = {"confidence": det["score"], "iou": item["iou"], "prediction_index": index}
         if result == "tp":
-            remaining.pop(item["ann_id"])
+            _take(remaining, item["ann_id"], f"annotation in image {image['id']}:")
             attrs["coco_id"] = item["ann_id"]
         boxes[result].append((det["bbox"], attrs))
     for miss in match["missed"]:
-        box = remaining.pop(miss["ann_id"])
+        box = _take(remaining, miss["ann_id"], f"annotation in image {image['id']}:")
         boxes["fn"].append((box, {"coco_id": miss["ann_id"], "best_iou": miss["best_iou"]}))
     if remaining:
         raise ValueError("Missing ground truth matches")
@@ -59,6 +70,7 @@ def review_rows(run, record, images, annotations):
         idx = pred["image_id"]
         if pred["model_id"] != record["model_id"]:
             raise ValueError(f"{run}: unexpected model")
-        yield idx, review_boxes(pred, matches.pop(idx), images[idx], annotations.get(idx, {}))
+        match = _take(matches, idx, f"{run}: prediction image")
+        yield idx, review_boxes(pred, match, images[idx], annotations.get(idx, {}))
     if matches:
         raise ValueError(f"{run}: incomplete predictions")

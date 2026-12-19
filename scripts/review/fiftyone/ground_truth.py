@@ -116,11 +116,13 @@ def _iter_samples(split):
             predictions.append(
                 make_detection(box, width, height, votes=votes, case_no=case)
             )
+            new_tags = []
             if case in PENDING_CASES:
-                tags.extend(["pending-4", f"case-{case}"])
-
-            if votes >= 4 and "votes-4plus" not in tags:
-                tags.append("votes-4plus")
+                new_tags += ["pending-4", f"case-{case}"]
+            if votes >= 4:
+                new_tags.append("votes-4plus")
+            # 한 이미지에 후보 상자가 여럿이어도 같은 태그는 한 번만 붙인다.
+            tags.extend(tag for tag in new_tags if tag not in tags)
 
         added = []
         fix = fixes.get(image_id)
