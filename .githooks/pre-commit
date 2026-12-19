@@ -3,6 +3,22 @@ set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 cd "$root"
+
+# 문서만 바꾼 커밋은 검사하지 않는다. 테스트는 docs/와 .md를 읽지 않는다.
+docs_only=
+while IFS= read -r -d '' path; do
+    if [[ "$path" == docs/* || "$path" == *.md ]]; then
+        docs_only=1
+    else
+        docs_only=
+        break
+    fi
+done < <(git diff --cached --name-only --no-renames -z)
+if [[ -n "$docs_only" ]]; then
+    echo '문서만 바뀌었습니다. pytest와 Ruff를 건너뜁니다.'
+    exit 0
+fi
+
 receipt=$(git rev-parse --git-path vision-lab-checked-tests)
 
 # 코드 커밋에서 함께 검사한 tests/의 경로와 내용을 비교한다.
