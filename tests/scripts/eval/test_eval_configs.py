@@ -45,7 +45,8 @@ def test_hydra_configs_compose():
         assert c_cfg.output_root == "outputs/runs/detect/eval/compare"
 
 
-def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
+@pytest.mark.parametrize("split", ["val", "test"])
+def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, split):
     (tmp_path / "images").mkdir()
     (tmp_path / "annotations").mkdir()
     Image.new("RGB", (32, 32)).save(tmp_path / "images/a.jpg")
@@ -63,7 +64,7 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
         ],
         "categories": [{"id": 1, "name": "person"}],
     }
-    (tmp_path / "annotations/val.json").write_text(json.dumps(doc))
+    (tmp_path / "annotations" / f"{split}.json").write_text(json.dumps(doc))
     with initialize_config_dir(config_dir=str(ROOT / "configs/eval"), version_base=None):
         cfg = compose(
             config_name="evaluate",
@@ -79,6 +80,7 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
             ],
         )
         config = OmegaConf.to_container(cfg, resolve=True)
+    config["split"] = split
 
     detector = Mock(device="cpu", model_id=config["model_id"])
     detector.predict.return_value = [
@@ -86,6 +88,15 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     ]
     load = Mock(return_value=detector)
     monkeypatch.setattr(models, "load", load)
+
+    if split == "test":
+        with pytest.raises(ValueError, match="override_best_conf"):
+            run_evaluation_job(config, tmp_path)
+        config["eval"]["override_best_conf"] = 0.35
+        with pytest.raises(FileNotFoundError, match="val.json"):
+            run_evaluation_job({**config, "latency": {"enabled": True}}, tmp_path)
+        load.assert_not_called()
+        assert not (tmp_path / "runs").exists()
 
     predicted = run_inference_job(config, tmp_path)
     prediction = json.loads((predicted / "run.json").read_text())
@@ -98,6 +109,20 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     render = Mock()
     monkeypatch.setattr(qualitative, "write_cases", render)
     review = {**config["eval"], "qualitative_cases_per_type": 1}
+    if split == "test":
+        # 기존 예측의 실제 분할은 설정의 기본값보다 우선한다.
+        before = {p.name: p.read_bytes() for p in predicted.iterdir() if p.is_file()}
+        with pytest.raises(ValueError, match="override_best_conf"):
+            run_evaluation_job(
+                {
+                    **config,
+                    "split": "val",
+                    "run_dir": str(predicted),
+                    "eval": {**review, "override_best_conf": None},
+                },
+                tmp_path,
+            )
+        assert before == {p.name: p.read_bytes() for p in predicted.iterdir() if p.is_file()}
     reused = run_evaluation_job({**config, "run_dir": str(predicted), "eval": review}, tmp_path)
     render.assert_called_once()
     rows, matches = render.call_args.args[:2]
@@ -119,6 +144,12 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     fresh_metrics = json.loads((fresh / "metrics.json").read_text())
     reused_metrics = json.loads((reused / "metrics.json").read_text())
     assert fresh_metrics["fixed"]["tp"] == 1
+    for metrics in (fresh_metrics, reused_metrics):
+        if split == "test":
+            assert metrics["best_conf"]["source"] == "val_fixed"
+            assert metrics["best_conf"]["conf"] == 0.35
+        else:
+            assert metrics["best_conf"]["source"] == "sweep_max_f1"
     for key in ("fixed", "coco"):
         assert fresh_metrics[key] == reused_metrics[key]
 
@@ -128,6 +159,8 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch):
     )
     comparison = json.loads((out / "comparison.json").read_text())
     assert comparison["conditions_matched"] is True
+    assert "latency" not in comparison
+    assert comparison["latency_skip_reason"]
     assert comparison["fixed"]["tp"]["delta"] == 0
 
     # 사례를 고르려면 정답 파일이 있어야 한다. 없으면 조용히 건너뛰지 않는다.

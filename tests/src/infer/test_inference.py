@@ -9,7 +9,7 @@ import torch
 from PIL import Image
 
 from infer.models import Detector, verify_weights_hash
-from infer.pipeline import run_batch, run_dataset_inference
+from infer.pipeline import measure_latency, run_batch, run_dataset_inference
 from infer.schema import (
     Detection,
     ImagePrediction,
@@ -19,6 +19,24 @@ from infer.schema import (
     write_predictions_jsonl,
 )
 from utils.file_io import sha256_file, write_json
+
+
+def test_latency_hash_uses_only_measured_images_in_file_order(tmp_path):
+    annotation = tmp_path / "val.json"
+    detector = SimpleNamespace(device="cpu", predict=lambda *args, **kwargs: [])
+    for name in ("a.jpg", "b.jpg", "c.jpg"):
+        Image.new("RGB", (4, 4)).save(tmp_path / name)
+
+    def measure(names):
+        images = [{"id": ord(name), "file_name": f"{name}.jpg"} for name in names]
+        write_json(annotation, {"images": images})
+        return measure_latency(detector, annotation, tmp_path, warmup=0, num_images=2)
+
+    result = measure("cba")
+    assert result["annotation_split"] == "val"
+    assert result["images"] == 2
+    assert result["sample_sha256"] == measure("ab")["sample_sha256"]
+    assert result["sample_sha256"] != measure("ac")["sample_sha256"]
 
 
 def test_predictions_jsonl_roundtrip(tmp_path: Path):

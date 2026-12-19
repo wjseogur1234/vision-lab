@@ -254,6 +254,51 @@ def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
     assert {row["image_id"] for row in sbs} == {2, 3}
 
 
+@pytest.mark.parametrize("value", [None, -0.1, 1.1, float("nan"), True])
+def test_invalid_test_conf_preserves_output(tmp_path, value):
+    output = tmp_path / "metrics"
+    with pytest.raises(ValueError, match="override_best_conf"):
+        evaluate_predictions(
+            {}, [], output, conditions={"split": "test"}, model_id="m", override_best_conf=value
+        )
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    "key,other",
+    [
+        ("device", "cpu"),
+        ("batch", 2),
+        ("warmup", 1),
+        ("images", 2),
+        ("annotation_split", "test"),
+        ("sample_sha256", "b" * 64),
+    ],
+)
+def test_latency_comparison_requires_matching_conditions(tmp_path, key, other):
+    metrics = {"conditions": {"split": "val"}, "fixed": {"fn": 3}}
+    latency = {
+        "device": "GPU", "batch": 1, "warmup": 0, "images": 1,
+        "annotation_split": "val", "sample_sha256": "a" * 64,
+        "mean_ms": 5.0, "p50_ms": 5.0, "p95_ms": 5.0,
+    }
+
+    def compare(second):
+        return compare_metrics(
+            tmp_path / "a", tmp_path / "b", metrics, metrics,
+            latency_a=latency, latency_b=second,
+        )
+
+    matched = compare({**latency, "mean_ms": 7.0})
+    assert matched["latency"]["mean_ms"]["delta"] == 2.0
+    assert "latency_skip_reason" not in matched
+    for second in ({**latency, key: other}, {k: v for k, v in latency.items() if k != key}):
+        result = compare(second)
+        assert "latency" not in result
+        assert key in result["latency_skip_reason"]
+        assert result["fixed"]["fn"]["delta"] == 0
+
+
 def test_project_model_registry_valid():
     current_best, specs = load_registry(Path("configs/eval/models.yaml"))
     assert current_best is None
