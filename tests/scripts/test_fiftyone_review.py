@@ -7,6 +7,8 @@ import ast
 import re
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 REVIEW = ROOT / "scripts" / "review" / "fiftyone"
 
@@ -57,13 +59,27 @@ def test_only_results_imports_review_results():
         assert ("review_results" in _top_level_imports(tree)) == (name == "results"), name
 
 
+def _bind_mounts():
+    compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
+    volumes = compose["services"]["fiftyone"]["volumes"]
+    return [volume for volume in volumes if isinstance(volume, dict) and volume["type"] == "bind"]
+
+
+def test_bind_mounts_are_read_only_and_never_created():
+    mounts = _bind_mounts()
+    assert {mount["target"] for mount in mounts} == {
+        "/dataset", "/audit", "/review", "/review_results.py", "/eval"
+    }
+    for mount in mounts:
+        assert mount["read_only"] is True, mount["target"]
+        # 입력이 없을 때 Docker가 root 소유 폴더를 만들지 않게 한다.
+        assert mount["bind"]["create_host_path"] is False, mount["target"]
+
+
 def test_container_runs_app_from_mounted_folder():
-    compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
     dockerfile = (ROOT / "docker" / "Dockerfile.fiftyone").read_text(encoding="utf-8")
 
-    mounts = {
-        target: source for source, target in re.findall(r"-\s+\./(\S+?):(/\S+?):ro\b", compose)
-    }
+    mounts = {mount["target"]: mount["source"] for mount in _bind_mounts()}
     command = re.search(r'^CMD \["python", "/review/(\S+)"\]$', dockerfile, re.MULTILINE)
 
     assert command, "Dockerfile.fiftyone must run a script from /review"
