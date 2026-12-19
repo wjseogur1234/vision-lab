@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.33"
+version: "0.3.0-draft.34"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 sources: ["adr/adr-0008-resized-ssd-training-copy.md", "wiki/phase_1/analyses/libreyolo-models.md", "wiki/phase_1/analyses/libreyolo-mlflow.md", "wiki/phase_1/analyses/training-logging-design.md", "adr/adr-0002-scripts-by-output-stage.md", "adr/adr-0003-training-run-naming.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0007-video-frames-image-root.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "adr/adr-0009-experiment-classification-and-log-separation.md", "GLOSSARY.md"]
 created: 2026-11-26
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # Phase 1 학습 구조 설계
@@ -376,6 +376,7 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
   2. `experiment` 그룹(`smoke`, `baseline`, `p2_baseline`).
   3. 명령줄에서 지정한 값. 스모크 학습에 `tracking=mlflow`를 지정하면 학습 전에 중단한다.
   4. 재개(`resume=<실행 폴더>`)는 위 조합을 쓰지 않는다. 해당 폴더의 `config.yaml`을 그대로 복원한다.
+     예외: 학습 연장 값 `train.epochs`, `train.patience`는 함께 받는다. [학습 연장](training-logging-design.md#학습-연장)
 - `tracking/none.yaml`은 MLflow 없이 학습한다. 서버가 꺼져 있을 때 쓴다. 스모크의 기본값이다.
 - `tracking.log_system_metrics=false`면 시스템 지표만 끈다. [MLflow 기록 규격 5.1절](../../requirements/mlflow-tracking-spec.md#51-params와-metrics)
 - `project`를 지정하면 그 값을 결과 루트로 쓴다.

@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.0.0-draft.24"
+version: "0.0.0-draft.25"
 tags: [architecture, inference, evaluation, metadata, phase-2]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "adr/adr-0002-scripts-by-output-stage.md", "wiki/requirements/mlflow-tracking-spec.md", "wiki/phase_2/analyses/phase2-plan.md", "wiki/phase_2/concepts/evaluation-protocol.md", "wiki/phase_2/concepts/metadata-schema.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/phase_2/analyses/baseline-evaluation-report.md", "GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # Phase 2 추론·평가 구조 설계
@@ -280,7 +280,7 @@ models:
   yolo9_p2-s.run-003.best:
     model: yolo9_p2-s
     role: finetuned
-    weights: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/best.pt
+    weights: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/checkpoint/best_e50.pt
     weights_sha256: <앞 12자리>
     class_map: {0: 1}
     train_run_dir: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640

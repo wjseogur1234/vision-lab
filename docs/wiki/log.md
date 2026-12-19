@@ -1,15 +1,25 @@
 ---
 type: overview
-version: "0.15.0-draft.62"
+version: "0.15.0-draft.63"
 tags: [wiki, log]
 sources: ["AGENTS.md", "GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-13] query | 기준 가중치 v2와 학습 연장
+
+- 갱신: [DVC 추적](phase_0/entities/dvc-tracking.md)
+  - `weights/baseline/v2/`에 50에폭 학습 5개의 `last.pt`를 등록했다.
+- 갱신: [학습 실행 기록 설계](phase_1/analyses/training-logging-design.md)
+  - 재개할 때 `train.epochs`, `train.patience`를 받는 학습 연장을 적었다.
+- 갱신: [학습 구조](phase_1/analyses/training-architecture.md)의 설정 우선순위에 연장 예외를 넣었다.
+- 갱신: [평가 규칙](phase_2/concepts/evaluation-protocol.md) 3절, [추론·평가 구조](phase_2/analyses/eval-inference-architecture.md)
+  - 학습 가중치 5개의 경로를 `weights/checkpoint/best_e50.pt`로 바꿨다. SHA-256은 같다.
 
 ## [2026-12-12] query | 평가 Run의 torch 버전을 추론 기록에서 읽기
 

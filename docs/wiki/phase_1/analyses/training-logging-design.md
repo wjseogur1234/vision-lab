@@ -1,10 +1,10 @@
 ---
 type: analysis
-version: "0.3.0-draft.6"
+version: "0.3.0-draft.7"
 tags: [training, logging, hydra, mlflow, dvc]
 sources: ["wiki/phase_1/analyses/training-architecture.md", "wiki/requirements/mlflow-tracking-spec.md", "adr/adr-0004-short-run-dataset-names.md", "adr/adr-0006-mlflow-experiment-names.md", "adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "GLOSSARY.md"]
 created: 2026-12-04
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # 학습 실행 기록 설계
@@ -195,16 +195,47 @@ docker compose run --rm lab python scripts/train/run_training.py \
 시도를 시작하기 전에 다음을 검사한다.
 하나라도 맞지 않으면 재개를 거부한다.
 
-1. 재개 호출에 `resume` 외의 오버라이드가 없다.
+1. 재개 호출에 `resume` 외의 오버라이드가 없다. 예외는 학습 연장 값 2개다(아래).
 2. 선택한 폴더에 `run.json`, `config.yaml`, `weights/last.pt`가 있다.
 3. 선택한 폴더의 저장소 루트 기준 상대 경로가 `run.json`의 `run_dir`과 같다.
 4. 폴더 잠금을 확보할 수 있다.
 5. LibreYOLO 버전이 최초 학습과 같다.
 6. `mlflow_run_id`가 있으면 해당 MLflow Run을 조회할 수 있다.
+7. `train.epochs`를 지정하면 저장된 값보다 크다.
 
 검사를 통과하면 `resumes`에 시도를 추가하고 시작 시각을 쓴다.
 그 뒤 LibreYOLO가 체크포인트를 읽지 못하면 실패로 기록한다.
 남은 에폭이 없을 때도 실패로 기록한다.
+
+#### 학습 연장
+
+끝난 학습을 더 이어 갈 때는 `train.epochs`를 함께 지정한다.
+조기 종료를 바꾸려면 `train.patience`도 지정한다.
+두 값은 0 이상의 정수다. 다른 학습 인자는 받지 않는다.
+
+```bash
+docker compose run --rm lab python scripts/train/run_training.py \
+  resume="outputs/runs/detect/train/<실행 폴더명>" train.epochs=100 train.patience=0
+```
+
+검사를 통과하면 학습 전에 다음을 처리한다.
+
+1. `weights/best.pt`를 `weights/checkpoint/best_e<이전 epoch>.pt`로 복사한다.
+   같은 이름의 사본이 있으면 덮지 않는다.
+2. `config.yaml`의 `train` 값을 바꾼다. 이후 재개도 새 값을 쓴다.
+3. 시도 기록에 `config_changes`와 `archived_best`를 남긴다.
+   - `config_changes`의 예: `{"train.epochs": {"from": 50, "to": 100}}`
+   - `archived_best`에는 보존한 사본의 경로와 SHA-256을 적는다.
+4. 같은 MLflow Run을 다시 연다. 바꾼 값을 tag로 남긴다.
+   - 예: `resume.1.train.epochs = 50→100`
+   - MLflow param은 바꿀 수 없다. 그래서 `epochs` param은 최초 값으로 남는다.
+
+LibreYOLO는 체크포인트의 epoch 다음부터 학습한다.
+학습률 스케줄은 새 `epochs`를 기준으로 다시 계산한다.
+그래서 연장을 시작할 때 학습률이 다시 오른다.
+처음부터 100 epoch로 학습한 결과와 같지 않다.
+조기 종료는 `(현재 epoch) - best_epoch >= patience`일 때 멈춘다.
+`patience=0`이면 조기 종료를 끈다.
 
 학습 조건은 선택한 폴더의 `config.yaml`로 다시 만든다.
 `project`는 선택한 폴더의 상위 경로로 정한다.
