@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.83"
+version: "0.15.0-draft.84"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,11 @@ updated: 2026-12-19
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-19] query | LibreYOLO 추론·평가 코드 리뷰
+- 근거: 사용자가 제공한 멘토링 발췌와 `feat/phase2-eval`의 `da71b08`을 대조했다.
+- 생성: [evaluation-code-review](records/experiments/evaluation-code-review.md)
+- 갱신: [index](index.md)
 
 ## [2026-12-19] schema | 학습 연장 재시도와 이미지 출력 제거 반영
 

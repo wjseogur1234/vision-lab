@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.8.0-draft.41"
+version: "0.8.0-draft.42"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Index
@@ -96,6 +96,7 @@ updated: 2026-12-18
 ### 실험 결과
 - [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) — 모델 5개의 50에폭 학습 결과, 검증 mAP와 연산량
 - [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 파인튜닝 전후 4쌍과 학습한 YOLO9-S·P2 비교, 검증·최종 평가와 기준 모델 후보
+- [evaluation-code-review](records/experiments/evaluation-code-review.md) — LibreYOLO 추론·평가 코드 리뷰, 멘토 지적과 추가 발견 사항, 개선 순서와 검증 방법
 
 ### 원본 데이터셋
 - [aihub-101-cctv](records/datasets/aihub-101-cctv.md) — AI Hub 101 CCTV 이미지와 COCO 라벨, 보행자 범주 ID 7
