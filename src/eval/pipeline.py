@@ -194,10 +194,19 @@ def run_evaluation_job(
     conf_grid, conf_sweep_spec = parse_sweep(eval_cfg, "conf")
     iou_grid, iou_sweep_spec = parse_sweep(eval_cfg, "iou")
 
+    override_best = eval_cfg.get("override_best_conf")
+    if isinstance(override_best, str):
+        try:
+            override_best = float(override_best)
+        except ValueError as error:
+            raise ValueError("eval.override_best_conf에 숫자를 지정하세요.") from error
+    if not config.get("run_dir"):
+        eval_metrics.validate_best_conf(config["split"], override_best)
     run_dir = _evaluation_directory(config, repo_dir, run_inference)
     dataset_dir = Path(config["dataset_dir"])
     with rundir.lock(run_dir):
         record = rundir.read_record(run_dir)
+        eval_metrics.validate_best_conf(record["split"], override_best)
         metadata_build_hash = None
         metrics_out = None
         latency_data = None
@@ -234,10 +243,6 @@ def run_evaluation_job(
                         config, repo_dir, run_dir, tracking_uri=str(tracking_cfg["uri"])
                     )
 
-                override_best = eval_cfg.get("override_best_conf")
-                if inputs.split == "test" and override_best is None:
-                    logger.warning("test 평가에 override_best_conf가 지정되지 않았습니다.")
-
                 logger.info("정량 평가 시작: %s (%s, %s)", run_dir, inputs.model_id, inputs.split)
                 metrics_out, per_image_rows, match_records = eval_metrics.evaluate_predictions(
                     inputs.coco,
@@ -249,7 +254,7 @@ def run_evaluation_job(
                     iou_match=iou_match,
                     conf_grid=conf_grid,
                     iou_grid=iou_grid,
-                    override_best_conf=float(override_best) if override_best is not None else None,
+                    override_best_conf=override_best,
                     subset_docs=load_test_subsets(dataset_dir, inputs.split),
                 )
                 record["matches_sha256"] = provenance.short_sha256(run_dir / "matches.jsonl")

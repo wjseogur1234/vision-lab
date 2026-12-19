@@ -49,10 +49,22 @@ def _new_prediction_record(
     )
 
 
+def _latency_annotation(config: dict) -> Path | None:
+    """추론을 시작하기 전에 지연 측정용 분할을 확인한다."""
+    lat_cfg = config.get("latency") or {}
+    if not lat_cfg.get("enabled", True):
+        return None
+    lat_split = str(lat_cfg.get("annotation_split", "val"))
+    lat_ann = Path(config["dataset_dir"]) / "annotations" / f"{lat_split}.json"
+    if not lat_ann.is_file():
+        raise FileNotFoundError(f"지연 측정용 분할 파일이 없습니다: {lat_ann}")
+    return lat_ann
+
+
 def _record_latency(
     detector,
-    config: dict,
-    annotation_file: Path,
+    lat_cfg: dict,
+    lat_ann: Path,
     image_root: Path,
     options: dict,
     run_dir: Path,
@@ -60,13 +72,6 @@ def _record_latency(
     """설정한 분할에서 배치 1 지연 시간을 재고 latency.json에 쓴다."""
     from infer.pipeline import measure_latency
 
-    lat_cfg = config.get("latency") or {}
-    if not lat_cfg.get("enabled", True):
-        return
-    lat_split = str(lat_cfg.get("annotation_split", "val"))
-    lat_ann = Path(config["dataset_dir"]) / "annotations" / f"{lat_split}.json"
-    if not lat_ann.is_file():
-        lat_ann = annotation_file
     result = measure_latency(
         detector,
         lat_ann,
@@ -96,6 +101,7 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
     annotation_file = dataset_dir / "annotations" / f"{split}.json"
     if not annotation_file.is_file():
         raise FileNotFoundError(f"분할 COCO JSON이 없습니다: {annotation_file}")
+    lat_ann = _latency_annotation(config)
     image_root = resolve_image_root(dataset_dir)
 
     inf_cfg = config["inference"]
@@ -137,7 +143,10 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
             record["predictions_sha256"] = provenance.short_sha256(pred_path)
             record["inference_summary"] = summary
 
-            _record_latency(detector, config, annotation_file, image_root, options, run_dir)
+            if lat_ann is not None:
+                _record_latency(
+                    detector, config.get("latency") or {}, lat_ann, image_root, options, run_dir
+                )
 
             session.finish_run(run_dir, record, status="predicted")
             logger.info("추론 완료: %s (%d장)", run_dir, summary["images"])

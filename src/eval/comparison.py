@@ -43,6 +43,20 @@ def check_comparable(metrics_a: dict, metrics_b: dict) -> None:
         raise ValueError("평가 조건이 달라 비교할 수 없습니다: " + "; ".join(diffs))
 
 
+def _latency_skip_reason(a: dict | None, b: dict | None) -> str | None:
+    """이전 실행처럼 측정 조건을 확인할 수 없으면 지연 비교만 제외한다."""
+    if not a or not b:
+        return "지연 측정 결과가 없습니다."
+    keys = ("device", "batch", "warmup", "images", "annotation_split", "sample_sha256")
+    missing = [key for key in keys if any(row.get(key) in (None, "", "unknown") for row in (a, b))]
+    if missing:
+        return f"지연 측정 조건 누락: {', '.join(missing)}"
+    different = [key for key in keys if a[key] != b[key]]
+    if different:
+        return f"지연 측정 조건 불일치: {', '.join(different)}"
+    return None
+
+
 def _delta(a: float | None, b: float | None) -> float | None:
     if a is None or b is None:
         return None
@@ -100,7 +114,11 @@ def compare_metrics(
         ),
     }
 
-    if latency_a and latency_b:
+    skip_reason = _latency_skip_reason(latency_a, latency_b)
+    if skip_reason:
+        result["latency_skip_reason"] = skip_reason
+        logger.info("지연 시간 비교 제외: %s", skip_reason)
+    else:
         result["latency"] = section_cmp(latency_a, latency_b, LATENCY_KEYS)
 
     subsets_a = metrics_a.get("subsets")

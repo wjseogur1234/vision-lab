@@ -563,6 +563,15 @@ def _write_metric_files(
     save_curve_plots(curves_dir, curves.pr, curves.f1_conf, curves.iou_sweep, model_id)
 
 
+def validate_best_conf(split: str, value: float | None) -> None:
+    """최종 평가에서는 검증 분할에서 정한 기준값을 사용한다."""
+    if value is None:
+        if split == "test" or split.startswith("test-"):
+            raise ValueError("test 평가에는 val에서 정한 eval.override_best_conf가 필요합니다.")
+    elif isinstance(value, bool) or not 0 <= value <= 1:
+        raise ValueError("eval.override_best_conf는 0 이상 1 이하의 수여야 합니다.")
+
+
 def evaluate_predictions(
     coco_doc: dict,
     predictions: Sequence[ImagePrediction],
@@ -578,6 +587,7 @@ def evaluate_predictions(
     subset_docs: dict[str, dict] | None = None,
 ) -> tuple[dict, list[dict], list[dict]]:
     """전체 정량 평가를 수행하고 run 폴더 산출물을 저장한다."""
+    validate_best_conf(conditions.get("split", ""), override_best_conf)
     images = _group_gt_and_preds(coco_doc, predictions, model_id=model_id)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)

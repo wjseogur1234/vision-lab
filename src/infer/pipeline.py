@@ -1,5 +1,7 @@
 """추론 파이프라인: 단건·배치 추론, 직렬화, 지연 시간 측정 (TASK-03)."""
 
+import hashlib
+import json
 import logging
 import os
 import time
@@ -213,6 +215,8 @@ def measure_latency(
     """
     doc = read_json(annotation_path)
     sorted_imgs = sorted(doc.get("images", []), key=lambda item: item["file_name"])
+    if warmup < 0 or num_images <= 0:
+        raise ValueError("지연 측정은 warmup 0회 이상, 측정 이미지 1장 이상이어야 합니다.")
     selected = sorted_imgs[: int(num_images)]
     if not selected:
         raise ValueError(f"지연 측정할 이미지가 없습니다: {annotation_path}")
@@ -233,8 +237,12 @@ def measure_latency(
         sync_if_cuda(detector.device)
         times_ms.append((time.perf_counter() - t0) * 1000.0)
 
+    sample = [(int(item["id"]), item["file_name"]) for item in selected]
+    sample_bytes = json.dumps(sample, separators=(",", ":")).encode("utf-8")
     arr = np.asarray(times_ms, dtype=np.float64)
     return {
+        "annotation_split": Path(annotation_path).stem,
+        "sample_sha256": hashlib.sha256(sample_bytes).hexdigest(),
         "device": device_name,
         "batch": 1,
         "warmup": int(warmup),
