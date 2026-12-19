@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.3.0-draft.11"
+version: "0.3.0-draft.12"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-04
-updated: 2026-12-15
+updated: 2026-12-19
 ---
 
 # 학습 실행 기록 설계
@@ -203,6 +203,9 @@ docker compose run --rm lab python scripts/train/run_training.py \
 5. LibreYOLO 버전이 최초 학습과 같다.
 6. `mlflow_run_id`가 있으면 해당 MLflow Run을 조회할 수 있다.
 7. `train.epochs`를 지정하면 저장된 값보다 크다.
+   예외: 끝나지 않은 마지막 재개와 같은 값을 다시 지정하면 그 변경을 그대로 잇는다.
+   값을 지정하지 않고 `resume`만 주어도 그 변경을 잇는다.
+   다른 값을 지정하면 그 재개가 바꾸기 전의 값과 비교한다. 보존한 `best.pt` 기록은 그대로 잇는다.
 
 검사를 통과하면 `resumes`에 시도를 추가하고 시작 시각을 쓴다.
 그 뒤 LibreYOLO가 체크포인트를 읽지 못하면 실패로 기록한다.
@@ -210,9 +213,10 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 #### 학습 연장
 
-끝난 학습을 더 이어 갈 때는 `train.epochs`를 함께 지정한다.
-조기 종료를 바꾸려면 `train.patience`도 지정한다.
+학습을 더 이어 갈 때는 `train.epochs`를 함께 지정한다.
+조기 종료를 바꾸려면 `train.patience`를 지정한다.
 두 값은 0 이상의 정수다. 다른 학습 인자는 받지 않는다.
+중간에 멈춘 학습에도 지정할 수 있다.
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
@@ -221,15 +225,22 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 검사를 통과하면 학습 전에 다음을 처리한다.
 
-1. `weights/best.pt`를 `weights/checkpoint/best_e<이전 epoch>.pt`로 복사한다.
-   같은 이름의 사본이 있으면 덮지 않는다.
-2. `config.yaml`의 `train` 값을 바꾼다. 이후 재개도 새 값을 쓴다.
-3. 시도 기록에 `config_changes`와 `archived_best`를 남긴다.
+1. `train.epochs`를 늘리고 직전 시도가 끝났으면 `weights/best.pt`를 `weights/checkpoint/best_e<이전 epoch>.pt`로 복사한다.
+   - 같은 이름의 사본이 있으면 덮지 않는다.
+   - 직전 시도가 끝나지 않았으면 복사하지 않는다. 그때의 `best.pt`는 이전 epoch까지 학습한 결과가 아니다.
+   - 끝난 학습에 `best.pt`가 없으면 경고를 남긴다.
+2. 시도 기록에 `config_changes`와 `archived_best`를 남기고 `run.json`에 쓴다.
    - `config_changes`의 예: `{"train.epochs": {"from": 50, "to": 100}}`
-   - `archived_best`에는 보존한 사본의 경로와 SHA-256을 적는다.
+   - `archived_best`에는 보존한 사본의 경로와 SHA-256을 적는다. 보존하지 않았으면 `null`이다.
+3. 그다음 `config.yaml`의 `train` 값을 바꾼다. 이후 재개도 새 값을 쓴다.
+   - 임시 파일에 쓴 뒤 바꿔 넣는다. 중간에 끊겨도 이전 파일이 남는다.
+   - 학습이 실패하면 같은 값을 다시 주거나 `resume`만 주어 재개한다. 이전 시도의 `config_changes`와 `archived_best`를 잇는다.
 4. 같은 MLflow Run을 다시 연다. 바꾼 값을 tag로 남긴다.
    - 예: `resume.1.train.epochs = 50→100`
    - MLflow param은 바꿀 수 없다. 그래서 `epochs` param은 최초 값으로 남는다.
+
+학습이 끝나면 최초 학습 설정과 LibreYOLO의 `train_config.yaml`을 비교한다.
+재개하며 바꾼 값은 차이로 보지 않는다. 대신 그 값이 실제로 들어갔는지 확인하고, 다르면 경고한다.
 
 LibreYOLO는 체크포인트의 epoch 다음부터 학습한다.
 학습률 스케줄은 새 `epochs`를 기준으로 다시 계산한다.

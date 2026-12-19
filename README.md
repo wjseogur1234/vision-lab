@@ -90,7 +90,7 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini f
 ## 검증과 평가 기록
 
 데이터 검증, 추론, 평가, 모델 비교에서는 검수용 JPG를 생성하지 않는다.
-기존 명령에서 `sample_count`, `save_case_images`, `eval.save_case_images`, `visualize.*` 옵션을 제거한다.
+`sample_count`, `seed`(데이터 검증), `visualize.*`(추론) 옵션은 없다.
 이미지 디코딩, 중복 검사, 평가 지표와 성능 곡선은 유지한다.
 평가 사례는 `qualitative/cases.csv`에, 모델 간 개선·저하 사례는 `comparison.json`에 기록한다.
 이전 파일 형식과의 호환을 위해 `image_path`는 빈 값으로, 검증 보고서의 `samples`는 빈 목록으로 둔다.

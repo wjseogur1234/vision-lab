@@ -1,15 +1,20 @@
 ---
 type: overview
-version: "0.15.0-draft.82"
+version: "0.15.0-draft.83"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-19] schema | 학습 연장 재시도와 이미지 출력 제거 반영
+
+- [학습 실행 기록 설계](specs/training/training-logging-design.md#학습-연장)에 기록 후 설정을 쓰는 순서, 같은 값 재시도, `best.pt` 보존 조건, 바꾼 값의 반영 확인을 적었다.
+- [평가·추론 구조](specs/evaluation/eval-inference-architecture.md)와 [학습 구조](specs/training/training-architecture.md)에서 상자 그리기와 이미지 출력 폴더를 뺐다. `utils.visualizer`는 `src`에서 쓰지 않는다고 적었다.
 
 ## [2026-12-18] schema | P2 0에폭 이력 보존과 v2 가중치 메타데이터 정리
 

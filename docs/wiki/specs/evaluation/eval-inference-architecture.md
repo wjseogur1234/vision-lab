@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.31"
+version: "0.0.0-draft.32"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Phase 2 추론·평가 구조 설계
@@ -73,7 +73,7 @@ updated: 2026-12-18
 | `tracking.config_diff` | 기준 실행과의 설정 차이 계산 | 두 실행의 설정 | `config_diff.json`과 태그 | 공용 |
 | `utils.file_io` | 파일 SHA-256 계산, JSON·JSONL·CSV·YAML 읽기와 쓰기 | 경로, 값 | 해시, 값, 파일 | 공용 |
 | `utils.boxes` | 상자 좌표 변환, IoU 계산 | 상자 좌표, 이미지 크기 | COCO 상자, IoU 행렬 | 공용 |
-| `utils.visualizer` | 상자 그리기, 이미지 붙이기와 저장 | 이미지, 상자 목록 | 이미지 | 공용 |
+| `utils.visualizer` | 상자 그리기, 이미지 붙이기와 저장. 지금은 `src`에서 쓰는 곳이 없다 | 이미지, 상자 목록 | 이미지 | 공용 |
 | `utils.logger` | 로그 파일 핸들러 연결과 해제 | 로그 경로, 제외할 로거 이름 | 파일 핸들러 | 공용 |
 
 ### 2.1 실행 스크립트
@@ -144,7 +144,6 @@ flowchart LR
     subgraph UT[utils/]
       U[file_io]
       B[boxes]
-      IV[visualizer]
       RL[logger]
     end
     VD --> DV
@@ -161,18 +160,16 @@ flowchart LR
     ESS --> RD & PV & TC & SS
     ER & PV & ET --> RD
     SS --> RD & RL & PV & TS
-    IP --> IM & IS & IV
+    IP --> IM & IS
     IM & EM --> B
     IM --> IS
     IM --> LY[(libreyolo)]
     EM & ES & EQ & ER & EI --> IS
-    EQ --> IV
     EM & ES --> EK
     EM & ER & EC & EK & ET & TC --> TS
     EM & EQ --> DI
     EM --> DM
     ES --> EM
-    DV --> IV
     DV --> DM
     DV & DM --> DC & DI & DO
     ET --> TC
@@ -210,7 +207,6 @@ flowchart LR
 | 파일 SHA-256 | `utils.file_io.sha256_file` | `data`, `infer`, `eval.inputs`, `tracking.provenance.file_sha256`(파일이 없으면 `None`), `tracking.provenance.short_sha256`(기록용 앞 12자리) |
 | JSON·JSONL·CSV·YAML 읽기와 쓰기 | `utils.file_io` | `data`, `infer`, `eval`, `train`, `tracking` |
 | 상자 좌표 변환과 IoU 계산 | `utils.boxes` | `infer.models`, `eval.metrics` |
-| 상자 그리기 | `utils.visualizer` | `data.validate`, `infer.pipeline`, `eval.qualitative` |
 | 실행 로그 연결과 해제 | `tracking.session.execution_log`와 `utils.logger` | `train.pipeline`, `workflows.detection`, `eval.pipeline` |
 | 이미지 루트 해석 | `data.dataset_input.resolve_image_root` | `data.validate`, `workflows.detection`, `eval.pipeline`, `eval.comparison` |
 | 추론 조건 `imgsz`·`conf`·`iou`·`max_det` | `infer.schema.prediction_options` | `workflows.detection`, `eval.pipeline` |
@@ -232,7 +228,7 @@ flowchart LR
 > 예: `scripts/training/train.py`는 `train` 패키지를 가려서 `run_training.py`로 바꿨다(2026-12-11).
 
 > [!note] 데이터 검증의 추론 의존 해소 (2026-12-11)
-> 검증·추론·평가는 `utils.visualizer`로 상자를 그린다.
+> 검증·추론·평가는 상자를 그리지 않는다. 사례는 CSV와 `comparison.json`에 남기고 FiftyOne 검수 App에서 본다.
 
 ## 4. 데이터 흐름
 
@@ -340,7 +336,7 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 ├── confusion_matrix.csv
 ├── curves/              pr.csv, f1_conf.csv, iou_sweep.csv, 그림 PNG
 ├── slices.csv           메타데이터가 있을 때
-└── qualitative/         cases.csv, <유형>/*.jpg
+└── qualitative/         cases.csv
 ```
 
 - 새 실행의 번호는 해당 결과 루트의 최대 번호 다음부터 시작한다.
@@ -439,11 +435,10 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 outputs/runs/detect/eval/data/detect-person-all-640/
 ├── report.json     검사 항목별 결과, 수치, 생성 시각, 입력 해시
 ├── issues.csv      문제 행. 열: check, split, file_name, ann_id, detail
-├── stats/          분할별 분포 CSV (양성/배경, 이미지당 객체 수, 크기)
-└── samples/        GT 상자를 그린 이미지
+└── stats/          분할별 분포 CSV (양성/배경, 이미지당 객체 수, 크기)
 ```
 
-- 이미 있으면 멈춘다. `overwrite=true`로 덮어쓴다.
+- 이미 있으면 멈춘다. `overwrite=true`면 이번에 생성한 파일만 교체하고, 같은 폴더의 검수 기록은 남긴다.
 - 데이터셋 파일은 읽기만 한다. 문제를 찾아도 고치지 않는다.
 - 분할 간 누출 검사: 같은 `file_name`, 같은 장소·카메라(101), 같은 촬영 묶음(110)이 두 분할에 있는지 본다.
 - 중복 검사: 같은 파일 내용(해시)이 다른 `file_name`으로 있는지 본다.
@@ -462,9 +457,8 @@ outputs/runs/detect/eval/data/detect-person-all-640/
 
 ```text
 outputs/runs/detect/eval/compare/<A>__<B>/
-├── comparison.json    두 Run의 조건 검사 결과, 지표와 Δ
-├── slices_delta.csv   슬라이스별 두 값과 Δ
-└── side_by_side/      같은 이미지의 두 모델 결과 나란히
+├── comparison.json    두 Run의 조건 검사 결과, 지표와 Δ, 개선·저하 사례(`side_by_side` 키)
+└── slices_delta.csv   슬라이스별 두 값과 Δ
 ```
 
 - `A`는 기준 실행, `B`는 비교할 실행이다. 각각 번호를 포함한 전체 폴더 이름을 쓴다.

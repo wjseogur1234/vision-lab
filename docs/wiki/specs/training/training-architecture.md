@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.3.0-draft.42"
+version: "0.3.0-draft.43"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
 created: 2026-11-26
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Phase 1 학습 구조 설계
@@ -100,7 +100,7 @@ src/
 ├── utils/                 # 도메인과 무관한 공용 함수. 프로젝트 패키지를 import하지 않는다
 │   ├── file_io.py         # 파일 해시와 JSON·JSONL·CSV·YAML 입출력
 │   ├── boxes.py           # 상자 좌표 변환과 IoU 계산
-│   ├── visualizer.py      # 상자 그리기와 이미지 저장
+│   ├── visualizer.py      # 상자 그리기와 이미지 저장. 지금은 src에서 쓰지 않는다
 │   └── logger.py          # 로그 파일 핸들러 연결과 해제
 ├── workflows/
 │   ├── preparation.py     # 산출물별 전처리 절차
