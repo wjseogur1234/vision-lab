@@ -31,6 +31,7 @@ class TaggedMLflowLogger(MLflowLogger):
         dataset_info: dict | None = None,
         model_info: dict | None = None,
         on_model_logged: Callable[[str, str | None], None] | None = None,
+        resume_tags: dict[str, str] | None = None,
     ):
         super().__init__(
             tracking_uri=tracking_uri,
@@ -48,6 +49,8 @@ class TaggedMLflowLogger(MLflowLogger):
         self.dataset_info = dataset_info
         self.model_info = model_info
         self.on_model_logged = on_model_logged
+        # 재개할 때만 붙인다. 최초 Run의 출처 tag는 덮지 않는다.
+        self.resume_tags = {key: str(value) for key, value in (resume_tags or {}).items()}
 
     def _guarded(self, handler, event) -> None:
         def report_failure(event):
@@ -65,6 +68,8 @@ class TaggedMLflowLogger(MLflowLogger):
                 mlflow.set_tracking_uri(self.tracking_uri)
             mlflow.start_run(run_id=self.resume_run_id, log_system_metrics=self.log_system_metrics)
             self._run_active = True
+            if self.resume_tags:
+                mlflow.set_tags(self.resume_tags)
             return
 
         if self.set_experiment_kind and self.experiment_name:
@@ -227,6 +232,7 @@ def make_loggers(
     diff_tags_map: dict[str, str] | None = None,
     source_run_id: str | None = None,
     model_id: str | None = None,
+    resume_tags: dict[str, str] | None = None,
 ) -> list[TaggedMLflowLogger]:
     if kind == "none":
         return []
@@ -259,6 +265,7 @@ def make_loggers(
                 dataset_info=dataset_info,
                 model_info=model_info,
                 on_model_logged=on_model_logged,
+                resume_tags=resume_tags,
             )
         ]
     raise ValueError(f"지원하지 않는 tracking kind입니다: {kind}")
@@ -296,8 +303,12 @@ def make_run_loggers(
     record: dict,
     tags: dict[str, str],
     resuming: bool,
+    resume_tags: dict[str, str] | None = None,
 ) -> list[TaggedMLflowLogger]:
-    """신규 학습의 기록을 준비한다. 재개 시 원래 Run의 기록 방식을 유지한다."""
+    """신규 학습의 기록을 준비한다. 재개 시 원래 Run의 기록 방식을 유지한다.
+
+    `resume_tags`는 재개한 Run에만 붙인다. 예: 늘린 epoch.
+    """
     options = config["tracking"]
     kind = options["kind"]
     resume_id = None
@@ -347,5 +358,6 @@ def make_run_loggers(
         config=config if options.get("log_config", True) else None,
         on_run_start=save_mlflow_id,
         resume_run_id=resume_id,
+        resume_tags=resume_tags if resuming else None,
         **extended,
     )

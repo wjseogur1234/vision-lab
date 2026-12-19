@@ -112,6 +112,7 @@ def _run_attempt(
                 )
             rundir.write_record(run_dir, record)
 
+        changes = attempt.get("config_changes") or {}
         loggers = train_tracking.make_run_loggers(
             config,
             repo_dir=repo_dir,
@@ -120,6 +121,11 @@ def _run_attempt(
             record=record,
             tags=tags,
             resuming=checkpoint is not None,
+            # MLflow param은 바꿀 수 없다. 재개할 때 늘린 값은 tag로 남긴다.
+            resume_tags={
+                f"resume.{attempt['number']}.{key}": f"{change['from']}→{change['to']}"
+                for key, change in changes.items()
+            },
         )
         progress.attach_loggers(loggers)
         options.update(
@@ -144,7 +150,8 @@ def _run_attempt(
         if checkpoint is None:
             rundir.preserve_initial_config(run_dir)
         else:
-            resume.warn_on_changed_config(run_dir)
+            expected = frozenset(key.split(".", 1)[1] for key in changes)
+            resume.warn_on_changed_config(run_dir, expected)
         return result
 
 
@@ -213,11 +220,13 @@ def run_new(
 
 
 def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
+    """중단된 학습을 잇는다. train.epochs를 주면 끝난 학습을 그 epoch까지 늘린다."""
     with resume.prepare(folder, overrides, repo_dir) as state:
         rundir.preserve_initial_config(state.run_dir)
         attempt = session.add_resume(
             state.record,
             checkpoint=rundir.relative_path(state.checkpoint, repo_dir),
             sha256=state.sha256,
+            extension=resume.apply_changes(state, repo_dir),
         )
         return _run_attempt(state.config, repo_dir, state.run_dir, state.record, attempt)

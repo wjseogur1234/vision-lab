@@ -77,8 +77,13 @@ def new_training_record(
     }
 
 
-def add_resume(record: dict, *, checkpoint: str, sha256: str) -> dict:
-    """재개 검사가 끝난 뒤 새 시도를 추가한다."""
+def add_resume(
+    record: dict, *, checkpoint: str, sha256: str, extension: dict | None = None
+) -> dict:
+    """재개 검사가 끝난 뒤 새 시도를 추가한다.
+
+    학습을 늘리면 `extension`의 `config_changes`와 `archived_best`를 함께 남긴다.
+    """
     attempt = {
         "number": len(record["resumes"]) + 1,
         "checkpoint": {
@@ -88,6 +93,7 @@ def add_resume(record: dict, *, checkpoint: str, sha256: str) -> dict:
         "start_epoch": None,
         "execution": new_execution(),
         "provenance": None,
+        **(extension or {}),
     }
     record["resumes"].append(attempt)
     return attempt
