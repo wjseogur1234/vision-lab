@@ -120,8 +120,19 @@ docker compose logs -f fiftyone
 
 `docker compose stop fiftyone`으로 종료한다. 원본 파일은 읽기 전용이며 검수 태그와
 가져온 라벨은 Docker 볼륨 `fiftyone-state`에 남는다. 재시작하면 저장된 데이터를 다시 연다.
-COCO나 검수 CSV가 바뀌어도 자동 갱신되지 않는다. 새 버전을 가져올 때는
-`scripts/review/fiftyone/common.py`의 데이터셋 이름과 입력 경로, 예상 건수를 함께 확인한다.
+입력 폴더가 없으면 서비스가 시작되지 않는다. Docker가 빈 폴더를 대신 만들지 않는다.
+
+저장할 때 COCO 3개 분할, 검수 CSV 3개, 예상 건수의 해시를 함께 기록한다.
+재시작할 때 해시나 건수가 다르면 App을 띄우지 않고 멈춘다. 검수 태그와 수정이 지워지므로 자동으로 다시 만들지 않는다.
+새 입력으로 다시 만들려면 서비스를 멈추고 아래 명령을 한 번 실행한다.
+다시 만든 뒤 App이 뜬다. `Ctrl+C`로 끝내고 평소처럼 서비스를 띄운다.
+
+```bash
+docker compose stop fiftyone
+docker compose --profile review run --rm --service-ports fiftyone python /review/app.py --rebuild
+```
+
+새 버전을 가져올 때는 `scripts/review/fiftyone/common.py`의 데이터셋 이름과 입력 경로, 예상 건수를 함께 확인한다.
 
 ### 검증 세트의 모델별 판정
 
@@ -146,7 +157,8 @@ COCO나 검수 CSV가 바뀌어도 자동 갱신되지 않는다. 새 버전을 
 `run.json`과 `metrics.json`으로 실행 조건을 확인하고 `matches.jsonl`의 예측 인덱스를
 `predictions.jsonl`에, 미검출 정답 ID를 `annotations/val.json`에 연결한다.
 재시작 시 실행 ID와 두 JSONL의 기록된 해시가 같으면 기존 필드를 재사용한다.
-실행 폴더가 없으면 기존 결과를 유지한다. 다른 실행으로 교체하려면
+실행 폴더가 없으면 경고를 남기고 기존 결과를 유지한다. 저장된 결과도 없으면 그 모델의 필드와 보기가 빠진다.
+`outputs/runs/detect/eval/`이 비었거나 어느 모델의 결과도 없으면 App을 띄우지 않고 멈춘다. 다른 실행으로 교체하려면
 `scripts/review/fiftyone/common.py`의 `EVAL_RUNS`와 `results.py`의 폴더 패턴을 확인하고 `docker compose restart fiftyone`을 실행한다.
 
 ## 학습
