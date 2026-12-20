@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.23"
+version: "0.0.0-draft.24"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
@@ -38,7 +38,7 @@ SHA-256은 앞 12자리를 표시했다. 새 평가에서는 `source_model`에 �
 [종료본 5개](../../specs/data/dvc-tracking.md#1-추적-대상)는 각 실행의 51에폭 재개 기록과 SHA-256이 일치한다.
 다섯 파일 모두 위 평가용 가중치와 해시가 다르다. 평가 대상은 그대로 유지한다.
 
-[별도 P2 초기화](../../../../outputs/runs/detect/2026-12-12-03-29-46-000000/run.json)의 `weights/initial.pt`는 DVC 캐시와 원래 기록의 SHA-256이 일치해 복구했다. 실제 학습 직전 상태와 동일하다는 근거가 없어 비교 기준에서 제외했다.
+[별도 P2 초기화](#부록-p2-초기화-확인)는 실제 학습 직전 상태와 동일하다는 근거가 없어 비교 기준에서 제외했다. 2026-12-20에 0에폭 실행 폴더를 삭제하고 당시 확인 기록은 부록에 남겼다.
 
 ### 비교 실행의 입력
 

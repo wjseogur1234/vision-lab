@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.97"
+version: "0.15.0-draft.98"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,10 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | YOLO9-P2-S 0에폭 초기화 실행 정리
+- 갱신: [평가 보고서](records/experiments/baseline-evaluation-report.md#부록-p2-초기화-확인)
+- 별도 초기화 실행과 색인 항목을 제거했다. 100에폭 학습 결과와 평가용 가중치는 유지했다.
 
 ## [2026-12-20] schema | 실행별 weights 경로와 추론용 모델 내보내기
 - 갱신: [목차](index.md), [개요](overview.md), [DVC](specs/data/dvc-tracking.md), [학습 구조](specs/training/training-architecture.md), [학습 기록](specs/training/training-logging-design.md)
