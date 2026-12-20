@@ -15,8 +15,9 @@ hydra:
 data: person-2split
 data_config_dir: configs/data
 raw_dir: data/raw
-# 실험명을 지정하지 않으면 최종 설정으로 생성한다.
+# 기본 실험명은 <데이터셋>_<연구 목적>이다. 직접 지정하면 그 이름을 우선한다.
 experiment_name: null
+# 아래 모델 구성은 실행별 태그로 기록한다.
 naming:
   variant: null
   backbone: null

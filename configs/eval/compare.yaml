@@ -5,7 +5,7 @@ defaults:
 
 task: detect
 kind: compare
-experiment_name: null
+experiment_name: null  # 기본값 <dataset>_compare
 run_a: ???
 run_b: ???
 dataset:
@@ -22,4 +22,5 @@ comparison:
 output_root: outputs/runs/${task}
 tracking:
   kind: mlflow
+  experiment: null
   uri: http://mlflow:5000

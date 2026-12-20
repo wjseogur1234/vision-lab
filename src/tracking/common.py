@@ -83,11 +83,19 @@ def ensure_experiment(tracking_uri: str | None, experiment_name: str) -> str:
     client = mlflow.MlflowClient(tracking_uri=tracking_uri)
     existing = client.get_experiment_by_name(experiment_name)
     if existing is None:
-        exp_id = client.create_experiment(
-            experiment_name,
-            tags={"mlflow.experimentKind": EXPERIMENT_KIND},
-        )
-    else:
+        try:
+            exp_id = client.create_experiment(
+                experiment_name,
+                tags={"mlflow.experimentKind": EXPERIMENT_KIND},
+            )
+        except mlflow.exceptions.MlflowException as error:
+            # 다른 모델의 동시 실행이 같은 연구 그룹을 먼저 만들었을 수 있다.
+            if error.error_code != "RESOURCE_ALREADY_EXISTS":
+                raise
+            existing = client.get_experiment_by_name(experiment_name)
+            if existing is None:
+                raise
+    if existing is not None:
         exp_id = existing.experiment_id
         if existing.tags.get("mlflow.experimentKind") != EXPERIMENT_KIND:
             client.set_experiment_tag(exp_id, "mlflow.experimentKind", EXPERIMENT_KIND)

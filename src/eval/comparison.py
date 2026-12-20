@@ -276,7 +276,7 @@ def compare_runs(
                        "max_improved": max_improved, "max_degraded": max_degraded},
         "tracking": {"kind": "none"}, "output_root": str(output_root),
     }
-    experiment = settings.get("experiment_name") or f"detect_{dataset['name']}_compare"
+    experiment = layout.experiment_name(settings, "compare", dataset=dataset["name"])
     run, fields = layout.allocate(Path(output_root), experiment, "compare")
     record = {
         **fields, **tags, "task": "detect", "splits": [split], "split": split,

@@ -113,9 +113,7 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
     if run_kind == "eval":
         _check_full_split(annotation_file, inf_cfg.get("limit"))
 
-    experiment = layout.experiment_name(
-        config, run_kind, model=spec.model, dataset=dataset, role=spec.role
-    )
+    experiment = layout.experiment_name(config, run_kind, dataset=dataset)
     run_dir, fields = layout.allocate(Path(config["output_root"]), experiment, run_kind)
     result = layout.evaluation(run_dir)
     with rundir.lock(run_dir), session.execution_log(run_dir, phase="inference"):

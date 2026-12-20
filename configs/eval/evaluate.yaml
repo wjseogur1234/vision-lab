@@ -28,9 +28,9 @@ eval:
 tracking:
   kind: mlflow
   uri: http://mlflow:5000
-  experiment: null  # 실행 시 최종 설정에서 생성
+  experiment: null  # experiment_name 미지정 시 사용할 수동 실험명
   log_artifacts: true
-  experiment_objective: baseline_eval
+  experiment_objective: baseline_eval  # <dataset>_baseline-eval
   change_target: none
   change_method: pretrained
   change_scope: single

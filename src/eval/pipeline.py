@@ -96,10 +96,9 @@ def _evaluation_directory(
         digest = previous.get("predictions_sha256")
         if not digest or sha256_file(original, len(digest)) != digest:
             raise ValueError(f"예측 파일 해시 불일치: {original}")
-        experiment = config.get("experiment_name") or config["tracking"].get("experiment")
-        run, fields = layout.allocate(
-            Path(config["output_root"]), experiment or previous.get("experiment_name") or "eval", "eval"
-        )
+        # 재사용한 예측의 원래 실행명과 분리하고, 새 평가와 같은 규칙을 적용한다.
+        experiment = layout.experiment_name(config, "eval", dataset=previous["dataset"])
+        run, fields = layout.allocate(Path(config["output_root"]), experiment, "eval")
         record = {key: previous[key] for key in (
             "model", "model_id", "role", "weights", "weights_sha256", "class_map", "train_run_dir",
             "train_mlflow_run_id", "logged_model_id", "registry_version", "initial_baseline",
@@ -130,9 +129,11 @@ def _evaluation_directory(
         raise ValueError("run_dir이 없으면 run_inference 함수를 넘겨야 합니다.")
     inference = {key: config[key] for key in SHARED_INFERENCE_KEYS}
     inference.update(
-        experiment_name=config.get("experiment_name") or config["tracking"].get("experiment"),
+        experiment_name=config.get("experiment_name"),
         run_kind="eval", naming=config.get("naming"), overrides=config.get("overrides", []),
-        experiment_objective=config["tracking"].get("experiment_objective"),
+        tracking={
+            key: config["tracking"].get(key) for key in ("experiment", "experiment_objective")
+        },
     )
     return run_inference(inference, repo_dir)
 
@@ -254,6 +255,8 @@ def run_evaluation_job(
             raise ValueError("eval.override_best_conf에 숫자를 지정하세요.") from error
     if not config.get("run_dir"):
         eval_metrics.validate_best_conf(config["split"], override_best)
+    variant = (config.get("naming") or {}).get("variant")
+    variant = layout.token(variant) if variant else None
     run_dir = _evaluation_directory(config, repo_dir, run_inference)
     dataset_dir = Path(config["dataset_dir"])
     with rundir.lock(run_dir):
@@ -263,6 +266,8 @@ def run_evaluation_job(
             config = {**config, "tracking": tracking_cfg}
         eval_metrics.validate_best_conf(record["split"], override_best)
         if record.get("schema_version") == 2:
+            if variant:
+                record["variant"] = variant
             record["protocol"] = {
                 "evaluator": "person-detection-v1",
                 "implementation_sha256": sha256_file(Path(eval_metrics.__file__)),

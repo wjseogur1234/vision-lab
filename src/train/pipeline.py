@@ -5,6 +5,7 @@ run_training은 설정의 resume 값으로 신규 학습과 재개를 구분한�
 """
 
 import logging
+import math
 from collections.abc import Callable
 from pathlib import Path
 
@@ -193,6 +194,10 @@ def run_new(
     hydra_job_num: int | None = None,
     save_curves: Callable[[Path], None] | None = None,
 ) -> dict:
+    # 기존 실험명 생성기가 확인하던 학습률은 실행 폴더를 만들기 전에 검사한다.
+    lr0 = config["train"].get("lr0")
+    if lr0 is not None and not 0 < float(lr0) < math.inf:
+        raise ValueError("학습률은 양수여야 합니다.")
     tracking_options = config["tracking"]
     purpose = str(config.get("purpose") or "manual")
     if purpose == "smoke" and tracking_options["kind"] == "mlflow":
@@ -208,9 +213,8 @@ def run_new(
             raise
 
     kind = "smoke" if purpose == "smoke" else "train"
-    experiment = layout.experiment_name(
-        config, kind, model=config["model"]["id"], dataset=config["data"]
-    )
+    experiment = layout.experiment_name(config, kind, dataset=config["data"])
+    variant = layout.model_variant(config, config["model"]["id"])
     run_dir, fields = layout.allocate(
         Path(config["project"]), experiment, kind, seed=config.get("seed")
     )
@@ -229,6 +233,7 @@ def run_new(
         record["execution"]["started_at"] = fields["created_at"]
         record["splits"] = ["train", "val"]
         record["model"] = config["model"]["id"]
+        record["variant"] = variant
         record["training"] = config["train"]
         return _run_attempt(
             config, repo_dir, run_dir, record, record, overrides=overrides, save_curves=save_curves

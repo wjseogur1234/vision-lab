@@ -113,6 +113,8 @@ def build_evaluation_tags(
         "eval.split": str(record.get("split") or "unknown"),
         "train.run_id": train_run_id,
     }
+    if record.get("variant"):
+        standard["model.variant"] = record["variant"]
     if record.get("experiment_name"):
         standard["experiment.name"] = record["experiment_name"]
         source = record.get("source_model") or {}
@@ -432,6 +434,7 @@ def log_comparison(uri: str, run: Path, record: dict, comparison: dict) -> None:
     exp_id = common.ensure_experiment(uri, record["experiment_name"])
     tags = {
         "task": "detect", "kind": "compare", "split": record["split"],
+        "experiment.name": record["experiment_name"], "experiment.objective": "compare",
         "dataset": record["dataset"], "local.run_id": record["run_id"],
         "local.run_dir": record["run_dir"], "git_commit": record["git_commit"],
         **common.dvc_tags(record),

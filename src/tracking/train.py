@@ -358,10 +358,16 @@ def make_run_loggers(
 
     run_name = record["run_name"]
     if record.get("experiment_name"):
-        tags = {**tags, "experiment.name": record["experiment_name"],
-                "task": record.get("task", "detect"), "kind": record.get("kind", "train"),
-                "split": ",".join(record.get("splits", ["train", "val"])),
-                "seed": str(record.get("seed")), **common.dvc_tags(record)}
+        tags = {
+            **tags,
+            **layout.model_tags(config, tags["model"]),
+            **common.dvc_tags(record),
+            "experiment.name": record["experiment_name"],
+            "task": record.get("task", "detect"),
+            "kind": record.get("kind", "train"),
+            "split": ",".join(record.get("splits", ["train", "val"])),
+            "seed": str(record.get("seed")),
+        }
     extended = {}
     if kind == "mlflow" and not resuming and options.get("extended_tags"):
         diff = common.record_config_diff(config, repo_dir, run_dir, tracking_uri=options.get("uri"))

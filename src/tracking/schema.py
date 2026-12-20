@@ -37,7 +37,15 @@ ALLOWED_OBJECTIVES = (
     "final_test",
     "repro_check",
     "smoke",
+    "compare",
 )
+# 연구 목적 태그의 기존 값을 유지하고 실험명에서만 간결하게 표시한다.
+OBJECTIVE_NAMES = {
+    "baseline_train": "baseline",
+    "baseline_eval": "baseline-eval",
+    "final_test": "final-test",
+    "repro_check": "repro-check",
+}
 ALLOWED_CHANGE_TARGETS = (
     "none",
     "dataset",

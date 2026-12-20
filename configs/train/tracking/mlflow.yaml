@@ -1,13 +1,13 @@
 kind: mlflow
 uri: http://mlflow:5000
-experiment: null  # 실행 시 최종 설정에서 생성
+experiment: null  # experiment_name 미지정 시 사용할 수동 실험명
 log_artifacts: true
 log_config: true
 log_checkpoints: true
 log_system_metrics: true
 # ADR-0009: 신규 학습 Run 분류·계보·네이티브 Dataset/Model 기록 (기존 Run은 보존)
 extended_tags: true
-experiment_objective: baseline_train
+experiment_objective: baseline_train  # <dataset>_baseline
 change_target: finetuning
 change_method: vanilla_finetune
 change_scope: single

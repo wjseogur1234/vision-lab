@@ -3,9 +3,10 @@
 import re
 import uuid
 from datetime import datetime, timedelta
-from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+from tracking.schema import OBJECTIVE_NAMES
 
 KST = ZoneInfo("Asia/Seoul")
 STAMP = "%Y-%m-%d-%H-%M-%S-%f"
@@ -18,71 +19,62 @@ def token(value: object) -> str:
     return text
 
 
-def _settings(options: dict) -> list[str]:
-    parts = []
-    if options.get("batch") is not None:
-        parts.append(f"bs{int(options['batch'])}")
-    if options.get("lr0") is not None:
-        lr = Decimal(str(options["lr0"]))
-        if not lr.is_finite() or lr <= 0:
-            raise ValueError("학습률은 양수여야 합니다.")
-        parts.append("lr" + format(lr.normalize(), "e").replace("e+", "e"))
-    size = options.get("imgsz", 640)
-    if size != 640:
-        width, height = size if isinstance(size, (list, tuple)) else (size, size)
-        parts.append(f"img{int(width)}x{int(height)}")
-    for key, unit in (("epochs", "ep"), ("iterations", "iter"), ("steps", "step")):
-        if options.get(key) is not None:
-            parts.append(f"{int(options[key])}{unit}")
-    return parts
-
-
 def experiment_name(
-    config: dict, kind: str, *, model: str, dataset: str, role: str | None = None
+    config: dict, kind: str, *, dataset: str, model: str | None = None, role: str | None = None
 ) -> str:
-    """CLI 덮어쓰기를 적용한 설정으로 실험명을 만든다. 모델 ID는 그대로 둔다."""
-    explicit = config.get("experiment_name") or (config.get("tracking") or {}).get("experiment")
-    if explicit and str(explicit).strip():
-        return str(explicit).strip()
+    """데이터셋과 연구 목적으로 묶는다. 이전 호출의 model과 role은 그룹을 나누지 않는다."""
+    tracking = config.get("tracking") or {}
+    for explicit in (config.get("experiment_name"), tracking.get("experiment")):
+        if explicit is not None and str(explicit).strip():
+            return str(explicit).strip()
+
+    objective = tracking.get("experiment_objective") or config.get("experiment_objective")
+    if kind == "train":
+        purpose = config.get("purpose")
+        if purpose == "initial_baseline":
+            objective = "p2-init"
+        elif not objective:
+            objective = "baseline_train" if not purpose or purpose == "manual" else purpose
+    elif kind == "eval":
+        objective = objective or "baseline_eval"
+    else:
+        objective = kind
+    purpose_name = OBJECTIVE_NAMES.get(objective, objective)
+    result = f"{token(dataset)}_{token(purpose_name)}"
+    if len(result) > 200:
+        raise ValueError(f"실험명이 너무 깁니다: {result}")
+    return result
+
+
+def model_variant(config: dict, model: str) -> str:
+    """기존 실험명의 모델 변형을 개별 실행에서 찾을 수 있게 보존한다."""
+    variant = (config.get("naming") or {}).get("variant")
+    if variant:
+        return token(variant)
+    if config.get("purpose") == "initial_baseline":
+        return "p2-init"
+    tracking = config.get("tracking") or {}
+    target = tracking.get("change_target")
+    method = tracking.get("change_method")
+    if model == "yolo9_p2-s" and method in (None, "vanilla_finetune", "p2_head"):
+        return "with-p2-head"
+    if target == "architecture" and method:
+        return token(f"with-{method}")
+    if target == "augmentation" and method:
+        return token(f"aug-{method}")
+    if method and method not in {"none", "vanilla_finetune", "pretrained"}:
+        return token(method)
+    return "baseline"
+
+
+def model_tags(config: dict, model: str) -> dict[str, str]:
+    """표시용 모델 구성은 그룹 이름과 분리한다."""
+    tags = {"model.variant": model_variant(config, model)}
     naming = config.get("naming") or {}
-    variant = naming.get("variant")
-    components = [model]
     for key in ("backbone", "neck"):
         if naming.get(key):
-            components.append(naming[key])
-    components.append(dataset)
-    if kind in {"train", "smoke"}:
-        options = config["train"]
-        if kind == "smoke":
-            variant = "smoke"
-        elif not variant:
-            tracking = config.get("tracking", {})
-            target = tracking.get("change_target")
-            method = tracking.get("change_method")
-            if config.get("purpose") == "initial_baseline":
-                variant = "p2-init"
-            elif model == "yolo9_p2-s" and method in (None, "vanilla_finetune"):
-                variant = "with-p2-head"
-            elif target == "architecture" and method:
-                variant = f"with-{method}"
-            elif target == "augmentation" and method:
-                variant = f"aug-{method}"
-            elif method and method not in {"vanilla_finetune", "pretrained"}:
-                variant = method
-            else:
-                variant = "baseline"
-        components.append(variant)
-    else:
-        options = config["inference"]
-        weight = "pretrained" if role == "initial_baseline" else role or "model"
-        objective = config.get("experiment_objective") or kind
-        if objective == "baseline_eval":
-            objective = "eval"
-        components.append(f"{variant or objective}-{weight}-{config['split']}")
-    result = "_".join([*(token(c) for c in components), *_settings(options)])
-    if len(result) > 200 or not re.fullmatch(r"[a-z0-9_-]+", result):
-        raise ValueError(f"실험명을 확인하세요: {result}")
-    return result
+            tags[f"model.{key}"] = token(naming[key])
+    return tags
 
 
 def format_run_name(started: datetime) -> str:
