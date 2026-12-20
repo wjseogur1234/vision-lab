@@ -38,7 +38,11 @@ DEFAULT_IOU_SWEEP = [round(0.50 + 0.05 * i, 2) for i in range(10)]
 
 
 def safe_prf1(tp: int, fp: int, fn: int) -> tuple[float | None, float | None, float | None]:
-    """분모가 0이면 None을 반환한다(evaluation-protocol 6.1절)."""
+    """정밀도, 재현율, F1을 순서대로 반환한다.
+
+    예측이 없으면 정밀도, 정답이 없으면 재현율을 None으로 둔다.
+    두 값 중 하나가 없거나 합이 0이면 조화 평균을 계산할 수 없어 F1도 None이다.
+    """
     precision = (tp / (tp + fp)) if (tp + fp) > 0 else None
     recall = (tp / (tp + fn)) if (tp + fn) > 0 else None
     if precision is not None and recall is not None and (precision + recall) > 0:
@@ -470,6 +474,7 @@ def _sweeps(
         return {"conf": round(conf, 4), **scores(conf, iou_match)}
 
     f1_conf_rows = [confidence_row(float(conf)) for conf in conf_grid]
+    # 테스트에서 기준값을 다시 고르면 테스트 정답이 모델 설정에 반영된다.
     if override_best_conf is not None:
         best_conf_summary = {**confidence_row(float(override_best_conf)), "source": "val_fixed"}
     else:
