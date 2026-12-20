@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.41"
+version: "0.0.0-draft.42"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -288,6 +288,8 @@ flowchart TD
   불일치는 상태와 로그를 바꾸기 전에 거부한다.
 - 기존 3분할의 test 평가 Run은 `test.json`으로 추론한다. `test-101`, `test-110` 지표는 같은 Run 안에서 함께 계산한다.
 - MLflow Run은 `evaluate`가 연다. `run_inference`만 돌리면 MLflow 기록은 없다.
+- 새 평가와 예측 재사용은 같은 [실험명 규칙](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)을 적용한다.
+  기본 평가는 `<dataset>_baseline-eval`, 비교는 `<dataset>_compare`에 기록한다.
 
 ## 5. 파일 형식
 

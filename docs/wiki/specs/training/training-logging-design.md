@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.3.0-draft.18"
+version: "0.3.0-draft.19"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -42,7 +42,7 @@ MLflow는 현재 SQLite 구성을 사용한다.
 모든 실행을 `outputs/runs/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
 과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
-`experiment_name`은 Hydra에서 지정한다. 생략하면 최종 설정을 조합한다.
+기본 실험명은 `<데이터셋>_<연구 목적>`이다. `experiment_name`으로 직접 지정할 수 있다.
 실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
 
 | 실행 종류 | 저장 내용 |

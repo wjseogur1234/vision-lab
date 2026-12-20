@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.38"
+version: "0.6.0-draft.39"
 tags: [overview]
 sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -255,7 +255,8 @@ docker compose run --rm lab python scripts/train/run_training.py \
 | 학습 스윕 | `outputs/inventory/sweeps/detect/<스윕 ID>/` | `multirun.yaml` |
 | MLflow | `outputs/mlflow/` | 학습·평가 설정, 지표, 태그와 아티팩트 |
 
-- 실험명은 직접 지정할 수 있다. 실행 폴더는 한국 시간 기준으로 마이크로초까지 기록한다.
+- MLflow는 데이터셋과 연구 목적으로 실행을 묶는다. 혼합 학습 5건은 `detect-person-all-640_baseline`에 있다.
+- Run Name과 실행 폴더명은 동일하다. 한국 시각을 마이크로초까지 기록한다.
 - 실행 ID와 상태는 `run.json`에서 확인한다. 로그는 `log.txt`에 합친다. 학습과 검증 이력은 `progress.json`에서 확인한다.
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.
 - MLflow에서 로컬 실험명과 실행명으로 조회한다.

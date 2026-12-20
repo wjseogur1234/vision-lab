@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.5.0-draft.22"
+version: "0.5.0-draft.23"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
@@ -83,17 +83,45 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ## 3. Experiment 이름 규칙
 
-같은 연구 질문을 비교할 실행에는 동일한 `experiment_name`을 지정한다.
-예를 들어 `experiment_name=person-v2`로 여러 모델의 결과를 모을 수 있다.
-`tracking.experiment`도 지원하며 `experiment_name`이 우선한다.
-연구 목적이나 변경 변수를 실험명에 포함할 수 있다. 경로는 실행 시각으로만 결정한다.
+[공통 생성 함수](../../../../src/tracking/layout.py)는 `<dataset>_<purpose>` 형식으로 실험명을 만든다.
+모델, 배치, 에폭, 시드, 입력 크기와 분할은 개별 실행에서 확인한다.
+구성 요소 안의 밑줄과 공백은 하이픈으로 바꾸고 소문자로 통일한다.
+
+| 설정 또는 실행 종류 | 실험명 뒷부분 | 용도 |
+|---|---|---|
+| `baseline_train` | `baseline` | 기준선 학습 |
+| `baseline_eval` | `baseline-eval` | 사전학습본과 학습본의 독립 평가 |
+| `ablation` | `ablation` | 단일 요소의 효과 측정 |
+| `tuning` | `tuning` | 설정 탐색 |
+| `improvement` | `improvement` | 개선 실험 |
+| `repro_check` | `repro-check` | 재현 확인 |
+| `final_test` | `final-test` | 최종 테스트 |
+| `kind=compare` | `compare` | 두 평가 결과 비교 |
+
+1. `experiment_name`을 직접 지정하면 해당 이름을 쓴다.
+2. 비어 있으면 `tracking.experiment`의 지정값을 확인한다.
+3. 둘 다 비어 있으면 [학습 설정](../../../../configs/train/tracking/mlflow.yaml)과 [평가 설정](../../../../configs/eval/evaluate.yaml)의 `tracking.experiment_objective`를 사용한다.
+   [비교 실행](../../../../configs/eval/compare.yaml)의 기본 목적은 `compare`다.
+
+`experiment=baseline`은 Hydra의 설정 묶음이다. 직접 지정하는 `experiment_name`과 구분한다.
+`naming.variant`는 `model.variant` 태그로 구분한다. 학습 시 별도 지정한 backbone과 neck도 태그에 남긴다.
+이미 생성한 예측을 평가할 때도 새 평가와 같은 그룹 규칙을 쓴다.
+단독 추론과 스모크는 각각 `_infer`, `_smoke`로 로컬에만 기록한다.
+
+### 기존 학습 이관 (2026-12-20)
+
+- ID 4~8의 학습을 `detect-person-all-640_baseline`(ID 9)으로 통합했다.
+- 기존 이름과 ID는 각 `run.json`의 `previous_experiment`에 남겼다. 이관 전 설정은 `.hydra/config.pre-grouping.yaml`이다.
+- 같은 train·val 입력을 두 데이터셋 참조로 통합했다. 각 Run의 입력 연결은 두 개씩 유지한다.
+- 로컬 UUID, MLflow Run ID, 실행 시각, 지표와 학습 파라미터를 보존했다.
+- [실험 비교 기록](../../records/experiments/baseline-evaluation-report.md#비교-기준)에서 학습과 후속 평가의 데이터셋을 확인한다.
 
 ## 4. Run 이름 규칙
 
 모든 실행을 `outputs/runs/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
 과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
-`experiment_name`은 Hydra에서 지정한다. 생략하면 최종 설정을 조합한다.
+실험 그룹을 바꿔도 실행 폴더와 Run Name은 유지한다.
 실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
 
 | 실행 종류 | 저장 내용 |
@@ -218,7 +246,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 | 항목 | 규칙 |
 |---|---|
 | 기록 주체 | `scripts/eval/evaluate.py` (`tracking.eval`) |
-| 실험 | 평가 조건에서 생성한 실험명 |
+| 실험 | 평가 데이터셋과 연구 목적에 따른 그룹. 기본값은 `<dataset>_baseline-eval` |
 | 기본 결과 루트 | `outputs/runs/detect/` |
 | 실행 식별 | 실행 UUID와 작업별 시각 폴더를 쓴다 |
 | 표시 이름 | 새 평가 실행 폴더의 이름. 형식은 [4절](#4-run-이름-규칙) 참고 |

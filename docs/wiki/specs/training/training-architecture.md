@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.3.0-draft.48"
+version: "0.3.0-draft.49"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
@@ -365,7 +365,8 @@ size: s
 # tracking/mlflow.yaml
 kind: mlflow
 uri: http://mlflow:5000           # compose 서비스 이름
-experiment: person-detection/train  # MLflow 학습 실험. 10.3절
+experiment: null                   # 실험명을 직접 지정할 때 사용
+experiment_objective: baseline_train
 log_artifacts: true               # false면 파일을 올리지 않는다
 log_config: true                  # Hydra 설정을 config.yaml로 올린다
 log_checkpoints: true             # best.pt를 올린다
@@ -544,7 +545,7 @@ mlflow:
 
 ### 10.3 experiment 이름과 tag
 
-- 학습과 평가를 각각 설정에서 생성한 MLflow 실험에 기록한다.
+- 기준선 학습은 `<dataset>_baseline`, 독립 평가는 `<dataset>_baseline-eval`에 기록한다.
 - 스모크 학습은 로컬에만 기록한다. 재개하면 기존 실행 ID를 유지한다.
 - `dataset`, `dataset_source`, `purpose` 태그로 데이터와 목적을 구분한다.
 - 모델별 검색 예시는 `tags.model = 'yolox-s'`다.

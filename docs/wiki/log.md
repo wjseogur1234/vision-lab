@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.98"
+version: "0.15.0-draft.99"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,12 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | 데이터셋과 연구 목적별 MLflow 실험 통합
+- 갱신: [목차](index.md), [개요](overview.md), [MLflow 규격](specs/tracking/mlflow-tracking-spec.md), [실험 분류](specs/tracking/experiment-classification-log-design.md)
+- 갱신: [학습 구조](specs/training/training-architecture.md), [학습 기록](specs/training/training-logging-design.md), [평가 구조](specs/evaluation/eval-inference-architecture.md), [평가 보고서](records/experiments/baseline-evaluation-report.md)
+- 기존 학습 5건을 `detect-person-all-640_baseline`으로 통합했다. Run ID와 타임스탬프, 학습 지표, 가중치를 유지했다.
+- 새 기준선 평가와 저장한 예측의 재평가는 `<dataset>_baseline-eval`, 비교는 `<dataset>_compare`로 묶는다.
 
 ## [2026-12-20] schema | YOLO9-P2-S 0에폭 초기화 실행 정리
 - 갱신: [평가 보고서](records/experiments/baseline-evaluation-report.md#부록-p2-초기화-확인)

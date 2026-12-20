@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.53"
+version: "0.8.0-draft.54"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -72,7 +72,7 @@ updated: 2026-12-20
 - [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — 정성 평가 방법. 사례 선별, 상자 대조, 실패 원인 가설과 검증
 
 ### 실험 기록
-- [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — train·valid 실행과 data 검수 경로, 실험명과 한국 시간 실행명
+- [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 데이터셋·연구 목적별 실험 그룹, 타임스탬프 실행명과 이관 기준
 - [experiment-classification-log-design](specs/tracking/experiment-classification-log-design.md) — 실험 분류, 로컬 기록과 MLflow 연결, 설정 차이와 실행 이력
 
 ### 결정

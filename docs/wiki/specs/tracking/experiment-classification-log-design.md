@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.6.4"
+version: "0.6.5"
 tags: [mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [2]
 sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -70,7 +70,7 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 ### 2.3 축 3: 목적(`experiment.objective`) × 변경 대상(`change.target`) × 기법(`change.method`)
 
-`experiment.objective` 허용 값 (8종):
+`experiment.objective`의 표준값은 다음과 같다.
 
 | 값 | 의미 |
 |---|---|
@@ -82,6 +82,7 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 | `final_test` | 확정 조건의 최종 1회 `test` 평가 |
 | `repro_check` | 동일 조건 재현성·회귀 검증 |
 | `smoke` | 파이프라인·인프라 동작 점검 |
+| `compare` | 이미 완료된 두 평가의 차이 분석 |
 
 `change.target` 허용 값 (9종):
 
@@ -107,12 +108,12 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 ### 3.1 Experiment 생성·분리 기준
 
 > [!note] 갱신됨 (2026-12-20)
-> 새 실험은 [모델, 데이터셋, 변형과 주요 조건](mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 구분한다.
+> 새 실험은 [데이터셋과 연구 목적](mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 구분한다.
 > 시드와 시각은 개별 실행에 기록한다.
 > 기존 통합 실험과 구 평가 실행은 백업 후 운영 DB에서 제거했다.
 > 2026-12-11의 분류 표와 아래의 과거 검증 예시에는 이전 이름이 남아 있다.
 
-학습과 평가에서 추적을 켜면 실험 폴더명을 MLflow Experiment로 쓴다.
+MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 이름은 실행 폴더명과 같다.
 실험을 검색할 때는 `experiment.type`, `experiment.objective`, `model.role`을 함께 확인한다.
 스모크와 단독 추론은 로컬에만 기록한다.
 
@@ -155,12 +156,13 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 | 그룹 | Tag | 값 / 설명 | Train | Eval |
 |---|---|---|:---:|:---:|
 | 분류 | `experiment.type` | `training`, `evaluation` | O | O |
-| 분류 | `experiment.objective` | 2.3절 8종 | O | O |
+| 분류 | `experiment.objective` | 2.3절 표준값 | O | O |
 | 분류 | `experiment.status` | `running`, `valid`, `invalid`, `failed`, `interrupted` | O | O |
 | 변경 | `change.target` | 2.3절 9종 | O | O |
 | 변경 | `change.method` | `snake_case` 기법명 | O | O |
 | 변경 | `change.scope` | `single`, `multi` | O | O |
 | 변경 | `change.secondary_targets` | 보조 변경 축 쉼표 목록 또는 `none` | O | O |
+| 모델 | `model.variant` | 학습 구조, 변경 기법 또는 명시한 `naming.variant` | O | 지정 시 |
 | 모델 | `model.family` | `configs/train/model/` 이름 (예: `yolo9_p2-s`) | O | O |
 | 모델 | `model.id` | 레지스트리 ID (학습 시 `<모델>.<로컬 실행 UUID 앞 8자>.best`) | O | O |
 | 모델 | `model.role` | `initial_baseline`, `finetuned`, `current_best`, `candidate` | O | O |
@@ -237,13 +239,13 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 
 | 계층 | MLflow 3.18.0 API (실증 완료) | 기록 시점과 동작 | UI 표시 위치 |
 |---|---|---|---|
-| **External LoggedModel** | `mlflow.create_external_model(name, source_run_id, model_type="object-detection", params, tags, experiment_id)` | 학습 완료 시(학습 가중치, `person-detection/train`) 또는 사전 학습 모델 첫 등록 시(`person-detection/eval`) 1개 생성. `.pt` 복사 없음 | Experiment **Models** 탭, `Runs` 표의 **Models** 열 |
-| **교차 Experiment 평가 연결** | `mlflow.log_input(model=LoggedModelInput(model_id=lm_id))` + `mlflow.log_metrics(metrics, step=0, model_id=lm_id, dataset=ds)` | `person-detection/eval`의 평가 Run이 `person-detection/train`에 생성된 `LoggedModel` ID에 `val`·`test` 지표를 직접 부착 (`lab` 교차 Experiment 통과 확인) | **Models** 탭에서 모델별 × 데이터셋별(`val`/`test`) 지표 자동 비교 |
+| **External LoggedModel** | `mlflow.create_external_model(name, source_run_id, model_type="object-detection", params, tags, experiment_id)` | 학습 완료 시(학습 가중치, 학습 그룹) 또는 사전 학습 모델 첫 등록 시(평가 그룹) 1개 생성. `.pt` 복사 없음 | Experiment **Models** 탭, `Runs` 표의 **Models** 열 |
+| **교차 Experiment 평가 연결** | `mlflow.log_input(model=LoggedModelInput(model_id=lm_id))` + `mlflow.log_metrics(metrics, step=0, model_id=lm_id, dataset=ds)` | 평가 그룹의 Run이 학습 그룹에 생성된 `LoggedModel` ID에 `val`·`test` 지표를 직접 부착 (`lab` 교차 Experiment 통과 확인) | **Models** 탭에서 모델별 × 데이터셋별(`val`/`test`) 지표 자동 비교 |
 | **Model Registry** | `mlflow.register_model(f"models:/{lm.model_id}", "person-detector")` + `MlflowClient.set_registered_model_alias("person-detector", alias, version)` | 공식 모델(기준 가중치·후보 모델·기준 모델)만 버전 등록. 가중치 복사 없이 `models:/<model_id>` URI로 등록 | 상단 전역 **Models** 탭 (`person-detector`) |
 
 - **`LoggedModel` 이름 제약 (MLflow 3.18.0 검증)**:
   - `/`, `:`, `.`, `%`, `"`, `'` 문자는 금지된다(`yolo9_p2-s.04c4875f.best` 불가).
-  - 새 학습은 `<모델>__<로컬 실행 UUID 앞 8자>`로 기록한다. 이관된 학습 5건은 실험명을 유지한다.
+  - 새 학습은 `<모델>__<로컬 실행 UUID 앞 8자>`로 기록한다. 이관된 학습 5건은 기존 모델별 표시 이름을 유지한다.
 - **Registered Model과 MLflow 3 표준 Alias 규칙** (구 Stage `Staging`/`Production` 대신 Alias 사용):
   - Registered Model 이름: 연구 문제당 1개 — `person-detector` (향후 `person-tracker`).
   - Alias 매핑:
@@ -266,7 +268,7 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 모든 실행을 `outputs/runs/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
 과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
-`experiment_name`은 Hydra에서 지정한다. 생략하면 최종 설정을 조합한다.
+기본 실험명은 `<데이터셋>_<연구 목적>`이다. `experiment_name`으로 직접 지정할 수 있다.
 실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
 
 | 실행 종류 | 저장 내용 |
@@ -297,7 +299,7 @@ FiftyOne은 대상 데이터와 일치하는 완료된 평가의 `matches.jsonl`
 flowchart LR
     DS["Dataset Version\ndetect-person-all-640@hash\n(MetaDataset log_input)"]
     PRE["Eval: 기준 가중치\nE001 (P2 init, val)\ntrain.run_id=none"]
-    TR1["Train: Baseline\nT003 (yolo9_p2-s)\nperson-detection/train"]
+    TR1["Train: Baseline\nT003 (yolo9_p2-s)\ndetect-person-all-640_baseline"]
     LM1["External LoggedModel + Registry\nperson-detector v1\n@champion"]
     EV1["Eval: Current Best\nE002 (val, current_best)\ntrain.run_id=T003\nbaseline.run_id=E001"]
     TR2["Train: Candidate\nT008 (imgsz=960)\nbaseline.run_id=T003"]
@@ -326,8 +328,8 @@ flowchart LR
 
 - **대표 조회 쿼리 (MLflow UI)**:
   - 특정 변경 대상 실험만 보기: ``tags.`change.target` = 'augmentation' AND tags.`experiment.status` = 'valid'``
-  - 특정 학습 Run의 모든 평가 Run 찾기 (`person-detection/eval`): ``tags.`train.run_id` = '<학습 Run ID>'``
-  - 기준 모델 대비 후보 비교 (`person-detection/eval`): ``tags.`current_best.run_id` = '<best Run ID>' AND tags.`eval.split` = 'val'``
+  - 특정 학습 Run의 모든 평가 Run 찾기 (`<dataset>_baseline-eval`): ``tags.`train.run_id` = '<학습 Run ID>'``
+  - 기준 모델 대비 후보 비교 (`<dataset>_baseline-eval`): ``tags.`current_best.run_id` = '<best Run ID>' AND tags.`eval.split` = 'val'``
 
 ---
 

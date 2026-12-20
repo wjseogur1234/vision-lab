@@ -149,12 +149,29 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini-2
 이전 파일 형식과의 호환을 위해 `image_path`는 빈 값으로, 검증 보고서의 `samples`는 빈 목록으로 둔다.
 데이터 검증에서 `overwrite=true`를 쓰면 이번에 생성한 결과 파일만 교체한다.
 
+### MLflow 실험 그룹
+
+[기준선 실험](http://127.0.0.1:5000/#/experiments/9) `detect-person-all-640_baseline`에 학습 5건을 모았다.
+Run Name은 실행 폴더와 같은 한국 시각이다.
+MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epochs` 파라미터를 함께 확인한다.
+
+| 실행 | 연구 목적 설정 | 기본 실험명 예시 |
+|---|---|---|
+| 학습 | `tracking.experiment_objective=baseline_train` | `detect-person-all-640_baseline` |
+| 제거 실험 | `tracking.experiment_objective=ablation` | `detect-person-all-640_ablation` |
+| 독립 평가 | `tracking.experiment_objective=baseline_eval` | `detect-person-all-640-2split-v2_baseline-eval` |
+| 두 평가 비교 | `kind=compare` | `detect-person-all-640-2split-v2_compare` |
+
+그룹은 실제 학습 또는 평가에 사용한 데이터셋을 따른다.
+모델이나 배치를 바꿔도 같은 연구 목적이면 같은 그룹으로 기록한다.
+[이름 규칙과 예외](docs/wiki/specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)를 참고한다.
+
 ### 실행 폴더와 로그
 
 모든 실행을 `outputs/runs/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
 과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
-`experiment_name`은 Hydra에서 지정한다. 생략하면 최종 설정을 조합한다.
+기본 실험명은 `<데이터셋>_<연구 목적>`이다. `experiment_name`으로 직접 지정할 수 있다.
 실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
 
 | 실행 종류 | 저장 내용 |

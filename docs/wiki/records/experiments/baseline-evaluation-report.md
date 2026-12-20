@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.24"
+version: "0.0.0-draft.25"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
@@ -20,6 +20,13 @@ updated: 2026-12-20
 2. **가중치**는 첫 50에폭 중 최고 AP를 기록한 시점으로 고정한다. `weights/`의 외부 사전학습 모델 4개와 같은 구조의 파인튜닝 모델을 짝짓는다. P2는 학습한 YOLO9-S와 비교한다.
 3. **데이터**는 아래 표의 v2 분할별로 고정하고 DVC 포인터와 라벨 해시를 함께 확인한다. 110 전용 검증과 혼합 검증은 별도 결과로 보고한다.
 4. **평가**는 [평가 설정](../../../../configs/eval/evaluate.yaml)과 [공통 추론 설정](../../../../configs/detection.yaml)을 따른다. 입력 640, 배치 16, 예측 수집 conf 0.001, 추론 IoU 0.60, max_det 300을 기록한다. COCO AP는 IoU 0.50~0.95, 고정 TP·FP·FN은 conf 0.25와 매칭 IoU 0.50으로 산출한다.
+
+### 학습 실행 조회
+
+[MLflow 기준선 그룹](http://127.0.0.1:5000/#/experiments/9) `detect-person-all-640_baseline`에서 모델 5개를 조회한다.
+`model.family`와 `model.variant` 태그로 모델을 구분한다. P2의 변형은 `with-p2-head`다.
+이관 전후에 Run ID, 지표 479,218건, 모델 버전 9개와 별칭 4개를 대조했다.
+훈련 중 검증 지표는 기존 3분할 기준이다. 2분할 v2의 독립 평가는 해당 데이터셋의 `baseline-eval` 그룹에 기록한다.
 
 ### 평가에 사용할 체크포인트
 
@@ -137,7 +144,7 @@ SHA-256은 앞 12자리를 표시했다. 새 평가에서는 `source_model`에 �
 
 > [!note] 갱신됨 (2026-12-20)
 > 기존 통합 실험과 3분할 평가 26건은 백업 후 MLflow에서 제거했다.
-> 정식 학습 5건은 각각 실험명과 한국 시간 실행명으로 이관했다.
+> 학습 5건은 동일한 [기준선 그룹](../../specs/tracking/mlflow-tracking-spec.md#기존-학습-이관-2026-12-20)에 모았다. 실행명은 그대로 유지했다.
 > 아래 3분할 표에는 평가 당시의 모델 ID를 보존했다. 재평가에는 [현재 모델 ID](../../specs/evaluation/evaluation-protocol.md#3-평가-대상)를 쓴다.
 > 학습 손실 500개와 검증 AP 50개가 로컬 기록과 일치했다.
 > FiftyOne에는 110 v2 97,389장과 검수표를 등록했다.
