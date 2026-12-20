@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.3.0-draft.15"
+version: "0.3.0-draft.18"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -47,7 +47,7 @@ MLflow는 현재 SQLite 구성을 사용한다.
 
 | 실행 종류 | 저장 내용 |
 |---|---|
-| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `checkpoints/`에 둔다. |
+| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `weights/`에 둔다. |
 | `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
 | `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
 | `smoke` | 검증용 학습 실행으로 분류한다. MLflow에 등록하지 않는다. |
@@ -111,7 +111,8 @@ Hydra의 `.hydra/` 자동 저장과 파일 로그를 비활성화한다.
 LibreYOLO가 에폭 종료 시 생성한 `metrics.jsonl`을 `progress.json`으로 변환한다.
 저장된 에폭에 다른 값이 들어오면 기존 이력을 보존하고 중단한다.
 `results.csv`와 `summary.json`의 이력 배열은 중복을 확인한 경우에만 정리한다.
-학습기 로그는 종료 시 `log.txt`에 합친다. `weights`는 `checkpoints`의 호환 링크다.
+학습기 로그는 종료 시 `log.txt`에 합친다. 실행 폴더의 `weights/`는 실제 폴더다. 별도 호환 링크를 만들지 않는다.
+MLflow의 학습 아티팩트 경로는 `checkpoints/best.pt`다.
 
 ### 재개 설정 이력
 
@@ -124,12 +125,12 @@ docker compose run --rm lab python scripts/train/run_training.py \
   resume="outputs/runs/detect/<timestamp>"
 ```
 
-재개는 선택한 폴더의 `weights/last.pt`를 사용한다.
+중단된 학습은 선택한 폴더의 `weights/last.pt`를 사용한다.
 시도를 시작하기 전에 다음을 검사한다.
 하나라도 맞지 않으면 재개를 거부한다.
 
 1. 재개 호출에 `resume` 외의 오버라이드가 없다. 예외는 학습 연장 값 2개다(아래).
-2. 선택한 폴더에 `run.json`, `.hydra/config.yaml`, `checkpoints/last.pt`가 있다.
+2. 선택한 폴더에 `run.json`, `.hydra/config.yaml`, `weights/last.pt`가 있다.
 3. 선택한 폴더의 저장소 루트 기준 상대 경로가 `run.json`의 `run_dir`과 같다.
 4. 폴더 잠금을 확보할 수 있다.
 5. LibreYOLO 버전이 최초 학습과 같다.
@@ -157,10 +158,15 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 검사를 통과하면 학습 전에 다음을 처리한다.
 
-1. `train.epochs`를 늘리고 직전 시도가 끝났으면 `checkpoints/best.pt`를 `checkpoints/best-epoch-<이전 에폭 4자리>.pt`로 복사한다.
-   - 같은 이름의 사본이 있으면 덮지 않는다.
-   - 직전 시도가 끝나지 않았으면 복사하지 않는다. 그때의 `best.pt`는 이전 epoch까지 학습한 결과가 아니다.
-   - 끝난 학습에 `best.pt`가 없으면 경고를 남긴다.
+1. `train.epochs`를 늘리고 직전 시도가 완료됐으면 같은 실행의 `weights/`에 두 파일을 보존한다.
+   - `last-epoch-<NNNN>.pt`는 연장 직전 `last.pt`의 독립 사본이다.
+     `progress.json`에 기록한 마지막 에폭을 쓴다. 기록이 없으면 이전 목표 에폭을 쓴다.
+     같은 이름의 파일이 있으면 SHA-256을 대조한다. 다르면 덮어쓰지 않고 중단한다.
+     연장할 때 이 종료본을 읽고 `resumes[].checkpoint`에 경로와 해시를 남긴다.
+   - `best-epoch-<NNNN>.pt`는 이전 목표 에폭 구간의 `best.pt` 사본이다.
+     같은 이름의 사본이 있으면 유지한다. `best.pt`가 없으면 경고를 남긴다.
+   - 중단된 학습을 재개할 때는 새 보관본을 만들지 않는다.
+   - [DVC 등록](../data/dvc-tracking.md#1-추적-대상)은 보존할 종료본을 선택한 뒤 별도로 한다.
 2. 시도 기록에 `config_changes`와 `archived_best`를 남기고 `run.json`에 쓴다.
    - `config_changes`의 예: `{"train.epochs": {"from": 50, "to": 100}}`
    - `archived_best`에는 보존한 사본의 경로와 SHA-256을 적는다. 보존하지 않았으면 `null`이다.
@@ -231,7 +237,7 @@ LibreYOLO 버전을 검사하는 이유는 모델별 기본값 때문이다.
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
-  model.weights="outputs/runs/detect/<timestamp>/checkpoints/last.pt"
+  model.weights="outputs/runs/detect/<timestamp>/weights/last.pt"
 ```
 
 두 번째 명령은 이전 가중치로 새 실행을 시작한다.
@@ -360,7 +366,7 @@ MLflow 기록 오류는 `execution.log`에서 확인한다.
 ### 지표와 아티팩트 범위
 
 MLflow의 학습 지표와 `progress.json`의 대응은 [기록 규격](../tracking/mlflow-tracking-spec.md#51-params와-metrics)을 따른다.
-가중치는 `checkpoints/` 아래에 보존한다. 실제 전역 스텝을 받으면 `model<step:06d>.pt`를 사용한다.
+가중치는 `weights/` 아래에 보존한다. 실제 전역 스텝을 받으면 `model<step:06d>.pt`를 사용한다.
 현재 LibreYOLO에서는 에폭을 제공하므로 `epoch-0010.pt` 형식을 유지한다. 옵티마이저와 EMA는 원본 파일에 포함된다.
 
 ## 데이터와 가중치 출처
@@ -374,7 +380,7 @@ MLflow 태그에는 최초 학습의 출처를 기록한다.
 값은 `metadata.yaml`의 `dataset_folder`에서 읽는다.
 가공 데이터 내용은 DVC 포인터의 md5로 식별한다.
 [필수 태그](../tracking/mlflow-tracking-spec.md#52-필수-tags)
-DVC는 가공 데이터, 데이터셋 YAML, 초기 가중치의 버전을 관리한다.
+DVC는 가공 데이터와 데이터셋 YAML을 추적한다. 외부 가중치, 평가용 최고점과 학습 종료본도 추적한다.
 [DVC 추적 대상](../data/dvc-tracking.md)
 
 작업 트리가 변경된 경우 Git 커밋만으로 같은 코드를 복원할 수 없다.

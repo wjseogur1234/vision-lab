@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.39"
+version: "0.0.0-draft.41"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -85,6 +85,7 @@ updated: 2026-12-20
 | `scripts/infer/run_inference.py` | `configs/infer/inference.yaml` | `workflows.detection.run_inference_job` |
 | `scripts/eval/evaluate.py` | `configs/eval/evaluate.yaml` | `workflows.detection.run_evaluation_job` |
 | `scripts/eval/compare_models.py` | `configs/eval/compare.yaml` | `eval.comparison.compare_runs` |
+| `scripts/export/export_model.py` | `configs/export/export.yaml` | `workflows.export.run_export` |
 
 - 데이터 스크립트는 기존 전처리 스크립트처럼 `configs/prep/`을 쓴다.
 - 설정은 `configs/common.yaml`을 공유한다. `configs/infer/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
@@ -92,6 +93,32 @@ updated: 2026-12-20
   모델, 데이터셋, 추론과 지연 측정의 기본값을 여기서 정한다.
   출력 경로와 평가 기준은 각 실행 설정에 둔다.
 - `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`, `src/tracking`, `src/workflows`가 포함된다.
+
+### 추론용 모델 내보내기
+
+[내보내기 명령](../../../../README.md#추론용-모델-내보내기)은 완료된 학습 실행의 체크포인트 한 개를 읽는다.
+[모델 선택](../../../../src/workflows/export.py)은 로컬 모델 ID 또는 MLflow 버전·별칭을 받는다.
+MLflow에서 조회한 경우 버전과 가중치 경로, 전체 SHA-256이 로컬 모델과 일치해야 한다.
+DVC 포인터가 있으면 모델 ID, 원본 학습 UUID, 해시, 학습 데이터셋, 에폭과 배치를 대조한다.
+
+파일명은 `<학습 데이터셋>_finetuned[_<변형>]_<모델과 크기>_<학습량>[_bs<배치>].pt` 형식이다.
+실제 `global_step`이 있으면 `<값>step`, 없으면 0부터 센 `epoch`에 1을 더해 `<값>ep`로 적는다.
+검증에 사용하는 v2 데이터셋과 학습한 데이터셋을 구분한다.
+예를 들어 YOLOX-S가 첫 50에폭 중 최고점을 기록한 시점은 40에폭이다.
+
+[추론용 파일 변환](../../../../src/infer/export.py)은 다음 순서로 실행한다.
+
+1. `model`의 파라미터와 버전, 모델 계열, 크기, 클래스, 입력 해상도 및 패딩 정보를 보존한다.
+   옵티마이저, 학습 설정, 중복 EMA, 난수 상태와 학습용 파라미터 사본을 제외한다.
+2. 임시 파일을 다시 읽고 메타데이터, 텐서 이름, 자료형과 값을 대조한다.
+3. 같은 이미지에 원본과 내보낸 모델을 적용한다. 검증 조건은 배치 1, conf 0.25, IoU 0.60, max_det 300이다.
+   기본 검증 이미지는 혼합 v2 val의 정답이 가장 많은 장면, 목록 중간 장면, 정답이 가장 적은 장면이다.
+   동일한 경로는 한 번만 사용한다. 검출 수와 클래스는 같아야 한다.
+   점수의 절대 오차는 0.00001, 상자 좌표의 절대 오차는 0.0001픽셀까지 허용한다.
+4. 원본의 해시를 다시 확인한다. 검증을 통과하면 같은 파일시스템에서 대상 이름을 한 번만 생성한다.
+   중간에 실패하거나 같은 이름의 파일이 있으면 기존 파일을 유지한다.
+
+이 검사는 파일 변환에 따른 차이를 확인한다. 전체 검증셋 평가와 Jetson의 성능 측정은 별도 작업이다.
 
 ## 3. 의존 관계
 
@@ -238,7 +265,7 @@ flowchart TD
     DS --> MB[build_metadata] --> MD[(data/processed/metadata/데이터셋/)]
     RAW[(data/raw/ 101 원본 meta)] -.보강.-> MB
     REG[configs/eval/models.yaml] --> RI[run_inference]
-    W[(weights/pretrained/ 또는 outputs/runs/detect/train/)] --> RI
+    W[(프로젝트 루트의 weights/ 또는 학습 실행의 weights/)] --> RI
     DS --> RI
     RI --> P[outputs/runs/detect/실행시각/predictions.json]
     P -. run_dir 지정 .-> EV[evaluate]
@@ -272,7 +299,7 @@ models:
   yolo9_p2-s.04c4875f.best:
     model: yolo9_p2-s
     role: finetuned
-    weights: outputs/runs/detect/2026-12-08-21-29-38-000000/checkpoints/best-epoch-0050.pt
+    weights: outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt
     weights_sha256: <앞 12자리>
     class_map: {0: 1}
     train_run_dir: outputs/runs/detect/2026-12-08-21-29-38-000000

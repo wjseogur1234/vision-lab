@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.3.0-draft.46"
+version: "0.3.0-draft.48"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
@@ -344,13 +344,13 @@ train:                         # LibreYOLO train()에 그대로 넘긴다
 ```yaml
 # model/yolox-s.yaml
 id: yolox-s
-weights: weights/pretrained/yolox-s.pt   # Python API는 모델 ID를 받지 않는다
+weights: weights/LibreYOLOXs.pt   # Python API는 모델 ID를 받지 않는다
 ```
 
 ```yaml
 # model/yolo9_p2-s.yaml
 id: yolo9_p2-s
-weights: weights/pretrained/yolo9-s.pt   # 옮겨 받을 가중치
+weights: weights/LibreYOLO9s.pt   # 옮겨 받을 가중치
 model_class: LibreYOLO9P2         # 빈 모델을 만들 LibreYOLO 클래스
 size: s
 ```
@@ -455,8 +455,10 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 | `status.json` | LibreYOLO의 학습 상태 |
 | `train_config.yaml` | LibreYOLO가 마지막으로 쓴 학습 설정 |
 | `.hydra/validation.yaml` | 이관한 LibreYOLO 검증 설정 |
-| `checkpoints/best.pt`, `checkpoints/last.pt` | 최고 체크포인트와 마지막 체크포인트 |
-| `checkpoints/epoch-<NNNN>.pt` | 저장 주기에 따른 중간 체크포인트 |
+| `weights/best.pt`, `weights/last.pt` | 최고 체크포인트와 마지막 체크포인트 |
+| `weights/epoch-<NNNN>.pt` | 저장 주기에 따른 중간 체크포인트 |
+| `weights/best-epoch-<NNNN>.pt` | 연장 전 구간에서 검증 지표가 가장 높았던 가중치 |
+| `weights/last-epoch-<NNNN>.pt` | 학습 연장 직전 종료본. 학습 상태와 가중치를 함께 보존 |
 | `config_diff.json` | 신규 학습에서 MLflow 확장 태그를 쓸 때 생성한 설정 차이 |
 
 데이터 검사 전에 설정과 실행 로그를 저장한다.
@@ -474,7 +476,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 | 데이터 로딩 | `load_data_config`, `COCODataset` | 데이터셋 YAML | `annotations` 키가 있으면 COCO를 쓴다 |
 | 실험 기록 | `libreyolo.training.MLflowLogger` | `tracking.train.TaggedMLflowLogger` | 상속해서 `_handle_start`, `_handle_end`를 확장한다. CLI에는 logger 옵션이 없다 |
 | callback | `on_train_start` | `runner._TrainingCallback` | 실제 시작 에폭을 재개 기록에 쓴다. MLflow는 호출하지 않는다. |
-| 이어하기 | `train(resume=<last.pt 경로>)` | `scripts/train/run_training.py resume=<실행 폴더>` | 모델도 `weights/last.pt`에서 읽는다. `project`와 `name`은 선택한 폴더에서 정한다. |
+| 이어하기 | `train(resume=<last.pt 경로>)` | `scripts/train/run_training.py resume=<실행 폴더>` | 중단 시 `weights/last.pt`에서 재개한다. 완료 후 연장 시 [종료본](training-logging-design.md#학습-연장)을 읽는다. `project`와 `name`은 선택한 폴더에서 정한다. |
 | 검증 | `model.val(data, split=...)` | Phase 2 | Phase 1은 학습 중 val만 쓴다 |
 
 > [!warning] 알려진 제약

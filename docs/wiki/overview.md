@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.35"
+version: "0.6.0-draft.38"
 tags: [overview]
 sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -55,7 +55,7 @@ updated: 2026-12-20
 - 50 epoch 학습 5개를 재개해 100 epoch까지 늘리고 있다(2026-12-13~). [학습 연장](specs/training/training-logging-design.md#학습-연장)
   - `yolox-s`, `yolo9_p2-s`, `yolo9-s`를 마쳤다. `dfine-s`는 학습 중이고 `rfdetr-s`는 대기 중이다.
   - 마친 3개의 val mAP50-95 최고점은 0.006~0.010 올랐다. 최고 epoch는 80~90이고, epoch 100에서 다시 떨어졌다.
-  - 50 epoch 학습의 최고 가중치는 각 실행의 `checkpoints/best-epoch-0050.pt`에 보존했다. 평가는 이 사본을 쓴다.
+  - 50 epoch 학습의 최고 가중치는 각 실행의 `weights/best-epoch-0050.pt`에 보존했다. 평가는 이 사본을 쓴다.
   - 50 epoch 시점의 `last.pt`는 기준 가중치 v2로 DVC에 등록했다. [dvc-tracking](specs/data/dvc-tracking.md)
 - Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](plans/phase_2/roadmap/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
 - Phase 2에서 모델 4종의 파인튜닝 전후를 비교했다.
@@ -196,7 +196,7 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
 - 혼합 데이터셋은 `images/` 아래의 링크를 따라 읽는다. 해상도 축소본은 같은 구조의 복사본을 읽는다.
 - MP4만 있는 110 영상은 필요한 프레임만 `data/processed/aihub110-frames/`에 추출한다. ([ADR-0007](specs/adr/adr-0007-video-frames-image-root.md), 제안)
-- 전체 가공 데이터셋과 YAML, 기준 가중치 9개(사전학습 4개, 50에폭 종료본 5개)는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/data/dvc-tracking.md))
+- DVC는 가공 데이터셋과 YAML, `weights/`의 외부 원본 4개와 학습 실행별 최고점 5개 및 50에폭 종료본 5개를 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/data/dvc-tracking.md))
 
 ## 5. 학습
 
@@ -230,8 +230,9 @@ docker compose run --rm lab python scripts/train/run_training.py \
   resume="outputs/runs/detect/<timestamp>"
 ```
 
-재개는 저장한 설정과 `weights/last.pt`를 쓴다.
-재개 명령에는 다른 설정값을 추가할 수 없다.
+중단된 학습은 실행 폴더의 설정과 `weights/last.pt`로 재개한다.
+학습을 연장할 때는 `train.epochs`와 `train.patience`만 바꿀 수 있다.
+완료한 학습의 종료본은 연장 전에 해당 실행의 `weights/`에 보존한다.
 [재개 설정 이력](specs/training/training-logging-design.md#재개-설정-이력)
 
 | 설정 그룹 | 값 | 위치 |

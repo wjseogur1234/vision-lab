@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.5.0-draft.20"
+version: "0.5.0-draft.22"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
@@ -24,7 +24,7 @@ updated: 2026-12-20
   `experiment=baseline`은 `person-2split`을 기본 100에폭 학습한다.
   결과는 `outputs/runs/detect/<timestamp>/`에 저장한다.
 - [P2 기준 가중치 생성](../../../../configs/train/experiment/p2_baseline.yaml)은 `experiment=p2_baseline`으로 실행한다.
-  `<실행 폴더>/checkpoints/initial.pt`에 0에폭 가중치를 저장한다. 기본 추적은 `none`이다.
+  `<실행 폴더>/weights/initial.pt`에 0에폭 가중치를 저장한다. 기본 추적은 `none`이다.
 - 스모크 학습은 기본 설정에서 `person-mini-2split`로 1에폭 실행한다.
   `tracking=none`만 허용한다. MLflow를 켜면 학습 전에 중단한다.
   결과는 `outputs/runs/detect/<timestamp>/`에 저장한다.
@@ -98,7 +98,7 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 | 실행 종류 | 저장 내용 |
 |---|---|
-| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `checkpoints/`에 둔다. |
+| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `weights/`에 둔다. |
 | `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
 | `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
 | `compare` | 검증된 두 `eval`을 참조한다. MLflow에는 `delta/` 지표와 두 실행의 ID를 남긴다. |
@@ -126,7 +126,9 @@ docker compose run --rm lab python scripts/train/run_training.py \
 ```
 
 재개할 때는 실행 폴더만 지정한다.
-저장된 설정과 해당 폴더의 `weights/last.pt`를 쓴다.
+중단된 학습은 저장된 설정과 실행 폴더의 `weights/last.pt`를 쓴다.
+완료한 학습을 연장하면 종료본을 고정한다.
+`resumes[].checkpoint`에는 그 파일의 경로와 SHA-256을 남긴다.
 `run.json`의 `mlflow.run_id`로 같은 MLflow Run을 연다.
 ID가 `null`이면 로컬에만 기록한다.
 기존 실행 기록이 없거나 이동한 폴더는 재개를 거부한다.
@@ -184,7 +186,7 @@ Hydra 설정과 학습 파라미터, 학습 에폭을 MLflow에 기록한다. �
 | `config_diff.json` | 기준 실행과의 설정 차이 | 파일이 있을 때 | 최초 값 보존 | 확장 태그 사용 |
 | `train_config.yaml` | LibreYOLO에 적용한 최초 설정 | Run 시작과 정상 종료 | 최초 값 보존 | 로컬 파일 존재 |
 | `progress.json` | 종료 시점의 LibreYOLO 로컬 지표 | 정상 종료 | 정상 종료 | 로컬 파일 존재 |
-| `best.pt` | 실행 폴더의 `weights/best.pt` | 정상 종료 | 정상 종료 | 파일 존재, `tracking.log_checkpoints=true` |
+| `checkpoints/best.pt` | 실행 폴더의 `weights/best.pt` | 정상 종료 | 정상 종료 | 파일 존재, `tracking.log_checkpoints=true` |
 
 재개 후 업로드한 `progress.json`에는 이전 시도의 지표도 포함된다.
 `best.pt`는 이전 시도에서 저장한 가중치일 수 있다.
@@ -287,6 +289,14 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 
 - 내용은 평가 설정에서 받는다. 비어 있으면 평가를 시작하지 않는다.
 - 나중에 덧붙일 때는 끝에 날짜와 함께 쓴다. 앞 내용은 지우지 않는다.
+
+외부 모델 4개의 `model.weights` 태그는 `weights/Libre*.pt`를 가리킨다.
+등록한 학습 모델 5개는 각 실행의 `weights/best-epoch-0050.pt`를 가리킨다.
+Logged Model과 Model Version의 경로 및 전체 SHA-256을 대조한다.
+[50에폭 종료본](../data/dvc-tracking.md#1-추적-대상)은 재개 기록에서 찾는다.
+학습 아티팩트 `checkpoints/best.pt`는 전체 학습의 최고점이다. 등록된 50에폭 구간 최고점과 다를 수 있다.
+[추론용 모델 내보내기](../evaluation/eval-inference-architecture.md#추론용-모델-내보내기)는 버전 또는 별칭에 기록한 경로와 SHA-256을 확인한다.
+모델과 버전은 읽기만 한다. 서빙은 보류했다.
 
 ### 7.5 Params
 

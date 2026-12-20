@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.6.2"
+version: "0.6.4"
 tags: [mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [2]
 sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -226,10 +226,11 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 ### 6.2 Model 네이티브 기록 (`create_external_model` + `log_metrics` + `Model Registry`)
 
-기준 가중치는 `weights/pretrained/`에서 읽는다.
+외부 사전학습 가중치는 프로젝트 루트의 `weights/Libre*.pt`에서 읽는다.
 학습 가중치는 [모델 레지스트리](../../../../configs/eval/models.yaml)의 `weights` 경로에서 읽는다.
-기준선 학습 5개는 `outputs/runs/detect/<timestamp>/checkpoints/best-epoch-0050.pt`다.
-학습을 연장하면 `weights/best.pt`가 바뀌므로, 연장 전에 복사한 사본을 쓴다.
+기준선 학습 5개는 `outputs/runs/detect/<timestamp>/weights/best-epoch-0050.pt`다.
+학습을 연장하면 실행 안의 `best.pt`와 `last.pt`가 바뀐다.
+평가에는 구간 최고점 사본을 쓴다. [연장 직전 종료본](../data/dvc-tracking.md#1-추적-대상)은 별도로 보관한다.
 `mlflow.create_external_model`은 가중치 파일을 복사하지 않고 모델과 지표를 연결한다.
 [학습 추적 설정](../../../../configs/train/tracking/mlflow.yaml)의 `register_model` 기본값은 `false`다.
 Model Registry에 버전을 등록하려면 이 옵션을 켠다.
@@ -270,7 +271,7 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 
 | 실행 종류 | 저장 내용 |
 |---|---|
-| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `checkpoints/`에 둔다. |
+| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `weights/`에 둔다. |
 | `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
 | `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
 | `smoke` | 검증용 학습 실행으로 분류한다. MLflow에 등록하지 않는다. |

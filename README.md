@@ -42,6 +42,7 @@ git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 �
 | 학습 시작과 재개 | [train.pipeline.run_training](src/train/pipeline.py) |
 | 단독 추론과 평가 | [workflows.detection](src/workflows/detection.py)의 `run_inference_job`, `run_evaluation_job` |
 | 평가 결과 비교 | [eval.comparison.compare_runs](src/eval/comparison.py) |
+| 추론용 모델 내보내기 | [workflows.export.run_export](src/workflows/export.py) |
 
 [학습 재개](src/train/resume.py)는 저장된 설정과 체크포인트를 확인한다.
 [가중치 관리](src/train/weights.py)는 이전 경로를 해석하고 기준 가중치를 보존한다.
@@ -137,6 +138,7 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini-2
 | `configs/prep/splits/` | 검토한 데이터셋 분할 계획 |
 | `configs/data/` | 학습용 LibreYOLO 데이터셋 YAML |
 | `configs/train/` | 학습, 모델, 실험, 추적 설정 |
+| [`configs/export/export.yaml`](configs/export/export.yaml) | 모델 선택, 파일명, 저장 위치와 출력 검증 |
 
 ## 검증과 평가 기록
 
@@ -157,7 +159,7 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini-2
 
 | 실행 종류 | 저장 내용 |
 |---|---|
-| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `checkpoints/`에 둔다. |
+| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `weights/`에 둔다. |
 | `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
 | `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
 | `smoke` | 검증용 학습 실행으로 분류한다. MLflow에 등록하지 않는다. |
@@ -238,7 +240,7 @@ docker compose --profile review run --rm --service-ports fiftyone python /review
 
 기본 `REVIEW_DATASET`은 `detect-person-110-100k-640-2split-v2`다.
 train 70,000장과 val 27,389장을 표시한다.
-2026-12-20에 구 3분할 DB를 백업하고 활성 목록에서 제거했다.
+2026-12-20에 이전 3분할 DB를 활성 목록에서 제거했다. 이관용 백업은 삭제했다.
 기존 검수표는 train 라벨 해시가 일치할 때만 연결한다.
 해당 버전의 로컬 평가가 없어도 정답과 학습 검수 후보를 열 수 있다.
 
@@ -277,14 +279,16 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=base
 ```
 
 설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
-공식 사전 학습 가중치는 `weights/pretrained/<모델 ID>.pt`에 둔다.
+프로젝트 루트의 `weights/`에는 외부 사전학습 모델만 둔다.
+[학습 설정](configs/train/model/)과 [평가 레지스트리](configs/eval/models.yaml)는 같은 배포 파일을 읽는다.
+예를 들어 YOLO9-S와 P2 학습은 모두 `weights/LibreYOLO9s.pt`에서 시작한다.
+파인튜닝 결과는 해당 학습의 `outputs/runs/detect/<timestamp>/weights/`에 둔다.
 새 P2 학습은 가중치 전이 후 첫 epoch 직전에 기준 가중치를 저장한다.
-경로는 `<실행 폴더>/checkpoints/initial.pt`다.
+경로는 `<실행 폴더>/weights/initial.pt`다.
 실행의 `run.json`에 기준 가중치 경로와 SHA-256을 기록한다.
 
 P2 초기화만 확인할 때는 다음 명령을 쓴다.
 0에폭 결과도 위의 실행별 경로에 저장한다.
-`weights/pretrained/`에는 COCO 사전 학습 가중치 4개만 둔다.
 [기존 P2 초기화 기록](docs/wiki/records/experiments/baseline-evaluation-report.md#부록-p2-초기화-확인)
 
 ```bash
@@ -293,9 +297,14 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=p2_b
 
 | 실행 폴더 안의 파일 | 용도 |
 |---|---|
-| `checkpoints/best.pt` | 최고 검증 성능 평가 |
-| `checkpoints/last.pt` | 마지막 epoch부터 학습 재개 |
-| `checkpoints/epoch-<NNNN>.pt` | 지정한 epoch의 중간 가중치 |
+| `weights/best.pt` | 최고 검증 성능 평가 |
+| `weights/last.pt` | 마지막 epoch부터 학습 재개 |
+| `weights/epoch-<NNNN>.pt` | 지정한 epoch의 중간 가중치 |
+| `weights/best-epoch-0050.pt` | 첫 50에폭 범위에서 검증 AP가 가장 높았던 평가용 모델 |
+| `weights/last-epoch-0050.pt` | 50에폭 종료 시점의 가중치와 옵티마이저 상태. 51에폭부터 연장할 때 사용한 파일 |
+
+두 보관본은 [학습 연장](docs/wiki/specs/training/training-logging-design.md#학습-연장) 전에 고정한다.
+실행 안의 `weights/`는 LibreYOLO가 직접 쓰는 폴더다. 프로젝트 루트의 `weights/`는 외부 배포 원본 전용이다.
 
 `cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
 MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
@@ -311,32 +320,59 @@ MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
 
 재개하면 처음 정한 실행 폴더와 MLflow Run ID를 유지한다.
 연장 이력은 `run.json`의 `resumes`에 남긴다.
-이관한 5개 모델의 50에폭 구간 최고 가중치는 `checkpoints/best-epoch-0050.pt`다.
+이관한 5개 모델의 50에폭 구간 최고 가중치는 `weights/best-epoch-0050.pt`다.
 [모델 레지스트리](configs/eval/models.yaml)에서 경로와 해시를 확인한다.
 학습 모델 ID는 `<모델>.<로컬 실행 UUID 앞 8자>.best` 형식이다. 예를 들어 P2는 `yolo9_p2-s.04c4875f.best`다.
 학습 재개 시에는 `outputs/runs/detect/<timestamp>/`의 실제 경로를 쓴다.
 
+## 추론용 모델 내보내기
+
+[Export CLI](scripts/export/export_model.py)는 기본적으로 예상 경로와 원본 SHA-256만 표시한다.
+아래 예시는 같은 YOLOX-S를 모델 ID와 MLflow 버전으로 각각 조회한다.
+
+```bash
+# 로컬 모델 ID로 미리보기
+docker compose run --rm lab python scripts/export/export_model.py model_id=yolox-s.ac01bdb4.best
+
+# MLflow의 person-detector 버전 1로 미리보기
+docker compose run --rm lab python scripts/export/export_model.py version=1
+
+# 검증을 통과하면 추론용 .pt 한 개 저장
+docker compose run --rm lab python scripts/export/export_model.py model_id=yolox-s.ac01bdb4.best dry_run=false
+```
+
+- `model_id`, `version`, `alias` 중 하나를 지정한다. 로컬 ID는 MLflow 서버 없이 사용할 수 있다.
+- `version`과 `alias`는 실행 중인 MLflow에서 조회한 뒤 [로컬 목록](configs/eval/models.yaml)의 학습 모델과 대조한다.
+  `champion`은 아직 지정하지 않았다. 외부 사전학습 가중치는 내보내기 대상에서 제외한다.
+- 저장 예시는 `outputs/models/detect-person-all-640_finetuned_yolox-s_40ep_bs16.pt`다.
+  `variant=aug-mixup`으로 변형을 표기하거나 `include_batch=false`로 배치를 생략할 수 있다.
+- `dry_run=false`일 때만 출력 디렉터리를 만든다. 기존 파일은 덮어쓰지 않는다.
+- 기본 검증 입력은 혼합 v2의 val 이미지 3장이다. 직접 고를 때는 `'verification.images=[/app/example.jpg]'`처럼 지정한다.
+  출력 폴더는 `output_dir`, 검증 장치는 `device`로 지정한다. 기본 장치는 CPU다.
+
+[검증 절차](docs/wiki/specs/evaluation/eval-inference-architecture.md#추론용-모델-내보내기)는 원본과 내보낸 파일의 텐서와 검출 결과를 대조한다.
+내보낸 파일은 LibreYOLO 추론용이다. 원본 학습은 실행의 `weights/last.pt`로 재개한다.
+내보내기 명령은 Registry에 새 버전을 등록하거나 서버를 시작하지 않는다.
+
 ## 이전 기록 복구
 
-[시각 기반 이관 백업](outputs/backups/2026-12-20_timestamp/)의 `paths.json`은 이전 폴더와 새 폴더의 대응표다.
-`outputs/runs/detect/`와 `weights/`에 이관 직전 파일이 있고 `mlflow.db`와 `outputs/mlflow/artifacts/`를 함께 복구한다.
-`fiftyone-state.tar`는 전환 전 볼륨 사본이다. `previous/`에는 경로 전환 직전의 원본이 있다.
-새 가중치 경로는 `weights/pretrained/`와 `weights/finetuned-50ep/`다. 전자는 사전학습본, 후자는 50에폭 종료본이다.
-비교 실험은 [모델 설정](configs/eval/models.yaml)이 가리키는 `checkpoints/best-epoch-0050.pt`를 사용한다.
-
-2026-12-20 이관 직전의 [복구본](outputs/backups/2026-12-20_14-02/)은 Git에서 제외한다.
-`mlflow.db`와 `artifacts/`는 한 쌍이다. `fiftyone-state.tar`는 중지한 MongoDB 볼륨의 사본이다.
-`migration.json`의 `relative`는 실험명과 실행명이다. 이후 경로 변경은 `paths.json`을 따른다.
-[경로 분리 직전의 백업](outputs/backups/2026-12-20_14-29/)에는 MLflow DB, 변경 전 설정과 실행 기록, 경로 대응표 `plan.json`이 있다.
-이 사본은 경로 변경분만 복원하는 용도다. 처음 백업한 `train/`의 가중치는 사용 중인 가중치와 하드 링크로 연결되어 있다.
-`backup-sha256.json`은 최초 복구본의 해시를 담는다.
-[호환 링크 제거 전 백업](outputs/backups/2026-12-20_14-44/)의 `migration.json`에는 이전 경로와 모델 ID의 대응표가 있다.
-`original/`에는 수정 전 파일이, `mlflow.db`에는 태그 수정 전 DB가 있다.
-복구 확인은 별도 디렉터리와 빈 Docker 볼륨에서 한다. 운영 볼륨에 덮어쓰지 않는다.
+2026-12-20에 가중치를 DVC 캐시에서 복원해 검증한 뒤 이관용 백업 5개를 삭제했다.
+이전 MLflow 실험과 이전 FiftyOne DB는 이 백업에서 복원할 수 없다.
+기존 3분할 실험의 집계값은 [평가 보고서](docs/wiki/records/experiments/baseline-evaluation-report.md#기존-3분할-실험)에 남아 있다.
 
 ## DVC 데이터 관리
 
-DVC는 가공 데이터, 학습용 YAML, 기준 모델 가중치를 추적한다.
+DVC는 가공 데이터, 학습용 YAML과 가중치 14개를 추적한다.
+외부 원본 4개는 `weights/`에 있다. 각 학습 실행의 `weights/`에 최고점과 종료본을 한 쌍씩 둔다.
+
+| 파일 | 용도 |
+|---|---|
+| `best-epoch-0050.pt` 5개 | [평가 레지스트리](configs/eval/models.yaml)가 지정한 첫 50에폭 중 최고점 |
+| `last-epoch-0050.pt` 5개 | 50에폭 종료 당시 학습 상태 |
+
+[가중치 복원 명령](docs/wiki/specs/data/dvc-tracking.md#2-명령)은 로컬 DVC 캐시를 사용한다.
+원격 저장소는 설정하지 않았다. 실제 가중치와 캐시가 같은 디스크에 있다.
+학습 모델을 평가할 때는 해당 학습의 `run.json`도 필요하다. 실행 기록은 DVC 추적 범위에서 제외한다.
 원본 이미지는 `RAW_DATA_DIR`에 연결한다.
 
 포인터는 추적 대상 옆에 둔다.
@@ -344,7 +380,7 @@ DVC는 가공 데이터, 학습용 YAML, 기준 모델 가중치를 추적한다
 
 ```bash
 docker compose run --rm lab dvc status
-docker compose run --rm lab dvc add weights/pretrained/yolox-s.pt
+docker compose run --rm lab dvc status weights/LibreYOLOXs.pt.dvc
 ```
 
 Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.

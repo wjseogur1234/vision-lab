@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.94"
+version: "0.15.0-draft.97"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,24 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | 실행별 weights 경로와 추론용 모델 내보내기
+- 갱신: [목차](index.md), [개요](overview.md), [DVC](specs/data/dvc-tracking.md), [학습 구조](specs/training/training-architecture.md), [학습 기록](specs/training/training-logging-design.md)
+- 갱신: [추론 구조](specs/evaluation/eval-inference-architecture.md), [평가 규격](specs/evaluation/evaluation-protocol.md), [실험 분류](specs/tracking/experiment-classification-log-design.md), [MLflow](specs/tracking/mlflow-tracking-spec.md), [모델](records/libreyolo/libreyolo-models.md), [평가 보고서](records/experiments/baseline-evaluation-report.md)
+- 실제 실행 폴더 6개의 가중치를 `weights/`에 통합했다. 이관 전후 가중치 75개의 SHA-256과 MLflow 지표 479,218건이 같았다.
+- 혼합 v2 검증 이미지 3장씩 모델 5개를 비교했다. 원본과 내보낸 모델의 검출 수, 클래스, 상자 좌표와 점수가 일치했다. 임시 사본은 정리했다.
+- MLflow Serving과 Jetson 최적화는 보류했다.
+
+## [2026-12-20] schema | 평가용 최고점 DVC 등록과 이관용 백업 삭제
+- 갱신: [목차](index.md), [개요](overview.md), [DVC 추적](specs/data/dvc-tracking.md), [학습 기록](specs/training/training-logging-design.md), [평가 보고서](records/experiments/baseline-evaluation-report.md)
+- `best-epoch-0050.pt` 5개를 등록했다. 별도 캐시에서 가중치 14개를 복원해 SHA-256을 확인했다.
+- [이관용 백업 5개](../../README.md#이전-기록-복구)를 삭제했다. 활성 가중치 75개와 실행 기록 17개의 해시는 그대로다.
+
+## [2026-12-20] schema | 외부 사전학습 모델과 실행별 학습 종료본 분리
+- 갱신: [목차](index.md), [개요](overview.md), [DVC 추적](specs/data/dvc-tracking.md), [모델](records/libreyolo/libreyolo-models.md), [평가 보고서](records/experiments/baseline-evaluation-report.md)
+- 갱신: [학습 구조](specs/training/training-architecture.md), [학습 기록](specs/training/training-logging-design.md), [평가 구조](specs/evaluation/eval-inference-architecture.md), [평가 규격](specs/evaluation/evaluation-protocol.md), [MLflow](specs/tracking/mlflow-tracking-spec.md), [실험 분류](specs/tracking/experiment-classification-log-design.md)
+- 외부 원본 4개는 `weights/Libre*.pt`에서 읽는다. 50에폭 종료본 5개는 각 학습 실행의 `checkpoints/last-epoch-0050.pt`에 보존했다.
+- DVC로 9개를 복원해 해시를 대조했다. 평가용 최고점 가중치와 MLflow 지표는 그대로 유지했다.
 
 ## [2026-12-20] schema | 두 평가의 독립 비교 실행
 - 갱신: [목차](index.md), [실행 구조](specs/evaluation/eval-inference-architecture.md), [프로토콜](specs/evaluation/evaluation-protocol.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [정성 평가](specs/evaluation/qualitative-evaluation.md), [MLflow](specs/tracking/mlflow-tracking-spec.md), [평가 보고서](records/experiments/baseline-evaluation-report.md)
