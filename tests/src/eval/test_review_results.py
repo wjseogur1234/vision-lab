@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from eval.metrics import evaluate_predictions
-from eval.review_results import review_boxes, review_rows
+from eval.review_results import find_review_runs, review_boxes, review_rows
 from infer.schema import Detection, ImagePrediction, read_predictions_jsonl, write_predictions_jsonl
 from tracking.provenance import short_sha256
 
@@ -219,3 +219,40 @@ def test_review_results_imports_only_the_standard_library():
             continue
         for name in names:
             assert name.split(".")[0] in sys.stdlib_module_names, name
+
+
+def test_review_selection_checks_version_split_and_counts(tmp_path):
+    dataset = "detect-person-110-100k-640-2split-v2"
+    record = {
+        "model": "dfine-s", "status": "completed", "role": "finetuned",
+        "dataset": dataset, "split": "val", "annotation_sha256": "abc",
+    }
+    metrics = {
+        "counts": {"images": 2}, "fixed": {"conf": 0.25, "iou": 0.50},
+        "conditions": {"dataset": dataset, "split": "val"},
+    }
+
+    def create(name, **changes):
+        directory = tmp_path / name
+        directory.mkdir()
+        (directory / "run.json").write_text(json.dumps({**record, **changes}))
+        (directory / "metrics.json").write_text(json.dumps(metrics))
+        return directory
+
+    create("run-022__old", dataset="detect-person-110-100k-640")
+    create("run-023", status="predicted")
+    create("run-024", split="train")
+    create("run-025", annotation_sha256="other")
+    create("run-026", experiment_status="invalid")
+    assert not find_review_runs(tmp_path, dataset, "abc", 2)
+    first = create("run-027__different-name")
+    assert find_review_runs(tmp_path, dataset, "abc", 2) == {"dfine-s": first}
+    with pytest.raises(ValueError, match="Inconsistent"):
+        find_review_runs(tmp_path, dataset, "abc", 3)
+    second = create("run-028__also-valid")
+    with pytest.raises(ValueError, match="Multiple"):
+        find_review_runs(tmp_path, dataset, "abc", 2)
+    selected = find_review_runs(tmp_path, dataset, "abc", 2, ["run-028"])
+    assert selected == {"dfine-s": second}
+    with pytest.raises(ValueError, match="No matching"):
+        find_review_runs(tmp_path, dataset, "abc", 2, ["run-022"])

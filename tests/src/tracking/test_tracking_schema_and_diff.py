@@ -55,17 +55,22 @@ def test_structured_run_names_and_logged_model_name():
     assert len(tr_name) <= 80
 
     ev_name = format_eval_run_name(
-        "run-020", "val", "yolo9_p2-s.run-003.best", "current_best", "p2_head"
+        "run-020", "val", "yolo9_p2-s.run-003.best", "current_best", "detect-person-all-640-2split-v2"
     )
-    assert ev_name == "run-020__yolo9_p2-s-run003__val__best__p2_head"
+    assert ev_name == "run-020__yolo9_p2-s-run003__all640-2split-v2__val__eval-best"
 
     pre_ev_name = format_eval_run_name(
-        "run-021", "test", "yolo9-s.pretrained", "initial_baseline", "pretrained"
+        "run-021", "test", "yolo9-s.pretrained", "initial_baseline", "detect-person-all-640"
     )
-    assert pre_ev_name == "run-021__yolo9-s-pre__test__init__pretrained"
+    assert pre_ev_name == "run-021__yolo9-s-pre__all640__test__eval-init"
 
     assert format_smoke_run_name("run-001", "yolox-s") == "run-001__yolox-s__smoke"
-    assert format_infer_run_name("run-001", "val", "yolo9_p2-s.run-003.best") == "run-001__yolo9_p2-s-run003__val"
+    name = format_infer_run_name(
+        "run-001", "val", "yolo9_p2-s.run-003.best", "detect-person-110-100k-640-2split-v2"
+    )
+    assert name == "run-001__yolo9_p2-s-run003__110-100k-640-2split-v2__val__infer"
+    long_name = format_infer_run_name("run-1000", "train", "model", "a" * 90)
+    assert len(long_name) <= 80 and long_name.endswith("__train__infer")
 
     # MLflow 3.18.0 LoggedModel 이름 금지 문자(/ : . % " ') 제거 확인
     lm_name = format_logged_model_name("yolo9_p2-s", "run-003.best")

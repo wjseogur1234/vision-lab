@@ -19,6 +19,12 @@ def test_claim_uses_largest_directory_number(tmp_path, last, expected):
     assert rundir.claim(tmp_path, None).name == expected
 
 
+def test_claim_respects_retired_numbers_after_cleanup(tmp_path):
+    (tmp_path / ".run-offset").write_text("26\n")
+    assert rundir.claim(tmp_path, None).name == "run-027"
+    assert rundir.claim(tmp_path, None).name == "run-028"
+
+
 def test_claim_increments_custom_name(tmp_path):
     for expected in ["baseline", "baseline_2", "baseline_3"]:
         assert rundir.claim(tmp_path, "baseline").name == expected
