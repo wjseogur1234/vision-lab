@@ -184,7 +184,7 @@ def test_load_forces_inner_module_eval_mode(tmp_path: Path, monkeypatch):
 
     monkeypatch.setattr(inf_models, "LibreYOLO", FakeWrapper)
     spec = ModelSpec(
-        model_id="dfine-s.run-005.best",
+        model_id="dfine-s.7670b377.best",
         model="dfine-s",
         role="finetuned",
         weights=weights,

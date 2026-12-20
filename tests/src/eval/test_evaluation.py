@@ -306,13 +306,17 @@ def test_project_model_registry_valid():
     assert "yolo9_p2-s.init" not in specs
     for model in specs.values():
         if model.role == "finetuned":
-            if model.model_id == "yolo9_p2-s.run-003.best":
+            assert model.train_run_dir is not None
+            assert not model.train_run_dir.is_symlink()
+            record = json.loads((model.train_run_dir / "metadata/run.json").read_text())
+            assert model.model_id == f"{model.model}.{record['run_id'][:8]}.best"
+            if model.model_id == "yolo9_p2-s.04c4875f.best":
                 assert model.initial_baseline is None
                 continue
             baseline = specs[model.initial_baseline]
             assert baseline.role == "initial_baseline"
             assert baseline.model == model.model
-    assert specs["yolo9_p2-s.run-003.best"].logged_model_id == "m-49bf6dddfbdb468c9d8db454e4a4d722"
+    assert specs["yolo9_p2-s.04c4875f.best"].logged_model_id == "m-49bf6dddfbdb468c9d8db454e4a4d722"
     assert specs["yolo9-s.pretrained"].role == "initial_baseline"
     for spec in specs.values():
         assert spec.weights.is_file()

@@ -169,9 +169,13 @@ def test_extended_resume_tags_only_the_reopened_run(monkeypatch):
 
 
 def test_new_run_uses_same_model_id_for_tags_and_registration(tmp_path):
-    run_dir = tmp_path / "run-003__yolo9-s"
+    run_dir = tmp_path / "2026-12-20_17-27_seed0"
     run_dir.mkdir()
-    record = {"run_id": "local-id", "run_name": run_dir.name, "run_dir": run_dir.name}
+    record = {
+        "run_id": "063b4606-d92a-4aeb-afb1-95635f4cb1fc",
+        "run_name": run_dir.name,
+        "run_dir": run_dir.name,
+    }
     tags = {
         "model": "yolo9-s",
         "dataset": "mini",
@@ -189,7 +193,7 @@ def test_new_run_uses_same_model_id_for_tags_and_registration(tmp_path):
         tags=tags,
         resuming=False,
     )
-    assert logger.tags["model.id"] == logger.model_info["tags"]["model.id"] == "yolo9-s.run-003.best"
+    assert logger.tags["model.id"] == logger.model_info["tags"]["model.id"] == "yolo9-s.063b4606.best"
     assert logger.model_info["params"]["epochs"] == "50"
     assert logger.dataset_info["dataset_name"] == "mini"
     assert (run_dir / "config_diff.json").is_file()
