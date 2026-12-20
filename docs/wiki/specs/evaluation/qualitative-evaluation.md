@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.13"
+version: "0.0.0-draft.14"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -141,6 +141,33 @@ F1이 같아도 서로 다른 사람을 검출할 수 있어 `gained_ids`와 `lo
 FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 함께 보여 준다.
 
 [비교 폴더](eval-inference-architecture.md#56-비교-폴더) · [비교 설정](../../../../configs/eval/compare.yaml)
+
+### FiftyOne 저장 뷰
+
+[검수 앱](../../../../scripts/review/fiftyone/results.py)은 시작할 때 완료된 검증 결과를 연결한다.
+[실행 정보](../../../../src/eval/review_results.py)에서 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`를 읽는다.
+`run_name`과 실행 폴더명, 기록된 MLflow Run Name이 일치해야 한다.
+이름은 가져온 시간과 무관하다. 실행별 예시는 다음과 같다.
+
+| 대상 | Saved View 예시 |
+|---|---|
+| 전체 평가 | `2026-12-21-14-30-00-345678` |
+| 정검출 | `2026-12-21-14-30-00-345678-tp` |
+| 오검출 | `2026-12-21-14-30-00-345678-fp` |
+| 미검출 | `2026-12-21-14-30-00-345678-fn` |
+| 개선 사례 | `2026-12-21-15-30-00-456789-improved` |
+| 악화 사례 | `2026-12-21-15-30-00-456789-degraded` |
+
+비교 뷰는 비교 실행의 시각을 쓴다. 순위가 있는 사례가 있는 쪽만 만든다.
+모델과 실험명은 뷰 설명에 남긴다. MLflow를 사용한 경우 Run ID도 표시한다.
+`train`, `val`, `pending-4`, `added-v1`, `votes-4plus`는 데이터 검수용 이름을 유지한다.
+
+- `dataset.info["evaluations"]["eval_<UUID 앞 8자>"]`에 전체 평가 UUID와 모델 ID, 실험명, 해시, 필드명과 뷰 이름을 기록한다.
+- `dataset.info["comparisons"][<비교 UUID>]`에 비교 실행 정보, 양쪽 평가 UUID와 모델 ID, 뷰 이름을 기록한다.
+- 예측 필드 `pred_<UUID 앞 8자>`와 미검출 필드 `eval_<UUID 앞 8자>_fn`을 재사용한다.
+- 이전 자동 뷰는 원본 실행과 조건이 일치할 때 이름을 바꾼다. 사용자가 편집한 조건이나 설명을 덮어쓰지 않는다.
+- 기존 뷰의 이름이나 URL 식별자가 충돌하면 가져오기를 중단한다. 다른 실행이 같은 UUID 접두사를 쓰는 경우에도 중단한다.
+- 완료된 평가가 없으면 결과 뷰를 만들지 않는다. 재평가나 데이터셋 재생성은 필요하지 않다.
 
 ### YOLO9-P2-S 검증 사례
 

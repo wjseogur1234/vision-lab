@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.54"
+version: "0.8.0-draft.55"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -69,7 +69,7 @@ updated: 2026-12-20
 - [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md) — 추론·평가 실행, 독립 비교, 추론용 모델 내보내기와 검증
 - [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개와 모델 ID, 2분할 v2 검증과 기존 test 구분, 짝짓기와 지표 계산
 - [quantitative-evaluation](specs/evaluation/quantitative-evaluation.md) — 정량 평가 방법. 전체·환경별 성능 비교와 검토 대상 선정
-- [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — 정성 평가 방법. 사례 선별, 상자 대조, 실패 원인 가설과 검증
+- [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — FiftyOne 타임스탬프 뷰, 사례 선별, 상자 대조와 실패 원인 검증
 
 ### 실험 기록
 - [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 데이터셋·연구 목적별 실험 그룹, 타임스탬프 실행명과 이관 기준

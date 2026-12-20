@@ -265,7 +265,11 @@ train 70,000장과 val 27,389장을 표시한다.
 완료한 `kind=eval` 중 110 검증 분할의 이름, 라벨 해시, 이미지 수, conf 0.25, IoU 0.50이 맞는 실행을 읽는다.
 `REVIEW_RUNS`로 실행 UUID 또는 폴더명을 쉼표로 구분해 선택할 수 있다.
 `matches.jsonl`의 판정을 사용하며, `pred_<UUID 앞 8자>`에는 TP·FP, `eval_<UUID 앞 8자>_fn`에는 놓친 정답을 표시한다.
-`dataset.info["evaluations"]`에 전체 UUID와 파일 해시를 저장하며 접두사가 충돌하면 기존 기록을 보존하고 중단한다.
+FiftyOne의 **Saved Views**에서 로컬 폴더와 MLflow Run Name의 타임스탬프를 검색한다.
+평가 전체는 `<시각>`, 세부 판정은 `<시각>-tp`, `<시각>-fp`, `<시각>-fn`이다.
+비교 결과는 비교 실행 시각을 따서 `<시각>-improved`, `<시각>-degraded`로 표시한다.
+뷰 설명에서 모델 ID, 실험명, 실행 UUID와 연결된 MLflow Run ID를 확인한다.
+기존 검수 뷰는 유지한다. [뷰 이름과 데이터 연결 규칙](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 참고한다.
 DB는 `fiftyone-state` 볼륨에 유지한다. 별도 내보내기가 필요할 때만 `outputs/fiftyone/`을 사용한다.
 
 ## 학습

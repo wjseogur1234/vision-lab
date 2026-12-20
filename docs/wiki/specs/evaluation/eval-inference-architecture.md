@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.42"
+version: "0.0.0-draft.43"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -506,6 +506,8 @@ outputs/runs/detect/<timestamp>/
 `experiments.csv`는 `eval_a`와 `eval_b`에 평가 실행의 UUID를 기록한다.
 [MLflow 연동](../../../../src/tracking/eval.py)은 비교 실행에 `delta/coco/AP50-95` 등 차이만 기록한다.
 [검수 화면](../../../../scripts/review/fiftyone/results.py)은 110 v2의 두 실행이 모두 연결됐을 때 개선·저하 순위에 따라 보기를 만든다.
+[저장 뷰 이름](qualitative-evaluation.md#fiftyone-저장-뷰)은 비교 실행의 `run_name`에 `-improved` 또는 `-degraded`를 붙인다.
+원본 평가와 연결할 때 전체 UUID, 모델 ID와 예측·판정 파일 해시를 대조한다.
 
 ### 5.7 쓰는 라이브러리
 

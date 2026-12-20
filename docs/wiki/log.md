@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.99"
+version: "0.15.0-draft.100"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,11 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | FiftyOne 평가·비교 뷰를 실행 시각으로 통일
+- 갱신: [목차](index.md), [정성 평가](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰), [추론·평가 구조](specs/evaluation/eval-inference-architecture.md)
+- 평가 전체는 실행 시각을 쓴다. 판정과 비교 사례에는 유형 접미사를 붙인다. 모델 ID와 실험명은 설명에서 확인한다.
+- 임시 데이터셋에서 평가 2건과 비교 1건으로 뷰 10개를 검증했다. 같은 이름의 사용자 뷰와 기존 검수 라벨을 보존한다.
 
 ## [2026-12-20] schema | 데이터셋과 연구 목적별 MLflow 실험 통합
 - 갱신: [목차](index.md), [개요](overview.md), [MLflow 규격](specs/tracking/mlflow-tracking-spec.md), [실험 분류](specs/tracking/experiment-classification-log-design.md)
