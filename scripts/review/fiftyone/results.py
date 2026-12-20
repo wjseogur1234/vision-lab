@@ -7,6 +7,7 @@ from pathlib import Path
 
 import fiftyone.core.fields as fof
 import fiftyone.core.labels as fol
+import fiftyone.core.utils as fou
 from common import (
     DATASET_DIR,
     EVAL_DATASET,
@@ -21,11 +22,110 @@ from common import (
 from fiftyone import ViewField as F
 from review_results import (
     comparison_selections,
+    evaluation_metadata,
     find_review_runs,
     result_dir,
     review_record,
     review_rows,
 )
+
+
+def _check_names(dataset, previous, names):
+    """Reject user names and URL slug collisions before writing any fields."""
+    managed = set((previous or {}).get("views", {}).values())
+    reserved = {fou.to_slug(name) for name in names}
+    for name in dataset.list_saved_views():
+        if name not in managed and fou.to_slug(name) in reserved:
+            raise ValueError(f"Saved view name already in use: {name}")
+
+
+def _save_view(dataset, name, view, metadata, *, legacy=None, color=None):
+    """Keep user edits and rename a legacy view only when its stages match."""
+    if dataset.has_saved_view(name):
+        return
+    model = metadata.get("model") or " → ".join(
+        metadata["sources"][side]["model_id"] for side in ("run_a", "run_b")
+    )
+    details = [model, metadata.get("experiment_name"), "Run ID " + metadata["run_id"]]
+    if metadata.get("mlflow_run_id"):
+        details.append("MLflow Run ID " + metadata["mlflow_run_id"])
+    description = "\n".join(filter(None, details))
+    if legacy and dataset.has_saved_view(legacy):
+        if dataset.load_saved_view(legacy) == view:
+            update = {"name": name}
+            if not dataset.get_saved_view_info(legacy).get("description"):
+                update["description"] = description
+            dataset.update_saved_view_info(legacy, update)
+            return
+        logger.warning("Keeping modified saved view %s", legacy)
+    dataset.save_view(name, view, description=description, color=color, overwrite=False)
+
+
+def _attach_labels(dataset, val_view, labels, expected, sample_ids, version):
+    """Verify counts before writing missing fields, leaving saved labels intact."""
+    uid = version["run_id"]
+    for name in RESULT_COLORS:
+        count = sum(len(boxes.detections) for boxes in labels[name].values())
+        if count != expected[name]:
+            raise ValueError(f"{uid}: expected {expected[name]} {name} boxes, found {count}")
+
+    combined = {}
+    for name in ("tp", "fp"):
+        for sample_id, boxes in labels[name].items():
+            combined.setdefault(sample_id, []).extend(boxes.detections)
+    predictions = {k: fol.Detections(detections=v) for k, v in combined.items()}
+    for field, data, count in (
+        (version["prediction_field"], predictions, expected["tp"] + expected["fp"]),
+        (version["missed_field"], labels["fn"], expected["fn"]),
+    ):
+        if dataset.has_sample_field(field):
+            continue
+        dataset.add_sample_field(
+            field, fof.EmbeddedDocumentField, embedded_doc_type=fol.Detections,
+        )
+        dataset.set_values(
+            field, {sid: data.get(sid) for sid in sample_ids.values()},
+            key_field="id", expand_schema=False, progress=False,
+        )
+        if val_view.count(field + ".detections") != count:
+            raise ValueError(f"Unexpected count for {field}")
+
+
+def _evaluation_views(dataset, val_view, version, legacy):
+    visible = ["split", "image_id", "video", "ground_truth"]
+    pred, missed = version["prediction_field"], version["missed_field"]
+    names = version["views"]
+    view = val_view.select_fields(visible + [pred, missed])
+    _save_view(dataset, names["all"], view, version, legacy=legacy)
+    for result, color in RESULT_COLORS.items():
+        if result == "fn":
+            subset = val_view.exists(missed).select_fields(visible + [missed])
+        else:
+            subset = val_view.filter_labels(pred, F("result") == result)
+            subset = subset.select_fields(visible + [pred])
+        old = f"{legacy}-{result}" if legacy else None
+        _save_view(dataset, names[result], subset, version, legacy=old, color=color)
+
+
+def _comparison_views(dataset, val_view, sample_ids):
+    for version, fields, groups in comparison_selections(
+        EVAL_DIR, EVAL_DATASET, VAL_HASH, dataset.info.get("evaluations", {})
+    ):
+        uid = version["run_id"]
+        records = dataset.info.get("comparisons", {})
+        previous = records.get(uid)
+        if previous is not None and previous != version:
+            raise ValueError(f"Conflicting comparison: {uid}")
+        _check_names(dataset, previous, version["views"].values())
+        for category, ids in groups.items():
+            name = version["views"][category]
+            view = val_view.select([sample_ids[i] for i in ids], ordered=True)
+            view = view.select_fields(["split", "image_id", "video", "ground_truth", *fields])
+            old = f"compare-{name}" if not previous else None
+            _save_view(dataset, name, view, version, legacy=old)
+        if not previous:
+            dataset.info["comparisons"] = {**records, uid: version}
+            dataset.save()
 
 
 def import_results(dataset):
@@ -37,9 +137,11 @@ def import_results(dataset):
         EVAL_DIR, EVAL_DATASET, VAL_HASH, SPLIT_SIZES["val"], selected
     )
     tracking = {
+        **dataset.info.get("run_tracking", {}),
         "version": 2, "task": "detect", "dataset_name": EVAL_DATASET,
         "annotation_sha256": VAL_HASH, "split": "val", "ground_truth": "ground_truth",
         "run_id": "local UUID", "source": "matches.jsonl",
+        "view_naming": "timestamp",
     }
     if dataset.info.get("run_tracking") != tracking:
         dataset.info["run_tracking"] = tracking
@@ -54,74 +156,34 @@ def import_results(dataset):
     for run_dir in runs.values():
         record, expected = _load_eval_run(run_dir)
         uid = record["id"]
-        short = uid[:8]
-        key = "eval_" + short
-        pred = "pred_" + short
-        missed = key + "_fn"
+        key = "eval_" + uid[:8]
         versions = dataset.info.get("evaluations", {})
-        version = {
-            "run_id": uid, "run_name": run_dir.name, "model": record["model_id"],
-            "prediction_field": pred, "missed_field": missed,
-            "predictions_sha256": record["predictions_sha256"],
-            "matches_sha256": record["matches_sha256"],
-            "conf": expected["conf"], "iou": expected["iou"],
-        }
-        if key in versions and versions[key] != version:
-            raise ValueError(f"Conflicting evaluation or run prefix: {key}")
-        if key not in versions and any(dataset.has_sample_field(f) for f in (pred, missed)):
-            raise ValueError(f"Untracked fields for {key}")
-        if key in versions and all(dataset.has_sample_field(f) for f in (pred, missed)):
-            logger.info("Reusing %s", uid)
-            continue
-
-        labels = _load_result_labels(run_dir, record, images, annotations, sample_ids)
-        for name in RESULT_COLORS:
-            count = sum(len(boxes.detections) for boxes in labels[name].values())
-            if count != expected[name]:
-                raise ValueError(f"{uid}: expected {expected[name]} {name} boxes, found {count}")
-
-        combined = {}
-        for name in ("tp", "fp"):
-            for sample_id, boxes in labels[name].items():
-                combined.setdefault(sample_id, []).extend(boxes.detections)
-        predictions = {k: fol.Detections(detections=v) for k, v in combined.items()}
-        for field, data, count in (
-            (pred, predictions, expected["tp"] + expected["fp"]),
-            (missed, labels["fn"], expected["fn"]),
+        previous = versions.get(key)
+        version = evaluation_metadata(run_dir, record, expected)
+        # Older imports have no view names or experiment/MLflow metadata.
+        if previous is not None and any(
+            previous.get(k) != v
+            for k, v in version.items()
+            if k not in {"views", "experiment_name", "mlflow_run_id"}
+            or previous.get(k) is not None
         ):
-            if not dataset.has_sample_field(field):
-                dataset.add_sample_field(
-                    field, fof.EmbeddedDocumentField, embedded_doc_type=fol.Detections,
-                )
-            dataset.set_values(
-                field, {sid: data.get(sid) for sid in sample_ids.values()},
-                key_field="id", expand_schema=False, progress=False,
-            )
-            if val_view.count(field + ".detections") != count:
-                raise ValueError(f"Unexpected count for {field}")
+            raise ValueError(f"Conflicting evaluation or run prefix: {key}")
+        _check_names(dataset, previous, version["views"].values())
+        fields = (version["prediction_field"], version["missed_field"])
+        if previous is None and any(dataset.has_sample_field(f) for f in fields):
+            raise ValueError(f"Untracked fields for {key}")
+        if previous is None or not all(dataset.has_sample_field(f) for f in fields):
+            labels = _load_result_labels(run_dir, record, images, annotations, sample_ids)
+            _attach_labels(dataset, val_view, labels, expected, sample_ids, version)
+        legacy = None
+        if previous and "views" not in previous:
+            legacy = record["model"].replace("_", "-") + "-" + uid[:8]
+        _evaluation_views(dataset, val_view, version, legacy)
+        if previous != version:
+            dataset.info["evaluations"] = {**versions, key: version}
+            dataset.save()
 
-        visible = ["split", "image_id", "video", "ground_truth"]
-        name = record["model"].replace("_", "-") + "-" + short
-        view = val_view.select_fields(visible + [pred, missed])
-        dataset.save_view(name, view, overwrite=True)
-        for result, color in RESULT_COLORS.items():
-            if result == "fn":
-                subset = val_view.exists(missed).select_fields(visible + [missed])
-            else:
-                subset = val_view.filter_labels(pred, F("result") == result).select_fields(visible + [pred])
-            dataset.save_view(name + "-" + result, subset, color=color, overwrite=True)
-        dataset.info["evaluations"] = {**versions, key: version}
-        dataset.save()
-
-    for stamp, category, fields, ids in comparison_selections(
-        EVAL_DIR, EVAL_DATASET, VAL_HASH, dataset.info.get("evaluations", {})
-    ):
-        view = val_view.select([sample_ids[i] for i in ids], ordered=True)
-        name = f"compare-{stamp}-{category}"
-        dataset.save_view(
-            name, view.select_fields(["split", "image_id", "video", "ground_truth", *fields]),
-            overwrite=True,
-        )
+    _comparison_views(dataset, val_view, sample_ids)
 
 
 def _load_val_annotations():

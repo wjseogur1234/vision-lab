@@ -3,7 +3,10 @@
 import csv
 import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
+
+_TIMESTAMP = "%Y-%m-%d-%H-%M-%S-%f"
 
 
 def result_dir(run: Path) -> Path:
@@ -17,6 +20,45 @@ def review_record(path: Path) -> dict:
     if "run_id" in record:
         record["id"] = record["run_id"]
     return record
+
+
+def view_identity(run: Path, record: dict) -> dict:
+    """Keep the original run identity, independent of the time of import."""
+    stamp = record.get("run_name", run.name)
+    try:
+        when = datetime.strptime(stamp, _TIMESTAMP)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"Invalid review timestamp: {stamp}") from error
+    if (
+        stamp != when.strftime(_TIMESTAMP)
+        or stamp != run.name
+        or record.get("mlflow_run_name") not in (None, stamp)
+    ):
+        raise ValueError(f"Inconsistent review timestamp: {stamp} / {run.name}")
+    return {
+        "run_id": record.get("run_id") or record["id"],
+        "run_name": stamp,
+        "experiment_name": record.get("experiment_name"),
+        "mlflow_run_id": (record.get("mlflow") or {}).get("run_id") or record.get("mlflow_run_id"),
+    }
+
+
+def evaluation_metadata(run: Path, record: dict, fixed: dict) -> dict:
+    """Map display names back to the model and the UUID-based sample fields."""
+    identity = view_identity(run, record)
+    stamp = identity["run_name"]
+    short = identity["run_id"][:8]
+    return {
+        **identity,
+        "model": record["model_id"],
+        "prediction_field": "pred_" + short,
+        "missed_field": "eval_" + short + "_fn",
+        "predictions_sha256": record["predictions_sha256"],
+        "matches_sha256": record["matches_sha256"],
+        "conf": fixed["conf"],
+        "iou": fixed["iou"],
+        "views": {"all": stamp, **{key: f"{stamp}-{key}" for key in ("tp", "fp", "fn")}},
+    }
 
 
 def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selected=()):
@@ -74,11 +116,12 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
 
 
 def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: dict):
-    """Yield only matching, ranked cases for already imported prediction fields."""
+    """Yield metadata, verified prediction fields and ranked image IDs per comparison."""
     for path in sorted(root.glob("*/run.json")):
         record = review_record(path)
         if (
             record.get("kind") != "compare"
+            or record.get("experiment_status") == "invalid"
             or record.get("status") != "completed"
             or record.get("dataset") != dataset
             or record.get("split") != "val"
@@ -86,6 +129,7 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
         ):
             continue
         fields = []
+        sources = {}
         for name in ("run_a", "run_b"):
             source = record["source_models"][name]
             uid = source["evaluation_run_id"]
@@ -96,6 +140,19 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
                 evaluated[key] != source[key] for key in ("predictions_sha256", "matches_sha256")
             ):
                 raise ValueError(f"Different evaluation for {name}: {uid}")
+            if "model_id" in source and source["model_id"] != evaluated["model"]:
+                raise ValueError(f"Different model for {name}: {uid}")
+            if source.get("evaluation_run_name", evaluated.get("run_name")) != evaluated.get("run_name"):
+                raise ValueError(f"Different timestamp for {name}: {uid}")
+            mlflow_id = evaluated.get("mlflow_run_id")
+            linked_id = source.get("evaluation_mlflow_run_id")
+            if mlflow_id and linked_id and linked_id != mlflow_id:
+                raise ValueError(f"Different MLflow run for {name}: {uid}")
+            sources[name] = {
+                "evaluation_run_id": uid,
+                "model_id": evaluated["model"],
+                "mlflow_run_id": mlflow_id or linked_id,
+            }
             fields.extend([evaluated["prediction_field"], evaluated["missed_field"]])
         else:
             table = path.with_name("comparison.csv")
@@ -106,9 +163,21 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
                 for row in csv.DictReader(stream):
                     if row["rank"]:
                         groups[row["category"]].append((int(row["rank"]), int(row["image_id"])))
-            for name, rows in groups.items():
-                if rows:
-                    yield record["run_name"], name, fields, [i for _, i in sorted(rows)]
+            ranked = {
+                key: [image_id for _, image_id in sorted(rows)]
+                for key, rows in groups.items() if rows
+            }
+            if not ranked:
+                continue
+            identity = view_identity(path.parent, record)
+            stamp = identity["run_name"]
+            metadata = {
+                **identity,
+                "comparison_sha256": record["comparison_sha256"],
+                "sources": sources,
+                "views": {key: f"{stamp}-{key}" for key in ranked},
+            }
+            yield metadata, fields, ranked
 
 
 def read_records(run: Path, key: str, checksum: str):
