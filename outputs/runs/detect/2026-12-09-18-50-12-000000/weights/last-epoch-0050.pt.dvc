@@ -2,7 +2,7 @@ outs:
 - md5: d3ba8a2648ea2db2f45dbf95918144bb
   size: 165020933
   hash: md5
-  path: dfine-s.pt
+  path: last-epoch-0050.pt
 
 desc: 50 epoch 파인튜닝을 마친 시점(last.pt)의 보행자 1클래스 가중치
 meta:
@@ -12,8 +12,8 @@ meta:
   source:
     run_id: 7670b377-b749-4a60-ba4b-6fee1ec162b5
     run_dir: outputs/runs/detect/2026-12-09-18-50-12-000000
-    checkpoint: weights/last.pt  # 50에폭 당시 이름. 현재 사본은 preserved_path에 있다.
-    preserved_path: weights/finetuned-50ep/dfine-s.pt
+    checkpoint: weights/last.pt  # 50에폭 당시 실행 내 경로. 보관본은 preserved_path에 있다.
+    preserved_path: outputs/runs/detect/2026-12-09-18-50-12-000000/weights/last-epoch-0050.pt
     checkpoint_epoch_index: 49
     is_ema_weights: true
     sha256: 27c995c76a79d7ca42e2385abf91ba98788bc93640ab37f505df105e340554c4
@@ -24,7 +24,7 @@ meta:
     dataset: COCO
     num_classes: 80
     model_id: dfine-s.pretrained
-    path: weights/pretrained/dfine-s.pt
+    path: weights/LibreDFINEs.pt
     sha256: 5bc37efad304402632178eb95c881d4ed00966e19b62274c1e8b02961de2a8a6
   training:
     dataset: detect-person-all-640

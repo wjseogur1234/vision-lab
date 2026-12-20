@@ -7,7 +7,7 @@ models:
   yolox-s.pretrained:
     model: yolox-s
     role: initial_baseline
-    weights: weights/pretrained/yolox-s.pt
+    weights: weights/LibreYOLOXs.pt
     weights_sha256: e02339e14e24
     class_map:
       0: 1
@@ -19,7 +19,7 @@ models:
   yolo9-s.pretrained:
     model: yolo9-s
     role: initial_baseline
-    weights: weights/pretrained/yolo9-s.pt
+    weights: weights/LibreYOLO9s.pt
     weights_sha256: 4ea4a3591c27
     class_map:
       0: 1
@@ -31,7 +31,7 @@ models:
   dfine-s.pretrained:
     model: dfine-s
     role: initial_baseline
-    weights: weights/pretrained/dfine-s.pt
+    weights: weights/LibreDFINEs.pt
     weights_sha256: 5bc37efad304
     class_map:
       0: 1
@@ -43,7 +43,7 @@ models:
   rfdetr-s.pretrained:
     model: rfdetr-s
     role: initial_baseline
-    weights: weights/pretrained/rfdetr-s.pt
+    weights: weights/LibreRFDETRs.pt
     weights_sha256: e12c99ed5c2c
     class_map:
       0: 1
@@ -56,7 +56,7 @@ models:
     model: yolox-s
     role: finetuned
     # 100에폭 연장 전의 best.pt 사본이다. 원래 경로의 best.pt는 연장 학습이 덮을 수 있다.
-    weights: outputs/runs/detect/2026-12-08-15-11-23-000000/checkpoints/best-epoch-0050.pt
+    weights: outputs/runs/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0050.pt
     weights_sha256: 2e1f5ef2d444
     class_map:
       0: 1
@@ -68,7 +68,7 @@ models:
   yolo9_p2-s.04c4875f.best:
     model: yolo9_p2-s
     role: finetuned
-    weights: outputs/runs/detect/2026-12-08-21-29-38-000000/checkpoints/best-epoch-0050.pt
+    weights: outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt
     weights_sha256: c82c2c6db0ca
     class_map:
       0: 1
@@ -81,7 +81,7 @@ models:
   yolo9-s.063b4606.best:
     model: yolo9-s
     role: finetuned
-    weights: outputs/runs/detect/2026-12-09-08-49-21-000000/checkpoints/best-epoch-0050.pt
+    weights: outputs/runs/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0050.pt
     weights_sha256: 18ea5ae3f84a
     class_map:
       0: 1
@@ -93,7 +93,7 @@ models:
   dfine-s.7670b377.best:
     model: dfine-s
     role: finetuned
-    weights: outputs/runs/detect/2026-12-09-18-50-12-000000/checkpoints/best-epoch-0050.pt
+    weights: outputs/runs/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt
     weights_sha256: 4c88bd05b16d
     class_map:
       0: 1
@@ -105,7 +105,7 @@ models:
   rfdetr-s.a36bda31.best:
     model: rfdetr-s
     role: finetuned
-    weights: outputs/runs/detect/2026-12-10-07-08-43-000000/checkpoints/best-epoch-0050.pt
+    weights: outputs/runs/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt
     weights_sha256: 6043f04f8d3e
     class_map:
       0: 1

@@ -1,0 +1,21 @@
+defaults:
+  - /../common@_here_
+  - _self_
+
+# model_id, version, alias 중 하나만 지정한다. ID로 조회할 때는 서버가 필요 없다.
+registry: configs/eval/models.yaml
+model_id: null
+model: person-detector
+version: null
+alias: null
+tracking_uri: http://mlflow:5000
+
+output_dir: outputs/models
+dry_run: true
+variant: null
+include_batch: true
+device: cpu
+# images에 직접 지정하면 검증셋 대신 해당 이미지들로 원본과 대조한다.
+verification:
+  dataset_dir: data/processed/detect-person-all-640-2split-v2
+  images: []

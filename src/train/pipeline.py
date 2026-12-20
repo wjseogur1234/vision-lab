@@ -40,7 +40,7 @@ def _baseline_path(
     model_options = config["model"]
     if checkpoint is not None or not model_options.get("model_class"):
         return None
-    return repo_dir / record["run_dir"] / "checkpoints" / "initial.pt"
+    return repo_dir / record["run_dir"] / "weights" / "initial.pt"
 
 
 def _baseline_weights(
@@ -250,7 +250,7 @@ def run_resume(
         rundir.preserve_initial_config(state.run_dir)
         attempt = session.add_resume(
             state.record,
-            checkpoint=rundir.relative_path(state.checkpoint, repo_dir),
+            checkpoint=rundir.relative_path(resume.resume_checkpoint(state), repo_dir),
             sha256=state.sha256,
             extension=resume.extension_record(state, repo_dir),
         )

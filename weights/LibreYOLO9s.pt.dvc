@@ -2,9 +2,9 @@ outs:
 - md5: 3d1e86981b0cd4c1b799944196177820
   size: 29471532
   hash: md5
-  path: yolo9-s.pt
+  path: LibreYOLO9s.pt
 
-desc: 보행자 탐지 파인튜닝 전 비교에 쓰는 기준 가중치
+desc: LibreYOLO가 배포한 COCO 80클래스 사전학습 가중치
 meta:
   model_id: yolo9-s.pretrained
   architecture: yolo9-s
@@ -13,6 +13,7 @@ meta:
     provider: LibreYOLO
     filename: LibreYOLO9s.pt
     dataset: COCO
+    sha256: 4ea4a3591c27c66769702bdba5703920d2eb03bbb427e37ed461fcd65e083fb2
     checkpoint_metadata:
       start_epoch: null  # 체크포인트에 이 필드가 없다.
   pretraining_epochs: null

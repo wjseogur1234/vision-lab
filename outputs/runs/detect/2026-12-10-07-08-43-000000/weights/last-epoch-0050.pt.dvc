@@ -2,7 +2,7 @@ outs:
 - md5: 5129ffcb608289f6724852e4241181ac
   size: 509466417
   hash: md5
-  path: rfdetr-s.pt
+  path: last-epoch-0050.pt
 
 desc: 50 epoch 파인튜닝을 마친 시점(last.pt)의 보행자 1클래스 가중치
 meta:
@@ -12,8 +12,8 @@ meta:
   source:
     run_id: a36bda31-9dac-45b1-8c4e-16c3403596e0
     run_dir: outputs/runs/detect/2026-12-10-07-08-43-000000
-    checkpoint: weights/last.pt  # 50에폭 당시 이름. 현재 사본은 preserved_path에 있다.
-    preserved_path: weights/finetuned-50ep/rfdetr-s.pt
+    checkpoint: weights/last.pt  # 50에폭 당시 실행 내 경로. 보관본은 preserved_path에 있다.
+    preserved_path: outputs/runs/detect/2026-12-10-07-08-43-000000/weights/last-epoch-0050.pt
     checkpoint_epoch_index: 49
     is_ema_weights: true
     sha256: b8ec9337b45868df2e415b4587abe80c1920f685d82f18e2d644d44a1f129c10
@@ -24,7 +24,7 @@ meta:
     dataset: COCO
     num_classes: 80
     model_id: rfdetr-s.pretrained
-    path: weights/pretrained/rfdetr-s.pt
+    path: weights/LibreRFDETRs.pt
     sha256: e12c99ed5c2c677b67b5685b9d79ecf88a5d2c1aa0baefb974b87ed1e516ab67
   training:
     dataset: detect-person-all-640

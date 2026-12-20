@@ -2,9 +2,9 @@ outs:
 - md5: 7315b49ad316860f70cdc67f148f7036
   size: 72083203
   hash: md5
-  path: yolox-s.pt
+  path: LibreYOLOXs.pt
 
-desc: 보행자 탐지 파인튜닝 전 비교에 쓰는 기준 가중치
+desc: LibreYOLO가 배포한 COCO 80클래스 사전학습 가중치
 meta:
   model_id: yolox-s.pretrained
   architecture: yolox-s
@@ -13,6 +13,7 @@ meta:
     provider: LibreYOLO
     filename: LibreYOLOXs.pt
     dataset: COCO
+    sha256: e02339e14e246c4f0dd587dea1f359da4e1cfdbea4307f13f70afa0c5e1b1906
     checkpoint_metadata:
       start_epoch: 295
   pretraining_epochs: null

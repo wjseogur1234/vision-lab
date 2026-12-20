@@ -1,0 +1,50 @@
+outs:
+- md5: 56af71f879ffb9e262c3640f73f62464
+  size: 87906589
+  hash: md5
+  path: best-epoch-0050.pt
+
+desc: 첫 50에폭 중 검증 mAP50-95가 가장 높았던 40에폭의 보행자 검출 평가용 가중치
+meta:
+  model_id: yolo9-s.063b4606.best
+  architecture: yolo9-s
+  role: finetuned
+  source:
+    run_id: 063b4606-cd6f-4949-baa5-4e85586fb244
+    run_dir: outputs/runs/detect/2026-12-09-08-49-21-000000
+    checkpoint: weights/best.pt
+    preserved_path: outputs/runs/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0050.pt
+    checkpoint_epoch_index: 39
+    is_ema_weights: true
+    sha256: 18ea5ae3f84a162566a9aa34f9f66705b94b90c3631c99f003934a2f1a2521c9
+    mlflow_run_id: 0e19c0d87b914b9d8211d94bdb8699d8
+    epoch: 40
+    best_epoch: 40
+  selection:
+    metric: val_map50_95
+    max_epoch: 50
+  initial_weights:
+    dataset: COCO
+    num_classes: 80
+    model_id: yolo9-s.pretrained
+    path: weights/LibreYOLO9s.pt
+    sha256: 4ea4a3591c27c66769702bdba5703920d2eb03bbb427e37ed461fcd65e083fb2
+  training:
+    dataset: detect-person-all-640
+    libreyolo_version: 1.8.0
+    seed: 0
+    imgsz: 640
+    batch: 16
+    optimizer: sgd
+    classes:
+    - person
+    num_classes: 1
+    checkpoint_names:
+      0: person
+    class_mapping:
+    - name: person
+      source_index: 0
+      output_index: 0
+      category_id: 1
+  pretraining_epochs: null
+  finetuning_epochs: 40

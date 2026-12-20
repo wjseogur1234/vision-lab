@@ -15,7 +15,7 @@ import yaml
 
 from tracking import common, layout, provenance, rundir
 from tracking.config_diff import differing_keys
-from utils.file_io import read_yaml
+from utils.file_io import read_jsonl, read_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -124,28 +124,50 @@ def plan_changes(
     return changes
 
 
+def _copy_once(source: Path, target: Path) -> None:
+    """원본이 덮여도 유지되는 사본을 완성한 뒤 한 번만 공개한다."""
+    if target.exists():
+        return
+    target.parent.mkdir(exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=target.parent, suffix=".pt") as temp:
+        with source.open("rb") as stream:
+            shutil.copyfileobj(stream, temp)
+        temp.flush()
+        target.hardlink_to(temp.name)
+
+
 def archive_best(run_dir: Path, epochs: int, repo_dir: Path) -> dict | None:
     """학습을 늘리기 전의 best.pt를 보존한다. 같은 이름의 사본이 있으면 그대로 둔다."""
     best = run_dir / BEST_CHECKPOINT
     if not best.is_file():
         return None
-    if (run_dir / "checkpoints").is_dir():
-        archived = run_dir / "checkpoints" / f"best-epoch-{epochs:04d}.pt"
+    if (run_dir / ".hydra").is_dir():
+        archived = best.with_name(f"best-epoch-{epochs:04d}.pt")
     else:
         archived = run_dir / "weights" / "checkpoint" / f"best_e{epochs}.pt"
-    if not archived.exists():
-        archived.parent.mkdir(exist_ok=True)
-        fd, temporary = tempfile.mkstemp(dir=archived.parent, prefix=".best-", suffix=".pt")
-        try:
-            with os.fdopen(fd, "wb") as destination, best.open("rb") as source:
-                shutil.copyfileobj(source, destination)
-            os.replace(temporary, archived)
-        finally:
-            Path(temporary).unlink(missing_ok=True)
+    _copy_once(best, archived)
     return {
         "path": rundir.relative_path(archived, repo_dir),
         "sha256": provenance.file_sha256(archived),
     }
+
+
+def resume_checkpoint(state: ResumeState) -> Path:
+    """완료한 학습을 연장할 때만 덮어쓰기 전의 종료본에서 시작한다."""
+    epochs = state.changes.get("train.epochs")
+    latest = latest_attempt(state.record)
+    if not epochs or (latest.get("execution") or {}).get("status") != "completed":
+        return state.checkpoint
+
+    # 조기 종료한 학습은 목표 에폭과 실제 마지막 에폭이 다를 수 있다.
+    progress = state.run_dir / "progress.json"
+    rows = read_jsonl(progress) if progress.is_file() else []
+    epoch = int(rows[-1]["epoch"]) if rows else epochs["from"]
+    archived = state.checkpoint.with_name(f"last-epoch-{epoch:04d}.pt")
+    _copy_once(state.checkpoint, archived)
+    if archived.samefile(state.checkpoint) or provenance.file_sha256(archived) != state.sha256:
+        raise ValueError(f"기존 종료본과 재개 체크포인트를 확인하세요: {archived}")
+    return archived
 
 
 def apply_to_config(config: dict, changes: dict[str, dict]) -> dict:
@@ -161,7 +183,7 @@ def apply_to_config(config: dict, changes: dict[str, dict]) -> dict:
 def _archived_best(state: ResumeState, epochs: int, repo_dir: Path) -> dict | None:
     """epoch를 늘리기 전 best.pt의 보존 기록이다.
 
-    끝난 학습만 `best_e<epoch>.pt`로 보존한다. 끝나지 않은 학습의 best.pt는 그 epoch의
+    끝난 학습의 최고점만 구간별로 보존한다. 끝나지 않은 학습의 best.pt는 그 epoch의
     결과가 아니다. 끝나지 않은 연장을 다시 재개하면 그때의 기록을 잇는다.
     """
     latest = latest_attempt(state.record)

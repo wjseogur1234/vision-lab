@@ -2,7 +2,7 @@ outs:
 - md5: 78c6e75035c800a29725449eb86c09b8
   size: 96058465
   hash: md5
-  path: yolo9_p2-s.pt
+  path: last-epoch-0050.pt
 
 desc: 50 epoch 파인튜닝을 마친 시점(last.pt)의 보행자 1클래스 P2 가중치
 meta:
@@ -12,8 +12,8 @@ meta:
   source:
     run_id: 04c4875f-48e6-4aaf-aa91-e93d8e60f3e8
     run_dir: outputs/runs/detect/2026-12-08-21-29-38-000000
-    checkpoint: weights/last.pt  # 50에폭 당시 이름. 현재 사본은 preserved_path에 있다.
-    preserved_path: weights/finetuned-50ep/yolo9_p2-s.pt
+    checkpoint: weights/last.pt  # 50에폭 당시 실행 내 경로. 보관본은 preserved_path에 있다.
+    preserved_path: outputs/runs/detect/2026-12-08-21-29-38-000000/weights/last-epoch-0050.pt
     checkpoint_epoch_index: 49
     is_ema_weights: true
     sha256: c09a9876cb1db43a51359aa308372899031cd5f5e384e0087cdc1ae8324c94ba
@@ -25,7 +25,7 @@ meta:
     num_classes: 80
     # 학습 04c4875f은 YOLO9-S 가중치를 전이해 시작했다. P2 초기 가중치는 나중에 따로 만들었다.
     model_id: yolo9-s.pretrained
-    path: weights/pretrained/yolo9-s.pt
+    path: weights/LibreYOLO9s.pt
     sha256: 4ea4a3591c27c66769702bdba5703920d2eb03bbb427e37ed461fcd65e083fb2
   training:
     dataset: detect-person-all-640
@@ -51,7 +51,7 @@ meta:
     added_level: P2
     added_neck_blocks: [elan_up3, down0, elan_down0]
     initialization:
-      # 04c4875f의 초기 파일은 남지 않았다. 04c4875f은 별도 초기화 기록이다.
+      # 04c4875f의 초기 파일은 남지 않았다. 92fdb2ee는 별도 초기화 기록이다.
       original_snapshot_available: false
       source_levels: [P3, P4, P5]
       new_layers: [P2_branch, final_classifier_all_levels]

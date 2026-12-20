@@ -1,31 +1,31 @@
 outs:
-- md5: 06a9e46c59bf164ad52bb66510a37942
-  size: 87906589
+- md5: 7d4b73107160b4fba86e33d943ca0f9d
+  size: 107872137
   hash: md5
-  path: yolo9-s.pt
+  path: last-epoch-0050.pt
 
 desc: 50 epoch 파인튜닝을 마친 시점(last.pt)의 보행자 1클래스 가중치
 meta:
-  model_id: yolo9-s.063b4606.e50
-  architecture: yolo9-s
+  model_id: yolox-s.ac01bdb4.e50
+  architecture: yolox-s
   role: finetuned
   source:
-    run_id: 063b4606-cd6f-4949-baa5-4e85586fb244
-    run_dir: outputs/runs/detect/2026-12-09-08-49-21-000000
-    checkpoint: weights/last.pt  # 50에폭 당시 이름. 현재 사본은 preserved_path에 있다.
-    preserved_path: weights/finetuned-50ep/yolo9-s.pt
+    run_id: ac01bdb4-d9cb-490c-9e0e-6421dfdf79f9
+    run_dir: outputs/runs/detect/2026-12-08-15-11-23-000000
+    checkpoint: weights/last.pt  # 50에폭 당시 실행 내 경로. 보관본은 preserved_path에 있다.
+    preserved_path: outputs/runs/detect/2026-12-08-15-11-23-000000/weights/last-epoch-0050.pt
     checkpoint_epoch_index: 49
     is_ema_weights: true
-    sha256: 9151281103b4e011a3909a4a92174468036b0937faac6bc3e3bc4f0e975e3cee
-    mlflow_run_id: 0e19c0d87b914b9d8211d94bdb8699d8
+    sha256: ddabcb4460aeb7d3a1565d72fd220c1636ef93cf0cb8646fa04a177e21d48207
+    mlflow_run_id: d97b9359e3cb4820bc896de87bcdb443
     epoch: 50
     best_epoch: 40  # val mAP50-95 최고점. best.pt는 이 시점이다.
   initial_weights:
     dataset: COCO
     num_classes: 80
-    model_id: yolo9-s.pretrained
-    path: weights/pretrained/yolo9-s.pt
-    sha256: 4ea4a3591c27c66769702bdba5703920d2eb03bbb427e37ed461fcd65e083fb2
+    model_id: yolox-s.pretrained
+    path: weights/LibreYOLOXs.pt
+    sha256: e02339e14e246c4f0dd587dea1f359da4e1cfdbea4307f13f70afa0c5e1b1906
   training:
     dataset: detect-person-all-640
     libreyolo_version: 1.8.0
@@ -44,8 +44,9 @@ meta:
         category_id: 1
   detection_head:
     strides: {P3: 8, P4: 16, P5: 32}
-    classification: head.class_convs
-    regression: head.anchor_convs
-    channels_per_level: {classification: 1, regression: 64}
+    classification: head.cls_preds
+    regression: head.reg_preds
+    objectness: head.obj_preds
+    channels_per_level: {classification: 1, regression: 4, objectness: 1}
   pretraining_epochs: null  # 원본의 총 사전 학습 에폭은 확인되지 않았다.
   finetuning_epochs: 50

@@ -1,0 +1,50 @@
+outs:
+- md5: f24f17d8644c7b2e3ae2fdff47a318c7
+  size: 165020933
+  hash: md5
+  path: best-epoch-0050.pt
+
+desc: 첫 50에폭 중 검증 mAP50-95가 가장 높았던 30에폭의 보행자 검출 평가용 가중치
+meta:
+  model_id: dfine-s.7670b377.best
+  architecture: dfine-s
+  role: finetuned
+  source:
+    run_id: 7670b377-b749-4a60-ba4b-6fee1ec162b5
+    run_dir: outputs/runs/detect/2026-12-09-18-50-12-000000
+    checkpoint: weights/best.pt
+    preserved_path: outputs/runs/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt
+    checkpoint_epoch_index: 29
+    is_ema_weights: true
+    sha256: 4c88bd05b16d4398dba62191c2a570021429cf58ce465381d8d03f1fe4fc2122
+    mlflow_run_id: 79282bd687b84aaea39f64ea5fa44fd3
+    epoch: 30
+    best_epoch: 30
+  selection:
+    metric: val_map50_95
+    max_epoch: 50
+  initial_weights:
+    dataset: COCO
+    num_classes: 80
+    model_id: dfine-s.pretrained
+    path: weights/LibreDFINEs.pt
+    sha256: 5bc37efad304402632178eb95c881d4ed00966e19b62274c1e8b02961de2a8a6
+  training:
+    dataset: detect-person-all-640
+    libreyolo_version: 1.8.0
+    seed: 0
+    imgsz: 640
+    batch: 16
+    optimizer: adamw
+    classes:
+    - person
+    num_classes: 1
+    checkpoint_names:
+      0: class_0
+    class_mapping:
+    - name: person
+      source_index: 0
+      output_index: 0
+      category_id: 1
+  pretraining_epochs: null
+  finetuning_epochs: 30

@@ -1,0 +1,50 @@
+outs:
+- md5: a3a37d6b13bcfceff0ddf8602a415028
+  size: 509466417
+  hash: md5
+  path: best-epoch-0050.pt
+
+desc: 첫 50에폭 중 검증 mAP50-95가 가장 높았던 30에폭의 보행자 검출 평가용 가중치
+meta:
+  model_id: rfdetr-s.a36bda31.best
+  architecture: rfdetr-s
+  role: finetuned
+  source:
+    run_id: a36bda31-9dac-45b1-8c4e-16c3403596e0
+    run_dir: outputs/runs/detect/2026-12-10-07-08-43-000000
+    checkpoint: weights/best.pt
+    preserved_path: outputs/runs/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt
+    checkpoint_epoch_index: 29
+    is_ema_weights: true
+    sha256: 6043f04f8d3eb51e8212a6afdb6e5b671d0e756b66248d0a239a630d19d5d08c
+    mlflow_run_id: a5ad5059977f44ab9a613849c0ca8c6f
+    epoch: 30
+    best_epoch: 30
+  selection:
+    metric: val_map50_95
+    max_epoch: 50
+  initial_weights:
+    dataset: COCO
+    num_classes: 80
+    model_id: rfdetr-s.pretrained
+    path: weights/LibreRFDETRs.pt
+    sha256: e12c99ed5c2c677b67b5685b9d79ecf88a5d2c1aa0baefb974b87ed1e516ab67
+  training:
+    dataset: detect-person-all-640
+    libreyolo_version: 1.8.0
+    seed: 0
+    imgsz: 640
+    batch: 8
+    optimizer: adamw
+    classes:
+    - person
+    num_classes: 1
+    checkpoint_names:
+      0: person
+    class_mapping:
+    - name: person
+      source_index: 0
+      output_index: 0
+      category_id: 1
+  pretraining_epochs: null
+  finetuning_epochs: 30

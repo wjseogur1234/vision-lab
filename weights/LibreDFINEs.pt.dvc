@@ -2,9 +2,9 @@ outs:
 - md5: a472e9128052f8c6b1cd13dea570896a
   size: 41852591
   hash: md5
-  path: dfine-s.pt
+  path: LibreDFINEs.pt
 
-desc: 보행자 탐지 파인튜닝 전 비교에 쓰는 기준 가중치
+desc: LibreYOLO가 배포한 COCO 80클래스 사전학습 가중치
 meta:
   model_id: dfine-s.pretrained
   architecture: dfine-s
@@ -13,6 +13,7 @@ meta:
     provider: LibreYOLO
     filename: LibreDFINEs.pt
     dataset: COCO
+    sha256: 5bc37efad304402632178eb95c881d4ed00966e19b62274c1e8b02961de2a8a6
     checkpoint_metadata:
       start_epoch: null  # 체크포인트에 이 필드가 없다.
   pretraining_epochs: null

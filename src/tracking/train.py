@@ -11,6 +11,7 @@ from libreyolo.training.loggers.base import epoch_metrics
 from tracking import common, layout, rundir
 from tracking.progress import compact_exports, sync_progress, validation_metrics
 from tracking.schema import format_logged_model_name, none_if_empty
+from utils.file_io import sha256_file
 
 logger = logging.getLogger(__name__)
 
@@ -159,8 +160,9 @@ class TaggedMLflowLogger(MLflowLogger):
     def _handle_end(self, event) -> None:
         if not self._run_active:
             return
+        save_dir = Path(event.save_dir)
+        best_path = save_dir / "weights" / "best.pt"
         if self.log_artifacts:
-            save_dir = Path(event.save_dir)
             metrics_path = save_dir / "metrics.jsonl"
             if (save_dir / ".hydra").is_dir() and not (save_dir / "metadata").is_dir():
                 sync_progress(save_dir)
@@ -168,14 +170,21 @@ class TaggedMLflowLogger(MLflowLogger):
                 metrics_path = save_dir / "progress.json"
             if metrics_path.is_file():
                 mlflow.log_artifact(str(metrics_path))
-            if self.resume_run_id is not None and self.log_checkpoints:
-                best_path = save_dir / "weights" / "best.pt"
-                if best_path.is_file():
-                    mlflow.log_artifact(str(best_path))
+            if self.log_checkpoints and best_path.is_file():
+                mlflow.log_artifact(str(best_path), artifact_path="checkpoints")
         if self.resume_run_id is None and self.model_info is not None:
+            if best_path.is_file():
+                tags = self.model_info.setdefault("tags", {})
+                tags["model.weights_sha256"] = sha256_file(best_path)
             self._log_external_model()
         if self.resume_run_id is None:
-            super()._handle_end(event)
+            # 기본 로거가 같은 best.pt를 아티팩트 루트에 한 번 더 올리지 않도록 한다.
+            enabled = self.log_checkpoints
+            try:
+                self.log_checkpoints = False
+                super()._handle_end(event)
+            finally:
+                self.log_checkpoints = enabled
         else:
             mlflow.end_run(status="FINISHED")
             self._run_active = False

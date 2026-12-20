@@ -289,6 +289,10 @@ def _register_model(tracking_uri: str, record: dict, lm_id: str, mlflow_run_id: 
             "model.id": str(record["model_id"]),
             "model.role": role,
             "eval.run_id": mlflow_run_id,
+            "model.weights": str(record["weights"]),
+            "model.weights_sha256": str(
+                (record.get("source_model") or {}).get("sha256") or record["weights_sha256"]
+            ),
         },
     )
 

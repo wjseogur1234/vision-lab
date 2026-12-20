@@ -124,9 +124,8 @@ def allocate(
 
 
 def training_paths(run: Path) -> None:
-    """LibreYOLO가 요구하는 경로로 체크포인트를 공유한다."""
-    (run / "checkpoints").mkdir()
-    (run / "weights").symlink_to("checkpoints", target_is_directory=True)
+    """LibreYOLO가 학습과 재개에 사용하는 실제 폴더를 만든다."""
+    (run / "weights").mkdir()
 
 
 def configuration(run: Path) -> Path:

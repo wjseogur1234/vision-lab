@@ -2,9 +2,9 @@ outs:
 - md5: 2854e8165a00514b4d911b71d10cf96d
   size: 128647342
   hash: md5
-  path: rfdetr-s.pt
+  path: LibreRFDETRs.pt
 
-desc: 보행자 탐지 파인튜닝 전 비교에 쓰는 기준 가중치
+desc: LibreYOLO가 배포한 COCO 80클래스 사전학습 가중치
 meta:
   model_id: rfdetr-s.pretrained
   architecture: rfdetr-s
@@ -13,6 +13,7 @@ meta:
     provider: LibreYOLO
     filename: LibreRFDETRs.pt
     dataset: COCO
+    sha256: e12c99ed5c2c677b67b5685b9d79ecf88a5d2c1aa0baefb974b87ed1e516ab67
     checkpoint_metadata:
       start_epoch: null  # 체크포인트에 이 필드가 없다.
   pretraining_epochs: null
