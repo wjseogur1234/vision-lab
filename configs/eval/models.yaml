@@ -52,7 +52,7 @@ models:
     logged_model_id: m-a0328d09f38b49748e08d23891e11a29
     registry_version: "9"
 
-  yolox-s.run-002.best:
+  yolox-s.ac01bdb4.best:
     model: yolox-s
     role: finetuned
     # 100에폭 연장 전의 best.pt 사본이다. 원래 경로의 best.pt는 연장 학습이 덮을 수 있다.
@@ -65,7 +65,7 @@ models:
     logged_model_id: m-1a82d5df50f94fb7a95f87914a4e7358
     registry_version: "1"
 
-  yolo9_p2-s.run-003.best:
+  yolo9_p2-s.04c4875f.best:
     model: yolo9_p2-s
     role: finetuned
     weights: outputs/runs/detect/train/yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep/2026-12-08_21-29_seed0/checkpoints/best-epoch-0050.pt
@@ -78,7 +78,7 @@ models:
     logged_model_id: m-49bf6dddfbdb468c9d8db454e4a4d722
     registry_version: "2"
 
-  yolo9-s.run-004.best:
+  yolo9-s.063b4606.best:
     model: yolo9-s
     role: finetuned
     weights: outputs/runs/detect/train/yolo9-s_detect-person-all-640_baseline_bs16_100ep/2026-12-09_08-49_seed0/checkpoints/best-epoch-0050.pt
@@ -90,7 +90,7 @@ models:
     logged_model_id: m-d9a80502a0c3467f9af1519b770e31e2
     registry_version: "3"
 
-  dfine-s.run-005.best:
+  dfine-s.7670b377.best:
     model: dfine-s
     role: finetuned
     weights: outputs/runs/detect/train/dfine-s_detect-person-all-640_baseline_bs16_100ep/2026-12-09_18-50_seed0/checkpoints/best-epoch-0050.pt
@@ -102,7 +102,7 @@ models:
     logged_model_id: m-efb571954f9d4bd7b34739a53553d79e
     registry_version: "4"
 
-  rfdetr-s.run-007.best:
+  rfdetr-s.a36bda31.best:
     model: rfdetr-s
     role: finetuned
     weights: outputs/runs/detect/train/rfdetr-s_detect-person-all-640_baseline_bs8_100ep/2026-12-10_07-08_seed0/checkpoints/best-epoch-0050.pt

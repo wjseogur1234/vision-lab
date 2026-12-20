@@ -1,0 +1,6 @@
+outs:
+- md5: f07edd010e15ddd2b773f97ef613ffc1.dir
+  size: 121402682
+  nfiles: 7
+  hash: md5
+  path: detect-person-110-100k-640-2split-v2

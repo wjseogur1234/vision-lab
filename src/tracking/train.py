@@ -281,10 +281,7 @@ def _training_model_info(
     options = config["tracking"]
     train = config.get("train", {})
     role = str(options.get("model_role") or "candidate")
-    seq = (
-        record["run_id"][:8] if record.get("experiment_name")
-        else run_dir.name.split("__", 1)[0]
-    )
+    seq = record["run_id"][:8]
     return {
         "name": format_logged_model_name(model, seq),
         "family": model,
