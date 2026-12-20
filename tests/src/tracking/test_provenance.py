@@ -133,3 +133,17 @@ def test_source_run_id_reads_the_run_that_owns_the_weights(tmp_path, caplog):
     with caplog.at_level("WARNING"):
         assert source_run_id(weights) is None
     assert "가중치 출처의 실행 기록" in caplog.text
+
+
+@pytest.mark.parametrize("name", ["person-2split", "person-2split-v2"])
+def test_train_val_dataset_digest_tracks_annotations(tmp_path, name):
+    dataset = tmp_path / name
+    ann = dataset / "annotations"
+    ann.mkdir(parents=True)
+    (dataset / "manifest.csv").write_text("split,file_name")
+    (ann / "train.json").write_text("{}")
+    (ann / "val.json").write_text("{}")
+    before = collect(dataset, tmp_path)["dataset_hash"]
+    assert before != "unknown"
+    (ann / "val.json").write_text('{"images":[]}')
+    assert collect(dataset, tmp_path)["dataset_hash"] != before

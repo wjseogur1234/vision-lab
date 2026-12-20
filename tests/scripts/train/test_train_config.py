@@ -33,11 +33,11 @@ def test_training_output_defaults(monkeypatch, overrides, project):
 @pytest.mark.parametrize(
     ("overrides", "dataset", "tracking"),
     [
-        ([], "person", "mlflow"),
-        (["experiment=baseline"], "person", "mlflow"),
-        (["experiment=smoke"], "person-mini", "none"),
+        ([], "person-2split", "mlflow"),
+        (["experiment=baseline"], "person-2split", "mlflow"),
+        (["experiment=smoke"], "person-mini-2split", "none"),
         (["experiment=smoke", "data=detect-person-all-mini"], "detect-person-all-mini", "none"),
-        (["experiment=smoke", "tracking=mlflow"], "person-mini", "mlflow"),
+        (["experiment=smoke", "tracking=mlflow"], "person-mini-2split", "mlflow"),
     ],
 )
 def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking):
@@ -78,7 +78,7 @@ def test_p2_baseline_saves_transferred_weights_without_training():
     assert config.train.epochs == 0
     assert config.model.model_class == "LibreYOLO9P2"
     assert config.model.weights == "weights/baseline/v1/yolo9-s.pt"
-    assert config.data == "detect-person-all-640"
+    assert config.data == "detect-person-all-640-2split"
     assert config.tracking.kind == "none"
     assert config.resume is None
 
@@ -88,7 +88,9 @@ def test_default_preprocessing_dataset(monkeypatch):
     monkeypatch.chdir(root)
     with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
         prep = compose(config_name="build_coco")
-    assert prep.name == "person"
+    assert prep.name == "person-2split"
+    assert prep.class_name == "person"
+    assert list(prep.split_plan.splits) == ["train", "val"]
 
 
 @pytest.mark.parametrize("version", ["v1", "v2"])

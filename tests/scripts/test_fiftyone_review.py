@@ -68,7 +68,7 @@ def _bind_mounts():
 def test_bind_mounts_are_read_only_and_never_created():
     mounts = _bind_mounts()
     assert {mount["target"] for mount in mounts} == {
-        "/dataset", "/audit", "/review", "/review_results.py", "/eval"
+        "/dataset", "/dataset/annotations", "/audit", "/review", "/review_results.py", "/eval"
     }
     for mount in mounts:
         assert mount["read_only"] is True, mount["target"]

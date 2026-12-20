@@ -22,10 +22,11 @@ ROOT = Path(__file__).resolve().parents[3]
 def test_hydra_configs_compose():
     with initialize_config_dir(config_dir=str(ROOT / "configs/prep"), version_base=None):
         v_cfg = compose(config_name="validate_dataset")
-        assert v_cfg.dataset == "detect-person-all-640"
-        assert v_cfg.output_dir == "outputs/runs/detect/eval/data/detect-person-all-640"
+        assert v_cfg.dataset == "detect-person-all-640-2split"
+        assert v_cfg.output_dir == "outputs/runs/detect/eval/data/detect-person-all-640-2split"
         m_cfg = compose(config_name="build_metadata")
         assert m_cfg.enrich_raw_meta is True
+        assert v_cfg.splits == m_cfg.splits == ["train", "val"]
 
     with initialize_config_dir(config_dir=str(ROOT / "configs/infer"), version_base=None):
         i_cfg = compose(config_name="inference")

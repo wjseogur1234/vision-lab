@@ -141,19 +141,16 @@ def test_propose_and_build_combined_dataset(tmp_path):
             else:
                 assert summary["background_shortfall"] == 0
     directory = dataset / "annotations"
-    test = json.loads((directory / "test.json").read_text())
-    for source in ("101", "110"):
-        subset = json.loads((directory / f"test-{source}.json").read_text())
-        expected = [im for im in test["images"] if im["file_name"].startswith(f"{source}.sample/")]
-        assert expected and subset["images"] == expected
-        ids = {im["id"] for im in expected}
-        assert subset["annotations"] == [a for a in test["annotations"] if a["image_id"] in ids]
-        assert subset["categories"] == [{"id": 1, "name": "person"}]
-        if source == "110":
-            assert all(a["bbox"] == [0, 10, 30, 40] for a in subset["annotations"])
+    assert set(groups) == {"train", "val"}
+    assert set(directory.glob("*.json")) == {directory / f"{s}.json" for s in groups}
+    val = json.loads((directory / "val.json").read_text())
+    assert val["categories"] == [{"id": 1, "name": "person"}]
+    ids = {i["id"] for i in val["images"] if i["file_name"].startswith("110.sample/")}
+    boxes = [a["bbox"] for a in val["annotations"] if a["image_id"] in ids]
+    assert boxes and all(b == [0, 10, 30, 40] for b in boxes)
     config = yaml.safe_load((config_root / "mixed.yaml").read_text())
     assert config["path"] == str(dataset)
-    assert config["annotations"]["test"] == "annotations/test.json"
+    assert config["annotations"] == {"train": "annotations/train.json", "val": "annotations/val.json"}
 
     # 101의 수동 배정도 보존하는지 확인한다.
     plan["splits"]["train"].reverse()
