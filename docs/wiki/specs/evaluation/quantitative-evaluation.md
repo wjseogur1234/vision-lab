@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.12"
+version: "0.0.0-draft.13"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -122,8 +122,9 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 완료된 유효 실행 두 건의 `metrics.json`에서 `conditions`를 대조한다.
 데이터셋·분할 해시, 입력 크기, 추론과 짝짓기 기준이 같아야 한다.
 [비교 스크립트](../../../../scripts/eval/compare_models.py)에 A를 `run_a`, B를 `run_b`로 지정한다.
-기본 저장 위치는 `outputs/data/val/compare/<A 실행명>__<B 실행명>/`이다.
-`comparison.json`은 전체 변화량을 담는다.
+실행마다 `outputs/runs/detect/<timestamp>/`가 새로 생긴다.
+`metrics.json`은 전체 변화량, `comparison.csv`는 이미지별 변화를 담는다.
+주 지표는 `coco.AP50-95.delta`다. 동일한 데이터의 예측 전체에서 계산한 두 AP를 뺀다.
 `slices_delta.csv`는 조건별 변화량을 담는다.
 변화량은 B에서 A를 뺀 값이다. 미검출이 줄면 ΔFN은 음수다.
 [비교 규칙](evaluation-protocol.md#10-비교-규칙) · [비교 폴더](eval-inference-architecture.md#56-비교-폴더)
@@ -151,7 +152,7 @@ P2의 군중 장면 미검출이 1,270개 적었다.
 
 ```bash
 docker compose run --rm lab python scripts/eval/compare_models.py \
-  run_a="$RUN_A" run_b="$RUN_B" max_improved=0 max_degraded=0
+  run_a="$RUN_A" run_b="$RUN_B" comparison.max_improved=0 comparison.max_degraded=0
 ```
 
 ## 6. 결과를 기록한다

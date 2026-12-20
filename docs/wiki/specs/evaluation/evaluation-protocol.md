@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.24"
+version: "0.0.0-draft.25"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
 sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
@@ -232,6 +232,15 @@ class가 1개라서 2×2 표로 적는다.
 - Orin Nano 속도 기준(30 fps)은 Phase 2 범위 밖이다. [baseline-spec 4.2절](../../plans/phase_1/baseline/baseline-spec.md#42-속도-orin-nano)
 
 ## 10. 비교 규칙
+
+`run_a`와 `run_b`는 서로 다른 완료된 평가 실행이다. 학습 폴더나 가중치 파일을 직접 넣을 수 없다.
+두 모델의 체크포인트 해시는 각각 원본과 대조한다. 두 해시가 서로 같아야 한다는 조건은 없다.
+두 평가의 DVC 데이터 버전과 공유 이미지 버전, split, COCO 라벨 SHA-256, 클래스 대응, 평가기 구현 해시와 버전을 검사한다.
+예측 수집의 `conf=0.001`과 이미지별 F1의 `confidence_threshold=0.25`를 분리한다.
+추론 IoU 0.60, 짝짓기 IoU 0.50, 해상도와 최대 검출 수도 양쪽 설정에서 확인한다.
+예측과 판정을 이미지 ID·파일명·크기·정답 ID별로 대조하고, 이미지별 TP·FP·FN 합계를 전체 지표와 비교한다.
+이력이 부족하거나 해시가 다른 실행은 비교 전에 다시 평가해야 한다.
+
 
 - 두 평가 Run의 5절 조건이 모두 같을 때만 비교한다.
   비교 도구는 조건이 다르면 멈춘다.

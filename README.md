@@ -176,6 +176,28 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini-2
 docker compose run --rm lab python scripts/eval/index_runs.py
 ```
 
+## 두 평가 실행 비교
+
+[실행 목록](outputs/runs/detect/experiments.csv)에서 같은 분할로 평가를 완료한 `kind=eval` 두 건을 고른다.
+두 경로를 `RUN_A`, `RUN_B`에 지정한다. 평가 명령의 기본 데이터는 혼합 v2다.
+
+```bash
+docker compose run --rm lab python scripts/eval/compare_models.py \
+  run_a="$RUN_A" run_b="$RUN_B" \
+  dataset.dir=data/processed/detect-person-all-640-2split-v2 dataset.split=val \
+  comparison.max_improved=10 comparison.max_degraded=10
+```
+
+[비교 설정](configs/eval/compare.yaml)은 전체 AP50–95와 이미지별 F1을 구분한다.
+변화량은 B에서 A를 뺀 값이다. 사람이 없는 장면은 FP가 줄면 개선으로 분류한다.
+기존 예측을 읽어 결과를 `outputs/runs/detect/<timestamp>/`에 `kind=compare`로 저장한다.
+`metrics.json`에서 전체 지표를, `comparison.csv`에서 이미지별 판정과 새로 찾거나 놓친 정답 ID를 읽는다.
+MLflow에는 변화량과 두 평가 실행의 ID가 남는다. 로컬만 쓰려면 `tracking.kind=none`을 지정한다.
+
+110 검수에는 두 입력을 모두 110 v2로 평가하고 `dataset.dir=data/processed/detect-person-110-100k-640-2split-v2`를 지정한다.
+FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 있는 개선·저하 사례를 저장된 보기에서 확인할 수 있다.
+두 평가 폴더와 원본 체크포인트가 필요하다. [검증 조건](docs/wiki/specs/evaluation/evaluation-protocol.md#10-비교-규칙)을 참고한다.
+
 ## AI Hub 110 검수 화면
 
 `detect-person-110-100k-640`의 이미지와 `detect-person-110-100k-640-2split-v2`의 train·val 라벨을 연결한다.

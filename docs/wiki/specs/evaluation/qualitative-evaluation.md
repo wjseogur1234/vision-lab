@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.12"
+version: "0.0.0-draft.13"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -127,13 +127,19 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 
 ## 4. 같은 장면에서 파인튜닝 전후를 비교한다
 
-[정량 평가 예시 명령](quantitative-evaluation.md#yolo9-p2-s-검증-사례)에서 마지막 두 옵션을 바꾼다.
-`max_improved=10 max_degraded=10`으로 실행하면 비교 그림도 저장한다.
-왼쪽은 기준 가중치 A, 오른쪽은 학습 가중치 B의 결과다.
-비교 도구는 이미지마다 FP와 FN을 더한다.
-B의 합계에서 A의 합계를 뺀다.
-음수는 개선, 양수는 저하로 분류한다. 기본값은 각 최대 10장이다.
-합계가 같아도 놓친 사람과 새로 찾은 사람이 다를 수 있다.
+동일한 평가 분할을 대상으로 [비교 명령](../../../../README.md#두-평가-실행-비교)을 실행한다.
+`comparison.csv`에 이미지별 `tp_a`, `tp_b`, `delta_tp`와 FP·FN의 같은 항목을 기록한다.
+사람이 있는 이미지의 F1은 `2TP / (2TP + FP + FN)`이다. 한 명도 찾지 못하면 0이다.
+B의 F1에서 A의 F1을 뺀 값이 양수면 개선, 음수면 저하다.
+F1이 같아도 서로 다른 사람을 검출할 수 있어 `gained_ids`와 `lost_ids`를 함께 확인한다.
+
+배경 이미지는 F1을 비워 두고 `basis=background_fp`로 표시한다. FP가 줄면 개선이고 늘면 저하다.
+사람이 있는 장면의 F1 변화가 큰 순서로 먼저 고르고, 남은 자리는 배경의 FP 변화량 순서로 채운다.
+동률이면 FN·FP의 절대 변화량, 파일명, 이미지 ID 순으로 결정한다.
+`comparison.max_improved`와 `comparison.max_degraded`는 각 최대 순위이며 기본값은 10이다.
+0으로 지정해도 CSV에는 전체 장면이 남는다.
+FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 함께 보여 준다.
+
 [비교 폴더](eval-inference-architecture.md#56-비교-폴더) · [비교 설정](../../../../configs/eval/compare.yaml)
 
 ### YOLO9-P2-S 검증 사례

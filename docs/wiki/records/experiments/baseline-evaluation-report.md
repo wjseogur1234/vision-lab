@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.19"
+version: "0.0.0-draft.20"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
@@ -36,6 +36,13 @@ SHA-256은 앞 12자리를 표시했다. 새 평가에서는 `source_model`에 �
 
 `weights/finetuned-50ep/`은 50에폭 종료 당시 `last.pt` 5개를 보존한다. 다섯 파일 모두 위 평가용 가중치와 해시가 다르다.
 [별도 P2 초기화](../../../../outputs/runs/detect/2026-12-12-03-29-46-000000/run.json)의 `checkpoints/initial.pt`는 DVC 캐시와 원래 기록의 SHA-256이 일치해 복구했다. 실제 학습 직전 상태와 동일하다는 근거가 없어 비교 기준에서 제외했다.
+
+### 비교 실행의 입력
+
+[개별 평가](../../../../scripts/eval/evaluate.py)를 모델마다 완료한 뒤 [비교 명령](../../../../README.md#두-평가-실행-비교)을 사용한다.
+사전학습 또는 기준 모델의 평가를 A, 비교할 모델의 평가를 B에 둔다. 각 비교는 별도의 `compare` 실행이다.
+전체 AP50–95와 고정 임계값의 F1 변화를 나란히 보고, 이미지별 순위와 새로 놓친 정답 ID로 원인을 검토한다.
+혼합 v2와 110 v2는 각각 별도 비교를 만든다. 이 절은 비교 절차이며 실측값이 아니다.
 
 ### 지표 검증
 

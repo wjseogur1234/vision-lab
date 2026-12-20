@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.38"
+version: "0.0.0-draft.39"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -58,7 +58,7 @@ updated: 2026-12-20
 | `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.json`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/*.csv` | 04 |
 | [eval.plots](../../../../src/eval/plots.py) | PR, F1-신뢰도, IoU 스윕 곡선 그리기. `matplotlib`은 이 모듈만 쓴다 | 곡선 표 | `curves/*.png` | 04 |
 | `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
-| `eval.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
+| `eval.qualitative` | 단일 평가의 검수 사례 선별 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
 | [eval.registry](../../../../src/eval/registry.py) | 모델 레지스트리와 학습 기록 읽기 | `configs/eval/models.yaml`, 학습 `run.json` | `ModelSpec`, 모델 출처 | 02 |
 | [eval.inputs](../../../../src/eval/inputs.py) | 라벨과 예측 읽기, 해시와 이미지별 대응 검사 | 평가 폴더와 데이터셋 | 평가 입력과 이미지별 예측 | 04 |
 | [eval.comparison](../../../../src/eval/comparison.py) | 완료 상태와 평가 조건 검사, 지표 차이와 사례 비교 | 평가 결과 두 건 | 비교 폴더 | 02, 06, 07 |
@@ -228,7 +228,7 @@ flowchart LR
 > 예: `scripts/training/train.py`는 `train` 패키지를 가려서 `run_training.py`로 바꿨다(2026-12-11).
 
 > [!note] 데이터 검증의 추론 의존 해소 (2026-12-11)
-> 검증·추론·평가는 상자를 그리지 않는다. 사례는 CSV와 `comparison.json`에 남기고 FiftyOne 검수 App에서 본다.
+> 검증·추론·평가는 상자를 그리지 않는다. 사례는 CSV와 `metrics.json`에 남기고 FiftyOne 검수 App에서 본다.
 
 ## 4. 데이터 흐름
 
@@ -248,7 +248,7 @@ flowchart TD
     MD --> EV
     EV --> R[평가 실행 폴더의 예측, 지표, 슬라이스, 사례]
     EV --> ML[(MLflow 실험명과 실행명)]
-    R --> CMP[compare_models] --> C[outputs/data/val/compare/]
+    R --> CMP[compare_models] --> C[outputs/runs/detect/비교시각/]
 ```
 
 - 평가 실행 1건은 가중치 1개와 분할 1개를 다룬다.
@@ -424,7 +424,7 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
   이미지 파일의 내용은 해시에 포함하지 않는다.
 - [비교 코드](../../../../src/eval/comparison.py)는 장치명, 배치, 준비 횟수, 실제 장수, 분할, 표본 해시를 비교한다.
   측정 결과가 없거나 조건이 빠진 이전 실행도 지연 비교에서 제외한다.
-  제외 시 `comparison.json`에 `latency` 대신 `latency_skip_reason`을 쓴다.
+  제외 시 `metrics.json`에 `latency` 대신 `latency_skip_reason`을 쓴다.
 - `gpu_busy_before`는 측정 직전에 다른 프로세스가 GPU를 쓰고 있었는지다.
 
 ### 5.5 데이터 검증 폴더
@@ -459,16 +459,24 @@ outputs/data/val/detect-person-all-640-2split-v2/
 
 ### 5.6 비교 폴더
 
+[비교 명령](../../../../scripts/eval/compare_models.py)은 [설정](../../../../configs/eval/compare.yaml)의 `run_a`, `run_b`로 완료된 평가 실행을 받는다.
+[공통 절차](../../../../src/eval/comparison.py)가 출처를 대조한 뒤 [검출 비교](../../../../src/eval/detection_comparison.py)가 이미지별 판정과 변화량을 계산한다.
+모델을 다시 로드하거나 추론하지 않는다. 체크포인트 파일은 SHA-256 검증에 사용한다.
+
 ```text
-outputs/data/val/compare/<A>__<B>/
-├── comparison.json    두 Run의 조건 검사 결과, 지표와 Δ, 개선·저하 사례(`side_by_side` 키)
-└── slices_delta.csv   슬라이스별 두 값과 Δ
+outputs/runs/detect/<timestamp>/
+├── .hydra/             config.yaml, overrides.yaml
+├── run.json            kind=compare, source_models.run_a, source_models.run_b
+├── log.txt
+├── metrics.json        전체 지표 A, B, B − A와 사례 분류별 건수
+├── comparison.csv      전 이미지의 TP, FP, FN, F1과 정답 ID 변화
+└── slices_delta.csv    양쪽에 같은 메타데이터 집계가 있을 때
 ```
 
-- `A`는 기준 실행, `B`는 비교할 실행이다. 새 결과에는 시각과 UUID 앞 8자를 함께 쓴다.
-- 이전 비교 결과에는 `run-001__run-002/`처럼 번호만 있는 폴더도 있다.
-- 두 Run의 `metrics.json` `conditions`가 다르거나 `experiment.status`가 `valid`가 아니면 멈춘다.
-- 최종 평가에서는 `eval.override_best_conf`로 검증 분할에서 정한 기준값을 고정한다.
+`source_models`에는 각 모델의 학습 ID와 체크포인트, 평가 실행 UUID, MLflow ID, 예측·판정·지표 해시를 보존한다.
+`experiments.csv`는 `eval_a`와 `eval_b`에 평가 실행의 UUID를 기록한다.
+[MLflow 연동](../../../../src/tracking/eval.py)은 비교 실행에 `delta/coco/AP50-95` 등 차이만 기록한다.
+[검수 화면](../../../../scripts/review/fiftyone/results.py)은 110 v2의 두 실행이 모두 연결됐을 때 개선·저하 순위에 따라 보기를 만든다.
 
 ### 5.7 쓰는 라이브러리
 

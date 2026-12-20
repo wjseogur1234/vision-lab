@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.93"
+version: "0.15.0-draft.94"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,10 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | 두 평가의 독립 비교 실행
+- 갱신: [목차](index.md), [실행 구조](specs/evaluation/eval-inference-architecture.md), [프로토콜](specs/evaluation/evaluation-protocol.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [정성 평가](specs/evaluation/qualitative-evaluation.md), [MLflow](specs/tracking/mlflow-tracking-spec.md), [평가 보고서](records/experiments/baseline-evaluation-report.md)
+- 완료된 평가 두 건을 재사용한다. 전체 AP 변화와 이미지별 F1, 배경 FP 변화를 구분하고 두 모델의 출처를 저장한다.
 
 ## [2026-12-20] schema | 실행 시각과 비교 기준, 지표 통합
 - 갱신: [목차](index.md), [개요](overview.md), [MLflow](specs/tracking/mlflow-tracking-spec.md), [실험 분류](specs/tracking/experiment-classification-log-design.md), [DVC](specs/data/dvc-tracking.md)
