@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.36"
+version: "0.0.0-draft.37"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -269,7 +269,7 @@ flowchart TD
 ```yaml
 current_best: null            # 모델 ID 1개. test 최종 비교 뒤 사용자가 정한다
 models:
-  yolo9_p2-s.run-003.best:
+  yolo9_p2-s.04c4875f.best:
     model: yolo9_p2-s
     role: finetuned
     weights: outputs/runs/detect/train/yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep/2026-12-08_21-29_seed0/checkpoints/best-epoch-0050.pt
@@ -282,7 +282,7 @@ models:
 - 9개 항목의 목록: [evaluation-protocol 3절](evaluation-protocol.md#3-평가-대상)
 - 로딩할 때 가중치 SHA-256이 다르면 멈춘다. 가중치가 바뀌었다는 뜻이다.
 - `initial_baseline` 역할 항목은 고치지 않는다.
-- 학습 Run의 MLflow ID는 `train_run_dir`의 `run.json`(`mlflow_run_id`)에서 읽는다.
+- 학습 Run의 MLflow ID는 `train_run_dir`의 `metadata/run.json`(`mlflow_run_id`)에서 읽는다.
 
 ### 5.2 추론 결과 `predictions.json`
 
@@ -299,7 +299,7 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 {"schema_version": 1,
  "image_id": 17, "file_name": "101.교통.../20201014_015958_S_1089.jpg",
  "width": 640, "height": 360,
- "model_id": "yolo9_p2-s.run-003.best",
+ "model_id": "yolo9_p2-s.04c4875f.best",
  "detections": [{"category_id": 1, "bbox": [296.63, 117.86, 5.66, 16.79], "score": 0.2917}],
  "batch_size": 16, "latency_ms": 3.12}
 ```

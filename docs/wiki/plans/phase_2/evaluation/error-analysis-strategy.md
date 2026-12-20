@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 status: 대기
 tags: [error-analysis, qualitative, improvement-strategy, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # Phase 2 오류 분석 및 성능 개선 전략
@@ -24,8 +24,8 @@ updated: 2026-12-15
 
 검증 이미지에서 다음 세 가중치의 [검출 결과](../../../GLOSSARY.md#추론과-짝짓기)를 확인했다.
 
-- 평가 `run-002`는 `yolo9_p2-s.run-003.best`를 썼다.
-- 평가 `run-010`은 `dfine-s.run-005.best`를 썼다.
+- 평가 `run-002`는 `yolo9_p2-s.04c4875f.best`를 썼다.
+- 평가 `run-010`은 `dfine-s.7670b377.best`를 썼다.
 - 평가 `run-001`은 `yolo9-s.pretrained`를 썼다.
 
 표의 실행 번호와 파일명은 검토 당시 기록이다.
@@ -63,9 +63,9 @@ updated: 2026-12-15
    - `id3597`에서 보듯 야간 볼라드·기둥·차량 반사가 사람으로 오검출된다.
    - `id5748`처럼 실제 야간 장면이 `afternoon`으로 기록된 메타데이터 잡음도 있다.
 4. **검증 F1이 가장 높은 신뢰도 기준값은 모델마다 달랐다.**
-   - 공통 기준 `conf=0.25`에서 `dfine-s.run-005.best`는 Recall `0.7148`이지만 FP가 111,115개(Precision `0.2772`, 배경 이미지 오검출 1,222/1,387장)다.
+   - 공통 기준 `conf=0.25`에서 `dfine-s.7670b377.best`는 Recall `0.7148`이지만 FP가 111,115개(Precision `0.2772`, 배경 이미지 오검출 1,222/1,387장)다.
    - `best_conf=0.50`으로 올리면 Precision `0.6971`, Recall `0.5272`, F1 `0.6004`(FP 13,654개)로 바뀐다.
-   - `rfdetr-s.run-007.best`도 `conf=0.25` F1 `0.4984`에서 `best_conf=0.40` F1 `0.5813`으로 오른다.
+   - `rfdetr-s.a36bda31.best`도 `conf=0.25` F1 `0.4984`에서 `best_conf=0.40` F1 `0.5813`으로 오른다.
    - 반면 YOLO 계열 3종은 모두 `best_conf=0.25`에서 F1이 최대다.
 5. **출처 간 도메인 격차와 분할 분포 불균형이 크다.**
    - `run-002` 기준 AI Hub 110(`val` 2,128장)은 AP50-95 `0.4982`, Recall `0.7870`이다.
@@ -126,7 +126,7 @@ updated: 2026-12-15
   - (B) 640 모델을 유지하되 원거리 고고도 카메라에만 2×2 겹침 타일 추론(SAHI 방식)을 비교한다.
 - **실험 설계**:
   - 실험 2A: `yolo9_p2-s`를 `imgsz=960`, `1280`으로 각각 fine-tuning 후 `val` 평가.
-  - 실험 2B: 기존 `yolo9_p2-s.run-003.best`에 학습 없이 타일 추론(2×2, overlap 0.2)을 적용해 `val` 평가.
+  - 실험 2B: 기존 `yolo9_p2-s.04c4875f.best`에 학습 없이 타일 추론(2×2, overlap 0.2)을 적용해 `val` 평가.
   - RTX 5070 Ti batch=1 지연 시간(`latency.json`)과 Orin Nano 30 fps 예산(33.3 ms/frame) 대비 가능성을 함께 기록한다.
   - 입력 해상도와 타일 분할은 `change.target=preprocessing`을 쓴다.
     `change.method`는 `imgsz_960`, `imgsz_1280`, `sahi_tile_2x2` 중에서 고른다.
@@ -139,8 +139,8 @@ updated: 2026-12-15
 ### 전략 3 [P1 | 후처리·보정]: 모델별 신뢰도 보정(Temperature Scaling)과 클래스별 NMS·Soft-NMS
 
 - **관찰**:
-  - `dfine-s.run-005.best`는 `conf=0.25`에서 F1 `0.3995`(FP 111,115), `best_conf=0.50`에서 F1 `0.6004`(FP 13,654)다.
-  - `yolo9_p2-s.run-003.best`는 `crowd`에서 Precision `0.8223`으로 높지만 Recall이 `0.4349`로 낮고, `id8245`처럼 겹친 보행자에서 IoU 0.50 미달과 중복 상자가 발생한다.
+  - `dfine-s.7670b377.best`는 `conf=0.25`에서 F1 `0.3995`(FP 111,115), `best_conf=0.50`에서 F1 `0.6004`(FP 13,654)다.
+  - `yolo9_p2-s.04c4875f.best`는 `crowd`에서 Precision `0.8223`으로 높지만 Recall이 `0.4349`로 낮고, `id8245`처럼 겹친 보행자에서 IoU 0.50 미달과 중복 상자가 발생한다.
 - **문제 정의**:
   - 모델 계열마다 신뢰도 분포가 달라 단일 운영 임계값을 쓰기 어렵다.
   - 밀집 보행자 구간에서 표준 hard NMS(`iou=0.6`)가 인접 보행자 상자를 억제할 수 있다.
@@ -228,7 +228,7 @@ updated: 2026-12-15
   - 학습한 `yolo9-s`와 `yolo9_p2-s`의 검증 AP50-95는 `0.2895`와 `0.3448`이다(+0.0553).
     `AP_small`은 `0.2591`과 `0.3209`다(+0.0618).
     이 비교만으로 P2 헤드의 효과를 분리할 수 없다.
-  - 반면 `medium` 이상 객체와 110 도메인에서는 `dfine-s.run-005.best`가 더 강하다(`AP_medium` `0.6791` vs `0.6299`, 110 `AP50-95` `0.5306` vs `0.4982`).
+  - 반면 `medium` 이상 객체와 110 도메인에서는 `dfine-s.7670b377.best`가 더 강하다(`AP_medium` `0.6791` vs `0.6299`, 110 `AP50-95` `0.5306` vs `0.4982`).
   - 지연 시간은 RTX 5070 Ti batch=1 기준 `yolox-s` 5.19 ms < `yolo9-s` 7.69 ms < `dfine-s` 8.76 ms < `yolo9_p2-s` 9.98 ms < `rfdetr-s` 14.00 ms다.
 - **문제 정의**:
   - 소형 객체 강점(`yolo9_p2-s`)과 중형·가림 강점(`dfine-s`), 속도 여유(`yolox-s`)가 모델마다 갈린다.

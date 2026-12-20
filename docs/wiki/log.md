@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.90"
+version: "0.15.0-draft.92"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,15 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | 640 해상도 2분할 v2의 DVC 버전
+- 갱신: [목차](index.md), [DVC 추적](specs/data/dvc-tracking.md)
+- 혼합·110 v2 라벨과 YAML을 등록하고 110 가공 이미지 원본을 캐시에 보존했다. 공유 이미지 복원 절차를 적었다.
+
+## [2026-12-20] schema | 학습 경로 호환 링크 제거와 모델 ID 변경
+- 갱신: [목차](index.md), [평가 프로토콜](specs/evaluation/evaluation-protocol.md), [추론·평가 구조](specs/evaluation/eval-inference-architecture.md), [MLflow 규격](specs/tracking/mlflow-tracking-spec.md), [실험 분류](specs/tracking/experiment-classification-log-design.md)
+- 갱신: [추론 API](plans/phase_2/inference/inference-api-spec.md), [오류 분석](plans/phase_2/evaluation/error-analysis-strategy.md), [평가 보고서](records/experiments/baseline-evaluation-report.md)
+- 학습 폴더의 번호 링크 6개를 제거했다. 학습 모델 5개의 ID는 로컬 실행 UUID 앞 8자를 사용한다. [변경 전 백업](../../README.md#이전-기록-복구)에 경로와 ID 대응표를 보존했다.
 
 ## [2026-12-20] schema | 학습 실행, 검증 실행, 데이터 검수 경로 분리
 - 갱신: [개요](overview.md), [목차](index.md), [학습 기록](specs/training/training-logging-design.md), [학습 구조](specs/training/training-architecture.md), [MLflow 규격](specs/tracking/mlflow-tracking-spec.md), [실험 분류](specs/tracking/experiment-classification-log-design.md)

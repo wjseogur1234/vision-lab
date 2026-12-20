@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.17"
+version: "0.0.0-draft.18"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
@@ -93,6 +93,7 @@ updated: 2026-12-20
 > [!note] 갱신됨 (2026-12-20)
 > 기존 통합 실험과 3분할 평가 26건은 백업 후 MLflow에서 제거했다.
 > 정식 학습 5건은 각각 실험명과 한국 시간 실행명으로 이관했다.
+> 아래 3분할 표에는 평가 당시의 모델 ID를 보존했다. 재평가에는 [현재 모델 ID](../../specs/evaluation/evaluation-protocol.md#3-평가-대상)를 쓴다.
 > 학습 손실 500개와 검증 AP 50개가 로컬 기록과 일치했다.
 > FiftyOne에는 110 v2 97,389장과 검수표를 등록했다.
 > 구 판정은 [복구본](../../../../README.md#이전-기록-복구)에서만 확인할 수 있다.

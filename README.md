@@ -68,7 +68,9 @@ docker compose run --rm lab python scripts/data/validate_dataset.py dataset=dete
 
 `train.json`은 그대로 복사한다. val 뒤에 test를 붙이고 test의 이미지 ID와 라벨 참조를 함께 바꾼다.
 이미지는 원본 경로를 공유한다. 원본 폴더를 보존한다.
-새 데이터와 학습 YAML은 로컬 생성물이다. DVC 포인터가 없는 `-2split` 버전의 실행 기록에는
+두 640 해상도 `-2split-v2` 데이터셋과 학습 YAML을 DVC에 등록했다.
+[가공 데이터 복원 절차](docs/wiki/specs/data/dvc-tracking.md#2분할-v2)를 따라 공유 이미지를 연결한다.
+DVC 포인터가 없는 `-2split` 버전의 실행 기록에는
 train과 val의 COCO JSON, manifest의 SHA-256을 순서대로 이어 다시 해시한 앞 12자리를 쓴다.
 이 값은 이미지 내용을 포함하지 않는다.
 
@@ -310,6 +312,8 @@ MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
 연장 이력은 `metadata/run.json`의 `resumes`에 남긴다.
 이관한 5개 모델의 50에폭 구간 최고 가중치는 `checkpoints/best-epoch-0050.pt`다.
 [모델 레지스트리](configs/eval/models.yaml)에서 경로와 해시를 확인한다.
+학습 모델 ID는 `<모델>.<로컬 실행 UUID 앞 8자>.best` 형식이다. 예를 들어 P2는 `yolo9_p2-s.04c4875f.best`다.
+학습 재개 시에는 `train/<실험명>/<실행명>/`의 실제 경로를 쓴다.
 
 ## 이전 기록 복구
 
@@ -319,6 +323,8 @@ MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
 [경로 분리 직전의 백업](outputs/backups/2026-12-20_14-29/)에는 MLflow DB, 변경 전 설정과 실행 기록, 경로 대응표 `plan.json`이 있다.
 이 사본은 경로 변경분만 복원하는 용도다. 처음 백업한 `train/`의 가중치는 사용 중인 가중치와 하드 링크로 연결되어 있다.
 `backup-sha256.json`은 최초 복구본의 해시를 담는다.
+[호환 링크 제거 전 백업](outputs/backups/2026-12-20_14-44/)의 `migration.json`에는 이전 경로와 모델 ID의 대응표가 있다.
+`original/`에는 수정 전 파일이, `mlflow.db`에는 태그 수정 전 DB가 있다.
 복구 확인은 별도 디렉터리와 빈 Docker 볼륨에서 한다. 운영 볼륨에 덮어쓰지 않는다.
 
 ## DVC 데이터 관리

@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 status: 진행
 tags: [api, inference, design]
 phase: [2]
 sources: ["wiki/specs/evaluation/eval-inference-architecture.md", "wiki/plans/phase_2/evaluation/evaluation-spec.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # 추론 API 설계
@@ -89,7 +89,7 @@ flowchart LR
 ```json
 {"schema_version": 1,
  "request_id": "6f1c...",
- "model_id": "yolo9_p2-s.run-003.best",
+ "model_id": "yolo9_p2-s.04c4875f.best",
  "image": {"width": 1920, "height": 1080},
  "detections": [{"category_id": 1, "category_name": "person", "bbox": [812.4, 401.0, 22.5, 61.3], "score": 0.83}],
  "latency_ms": {"inference": 7.4, "total": 9.1}}
@@ -142,7 +142,7 @@ flowchart LR
 `GET /v1/health` 응답:
 
 ```json
-{"status": "ready", "model_id": "yolo9_p2-s.run-003.best", "device": "cuda:0"}
+{"status": "ready", "model_id": "yolo9_p2-s.04c4875f.best", "device": "cuda:0"}
 ```
 
 - `status` 값: `loading`, `ready`, `error`.

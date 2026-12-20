@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.46"
+version: "0.8.0-draft.48"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -58,7 +58,7 @@ updated: 2026-12-20
 
 ### 데이터
 - [raw-manifest](specs/data/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
-- [dvc-tracking](specs/data/dvc-tracking.md) — 가공 데이터셋, 추출 프레임, YAML과 가중치의 DVC 추적 범위
+- [dvc-tracking](specs/data/dvc-tracking.md) — 2분할 v2와 공유 이미지 복원, 가공 데이터·YAML·가중치의 추적 범위
 - [metadata-schema](specs/data/metadata-schema.md) — 이미지·정답 상자별 메타데이터, 항목 없음과 값 미상 구분
 
 ### 학습
@@ -67,7 +67,7 @@ updated: 2026-12-20
 
 ### 추론·평가
 - [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md) — 추론·평가 공통 실행 절차와 예측, 지표, 비교 결과의 파일 형식
-- [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개, 2분할 v2 검증과 기존 test 구분, 짝짓기와 지표 계산
+- [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개와 모델 ID, 2분할 v2 검증과 기존 test 구분, 짝짓기와 지표 계산
 - [quantitative-evaluation](specs/evaluation/quantitative-evaluation.md) — 정량 평가 방법. 전체·환경별 성능 비교와 검토 대상 선정
 - [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — 정성 평가 방법. 사례 선별, 상자 대조, 실패 원인 가설과 검증
 

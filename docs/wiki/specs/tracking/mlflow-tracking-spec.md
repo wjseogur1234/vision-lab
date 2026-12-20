@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.5.0-draft.17"
+version: "0.5.0-draft.18"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
@@ -92,7 +92,8 @@ MLflow에서 experiment는 관련 run을 묶는다.
 `<모델>[_<백본>][_<넥>]_<데이터셋>_<변형>[_<조건>]`을 쓴다.
 영문은 소문자로 통일한다. 요소 사이에는 밑줄을 쓴다.
 요소 안의 공백과 밑줄은 하이픈으로 통일한다.
-기존 모델 ID와 가중치 해시는 바꾸지 않는다.
+학습 모델의 `model.id`는 [학습 기록 코드](../../../../src/tracking/train.py)에서 `<모델>.<로컬 실행 UUID 앞 8자>.best`로 만든다.
+기존 학습 5건에도 같은 규칙을 적용했다. 가중치 해시와 MLflow의 실행 ID, LoggedModel ID, 등록 버전은 유지했다.
 
 | 작업 | 실험명 예시 |
 |---|---|
@@ -127,7 +128,7 @@ MLflow Run ID와 로컬 UUID로 실행을 추적한다.
 - [실험 색인](../../../../outputs/runs/detect/EXPERIMENTS.md)은 실험명과 실행명을 구분한다.
 - `data/train/`에 학습 데이터 검수표를, `data/valid/`에 데이터 품질·누출 검사 결과를 둔다.
 - 모델 평가 결과 두 개를 비교한 표는 `valid/compare/`에 쓴다.
-- 이전 `train/run-NNN__…` 경로는 호환 링크다.
+- 이전 학습 경로를 가리키는 호환 링크 6개를 제거했다. 재개할 때는 실험명과 실행명이 포함된 경로를 사용한다.
   기존 학습 5건과 초기 가중치 확인 1건은 새 경로로 이관했다.
   이관 전 50에폭에서 100에폭으로 늘린 기록에는 최종 계획을 반영했다.
   이후 재개는 같은 폴더를 유지한다.
@@ -325,7 +326,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 
 | param | 내용 |
 |---|---|
-| `model.id` | 레지스트리 모델 ID. 예: `yolo9_p2-s.run-003.best` |
+| `model.id` | 레지스트리 모델 ID. 예: `yolo9_p2-s.04c4875f.best` |
 | `model.weights`, `model.weights_sha256` | 가중치 경로와 SHA-256 앞 12자리 |
 | `model.class_map` | 예: `{0: 1}` |
 | `model.train_run_dir` | 학습 실행 폴더. 사전 학습은 `none` |

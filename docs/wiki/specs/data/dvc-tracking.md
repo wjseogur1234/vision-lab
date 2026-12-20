@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.23"
+version: "0.0.0-draft.24"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0]
 sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -101,6 +101,37 @@ optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
 1. `lab`의 임시 폴더에 작은 복제본을 만들었다. 원본 폴더 2개와 추출 폴더 1개를 링크로 걸었다.
 2. 복제본에 `dvc add`를 실행했다. 포인터에는 링크가 아닌 파일 1개만 들어갔다.
 3. 실제 `detect-person-all`에도 실행했다. 7초 걸렸다. 포인터의 파일 수는 8개다.
+
+## 2분할 v2
+
+혼합과 110 전용의 640 해상도 검증셋을 각각 DVC로 추적한다.
+각 포인터에는 COCO JSON 두 개와 manifest, issues, exclusions, metadata, splits가 포함된다.
+공유 이미지가 있는 원본 가공본을 함께 복원해야 한다.
+
+| 가공본 | DVC 디렉터리 MD5 앞 12자 | 파일 수 | 이미지 위치 |
+|---|---|---:|---|
+| [혼합 v2](../../../../data/processed/detect-person-all-640-2split-v2.dvc) | `331af71b4754` | 7 | [혼합 원본](../../../../data/processed/detect-person-all-640.dvc) |
+| [110 v2](../../../../data/processed/detect-person-110-100k-640-2split-v2.dvc) | `f07edd010e15` | 7 | [110 원본](../../../../data/processed/detect-person-110-100k-640.dvc) |
+
+학습 YAML은 [혼합](../../../../configs/data/detect-person-all-640-2split-v2.yaml.dvc)과
+[110](../../../../configs/data/detect-person-110-100k-640-2split-v2.yaml.dvc)의 포인터에서 복원한다.
+두 데이터셋의 라벨과 분할이 바뀌면 해당 포인터와 YAML을 함께 갱신한다.
+변경 전의 SHA-256 요약값과 DVC MD5는 계산 대상이 다르다.
+
+현재 프로젝트에 DVC 원격 저장소가 없다. 아래 명령은 DVC 캐시가 있는 별도 복구 환경에서 실행한다.
+`images` 링크가 없는 경우에만 새로 연결한다. 기존 링크와 원본은 유지한다.
+
+```bash
+docker compose run --rm lab bash -eu -c '
+for base in detect-person-all-640 detect-person-110-100k-640; do
+  dir="data/processed/$base-2split-v2"
+  dvc checkout "data/processed/$base.dvc" "$dir.dvc" "configs/data/$base-2split-v2.yaml.dvc"
+  if [ ! -e "$dir/images" ] && [ ! -L "$dir/images" ]; then
+    ln -s "../$base/images" "$dir/images"
+  fi
+  test -d "$dir/images"
+done'
+```
 
 ## 2. 명령
 

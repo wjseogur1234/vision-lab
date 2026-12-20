@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.6.0"
+version: "0.6.1"
 tags: [mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [2]
 sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -168,7 +168,7 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 | 변경 | `change.scope` | `single`, `multi` | O | O |
 | 변경 | `change.secondary_targets` | 보조 변경 축 쉼표 목록 또는 `none` | O | O |
 | 모델 | `model.family` | `configs/train/model/` 이름 (예: `yolo9_p2-s`) | O | O |
-| 모델 | `model.id` | 레지스트리 ID (학습 시 `<model>.<seq>`) | O | O |
+| 모델 | `model.id` | 레지스트리 ID (학습 시 `<모델>.<로컬 실행 UUID 앞 8자>.best`) | O | O |
 | 모델 | `model.role` | `initial_baseline`, `finetuned`, `current_best`, `candidate` | O | O |
 | 모델 | `model.logged_id` | 연결된 MLflow `LoggedModel` ID (`m-...`) | O | O |
 | 데이터 | `dataset.name` | 데이터셋 이름 (예: `detect-person-all-640`) | O | O |
@@ -247,8 +247,8 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 | **Model Registry** | `mlflow.register_model(f"models:/{lm.model_id}", "person-detector")` + `MlflowClient.set_registered_model_alias("person-detector", alias, version)` | 공식 모델(기준 가중치·후보 모델·기준 모델)만 버전 등록. 가중치 복사 없이 `models:/<model_id>` URI로 등록 | 상단 전역 **Models** 탭 (`person-detector`) |
 
 - **`LoggedModel` 이름 제약 (MLflow 3.18.0 검증)**:
-  - `/`, `:`, `.`, `%`, `"`, `'` 문자는 금지된다(`yolo9_p2-s.run-008` 불가).
-  - 표준 형식: `<model_family>__<seq>` (예: `yolo9_p2-s__run-008`, `yolo9-s__pretrained`).
+  - `/`, `:`, `.`, `%`, `"`, `'` 문자는 금지된다(`yolo9_p2-s.04c4875f.best` 불가).
+  - 새 학습은 `<모델>__<로컬 실행 UUID 앞 8자>`로 기록한다. 이관된 학습 5건은 실험명을 유지한다.
 - **Registered Model과 MLflow 3 표준 Alias 규칙** (구 Stage `Staging`/`Production` 대신 Alias 사용):
   - Registered Model 이름: 연구 문제당 1개 — `person-detector` (향후 `person-tracker`).
   - Alias 매핑:
