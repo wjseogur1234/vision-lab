@@ -2,7 +2,6 @@
 
 ## git commit 할 때
 
-- 커밋하기 전에 항상 커밋 메시지와 대상 파일을 사용자에게 보여주고 검토를 받은 뒤 진행한다.
 - 커밋 메시지는 [Conventional Commits](https://www.conventionalcommits.org/) 형식을 따른다.
   - 형식: `<type>(<scope>): <description>` (scope는 생략 가능)
   - 주요 type: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
@@ -12,7 +11,6 @@
   - 문서 커밋에는 `docs/` 아래 파일과 `.md` 파일만 담는다.
   - 코드 커밋에는 문서와 테스트를 뺀 나머지를 담는다.
   - 테스트 커밋에는 `tests/`만 담는다. 예: `test(train): session 재개 흐름 검증`
-  - 모든 커밋의 메시지와 대상 파일을 함께 보여주고 검토를 받는다.
 
 ## 테스트 지침
 
