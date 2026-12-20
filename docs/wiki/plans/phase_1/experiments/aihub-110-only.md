@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 status: 대기
 tags: [aihub-110, training, person-detection]
 phase: [0, 1, 2]
-sources: ["wiki/plans/phase_1/experiments/aihub-110-comparison.md","wiki/records/datasets/aihub-110-child-zone.md","wiki/plans/phase_0/data/dataset-split-plan.md","wiki/plans/phase_1/experiments/aihub-110-mixed.md"]
+sources: ["wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_1/experiments/aihub-110-mixed.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md"]
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # AI Hub 110 단독 학습
@@ -20,21 +20,29 @@ EXP-01은 110 학습 이미지만 사용한다.
 
 ## 1. 데이터 준비
 
+> [!note] 갱신됨 (2026-12-20)
+> 기존 실험안의 학습 후보는 **혼합 train에서 출처가 110인 9,842장**이다.
+> 별도 110 전용 v2 train 70,000장은 검수용으로 관리한다.
+> 이 계획은 학습량을 늘리는 변형과 구분한다. EXP-01은 아직 실행하지 않았다.
+
 [110 원본](../../../records/datasets/aihub-110-child-zone.md)에서 이미지와 라벨이 연결된 프레임은 111,300장이다.
-첫 실험은 [기존 분할](../../phase_0/data/dataset-split-plan.md)의 영상당 38장을 유지한다.
+첫 실험안은 [기존 혼합 분할](../../phase_0/data/dataset-split-plan.md)의 영상당 38장을 유지한다.
+[혼합 v2 목록](../../../../../data/processed/detect-person-all-640-2split-v2/manifest.csv)의 110 행을 기준으로 한다.
 
-| 분할 | 중복 정리 전 이미지 | 이 중 배경 이미지 | 용도 |
+| 110 구간 | 이미지 | 배경 이미지 | 용도 |
 |---|---:|---:|---|
-| train | 9,842 | 354 | 중복 정리 후 학습 |
-| val | 2,128 | 94 | 후보 비교 |
-| test | 2,128 | 91 | 최종 평가용으로 보존 |
+| 혼합 v2 train | 9,842 | 354 | 학습 입력 후보 |
+| 혼합 v2 val | 3,876 | 158 | 110 구간과 배경 오검출 비교 |
+| 별도 110 전용 v2 val | 27,389 | 0 | 추가 검증 |
 
-1. 혼합 데이터의 학습 목록에서 출처가 110인 행을 고른다.
-2. 공통 기준에 따라 분할 간 중복을 제거한다.
-3. 이미지 ID로 COCO 라벨을 연결한다.
-   보행자 상자가 없는 배경 이미지도 유지한다.
-4. 영상별 장수와 촬영 묶음의 분할을 확인한다.
-   학습 목록에 101 이미지가 없는지 검사한다.
+기존 val 2,128장과 test 2,128장을 합쳐 4,256장이 됐다.
+이 중 380장을 제외해 혼합 v2의 110 검증 이미지 3,876장을 확정했다.
+[촬영 묶음 제외 기준](../../../records/experiments/baseline-evaluation-report.md#제외-기준과-한계)을 따른다.
+
+1. 혼합 train의 110 행을 골라 원본 파일명과 COCO 이미지 ID를 대조한다.
+2. 해당 사람 상자와 배경 이미지를 유지한다. 원본 혼합 데이터는 변경하지 않는다.
+3. 학습 목록에 101 이미지가 없는지 확인한다.
+4. 학습·검증 간 영상과 촬영 묶음의 중복을 확인한다.
 
 ## 2. 학습과 비교
 
@@ -43,7 +51,8 @@ EXP-01은 110 학습 이미지만 사용한다.
   P2 검출층은 새로 학습한다.
 - 각 모델의 초기 상태를 A·[B](aihub-110-mixed.md)·EXP-04에 똑같이 적용한다.
 - 110 검증 결과를 EXP-04와 비교한다.
-  배경 94장 중 오검출이 한 번이라도 발생한 장수를 따로 센다.
+  혼합 v2의 110 배경 158장 중 오검출이 한 번이라도 발생한 장수를 따로 센다.
+  110 전용 v2의 배경 오검출률은 산출 불가로 표시한다.
 
 ## 3. 완료 조건
 

@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.55"
+version: "0.8.0-draft.56"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -36,10 +36,10 @@ updated: 2026-12-20
 - **진행** [baseline-spec](plans/phase_1/baseline/baseline-spec.md) — 기준 모델 후보와 합격 기준 초안, Orin Nano 30 fps 목표
 
 #### 학습 실험 (`experiments`)
-- **대기** [aihub-110-comparison](plans/phase_1/experiments/aihub-110-comparison.md) — 세 학습 방법의 대조군, 분할, 평가 조건
-- **대기** [aihub-110-only](plans/phase_1/experiments/aihub-110-only.md) — 방법 A, 110 단독 학습과 101 단독 대조군
-- **대기** [aihub-110-mixed](plans/phase_1/experiments/aihub-110-mixed.md) — 방법 B, 110과 101의 학습 이미지 비율 조정
-- **대기** [aihub-110-finetuning](plans/phase_1/experiments/aihub-110-finetuning.md) — 방법 C, 기존 혼합 학습 가중치로 110 추가 학습
+- **대기** [aihub-110-comparison](plans/phase_1/experiments/aihub-110-comparison.md) — EXP-00~04의 학습 조건, 혼합·110 전용 v2 검증 구분
+- **대기** [aihub-110-only](plans/phase_1/experiments/aihub-110-only.md) — 방법 A, 혼합 train 중 110 단독 학습과 101 대조군
+- **대기** [aihub-110-mixed](plans/phase_1/experiments/aihub-110-mixed.md) — 방법 B, 학습 이미지 투입 비율 70대 30 제안
+- **대기** [aihub-110-finetuning](plans/phase_1/experiments/aihub-110-finetuning.md) — 방법 C, P2와 D-FINE의 첫 50에폭 최고점에서 110 추가 학습
 
 ### Phase 2 — 추론, 평가, API
 
@@ -94,9 +94,9 @@ updated: 2026-12-20
 중분류는 `records/`의 주제 폴더와 같다: 실험 결과 `experiments/`, 원본 데이터셋 `datasets/`, LibreYOLO `libreyolo/`. [records 규칙](records/AGENTS.md#주제-폴더)을 따른다.
 
 ### 실험 결과
-- [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) — 모델 5개의 50에폭 학습 결과, 검증 mAP와 연산량
-- [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 비교 가중치와 평가 조건, 2분할 v2 검사 및 이전 3분할 결과
-- [evaluation-code-review](records/experiments/evaluation-code-review.md) — LibreYOLO 추론·평가 코드 리뷰, 멘토 지적과 추가 발견 사항, 개선 순서와 검증 방법
+- [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) — 학습 5건의 첫 50에폭과 전체 100에폭 비교, 에폭별 mAP와 실행 ID
+- [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 평가용 모델 ID, 혼합·110 전용 v2 검증셋과 메타데이터, 과거 3분할 결과
+- [evaluation-code-review](records/experiments/evaluation-code-review.md) — 추론·평가 코드의 임계값·지연 측정 수정 결과와 미검증 항목
 
 ### 원본 데이터셋
 - [aihub-101-cctv](records/datasets/aihub-101-cctv.md) — AI Hub 101 CCTV 이미지와 COCO 라벨, 보행자 범주 ID 7

@@ -1,15 +1,16 @@
 ---
 type: overview
-version: "0.6.0-draft.39"
+version: "0.6.0-draft.40"
 tags: [overview]
-sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-11-16
 updated: 2026-12-20
 ---
 
 # Overview — vision-lab
 
-> [!note] 진행 상태는 2026-12-14 기준이다.
+> [!note] 갱신됨 (2026-12-20)
+> 모델 5종의 연장 학습이 끝났다. [평가 보고서](records/experiments/baseline-evaluation-report.md)에서 v2 재평가 준비 상태를 확인한다.
 
 이 페이지는 프로젝트 전체를 한 번에 설명한다.
 자세한 내용은 각 절의 링크를 따라 읽는다.
@@ -36,7 +37,7 @@ updated: 2026-12-20
 |---|---|---|
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
-| Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의 초안을 썼다. 확정이 남았다 |
+| Phase 1 | 학습, 실험 관리 | 5종 모두 50에폭에서 100에폭까지 연장 완료. 대표 모델 선정 대기 |
 | Phase 2 | 추론, 평가 검증, 체크포인트 비교, API 설계 | 3분할 비교를 기록했다. 새 2분할 v2의 데이터 검사를 마쳤다. 모델 재평가는 대기 중이다. [평가 보고서](records/experiments/baseline-evaluation-report.md) · [API 설계](plans/phase_2/inference/inference-api-spec.md) |
 | Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
@@ -50,15 +51,15 @@ updated: 2026-12-20
 - SSD에 저장할 640×360 해상도 축소본 `detect-person-all-640`(100,279장)을 만들고 DVC에 등록했다(2026-12-07). [ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md)
 - `yolo9_p2-s`가 `yolo9-s` 가중치를 옮겨 받아 1 epoch 스모크를 마쳤다(2026-12-08). [libreyolo-models](records/libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
 - `rfdetr-s` 학습 설정과 의존성(`rfdetr-train`, `torch-hungarian`, C 컴파일러)을 추가했다(2026-12-09~10).
-- 기준선 50 epoch 학습 5개를 마쳤다(2026-12-08~10). `yolo9_p2-s`가 val mAP50-95 0.3450으로 가장 높다. [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md)
-- 5개 모두 epoch 30~40에서 최고점이고 epoch 50에서 떨어졌다. 원인은 확인하지 않았다. [5.2절](records/experiments/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
-- 50 epoch 학습 5개를 재개해 100 epoch까지 늘리고 있다(2026-12-13~). [학습 연장](specs/training/training-logging-design.md#학습-연장)
-  - `yolox-s`, `yolo9_p2-s`, `yolo9-s`를 마쳤다. `dfine-s`는 학습 중이고 `rfdetr-s`는 대기 중이다.
-  - 마친 3개의 val mAP50-95 최고점은 0.006~0.010 올랐다. 최고 epoch는 80~90이고, epoch 100에서 다시 떨어졌다.
-  - 50 epoch 학습의 최고 가중치는 각 실행의 `weights/best-epoch-0050.pt`에 보존했다. 평가는 이 사본을 쓴다.
-  - 50 epoch 시점의 `last.pt`는 기준 가중치 v2로 DVC에 등록했다. [dvc-tracking](specs/data/dvc-tracking.md)
+- 2026-12-08~10에 시작한 혼합 학습 5건을 12월 13~15일에 100에폭까지 연장했다.
+  [학습 비교표](records/experiments/baseline-comparison-e50.md#1-요약)는 기존 val 기준이다.
+  YOLOX-S·YOLO9-S·P2의 최고점은 80~90에폭으로 바뀌었다.
+  D-FINE-S·RF-DETR-S의 최고점은 30에폭이다.
+- [기준선 그룹](http://127.0.0.1:5000/#/experiments/9)은 `detect-person-all-640_baseline`이다.
+  [현재 평가](records/experiments/baseline-evaluation-report.md#평가에-사용할-체크포인트)는 첫 50에폭의 최고점 `weights/best-epoch-0050.pt`를 사용한다.
+  [DVC](specs/data/dvc-tracking.md#1-추적-대상)에는 외부 원본 4개와 최고점·종료본 각 5개를 등록했다.
 - Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](plans/phase_2/roadmap/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
-- Phase 2에서 모델 4종의 파인튜닝 전후를 비교했다.
+- 기존 3분할에서 모델 4종의 파인튜닝 전후를 비교했다. 2분할 v2의 모델 평가는 대기 중이다.
   [P2 비교](records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교)는 학습한 YOLO9-S를 기준으로 삼았다.
   [모델별 파인튜닝 전후 비교](records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
@@ -267,7 +268,8 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 ### 5.3 확인한 성능
 
-모델 비교는 [학습 중 검증 결과](records/experiments/baseline-comparison-e50.md)와 [최종 평가 결과](records/experiments/baseline-evaluation-report.md#테스트-결과)를 본다.
+[학습 중 검증 결과](records/experiments/baseline-comparison-e50.md)와 [과거 3분할 평가](records/experiments/baseline-evaluation-report.md#기존-3분할-실험)를 구분한다.
+[2분할 v2](records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)는 데이터 검사 결과만 있다.
 아래 표는 초기 동작 확인 기록이다.
 
 | 실행 | 데이터 | epoch | val mAP50 | val mAP50-95 | 시간 |
@@ -296,8 +298,8 @@ docker compose run --rm lab python scripts/train/run_training.py \
 | 학습용 해상도 축소본(640×360)은 SSD에 둔다 | [ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md) |
 | 장소 배정은 지역 탐색 유지. sklearn 분할은 쓰지 않음 | [dataset-split-plan 4.4절](plans/phase_0/data/dataset-split-plan.md#44-배정-도구-비교-2026-12-07) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](specs/adr/adr-0002-scripts-by-output-stage.md) |
-| 작업별 결과 폴더와 `run-` 접두사 | [ADR-0011](specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md) |
-| 학습·평가 Experiment 분리와 로컬 스모크 | [ADR-0009](specs/adr/adr-0009-experiment-classification-and-log-separation.md) |
+| 한국 시각으로 실행명과 폴더명 통일 | [현재 실행명 규칙](specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙) · [이전 ADR-0011](specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md) |
+| 데이터셋·연구 목적별 Experiment와 로컬 스모크 | [현재 실험명 규칙](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙) · [ADR-0009](specs/adr/adr-0009-experiment-classification-and-log-separation.md) |
 | 데이터셋은 같은 이름으로 다시 생성할 때 버전을 붙인다 | [ADR-0005](specs/adr/adr-0005-processed-dataset-names.md) |
 | MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](specs/training/training-architecture.md#10-libreyolo-연동-지점) |
 | git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](specs/tracking/mlflow-tracking-spec.md#52-필수-tags) |
@@ -308,7 +310,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 - `v2` 장소 배정 안을 고정해야 한다. ([dataset-split-plan 7절](plans/phase_0/data/dataset-split-plan.md#7-정해야-할-것))
 - 배경 비율(현재 10%)과 카메라별 프레임 상한을 정해야 한다.
 - 101 단독 학습과 101·110 혼합 학습의 결과를 비교해야 한다.
-- 110 배경 이미지 부족을 어떻게 다룰지 정해야 한다.
+- [110 전용 v2에는 배경 이미지가 없다](records/experiments/baseline-evaluation-report.md#메타데이터와-배경-오검출). 혼합 v2의 110 배경 158장 외에 추가 자료가 필요한지 검토한다.
 - DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법을 정해야 한다. ([dvc-tracking 1.1절](specs/data/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
 - DVC 원격 저장소를 정해야 한다.
 - 101 라벨의 `guideline`이 무엇인지 확인해야 한다. ([aihub-101-cctv 3.3절](records/datasets/aihub-101-cctv.md#33-라벨-json-형식))
@@ -331,7 +333,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 8. [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개와 비교 조건
 9. [정량 평가 방법](specs/evaluation/quantitative-evaluation.md) — 전체와 환경별 성능 비교
 10. [정성 평가 방법](specs/evaluation/qualitative-evaluation.md) — 검토할 장면 선별과 실패 원인 분석
-11. [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교) — 파인튜닝 전후 결과
+11. [학습 비교](records/experiments/baseline-comparison-e50.md) · [평가 보고서](records/experiments/baseline-evaluation-report.md) — 학습 이력, v2 검증 기준과 과거 성능
 12. [error-analysis-strategy](plans/phase_2/evaluation/error-analysis-strategy.md) — 실패 사례와 후속 실험
 
 전체 목록은 [index](index.md)에 있다.

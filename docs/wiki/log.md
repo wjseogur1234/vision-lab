@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.100"
+version: "0.15.0-draft.101"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,13 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] query | 기준선 연장 결과와 2분할 v2 실험 기준 대조
+- 갱신: [목차](index.md), [개요](overview.md), [학습 비교](records/experiments/baseline-comparison-e50.md), [평가 보고서](records/experiments/baseline-evaluation-report.md), [코드 리뷰](records/experiments/evaluation-code-review.md)
+- 갱신: [110 비교 기준](plans/phase_1/experiments/aihub-110-comparison.md), [단독 학습](plans/phase_1/experiments/aihub-110-only.md), [혼합 학습](plans/phase_1/experiments/aihub-110-mixed.md), [단계별 파인튜닝](plans/phase_1/experiments/aihub-110-finetuning.md)
+- 학습 5건의 100에폭 기록과 MLflow 지표 600건을 대조했다. 비교에는 첫 50에폭 구간의 최고 가중치를 유지한다.
+- 기존 혼합 데이터의 분할 간 동일 파일 27쌍을 확인했다. 혼합 v2의 110 구간과 110 전용 v2의 배경 이미지 수를 구분했다.
+- 독립 v2 평가와 후속 학습은 대기 상태다. 이전 3분할 수치는 과거 기록으로 유지했다.
 
 ## [2026-12-20] schema | FiftyOne 평가·비교 뷰를 실행 시각으로 통일
 - 갱신: [목차](index.md), [정성 평가](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰), [추론·평가 구조](specs/evaluation/eval-inference-architecture.md)

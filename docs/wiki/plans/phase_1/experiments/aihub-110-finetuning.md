@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 status: 대기
 tags: [aihub-110, finetuning, person-detection]
 phase: [0, 1, 2]
-sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md","wiki/records/experiments/baseline-evaluation-report.md","wiki/specs/training/training-logging-design.md","wiki/plans/phase_1/experiments/aihub-110-comparison.md"]
+sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/training/training-logging-design.md", "wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-comparison-e50.md", "../configs/eval/models.yaml"]
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # AI Hub 110 단계별 파인튜닝
@@ -20,18 +20,22 @@ EXP-03은 혼합 학습 모델을 110에 맞춰 추가 학습한다.
 
 ## 1. 1단계 가중치 선택
 
-첫 비교에는 [50에폭 평가](../../../records/experiments/baseline-evaluation-report.md)에 사용한 가중치를 제안한다.
-이렇게 하면 EXP-00과 시작점이 같다.
+> [!note] 갱신됨 (2026-12-20)
+> EXP-00의 두 후보는 100에폭 학습을 마쳤다.
+> EXP-03의 110 추가 학습은 대기 중이다.
 
-| 모델 | 학습 실행 | 50에폭 구간의 최고 에폭 |
-|---|---|---:|
-| yolo9_p2-s | run-003 | 30 |
-| dfine-s | run-005 | 30 |
+첫 비교는 [현재 평가 레지스트리](../../../../../configs/eval/models.yaml)의 EXP-00과 시작점을 맞춘다.
+두 후보의 공통 파일명은 `weights/best-epoch-0050.pt`다.
+표의 시각 링크는 각 체크포인트의 DVC 포인터를 연다.
 
-각 실행의 `weights/checkpoint/best_e50.pt`를 쓴다.
-[학습 연장 기록](../../../specs/training/training-logging-design.md)에서 보존 방식을 확인한다.
-100에폭까지의 최고 가중치는 별도 후보로 둔다.
-파일 해시가 같으면 중복 실험을 생략한다.
+| 모델 ID | 학습 실행 (KST) | 선택 에폭 | SHA-256 앞 12자 |
+|---|---|---:|---|
+| `yolo9_p2-s.04c4875f.best` | [2026-12-08-21-29-38-000000](../../../../../outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt.dvc) | 30 | `c82c2c6db0ca` |
+| `dfine-s.7670b377.best` | [2026-12-09-18-50-12-000000](../../../../../outputs/runs/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) | 30 | `4c88bd05b16d` |
+
+[연장 결과](../../../records/experiments/baseline-comparison-e50.md#1-요약)에서 P2의 전체 최고점은 80에폭이다.
+P2의 `weights/best.pt`를 쓰면 출발점도 달라진다. 별도 변형으로 구분한다.
+D-FINE-S의 두 최고점 파일은 해시가 같다. 같은 조건으로 중복 실행할 필요가 없다.
 
 ## 2. 2단계 시작 절차
 
@@ -45,7 +49,7 @@ EXP-03은 혼합 학습 모델을 110에 맞춰 추가 학습한다.
    옵티마이저와 학습률 일정을 새로 시작한다.
    기존 실행의 에폭을 늘리는 `resume`은 쓰지 않는다.
 5. 추가 학습률, 갱신 횟수와 검증 간격을 미리 정한다.
-   110 단독 학습 중 101 검증 성능도 함께 기록한다.
+   [공통 검증셋](aihub-110-comparison.md#3-평가와-선택)에서 110 미검출과 101 성능을 함께 확인한다.
 
 ## 3. 비교와 완료 조건
 

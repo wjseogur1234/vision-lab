@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.3"
 status: 대기
 tags: [aihub-110, sampling, person-detection]
 phase: [0, 1, 2]
-sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md","wiki/plans/phase_0/data/dataset-split-plan.md","wiki/plans/phase_1/experiments/aihub-110-comparison.md"]
+sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # AI Hub 110 중심 혼합 학습
@@ -18,10 +18,15 @@ EXP-02는 110과 101을 처음부터 함께 학습한다.
 > 101의 다양한 배경을 섞으면 110의 재현율을 유지하면서
 > 배경 오검출을 줄일 수 있는가?
 
+> [!note] 갱신됨 (2026-12-20)
+> 70대 30은 EXP-02의 제안 비율이다. 실제 학습은 대기 중이다.
+> [기존 학습](../../../records/experiments/baseline-comparison-e50.md)은 원래 혼합 train을 사용했다.
+
 ## 1. 혼합 비율
 
 [기존 혼합 학습](../../phase_0/data/dataset-split-plan.md)은 70,169장 중 110이 9,842장이다.
-110의 비중은 약 14%다.
+나머지 60,327장은 101이다. 110의 비중은 약 14%다.
+[혼합 v2](../../../../../data/processed/detect-person-all-640-2split-v2.dvc)도 이 train을 유지한다.
 첫 실험은 110 비중을 70%로 제안한다.
 비율은 학습에 투입한 이미지 횟수를 기준으로 계산한다.
 같은 이미지를 두 번 쓰면 두 번 센다.
@@ -42,14 +47,15 @@ EXP-02는 110과 101을 처음부터 함께 학습한다.
 4. 학습기가 표본의 반복 횟수를 유지하는지 확인한다.
    실제 투입 비율과 고유 이미지 수를 출처별로 기록한다.
    표본 추출 기능은 구현 여부를 확인한 뒤 적용한다.
-5. 검증에는 원래 출처별 목록을 쓴다.
-   검증 이미지에 70대 30 비율을 적용하지 않는다.
+5. 검증에는 [공통 v2 목록](aihub-110-comparison.md#3-평가와-선택)을 그대로 쓴다.
+   70대 30 비율은 학습 표본 추출에만 적용한다.
+   혼합 v2에서 출처별 차이를 확인한다. 110 전용 v2는 별도로 보고한다.
 
 ## 3. 결과 해석과 완료 조건
 
 A와 비교하면 같은 학습량에서 110 일부를 101로 바꾼 효과를 볼 수 있다.
 EXP-00은 기존 성능을 확인하는 참고값이다.
-학습량과 중복 제거 조건도 달라질 수 있다.
+같은 v2 검증 목록을 써도 EXP-00과 총 학습량이 다를 수 있다.
 
 - [ ] 두 모델의 실제 투입 횟수와 출처별 배경 비율을 확인했다.
 - [ ] A 대비 110 미검출과 배경 오검출 증감을 기록했다.
