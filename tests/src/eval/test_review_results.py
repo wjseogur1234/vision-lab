@@ -8,7 +8,14 @@ from pathlib import Path
 import pytest
 
 from eval.metrics import evaluate_predictions
-from eval.review_results import comparison_selections, find_review_runs, review_boxes, review_rows
+from eval.review_results import (
+    comparison_selections,
+    evaluation_metadata,
+    find_review_runs,
+    review_boxes,
+    review_rows,
+    view_identity,
+)
 from infer.schema import Detection, ImagePrediction, read_predictions_jsonl, write_predictions_jsonl
 from tracking.provenance import short_sha256
 from utils.file_io import sha256_file, write_json
@@ -281,26 +288,82 @@ def test_two_evaluations_of_one_model_use_different_fields(tmp_path):
     assert set(find_review_runs(tmp_path, "people", "abc", 1)) == {"m1", "m2"}
 
 
+def test_review_view_names_use_the_original_timestamp_and_keep_uuid_fields(tmp_path):
+    run = tmp_path / "2026-12-20-08-10-11-000000"
+    uid = "12345678-9abc-4000-8012-abcdef000000"
+    record = {
+        "run_id": uid, "run_name": run.name, "mlflow_run_name": run.name,
+        "model_id": "yolo9_p2-s.04c4875f.best", "experiment_name": "custom experiment",
+        "mlflow": {"run_id": "mlflow-id"},
+        "predictions_sha256": "a", "matches_sha256": "b",
+    }
+    data = evaluation_metadata(run, record, {"conf": 0.25, "iou": 0.5})
+    assert data["views"] == {
+        "all": run.name, "tp": run.name + "-tp",
+        "fp": run.name + "-fp", "fn": run.name + "-fn",
+    }
+    assert data["run_id"] == uid
+    assert data["model"] == record["model_id"]
+    assert data["mlflow_run_id"] == "mlflow-id"
+    assert data["experiment_name"] == "custom experiment"
+    assert data["prediction_field"] == "pred_12345678"
+    assert data["missed_field"] == "eval_12345678_fn"
+    assert view_identity(run, {"id": uid})["mlflow_run_id"] is None
+
+
+@pytest.mark.parametrize("stamp", [
+    "run-003", "2026-12-20-08-10-11-000", "2026-02-30-08-10-11-123456",
+    "2026-12-20-08-10-11-123456_dfine-s", "2026-12-20-08-10-11-123456-tp",
+])
+def test_invalid_review_timestamps_do_not_create_display_names(tmp_path, stamp):
+    with pytest.raises(ValueError, match="timestamp"):
+        view_identity(tmp_path / stamp, {"id": "uuid", "run_name": stamp})
+
+
+def test_mismatched_folder_or_mlflow_name_rejected(tmp_path):
+    stamp = "2026-12-20-08-10-11-123456"
+    different = "2026-12-20-08-10-11-654321"
+    with pytest.raises(ValueError, match="timestamp"):
+        view_identity(tmp_path / different, {"id": "a", "run_name": stamp})
+    with pytest.raises(ValueError, match="timestamp"):
+        view_identity(tmp_path / stamp, {"id": "a", "run_name": stamp, "mlflow_run_name": different})
+
+
 def test_review_comparison_requires_both_imported_sources_and_valid_checksum(tmp_path):
-    run = tmp_path / "compare"
+    run = tmp_path / "2026-12-20-08-12-00-123456"
     run.mkdir()
     csv = run / "comparison.csv"
-    csv.write_text("category,rank,image_id\nimproved,2,3\nimproved,1,8\ndegraded,,9\n")
+    csv.write_text("category,rank,image_id\nimproved,2,3\nimproved,1,8\ndegraded,,9\ndegraded,1,5\n")
     versions, sources = {}, {}
     for side, uid in (("run_a", "abcdefgh-1"), ("run_b", "ijklmnop-2")):
         common = {"matches_sha256": "abc", "predictions_sha256": "123"}
-        sources[side] = {"evaluation_run_id": uid, **common}
+        sources[side] = {"evaluation_run_id": uid, "model_id": f"model-{side}", **common}
         versions["eval_" + uid[:8]] = {
-            **common, "run_id": uid, "prediction_field": uid + "_pred", "missed_field": uid + "_fn",
+            **common, "run_id": uid, "model": f"model-{side}", "mlflow_run_id": f"ml-{side}",
+            "prediction_field": uid + "_pred", "missed_field": uid + "_fn",
         }
     write_json(run / "run.json", {
-        "kind": "compare", "run_name": "test", "source_models": sources, "status": "completed",
+        "kind": "compare", "run_name": run.name, "run_id": "cmp-uuid",
+        "experiment_name": "people_compare", "mlflow": {"run_id": "ml-cmp"},
+        "source_models": sources, "status": "completed",
         "dataset": {"name": "people"}, "split": "val", "annotation_sha256": "aaa",
         "comparison_sha256": sha256_file(csv),
     })
     assert not list(comparison_selections(tmp_path, "people", "aaa", {}))
-    [view] = comparison_selections(tmp_path, "people", "aaa", versions)
-    assert view[1] == "improved" and view[3] == [8, 3] and len(view[2]) == 4
+    [(meta, fields, groups)] = comparison_selections(tmp_path, "people", "aaa", versions)
+    assert groups == {"improved": [8, 3], "degraded": [5]} and len(fields) == 4
+    assert meta["views"] == {
+        "improved": run.name + "-improved", "degraded": run.name + "-degraded",
+    }
+    assert meta["run_id"] == "cmp-uuid" and meta["mlflow_run_id"] == "ml-cmp"
+    assert meta["experiment_name"] == "people_compare"
+    assert meta["sources"]["run_a"] == {
+        "evaluation_run_id": "abcdefgh-1", "model_id": "model-run_a", "mlflow_run_id": "ml-run_a",
+    }
+    versions["eval_abcdefgh"]["model"] = "wrong-model"
+    with pytest.raises(ValueError, match="Different model"):
+        list(comparison_selections(tmp_path, "people", "aaa", versions))
+    versions["eval_abcdefgh"]["model"] = "model-run_a"
     csv.write_text("changed")
     with pytest.raises(ValueError, match="checksum"):
         list(comparison_selections(tmp_path, "people", "aaa", versions))
