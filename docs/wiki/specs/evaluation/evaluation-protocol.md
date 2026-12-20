@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.23"
+version: "0.0.0-draft.24"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
 sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
@@ -62,18 +62,18 @@ updated: 2026-12-20
 
 | 모델 ID | 역할 | 가중치 | 비교할 기준 가중치 |
 |---|---|---|---|
-| `yolox-s.pretrained` | `initial_baseline` | `weights/baseline/v1/yolox-s.pt` | — |
-| `yolo9-s.pretrained` | `initial_baseline` | `weights/baseline/v1/yolo9-s.pt` | — |
-| `dfine-s.pretrained` | `initial_baseline` | `weights/baseline/v1/dfine-s.pt` | — |
-| `rfdetr-s.pretrained` | `initial_baseline` | `weights/baseline/v1/rfdetr-s.pt` | — |
-| `yolox-s.ac01bdb4.best` | `finetuned` | `outputs/runs/detect/train/yolox-s_detect-person-all-640_baseline_bs16_100ep/2026-12-08_15-11_seed0/checkpoints/best-epoch-0050.pt` | `yolox-s.pretrained` |
-| `yolo9_p2-s.04c4875f.best` | `finetuned` | `outputs/runs/detect/train/yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep/2026-12-08_21-29_seed0/checkpoints/best-epoch-0050.pt` | — |
-| `yolo9-s.063b4606.best` | `finetuned` | `outputs/runs/detect/train/yolo9-s_detect-person-all-640_baseline_bs16_100ep/2026-12-09_08-49_seed0/checkpoints/best-epoch-0050.pt` | `yolo9-s.pretrained` |
-| `dfine-s.7670b377.best` | `finetuned` | `outputs/runs/detect/train/dfine-s_detect-person-all-640_baseline_bs16_100ep/2026-12-09_18-50_seed0/checkpoints/best-epoch-0050.pt` | `dfine-s.pretrained` |
-| `rfdetr-s.a36bda31.best` | `finetuned` | `outputs/runs/detect/train/rfdetr-s_detect-person-all-640_baseline_bs8_100ep/2026-12-10_07-08_seed0/checkpoints/best-epoch-0050.pt` | `rfdetr-s.pretrained` |
+| `yolox-s.pretrained` | `initial_baseline` | `weights/pretrained/yolox-s.pt` | — |
+| `yolo9-s.pretrained` | `initial_baseline` | `weights/pretrained/yolo9-s.pt` | — |
+| `dfine-s.pretrained` | `initial_baseline` | `weights/pretrained/dfine-s.pt` | — |
+| `rfdetr-s.pretrained` | `initial_baseline` | `weights/pretrained/rfdetr-s.pt` | — |
+| `yolox-s.ac01bdb4.best` | `finetuned` | `outputs/runs/detect/2026-12-08-15-11-23-000000/checkpoints/best-epoch-0050.pt` | `yolox-s.pretrained` |
+| `yolo9_p2-s.04c4875f.best` | `finetuned` | `outputs/runs/detect/2026-12-08-21-29-38-000000/checkpoints/best-epoch-0050.pt` | — |
+| `yolo9-s.063b4606.best` | `finetuned` | `outputs/runs/detect/2026-12-09-08-49-21-000000/checkpoints/best-epoch-0050.pt` | `yolo9-s.pretrained` |
+| `dfine-s.7670b377.best` | `finetuned` | `outputs/runs/detect/2026-12-09-18-50-12-000000/checkpoints/best-epoch-0050.pt` | `dfine-s.pretrained` |
+| `rfdetr-s.a36bda31.best` | `finetuned` | `outputs/runs/detect/2026-12-10-07-08-43-000000/checkpoints/best-epoch-0050.pt` | `rfdetr-s.pretrained` |
 
 - 기준 가중치 ID는 `<모델>.pretrained` 형식이다.
-- 학습 가중치 ID는 `<모델>.<로컬 실행 UUID 앞 8자>.best`다. `metadata/run.json`의 `run_id`를 쓴다.
+- 학습 가중치 ID는 `<모델>.<로컬 실행 UUID 앞 8자>.best`다. `run.json`의 `run_id`를 쓴다.
 - 학습 가중치 5개는 50에폭 학습의 `best.pt` 사본이다(2026-12-13).
   같은 학습을 100에폭으로 늘리면 원래 경로의 `best.pt`가 바뀔 수 있다.
   연장 전에 복사한 파일을 `checkpoints/best-epoch-0050.pt`로 옮겼다. SHA-256은 같다.
@@ -81,8 +81,8 @@ updated: 2026-12-20
 - `<모델>`은 `configs/train/model/`의 이름과 같다.
 - `yolo9_p2-s`는 YOLO9-S의 헤드에 P2 검출 분기를 추가한 모델이다.
   공통 층의 가중치를 유지하고 P2 연결층과 검출 분기를 초기화했다.
-  P2 학습 `2026-12-08_21-29_seed0`의 초기 상태는 저장되지 않았다.
-  초기화 실행 `2026-12-12_03-29_seed0`의 0에폭 가중치는 레지스트리에서 제외했다.
+  P2 학습 `2026-12-08-21-29-38-000000`의 초기 상태는 저장되지 않았다.
+  초기화 실행 `2026-12-12-03-29-46-000000`의 0에폭 가중치는 레지스트리에서 제외했다.
   새 P2 학습의 초기 상태는 각 실행의 `provenance.baseline_weights`에서 확인한다.
   [P2 가중치 준비](../../records/libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)
 - 학습 가중치는 검증 `mAP50-95`가 가장 높은 [최고 체크포인트](../../plans/phase_1/baseline/baseline-spec.md#3-학습-조건-제안)를 쓴다.

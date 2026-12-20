@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.5.0-draft.18"
+version: "0.5.0-draft.19"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
@@ -13,7 +13,7 @@ updated: 2026-12-20
 모든 모델 학습과 평가의 MLflow 기록 기준을 정의한다.
 1~6절은 학습 실행, 7절은 평가 실행의 규칙이다.
 [실험과 실행](../../GLOSSARY.md#학습과-실험-기록) · [모델 역할](../../GLOSSARY.md#모델-비교)
-학습 상태는 로컬의 `metadata/run.json`을 기준으로 본다.
+학습 상태는 로컬의 `run.json`을 기준으로 본다.
 호환성 변경 사항은 학습 실행 기록 설계에 정리했다.
 [학습 실행 기록 설계](../training/training-logging-design.md#호환성-기준)
 
@@ -22,15 +22,15 @@ updated: 2026-12-20
 - `scripts/train/run_training.py`로 실행하는 모든 학습에 적용한다.
 - 기본 학습과 `experiment=baseline`은 `tracking=mlflow`를 사용한다.
   `experiment=baseline`은 `person-2split`을 기본 100에폭 학습한다.
-  결과는 `outputs/runs/detect/train/<실험명>/<실행명>/`에 저장한다.
+  결과는 `outputs/runs/detect/<timestamp>/`에 저장한다.
 - [P2 기준 가중치 생성](../../../../configs/train/experiment/p2_baseline.yaml)은 `experiment=p2_baseline`으로 실행한다.
-  `weights/baseline/v1/<run_id>/`에 0에폭 가중치를 저장한다. 기본 추적은 `none`이다.
+  `<실행 폴더>/checkpoints/initial.pt`에 0에폭 가중치를 저장한다. 기본 추적은 `none`이다.
 - 스모크 학습은 기본 설정에서 `person-mini-2split`로 1에폭 실행한다.
   `tracking=none`만 허용한다. MLflow를 켜면 학습 전에 중단한다.
-  결과는 `outputs/runs/detect/train/<실험명>/<실행명>/`에 저장한다.
+  결과는 `outputs/runs/detect/<timestamp>/`에 저장한다.
   [스모크 설정](../../../../configs/train/experiment/smoke.yaml) · [학습 시작 조건](../../../../src/train/pipeline.py)
 - 신규 학습에서 `tracking=none`을 지정하면 로컬에만 기록한다.
-  `run.json`의 `mlflow_run_id`는 `null`이다.
+  `run.json`의 `mlflow.run_id`는 `null`이다.
   [조회 예시](../../plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인)
 - 재개는 기존 실행의 MLflow Run ID를 따른다.
 - `scripts/eval/evaluate.py`의 평가 Run은 7절을 따른다(2026-12-11 추가).
@@ -73,7 +73,7 @@ MLflow에서 experiment는 관련 run을 묶는다.
 > 이전 규칙: experiment `ped/aihub101/phase1`, 실행 폴더 `<모델>_<데이터셋>`, 반복 시 `-vN`.
 
 > [!note] 0.5.0-draft.1 갱신 (2026-12-11, [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md) 승인)
-> 아래 규칙으로 MLflow 실험 분리·Run 이름·Taxonomy·Config Diff·네이티브 Dataset/Model 기록을 승격했다(`1B, 2A, 3A, 4A, 5A, 6A`).
+> 과거 규칙이다. 2026-12-20에 3~4절의 실행 구조로 이관했다. 아래 규칙으로 MLflow 실험 분리·Run 이름·Taxonomy·Config Diff·네이티브 Dataset/Model 기록을 승격했다(`1B, 2A, 3A, 4A, 5A, 6A`).
 > 상세 규격은 [실험 분류와 기록 설계](experiment-classification-log-design.md)를 따른다.
 > - Experiment 2개 운영: `person-detection/train`, `person-detection/eval` (`mlflow.experimentKind=custom_model_development`). `smoke`는 로컬 전용이며 MLflow 기록 금지(`1B`). 기존 `person-detection`(26건)은 읽기 전용 보존.
 > - 로컬 폴더 구조 및 1:1 Run Name([ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)): `outputs/mlflow/`를 제외한 모든 `detect` 산출물을 `outputs/runs/detect/` 아래로 통합하고 `run-NNN` 접두사·모델 우선 순서를 쓴다.
@@ -83,66 +83,50 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ## 3. Experiment 이름 규칙
 
-> [!note] 갱신됨 (2026-12-20)
-> 이전에는 학습과 평가를 두 실험으로 묶었다.
-> 지금은 같은 조건의 반복 실행을 한 실험에 모은다.
-> 이관 전 실험과 판정은 [백업](../../../../README.md#이전-기록-복구)에서 확인한다.
-
-[이름 생성 코드](../../../../src/tracking/layout.py)는 Hydra의 최종 설정을 읽는다.
-`<모델>[_<백본>][_<넥>]_<데이터셋>_<변형>[_<조건>]`을 쓴다.
-영문은 소문자로 통일한다. 요소 사이에는 밑줄을 쓴다.
-요소 안의 공백과 밑줄은 하이픈으로 통일한다.
-학습 모델의 `model.id`는 [학습 기록 코드](../../../../src/tracking/train.py)에서 `<모델>.<로컬 실행 UUID 앞 8자>.best`로 만든다.
-기존 학습 5건에도 같은 규칙을 적용했다. 가중치 해시와 MLflow의 실행 ID, LoggedModel ID, 등록 버전은 유지했다.
-
-| 작업 | 실험명 예시 |
-|---|---|
-| 학습 | `yolox-s_detect-person-all-640_baseline_bs16_100ep` |
-| P2 구조 | `yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep` |
-| 스모크 | `yolox-s_person-mini-2split_smoke_bs16_1ep` |
-| 단독 추론 | `yolo9-s_detect-person-all-640-2split-v2_infer-pretrained-val_bs16` |
-| 평가 | `yolo9-p2-s_detect-person-all-640-2split-v2_eval-finetuned-val_bs16` |
-
-- `naming.variant`에 `ablation-no-p2`, `aug-mixup`, `reproduction` 등 연구 변형을 지정한다.
-- `naming.backbone`과 `naming.neck`은 선택 항목이다.
-- 설정에 있는 배치 크기, 명시한 초기 학습률, 640과 다른 입력 크기, 계획 기간을 순서대로 붙인다.
-  예를 들어 `bs32_lr1e-4_img960x960_50ep`다.
-- 학습과 평가의 `tracking.experiment`는 실행 시 실험명으로 채운다.
-  단독 추론과 스모크는 로컬에 기록한다.
+같은 연구 질문을 비교할 실행에는 동일한 `experiment_name`을 지정한다.
+예를 들어 `experiment_name=person-v2`로 여러 모델의 결과를 모을 수 있다.
+`tracking.experiment`도 지원하며 `experiment_name`이 우선한다.
+연구 목적이나 변경 변수를 실험명에 포함할 수 있다. 경로는 실행 시각으로만 결정한다.
 
 ## 4. Run 이름 규칙
 
-학습과 스모크는 `outputs/runs/detect/train/<실험명>/<실행명>/`을 쓴다.
-단독 추론과 평가는 `outputs/runs/detect/valid/<실험명>/<실행명>/`을 쓴다.
-학습 중 검증한 에폭은 학습 폴더의 `metrics/val.jsonl`에서 확인한다.
-데이터 분할명과 라벨 파일명은 `val`과 `val.json`으로 유지한다.
-최초 실행 시각은 한국 시간으로 분까지 표시한다.
-학습은 `2026-12-08_15-11_seed0`처럼 시드를 붙인다.
-평가와 추론은 `2026-12-20_17-27`처럼 쓴다.
-같은 폴더가 있으면 로컬 UUID 앞 8자를 붙인다.
-`metadata/run.json`에는 밀리초와 시차를 포함한다.
-MLflow Run Name은 실행 폴더명과 같다.
-실험이 다르면 같은 시각의 실행명도 사용할 수 있다.
-MLflow Run ID와 로컬 UUID로 실행을 추적한다.
+모든 실행을 `outputs/runs/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
+`Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
+과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
+`experiment_name`은 Hydra에서 지정한다. 생략하면 최종 설정을 조합한다.
+실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
 
-- [실험 색인](../../../../outputs/runs/detect/EXPERIMENTS.md)은 실험명과 실행명을 구분한다.
-- `data/train/`에 학습 데이터 검수표를, `data/valid/`에 데이터 품질·누출 검사 결과를 둔다.
-- 모델 평가 결과 두 개를 비교한 표는 `valid/compare/`에 쓴다.
-- 이전 학습 경로를 가리키는 호환 링크 6개를 제거했다. 재개할 때는 실험명과 실행명이 포함된 경로를 사용한다.
-  기존 학습 5건과 초기 가중치 확인 1건은 새 경로로 이관했다.
-  이관 전 50에폭에서 100에폭으로 늘린 기록에는 최종 계획을 반영했다.
-  이후 재개는 같은 폴더를 유지한다.
+| 실행 종류 | 저장 내용 |
+|---|---|
+| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `checkpoints/`에 둔다. |
+| `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
+| `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
+| `smoke` | 검증용 학습 실행으로 분류한다. MLflow에 등록하지 않는다. |
+
+설정은 `.hydra/`, 상태·출처는 `run.json`, 실행 로그는 `log.txt`에서 읽는다.
+`kind`는 실행의 목적이고 `splits`는 실제 데이터 분할이다. 학습 중 검증을 위한 별도 실행은 없다.
+학습 재개는 원래 실행과 ID를 유지한다. 실행 목록 `experiments.csv`는 자동 갱신하고
+`EXPERIMENTS.md`는 연구자가 직접 편집한다.
+
+[폴더 배정](../../../../src/tracking/layout.py) · [실행 색인](../../../../src/tracking/run_index.py)
+
+`run.json` 2판은 `dataset.dvc`에 포인터 경로, 해시와 해당 Git 리비전을 기록한다.
+이미지를 공유하는 v2 데이터는 `dataset.dvc.images`로 원본 포인터를 함께 기록한다.
+로컬에만 변경된 포인터는 Git 리비전을 비워 둔다.
+`source_model`은 실제 가중치 경로와 전체 SHA-256, 원본 학습 UUID를 기록한다.
+외부 모델과 스텝을 알 수 없는 학습 기록에는 해당 값이 `null`이다.
+모델별 성능을 비교하기 전에 `protocol`과 데이터 버전을 대조한다.
 
 ### 재개
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
-  resume="outputs/runs/detect/train/<실험명>/<실행명>"
+  resume="outputs/runs/detect/<timestamp>"
 ```
 
 재개할 때는 실행 폴더만 지정한다.
 저장된 설정과 해당 폴더의 `weights/last.pt`를 쓴다.
-`run.json`의 `mlflow_run_id`로 같은 MLflow Run을 연다.
+`run.json`의 `mlflow.run_id`로 같은 MLflow Run을 연다.
 ID가 `null`이면 로컬에만 기록한다.
 기존 실행 기록이 없거나 이동한 폴더는 재개를 거부한다.
 [재개 설정 이력](../training/training-logging-design.md#재개-설정-이력)
@@ -151,38 +135,19 @@ ID가 `null`이면 로컬에만 기록한다.
 
 ### 5.1 Params와 Metrics
 
-- 파라미터는 신규 학습 시작 시 LibreYOLO의 유효 설정에서 기록한다.
-- 학습 지표는 에폭마다 기록한다. 예를 들면 `train/loss`, `lr/<그룹>`, `val/<지표>`, `time/epoch_seconds`가 있다.
-  지표의 뜻은 [libreyolo-metrics](../../records/libreyolo/libreyolo-metrics.md)를 본다.
-  스텝은 에폭 번호다.
-- 재개 시 파라미터와 태그는 최초 값을 유지한다.
-- 재개 시 같은 MLflow Run에 지표를 추가한다.
-  지표가 체크포인트보다 더 진행됐다면 같은 에폭이 다시 기록될 수 있다.
-  `run.json`의 `resumes[].start_epoch`에서 재개 경계를 확인한다.
+Hydra 설정과 학습 파라미터, 학습 에폭을 MLflow에 기록한다. 재개 시 변경값은 tag에 남긴다.
+측정 지표는 MLflow에서 비교하고 로컬 `progress.json`에서 에폭별 값을 대조한다.
 
-`tracking=mlflow`이면 시스템 지표도 기본으로 수집한다.
-기본값은 `tracking.log_system_metrics=true`다.
-시스템 지표는 에폭별 학습 지표와 다르다.
-
-| 구분 | 에폭별 학습 지표 | 시스템 지표 |
+| 측정값 | 로컬 | MLflow |
 |---|---|---|
-| 기록 주체 | LibreYOLO 로거 | MLflow 시스템 지표 모니터 |
-| 기록 시점 | 에폭이 끝날 때 | 실행 중 10초마다 (MLflow 기본값) |
-| 스텝 | 에폭 번호 | 수집 순번. 에폭 번호와 다르다 |
-| 이름 예 | `train/loss`, `val/mAP50` | `system/cpu_utilization_percentage`, `system/gpu_0_utilization_percentage` |
-| MLflow 화면 | Model metrics | System metrics |
-| 로컬 파일 | `metrics.jsonl` | 없음 |
-| MLflow 기록 끄기 | `tracking=none` | `tracking.log_system_metrics=false` |
+| 손실 | `train_loss` | `train/loss` |
+| 학습률 | `learning_rate_group0` 등 | `lr/group0` 등 |
+| 검증 평균 정밀도 | `val_map50_95` | `val/mAP50-95` |
+| 검증 평균 재현율 | `val_ar100` | `val/AR100` |
 
-- CPU·GPU 사용률과 메모리 사용량은 **System metrics**에서 확인한다.
-- 값은 `lab` 컨테이너에서 보이는 장비의 사용량이다.
-- `tracking.log_system_metrics=false`는 시스템 지표만 끈다. 학습 지표는 그대로 기록한다.
-- 모델 성능은 학습 지표로 비교한다. 시스템 지표는 자원 사용량 확인에 쓴다.
-- 재개는 최초 `config.yaml`의 값을 따른다.
-  이 키가 없는 이전 실행은 MLflow 기본값을 따른다. 기본값에서는 수집하지 않는다.
-
-근거는 `lab` 이미지의 MLflow 3.18.0 소스다(2026-12-07 확인).
-[MLflow System Metrics](https://mlflow.org/docs/latest/ml/tracking/system-metrics/) · [시스템 지표 모니터 소스](https://github.com/mlflow/mlflow/blob/v3.18.0/mlflow/system_metrics/system_metrics_monitor.py) · [자체 로거](../../../../src/tracking/train.py)
+학습용 COCO 호환 키는 같은 에폭의 기준값이 일치할 때만 제거한다.
+`AR_max_det`는 `max_det=100`이고 `AR100`과 같은 경우에만 생략한다.
+평가의 고정 임계값 정밀도와 재현율은 유지한다. 시스템 지표는 별도 시간축으로 보존한다.
 
 ### 5.2 필수 Tags
 
@@ -198,7 +163,7 @@ ID가 `null`이면 로컬에만 기록한다.
 | `model` | `yolox-s` | `scripts/train/run_training.py` (`model.id`) |
 | `purpose` | `manual`(기본), `baseline` 등 | 학습 설정의 `purpose`. 스모크 학습은 로컬 전용이다 |
 | `run_id` | 프로젝트 Run UUID | `run.json` |
-| `run_dir` | `outputs/runs/detect/train/yolox-s_detect-person-all-640_baseline_bs16_100ep/2026-12-08_15-11_seed0` | 저장소 루트 기준 실행 경로 |
+| `run_dir` | `outputs/runs/detect/2026-12-08-15-11-23-000000` | 저장소 루트 기준 실행 경로 |
 
 - Git에 수정된 파일이 있어도 학습을 계속한다. `git_dirty=true`로 기록한다.
 - Git 정보나 분할 해시를 읽을 수 없으면 해당 값은 `unknown`이다.
@@ -217,10 +182,10 @@ ID가 `null`이면 로컬에만 기록한다.
 | `config.yaml` | 참조를 해석한 Hydra 설정 | Run 시작 | 최초 값 보존 | `tracking.log_config=true` |
 | `config_diff.json` | 기준 실행과의 설정 차이 | 파일이 있을 때 | 최초 값 보존 | 확장 태그 사용 |
 | `train_config.yaml` | LibreYOLO에 적용한 최초 설정 | Run 시작과 정상 종료 | 최초 값 보존 | 로컬 파일 존재 |
-| `metrics.jsonl` | 종료 시점의 LibreYOLO 로컬 지표 | 정상 종료 | 정상 종료 | 로컬 파일 존재 |
+| `progress.json` | 종료 시점의 LibreYOLO 로컬 지표 | 정상 종료 | 정상 종료 | 로컬 파일 존재 |
 | `best.pt` | 실행 폴더의 `weights/best.pt` | 정상 종료 | 정상 종료 | 파일 존재, `tracking.log_checkpoints=true` |
 
-재개 후 업로드한 `metrics.jsonl`에는 이전 시도의 지표도 포함된다.
+재개 후 업로드한 `progress.json`에는 이전 시도의 지표도 포함된다.
 `best.pt`는 이전 시도에서 저장한 가중치일 수 있다.
 LibreYOLO 기본 로거는 신규 학습 종료 시
 `results.csv`와 `summary.json`도 파일이 있으면 올린다.
@@ -251,8 +216,8 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 |---|---|
 | 기록 주체 | `scripts/eval/evaluate.py` (`tracking.eval`) |
 | 실험 | 평가 조건에서 생성한 실험명 |
-| 기본 결과 루트 | `outputs/runs/detect/valid/` |
-| 실행 식별 | 실행 UUID와 실험별 시각 폴더를 쓴다 |
+| 기본 결과 루트 | `outputs/runs/detect/` |
+| 실행 식별 | 실행 UUID와 작업별 시각 폴더를 쓴다 |
 | 표시 이름 | 새 평가 실행 폴더의 이름. 형식은 [4절](#4-run-이름-규칙) 참고 |
 
 평가 실행 1건은 모델 1개, 분할 1개, 평가 조건 1세트다.
@@ -270,7 +235,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 | `model` | `configs/train/model/` 이름. 예: `yolo9_p2-s` |
 | `purpose` | `evaluation` |
 | `run_id` | 평가 `run.json`의 `id` |
-| `run_dir` | 실제 실행 경로. 기본값은 `outputs/runs/detect/valid/<실험명>/<실행명>/`이다. 예측을 재사용하면 지정한 폴더를 쓴다 |
+| `run_dir` | 실제 실행 경로. 기본값은 `outputs/runs/detect/<timestamp>/`이다. 예측을 재사용해도 새 평가 폴더를 만든다 |
 
 ### 7.3 확장 Tags
 

@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.37"
+version: "0.0.0-draft.38"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -68,7 +68,7 @@ updated: 2026-12-20
 | `tracking.common` | MLflow 연결, 공통 태그, 데이터셋과 모델 등록 | 실행 설정과 출처 | MLflow 실험과 등록 정보 | 08 |
 | `tracking.schema` | 실행 이름, 태그 값, 모델 별칭과 공통 지표 이름 정의 | 기록 규격 | 계산·비교·기록에 쓰는 지표 목록 | 공용 |
 | `tracking.rundir` | 실행 폴더 확보와 잠금, 파일 입출력 | 실행 경로와 기록 | `run.json` | 공용 |
-| `tracking.session` | 실행 기록 생성, 시작·종료 상태 저장, 실행 로그 관리 | 실행 경로, 모델 정보와 출처 | `run.json`, `execution.log` | 공용 |
+| `tracking.session` | 실행 기록 생성, 시작·종료 상태 저장, 실행 로그 관리 | 실행 경로, 모델 정보와 출처 | `run.json`, `log.txt` | 공용 |
 | `tracking.provenance` | 코드와 데이터의 출처 수집 | 저장소와 데이터셋 경로 | 버전과 해시 | 공용 |
 | `tracking.config_diff` | 기준 실행과의 설정 차이 계산 | 두 실행의 설정 | `config_diff.json`과 태그 | 공용 |
 | `utils.file_io` | 파일 SHA-256 계산, JSON·JSONL·CSV·YAML 읽기와 쓰기 | 경로, 값 | 해시, 값, 파일 | 공용 |
@@ -234,13 +234,13 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    DS[(data/processed/detect-person-all-640-2split-v2/)] --> VAL[validate_dataset] --> VO[outputs/runs/detect/data/valid/데이터셋/]
+    DS[(data/processed/detect-person-all-640-2split-v2/)] --> VAL[validate_dataset] --> VO[outputs/data/val/데이터셋/]
     DS --> MB[build_metadata] --> MD[(data/processed/metadata/데이터셋/)]
     RAW[(data/raw/ 101 원본 meta)] -.보강.-> MB
     REG[configs/eval/models.yaml] --> RI[run_inference]
-    W[(weights/baseline/v1/ 또는 outputs/runs/detect/train/)] --> RI
+    W[(weights/pretrained/ 또는 outputs/runs/detect/train/)] --> RI
     DS --> RI
-    RI --> P[outputs/runs/detect/valid/실험명/실행명/evaluation/predictions.json]
+    RI --> P[outputs/runs/detect/실행시각/predictions.json]
     P -. run_dir 지정 .-> EV[evaluate]
     DS --> EV
     REG --> EV
@@ -248,14 +248,14 @@ flowchart TD
     MD --> EV
     EV --> R[평가 실행 폴더의 예측, 지표, 슬라이스, 사례]
     EV --> ML[(MLflow 실험명과 실행명)]
-    R --> CMP[compare_models] --> C[outputs/runs/detect/valid/compare/]
+    R --> CMP[compare_models] --> C[outputs/data/val/compare/]
 ```
 
 - 평가 실행 1건은 가중치 1개와 분할 1개를 다룬다.
 - `run_dir=null`이면 평가 스크립트가 추론부터 시작한다.
   추론은 `workflows.detection.run_inference_job`이 맡는다. 단독 추론과 같은 함수다.
-  기본 결과 경로는 `outputs/runs/detect/valid/<실험명>/<실행명>/`이다.
-- `run_dir`을 지정하면 그 폴더의 예측을 읽는다. 평가 결과도 같은 폴더에 쓴다.
+  기본 결과 경로는 `outputs/runs/detect/<timestamp>/`이다.
+- `run_dir`을 지정하면 그 폴더의 예측을 읽는다. 평가 결과는 별도의 실행에 저장한다.
 - 단독 추론과 평가는 같은 결과 루트에서 번호를 배정한다.
   `run_dir` 재사용 시 기존 라벨 경로와 `annotation_sha256`을 확인한다.
   불일치는 상태와 로그를 바꾸기 전에 거부한다.
@@ -272,17 +272,17 @@ models:
   yolo9_p2-s.04c4875f.best:
     model: yolo9_p2-s
     role: finetuned
-    weights: outputs/runs/detect/train/yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep/2026-12-08_21-29_seed0/checkpoints/best-epoch-0050.pt
+    weights: outputs/runs/detect/2026-12-08-21-29-38-000000/checkpoints/best-epoch-0050.pt
     weights_sha256: <앞 12자리>
     class_map: {0: 1}
-    train_run_dir: outputs/runs/detect/train/yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep/2026-12-08_21-29_seed0
+    train_run_dir: outputs/runs/detect/2026-12-08-21-29-38-000000
     initial_baseline: null  # P2 전용 사전 학습 가중치 없음
 ```
 
 - 9개 항목의 목록: [evaluation-protocol 3절](evaluation-protocol.md#3-평가-대상)
 - 로딩할 때 가중치 SHA-256이 다르면 멈춘다. 가중치가 바뀌었다는 뜻이다.
 - `initial_baseline` 역할 항목은 고치지 않는다.
-- 학습 Run의 MLflow ID는 `train_run_dir`의 `metadata/run.json`(`mlflow_run_id`)에서 읽는다.
+- 학습 Run의 MLflow ID는 `train_run_dir`의 `run.json`(`mlflow_run_id`)에서 읽는다.
 
 ### 5.2 추론 결과 `predictions.json`
 
@@ -323,41 +323,38 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 
 ### 5.3 평가 실행 폴더
 
-`outputs/runs/detect/valid/<실험명>/<실행명>/`을 쓴다.
-[실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 이름이 겹치면 UUID 앞 8자를 붙인다.
+`outputs/runs/detect/<timestamp>/`에 학습·평가·추론 실행을 나란히 저장한다.
+[실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 원자적으로 할당한다.
+기본 평가는 모델을 한 번 추론한 뒤 같은 `eval` 실행에 지표를 저장한다.
+기존 예측을 지정하면 원본을 보존하고 새 평가 기록에 `source_prediction_run_id`를 저장한다.
 
 ```text
-├── .hydra/            config.yaml, inference.yaml, overrides.yaml
-├── metadata/          run.json, dataset.json, environment.json
-├── logs/              inference.log, eval.log
-├── metrics/           val.jsonl 또는 test.jsonl
-├── evaluation/        predictions.json, metrics.json, matches.jsonl
-│   ├── curves/        곡선 CSV
-│   └── qualitative/   cases.csv
-├── artifacts/figures/ confusion_matrix.png, pr_curve.png 등
-└── profiling/         latency.json (측정할 때)
+├── .hydra/             config.yaml, overrides.yaml
+├── run.json
+├── log.txt
+├── predictions.json
+├── metrics.json
+├── matches.jsonl
+├── per_image.csv
+├── slices.csv          메타데이터가 있을 때
+├── confusion_matrix.csv
+├── confusion_matrix.png
+├── pr_curve.png
+├── curves/             곡선 CSV
+├── qualitative/        사례를 선별할 때
+└── profiling/          지연 측정 시 latency.json
 ```
 
-`evaluation/`에는 이미지별 집계, 혼동 행렬, 조건별 집계 CSV도 들어간다.
-단독 추론의 결과를 평가할 때는 기존 폴더에 이어 쓴다.
-
-`run.json`의 키:
-
-| 키 | 내용 |
+| 실행 기록 | 내용 |
 |---|---|
-| `id` | 평가 Run UUID |
-| `name` | `2026-12-20_17-27` 같은 전체 실행 폴더 이름 |
-| `type` | `evaluation` |
-| `status` | `predicting`, `predicted`, `evaluating`, `completed`, `failed` |
-| `model_id`, `model`, `role` | 레지스트리 값 |
-| `weights`, `weights_sha256` | 가중치 경로와 해시 |
-| `train_run_dir`, `train_mlflow_run_id` | 학습 Run. 사전 학습 모델은 `null` |
-| `dataset`, `dataset_hash`, `split`, `split_hash`, `annotation_file`, `annotation_sha256` | 평가 데이터와 해당 분할 COCO SHA-256 앞 12자리 |
-| `inference` | `imgsz`, `conf`, `iou`, `max_det`, `batch`, `device` |
-| `git_commit`, `git_dirty` | 코드 상태 |
-| `libreyolo_version`, `torch_version` | 추론 때 설치된 패키지 버전. 평가 Run의 `env.libreyolo`, `env.torch`가 된다. `torch_version`이 없는 기존 기록은 `unknown`으로 기록한다 |
-| `mlflow_run_id` | `evaluate`가 연 Run. 그 전에는 `null` |
-| `created`, `finished` | UTC 시각 |
+| `run_id`, `run_name` | 로컬 UUID와 실행 시각 |
+| `kind`, `splits`, `status` | 실행 구분, 분할 목록, 현재 상태 |
+| `source_model` | 모델 출처, 원본 학습 실행, 체크포인트, 스텝, SHA-256 |
+| `dataset` | 데이터 이름, 경로, 버전, 라벨 파일 해시와 DVC 포인터 |
+| `protocol`, `inference` | 평가 기준과 실제 추론 조건 |
+| `mlflow` | 실험 ID, 실행 ID, 원본 학습의 MLflow 실행 ID |
+| `fiftyone` | 검수 데이터셋 이름, 예측 필드, 평가 키 |
+| `created_at`, `finished_at` | 한국 시각 및 시차 |
 
 `metrics.json`의 최상위 키:
 
@@ -434,12 +431,12 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 
 > [!warning] 모순
 > [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)은 `outputs/runs/detect/valid/<dataset>/`을 지정한다.
-> [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/runs/detect/data/valid/<dataset>/`에 쓴다.
-> 학습셋 검수표는 `outputs/runs/detect/data/train/<dataset>/`에 둔다. 모델의 추론·평가는 `valid/`에서 관리한다.
+> [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/data/val/<dataset>/`에 쓴다.
+> 학습셋 검수표는 `outputs/data/train/<dataset>/`에 둔다. 모델 실행은 `outputs/runs/detect/`에서 관리한다.
 > 아래 예시는 검증 설정과 [평가 보고서](../../records/experiments/baseline-evaluation-report.md)의 경로를 따른다.
 
 ```text
-outputs/runs/detect/data/valid/detect-person-all-640-2split-v2/
+outputs/data/val/detect-person-all-640-2split-v2/
 ├── report.json     검사 항목별 결과, 수치, 생성 시각, 입력 해시
 ├── issues.csv      문제 행. 열: check, split, file_name, ann_id, detail
 └── stats/          분할별 분포 CSV (양성/배경, 이미지당 객체 수, 크기)
@@ -463,7 +460,7 @@ outputs/runs/detect/data/valid/detect-person-all-640-2split-v2/
 ### 5.6 비교 폴더
 
 ```text
-outputs/runs/detect/valid/compare/<A>__<B>/
+outputs/data/val/compare/<A>__<B>/
 ├── comparison.json    두 Run의 조건 검사 결과, 지표와 Δ, 개선·저하 사례(`side_by_side` 키)
 └── slices_delta.csv   슬라이스별 두 값과 Δ
 ```

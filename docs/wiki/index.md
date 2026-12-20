@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.48"
+version: "0.8.0-draft.49"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -54,7 +54,7 @@ updated: 2026-12-20
 - **진행** [inference-api-spec](plans/phase_2/inference/inference-api-spec.md) — 단일 이미지 검출 요청과 응답, 오류, 모델 수명 (설계 단계)
 
 ## 스펙 — 현재 구조, 코드, 규격, 결정
-중분류는 `specs/`의 주제 폴더와 같다: 데이터 `data/`, 학습 `training/`, 추론·평가 `evaluation/`, 실험 기록 `tracking/`, 결정 `adr/`. [specs 규칙](specs/AGENTS.md#주제-폴더)을 따른다.
+중분류는 `specs/`의 주제 폴더와 같다: 데이터 `data/`, 학습 `training/`, 추론·평가 ``, 실험 기록 `tracking/`, 결정 `adr/`. [specs 규칙](specs/AGENTS.md#주제-폴더)을 따른다.
 
 ### 데이터
 - [raw-manifest](specs/data/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
@@ -95,7 +95,7 @@ updated: 2026-12-20
 
 ### 실험 결과
 - [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) — 모델 5개의 50에폭 학습 결과, 검증 mAP와 연산량
-- [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 2분할 v2 데이터 검사, 이전 3분할의 파인튜닝 전후와 P2 비교
+- [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 비교 가중치와 평가 조건, 2분할 v2 검사 및 이전 3분할 결과
 - [evaluation-code-review](records/experiments/evaluation-code-review.md) — LibreYOLO 추론·평가 코드 리뷰, 멘토 지적과 추가 발견 사항, 개선 순서와 검증 방법
 
 ### 원본 데이터셋

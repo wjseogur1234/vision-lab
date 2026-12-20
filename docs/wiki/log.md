@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.92"
+version: "0.15.0-draft.93"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,12 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | 실행 시각과 비교 기준, 지표 통합
+- 갱신: [목차](index.md), [개요](overview.md), [MLflow](specs/tracking/mlflow-tracking-spec.md), [실험 분류](specs/tracking/experiment-classification-log-design.md), [DVC](specs/data/dvc-tracking.md)
+- 갱신: [학습 구조](specs/training/training-architecture.md), [학습 기록](specs/training/training-logging-design.md), [모델](records/libreyolo/libreyolo-models.md), [지표](records/libreyolo/libreyolo-metrics.md)
+- 갱신: [평가 보고서](records/experiments/baseline-evaluation-report.md), [평가 규격](specs/evaluation/evaluation-protocol.md), [실행 흐름](specs/evaluation/eval-inference-architecture.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [정성 평가](specs/evaluation/qualitative-evaluation.md), [2단계 계획](plans/phase_2/roadmap/phase2-plan.md)
+- 학습과 검증을 에폭별로 통합하고 원본과 같은 MLflow 별칭 350개를 정리했다. 가중치 65개와 사전학습·종료본 9개의 해시를 확인했다.
 
 ## [2026-12-20] schema | 640 해상도 2분할 v2의 DVC 버전
 - 갱신: [목차](index.md), [DVC 추적](specs/data/dvc-tracking.md)

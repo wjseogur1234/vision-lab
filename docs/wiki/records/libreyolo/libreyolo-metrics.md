@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.10"
+version: "0.0.0-draft.11"
 tags: [metrics, libreyolo, yolox, coco, mlflow, training]
 phase: [1]
 sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-architecture.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-12-07
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # LibreYOLO 학습 지표
@@ -18,6 +18,11 @@ updated: 2026-12-15
 > 확인한 파일은 `validation/coco_evaluator.py`, `validation/detection_validator.py`, `validation/base.py`, `training/loggers/base.py`, `training/trainer.py`, `models/yolox/trainer.py`다.
 > 수치는 당시 `outputs/smoke/run-003/metrics.jsonl`에서 읽었다.
 > `detect-person-all-mini`로 1에폭만 학습한 스모크 기록이다.
+
+> [!note] 갱신됨 (2026-12-20)
+> 아래는 LibreYOLO가 생성한 입력 지표다. vision-lab은 [진행 이력 변환](../../../../src/tracking/progress.py)을 거쳐
+> `progress.json`에 기록한다. 같은 에폭의 원본과 일치하는 호환 별칭은 제거한다.
+> [로컬과 MLflow 이름](../../specs/tracking/mlflow-tracking-spec.md#51-params와-metrics)을 참고한다.
 
 ## 1. 기록 위치와 이름
 

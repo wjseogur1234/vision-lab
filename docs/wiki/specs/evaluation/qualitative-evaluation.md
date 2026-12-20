@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.11"
+version: "0.0.0-draft.12"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -60,9 +60,9 @@ from pathlib import Path
 import pandas as pd
 
 run = Path(sys.argv[1])
-record = json.loads((run / "metadata/run.json").read_text())
+record = json.loads((run / "run.json").read_text())
 assert record["split"] == "val" and record["status"] == "completed"
-images = pd.read_csv(Path("data/processed/metadata") / record["dataset"] / "images.csv")
+images = pd.read_csv(Path("data/processed/metadata") / record["dataset"]["name"] / "images.csv")
 metrics = pd.read_csv(run / "evaluation/per_image.csv")
 val = images.loc[images["split"] == "val", ["file_name", "density"]]
 rows = metrics.merge(val, on="file_name", how="left", validate="one_to_one")
@@ -121,7 +121,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 [정량 평가](quantitative-evaluation.md#3-전체-성능을-측정한다)와 같은 기준이다.
 `matches.jsonl`의 `missed`에서 놓친 정답의 `ann_id`를 찾는다.
 `best_iou`는 신뢰도 기준을 통과한 예측과의 최대 IoU다.
-신뢰도 0.25 미만의 예측은 `evaluation/predictions.json`에서 확인한다.
+신뢰도 0.25 미만의 예측은 `predictions.json`에서 확인한다.
 이 파일에는 추론 하한 0.001을 통과한 예측이 남는다.
 [상자 색상](../../../../src/utils/visualizer.py) · [짝짓기 코드](../../../../src/eval/metrics.py)
 

@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.34"
+version: "0.6.0-draft.35"
 tags: [overview]
 sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -55,7 +55,7 @@ updated: 2026-12-20
 - 50 epoch 학습 5개를 재개해 100 epoch까지 늘리고 있다(2026-12-13~). [학습 연장](specs/training/training-logging-design.md#학습-연장)
   - `yolox-s`, `yolo9_p2-s`, `yolo9-s`를 마쳤다. `dfine-s`는 학습 중이고 `rfdetr-s`는 대기 중이다.
   - 마친 3개의 val mAP50-95 최고점은 0.006~0.010 올랐다. 최고 epoch는 80~90이고, epoch 100에서 다시 떨어졌다.
-  - 50 epoch 학습의 최고 가중치는 각 실행의 `weights/checkpoint/best_e50.pt`에 보존했다. 평가는 이 사본을 쓴다.
+  - 50 epoch 학습의 최고 가중치는 각 실행의 `checkpoints/best-epoch-0050.pt`에 보존했다. 평가는 이 사본을 쓴다.
   - 50 epoch 시점의 `last.pt`는 기준 가중치 v2로 DVC에 등록했다. [dvc-tracking](specs/data/dvc-tracking.md)
 - Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](plans/phase_2/roadmap/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
 - Phase 2에서 모델 4종의 파인튜닝 전후를 비교했다.
@@ -89,7 +89,7 @@ flowchart LR
     PD --> TR[train]
     PR --> TR
     DR --> TR
-    TR --> OUT[outputs/runs/detect/train/&lt;실험명&gt;/&lt;실행명&gt;/]
+    TR --> OUT[outputs/runs/detect/&lt;timestamp&gt;/]
     TR --> MF[(MLflow)]
 ```
 
@@ -196,7 +196,7 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
 - 혼합 데이터셋은 `images/` 아래의 링크를 따라 읽는다. 해상도 축소본은 같은 구조의 복사본을 읽는다.
 - MP4만 있는 110 영상은 필요한 프레임만 `data/processed/aihub110-frames/`에 추출한다. ([ADR-0007](specs/adr/adr-0007-video-frames-image-root.md), 제안)
-- 전체 가공 데이터셋과 YAML, 기준 가중치 9개(v1 4개, v2 5개)는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/data/dvc-tracking.md))
+- 전체 가공 데이터셋과 YAML, 기준 가중치 9개(사전학습 4개, 50에폭 종료본 5개)는 DVC로 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/data/dvc-tracking.md))
 
 ## 5. 학습
 
@@ -204,9 +204,9 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 
 | 실행 목적 | 설정 | 데이터, 에폭 | 로컬 결과 루트 | 기본 추적 |
 |---|---|---|---|---|
-| 스모크 학습 | `experiment=smoke` | `person-mini-2split`, 1에폭 | `outputs/runs/detect/train/` | `none`. 서버가 필요 없다 |
-| 기준선 학습 | `experiment=baseline` | `person-2split`, 기본 100에폭 | `outputs/runs/detect/train/` | `mlflow` |
-| [P2 기준 가중치 생성](../../configs/train/experiment/p2_baseline.yaml) | `experiment=p2_baseline` | `detect-person-all-640-2split`, 0에폭 | `outputs/runs/detect/train/` | `none` |
+| 스모크 학습 | `experiment=smoke` | `person-mini-2split`, 1에폭 | `outputs/runs/detect/` | `none`. 서버가 필요 없다 |
+| 기준선 학습 | `experiment=baseline` | `person-2split`, 기본 100에폭 | `outputs/runs/detect/` | `mlflow` |
+| [P2 기준 가중치 생성](../../configs/train/experiment/p2_baseline.yaml) | `experiment=p2_baseline` | `detect-person-all-640-2split`, 0에폭 | `outputs/runs/detect/` | `none` |
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py experiment=smoke                             # 서버 없이 실행
@@ -227,7 +227,7 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=base
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
-  resume="outputs/runs/detect/train/<실험명>/<실행명>"
+  resume="outputs/runs/detect/<timestamp>"
 ```
 
 재개는 저장한 설정과 `weights/last.pt`를 쓴다.
@@ -247,15 +247,15 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 | 기록 | 위치 | 내용 |
 |---|---|---|
-| 학습·스모크 | `outputs/runs/detect/train/<실험명>/<실행명>/` | 학습 로그, 학습 중 검증 지표, 체크포인트 |
-| 추론·평가 | `outputs/runs/detect/valid/<실험명>/<실행명>/` | 예측, 판정과 별도 평가 지표 |
-| 학습 데이터 검수 | `outputs/runs/detect/data/train/<데이터셋>/` | FiftyOne 검수표 |
-| 데이터 검증 | `outputs/runs/detect/data/valid/<데이터셋>/` | 데이터 품질과 분할 간 누출 검사 |
-| 학습 스윕 | `outputs/runs/detect/train/sweeps/<스윕 ID>/` | `multirun.yaml` |
+| 학습·스모크 | `outputs/runs/detect/<timestamp>/` | 학습 로그, 학습 중 검증 지표, 체크포인트 |
+| 추론·평가 | `outputs/runs/detect/<timestamp>/` | 예측, 판정과 별도 평가 지표 |
+| 학습 데이터 검수 | `outputs/data/train/<데이터셋>/` | FiftyOne 검수표 |
+| 데이터 검증 | `outputs/data/val/<데이터셋>/` | 데이터 품질과 분할 간 누출 검사 |
+| 학습 스윕 | `outputs/inventory/sweeps/detect/<스윕 ID>/` | `multirun.yaml` |
 | MLflow | `outputs/mlflow/` | 학습·평가 설정, 지표, 태그와 아티팩트 |
 
-- 실험명에는 모델, 데이터셋, 변형과 주요 조건을 넣는다. 실행명은 한국 시간 기준으로 분까지 쓴다.
-- 실행 ID와 상태는 `metadata/run.json`에서 확인한다. 로그는 `logs/`에 둔다.
+- 실험명은 직접 지정할 수 있다. 실행 폴더는 한국 시간 기준으로 마이크로초까지 기록한다.
+- 실행 ID와 상태는 `run.json`에서 확인한다. 로그는 `log.txt`에 합친다. 학습과 검증 이력은 `progress.json`에서 확인한다.
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.
 - MLflow에서 로컬 실험명과 실행명으로 조회한다.
 - 태그에는 Git 커밋, 데이터셋과 출처, 데이터·분할 해시, 모델과 목적을 남긴다.

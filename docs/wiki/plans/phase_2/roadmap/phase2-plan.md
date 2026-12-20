@@ -1,6 +1,6 @@
 ---
 type: plan
-version: "0.0.0-draft.14"
+version: "0.0.0-draft.15"
 status: 진행
 tags: [plan, evaluation, inference, roadmap]
 phase: [2]
@@ -40,7 +40,7 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 > [!note] 갱신됨 (2026-12-12)
 > 아래 표는 2026-12-11 승인 당시의 기록이다.
 > [실행 이름과 결과 경로](../../../specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)는 2026-12-20 기준을 따른다.
-> 새 평가의 기본 결과 경로는 `outputs/runs/detect/valid/`이다.
+> 새 평가의 기본 결과 경로는 `outputs/runs/detect/`이다.
 > 2026-12-18에 P2의 비교 기준을 학습한 YOLO9-S로 변경했다.
 > [평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)은 구조 5개, 가중치 9개다.
 
@@ -86,8 +86,8 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 
 | TASK | 하는 일 | 완료 조건 | 입력 | 출력 |
 |---|---|---|---|---|
-| TASK-01 품질 검증 | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·분할 간 누출을 검사한다. GT 상자를 그린다 | 수치와 이미지로 데이터가 목적에 맞는지 확인한다 | `data/processed/<데이터셋>/` | `outputs/runs/detect/data/valid/<데이터셋>/` |
-| TASK-02 기준 관리 | 모델 레지스트리를 만든다. 가중치 9개를 평가한다 | 파인튜닝 전후 4쌍과 YOLO9-S 대비 P2를 비교한다 | `weights/`, `outputs/runs/detect/train/` | `configs/eval/models.yaml`, 평가 실행 |
+| TASK-01 품질 검증 | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·분할 간 누출을 검사한다. GT 상자를 그린다 | 수치와 이미지로 데이터가 목적에 맞는지 확인한다 | `data/processed/<데이터셋>/` | `outputs/data/val/<데이터셋>/` |
+| TASK-02 기준 관리 | 모델 레지스트리를 만든다. 가중치 9개를 평가한다 | 파인튜닝 전후 4쌍과 YOLO9-S 대비 P2를 비교한다 | `weights/`, `outputs/runs/detect/` | `configs/eval/models.yaml`, 평가 실행 |
 | TASK-03 추론 | 모델 로딩, 배치 추론, 좌표 변환, 직렬화, 지연 측정, 시각화 | 모델·checkpoint만 바꿔 여러 이미지를 추론하고 저장한다 | 레지스트리, 이미지 | `predictions.jsonl` |
 | TASK-04 정량 평가 | COCO AP, 고정 기준값 P/R/F1/TP/FP/FN, 곡선, 이미지별 결과, 배경 이미지 오검출 | 같은 조건에서 개선·저하를 판단한다 | `predictions.jsonl`, COCO JSON | `metrics.json` 외 |
 | TASK-05 메타데이터 | 이미지·객체 메타데이터 표를 만든다. 출처와 누락을 구분한다 | 모델과 무관하게 같은 표로 평가셋을 나눈다 | `manifest.csv`, COCO JSON, 101 원본 `meta` | `data/processed/metadata/<데이터셋>/` |

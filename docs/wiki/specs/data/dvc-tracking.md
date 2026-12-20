@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.24"
+version: "0.0.0-draft.25"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0]
 sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
@@ -30,12 +30,12 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 
 | 가중치 포인터 | 대상 |
 |---|---|
-| [yolox-s.pt.dvc](../../../../weights/baseline/v1/yolox-s.pt.dvc) | `yolox-s` 기준 가중치 |
-| [yolo9-s.pt.dvc](../../../../weights/baseline/v1/yolo9-s.pt.dvc) | `yolo9-s` 기준 가중치. `yolo9_p2-s`가 옮겨 받는다 |
-| [dfine-s.pt.dvc](../../../../weights/baseline/v1/dfine-s.pt.dvc) | `dfine-s` 기준 가중치 |
-| [rfdetr-s.pt.dvc](../../../../weights/baseline/v1/rfdetr-s.pt.dvc) | `rfdetr-s` 기준 가중치 |
+| [yolox-s.pt.dvc](../../../../weights/pretrained/yolox-s.pt.dvc) | `yolox-s` 기준 가중치 |
+| [yolo9-s.pt.dvc](../../../../weights/pretrained/yolo9-s.pt.dvc) | `yolo9-s` 기준 가중치. `yolo9_p2-s`가 옮겨 받는다 |
+| [dfine-s.pt.dvc](../../../../weights/pretrained/dfine-s.pt.dvc) | `dfine-s` 기준 가중치 |
+| [rfdetr-s.pt.dvc](../../../../weights/pretrained/rfdetr-s.pt.dvc) | `rfdetr-s` 기준 가중치 |
 
-`weights/baseline/v2/`에는 50에폭 학습을 마친 시점의 `last.pt`를 둔다(2026-12-13).
+`weights/finetuned-50ep/`에는 50에폭 학습을 마친 시점의 `last.pt`를 둔다(2026-12-13).
 P2의 학습 원본은 v1의 `yolo9-s.pt`다.
 [0에폭 P2의 이력](../../records/experiments/baseline-evaluation-report.md#v1에서-제외한-p2-가중치-기록)은 평가 보고서에 남겼다.
 각 v2 포인터는 원본 클래스, 학습 설정, 클래스 대응과 검출 헤드 정보를 담는다.
@@ -43,17 +43,17 @@ P2의 학습 원본은 v1의 `yolo9-s.pt`다.
 D-FINE의 `class_0`은 학습 데이터의 `person`이다.
 RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
-포인터의 `meta.source`에 학습 실행, 원본 SHA-256, epoch를 적었다.
-지금은 학습 설정과 모델 레지스트리가 v2를 쓰지 않는다.
-버전 폴더 구성과 등록 절차는 [기준 가중치 지침](../../../../weights/baseline/AGENTS.md)을 따른다.
+포인터의 `meta.source`에 원본 학습 UUID와 경로, 원본 SHA-256, epoch를 적었다.
+평가 레지스트리는 첫 50에폭 구간의 최고점 파일을 사용한다. 종료본의 실제 위치는 `meta.source.preserved_path`에 기록한다.
+버전 폴더 구성과 등록 절차는 [기준 가중치 지침](../../../../weights/AGENTS.md)을 따른다.
 
-| v2 가중치 포인터 | 원본 학습 실행 | 모델 ID |
+| 종료본 포인터 | 원본 학습 실행 | 모델 ID |
 |---|---|---|
-| [yolox-s.pt.dvc](../../../../weights/baseline/v2/yolox-s.pt.dvc) | run-002 | `yolox-s.run-002.e50` |
-| [yolo9_p2-s.pt.dvc](../../../../weights/baseline/v2/yolo9_p2-s.pt.dvc) | run-003 | `yolo9_p2-s.run-003.e50` |
-| [yolo9-s.pt.dvc](../../../../weights/baseline/v2/yolo9-s.pt.dvc) | run-004 | `yolo9-s.run-004.e50` |
-| [dfine-s.pt.dvc](../../../../weights/baseline/v2/dfine-s.pt.dvc) | run-005 | `dfine-s.run-005.e50` |
-| [rfdetr-s.pt.dvc](../../../../weights/baseline/v2/rfdetr-s.pt.dvc) | run-007 | `rfdetr-s.run-007.e50` |
+| [yolox-s.pt.dvc](../../../../weights/finetuned-50ep/yolox-s.pt.dvc) | ac01bdb4 | `yolox-s.ac01bdb4.e50` |
+| [yolo9_p2-s.pt.dvc](../../../../weights/finetuned-50ep/yolo9_p2-s.pt.dvc) | 04c4875f | `yolo9_p2-s.04c4875f.e50` |
+| [yolo9-s.pt.dvc](../../../../weights/finetuned-50ep/yolo9-s.pt.dvc) | 063b4606 | `yolo9-s.063b4606.e50` |
+| [dfine-s.pt.dvc](../../../../weights/finetuned-50ep/dfine-s.pt.dvc) | 7670b377 | `dfine-s.7670b377.e50` |
+| [rfdetr-s.pt.dvc](../../../../weights/finetuned-50ep/rfdetr-s.pt.dvc) | a36bda31 | `rfdetr-s.a36bda31.e50` |
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
@@ -76,7 +76,7 @@ optimizer와 EMA 상태가 들어 있어서 v1보다 크다.
 | 구분 | 추적 여부 | 이유 |
 |---|---|---|
 | 전체 가공 데이터셋·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
-| 위 표의 기준 가중치 9개 (v1 4개, v2 5개) | 추적한다 | v1은 학습 시작과 비교 평가에 쓴다. v2는 50에폭 학습 시점의 보관본이다 |
+| 위 표의 기준 가중치 9개 (사전학습 4개, 50에폭 종료본 5개) | 추적한다 | 사전학습본은 학습 시작과 비교 평가에 쓴다. 종료본은 50에폭 학습 시점의 보관본이다 |
 | 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
 | 표본 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
 | 나머지 후보 가중치 2개(`yolox-m.pt`, `yolo9-t.pt`) | 제외한다 | 없으면 LibreYOLO가 공식 가중치를 자동 내려받는다 |
@@ -139,7 +139,7 @@ done'
 
 ```bash
 docker compose run --rm lab dvc status                      # 작업 폴더와 포인터 비교
-docker compose run --rm lab dvc add weights/baseline/v1/yolox-s.pt  # 파일을 바꾼 뒤 포인터 갱신
+docker compose run --rm lab dvc add weights/pretrained/yolox-s.pt  # 파일을 바꾼 뒤 포인터 갱신
 ```
 
 - 추적 파일을 바꾸면 `dvc add`를 다시 실행한다.

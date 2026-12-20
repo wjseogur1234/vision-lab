@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.2.0-draft.14"
+version: "0.2.0-draft.15"
 tags: [libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo/libreyolo-model-reference.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation/evaluation-protocol.md"]
 created: 2026-11-19
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # LibreYOLO 모델
@@ -23,10 +23,13 @@ updated: 2026-12-18
 - 의존성은 프로젝트의 `uv.lock`에 잠겨 있다.
 - Docker의 `lab` 서비스에서 학습 환경을 실행한다.
 - `lab`은 호스트와 같은 UID(기본 1000)의 `lab` 계정으로 실행한다. 결과 파일이 root 소유가 되지 않는다.
-- 모델 설정의 기준 가중치 경로는 `weights/baseline/v1/` 아래에 있다.
+- 모델 설정의 기준 가중치 경로는 `weights/pretrained/` 아래에 있다.
 - YOLOX-s(`yolox-s`)로 COCO JSON 학습 1 epoch를 확인했다(2026-11-24). 결과는 [분할 계획 8.2절](../../plans/phase_0/data/dataset-split-plan.md#82-학습-확인)에 있다.
 - YOLOv9-P2-s(`yolo9_p2-s`)로 1 epoch 학습을 확인했다(2026-12-08 당시 경로 `outputs/smoke/run-007`). yolo9-s 가중치를 옮겨 받았다. [P2 가중치 옮겨 받기](#yolo9_p2-s-가중치-옮겨-받기)
 - 실험 기록 도구 연동은 [libreyolo-mlflow](libreyolo-mlflow.md)에 있다.
+
+> [!note] 갱신됨 (2026-12-20)
+> 공식 가중치 4개의 위치를 `weights/pretrained/`로 변경했다. 전이 직후 가중치는 각 실행의 `checkpoints/initial.pt`에 보존한다.
 
 ## Phase 1 설정 모델
 
@@ -34,13 +37,13 @@ updated: 2026-12-18
 
 | 모델 ID | 계열 | 가중치 경로 | 가중치 준비 | 용도 |
 |---|---|---|---|---|
-| `yolox-s` | YOLOX | `weights/baseline/v1/yolox-s.pt` | 자동 내려받기 (DVC 추적) | 기본 학습 모델 |
-| `yolox-m` | YOLOX | `weights/baseline/v1/yolox-m.pt` | 자동 내려받기 | YOLOX 계열 상위 크기 비교 |
-| `yolo9-t` | YOLOv9 | `weights/baseline/v1/yolo9-t.pt` | 자동 내려받기 | 경량 후보(공식 기본 예제) |
-| `yolo9-s` | YOLOv9 | `weights/baseline/v1/yolo9-s.pt` | 자동 내려받기 (DVC 추적) | `yolox-s` 동급 크기 비교 |
-| `yolo9_p2-s` | YOLOv9-P2 | `weights/baseline/v1/yolo9-s.pt` | `yolo9-s`에서 옮겨 받기 | 작은 보행자(`mAP_small`) 개선 후보 |
-| `dfine-s` | D-FINE | `weights/baseline/v1/dfine-s.pt` | 자동 내려받기 (DVC 추적) | Transformer 계열 비교 후보 |
-| `rfdetr-s` | RF-DETR | `weights/baseline/v1/rfdetr-s.pt` | 자동 내려받기 (DVC 추적) | Transformer 계열 비교 후보 |
+| `yolox-s` | YOLOX | `weights/pretrained/yolox-s.pt` | 자동 내려받기 (DVC 추적) | 기본 학습 모델 |
+| `yolox-m` | YOLOX | `weights/pretrained/yolox-m.pt` | 자동 내려받기 | YOLOX 계열 상위 크기 비교 |
+| `yolo9-t` | YOLOv9 | `weights/pretrained/yolo9-t.pt` | 자동 내려받기 | 경량 후보(공식 기본 예제) |
+| `yolo9-s` | YOLOv9 | `weights/pretrained/yolo9-s.pt` | 자동 내려받기 (DVC 추적) | `yolox-s` 동급 크기 비교 |
+| `yolo9_p2-s` | YOLOv9-P2 | `weights/pretrained/yolo9-s.pt` | `yolo9-s`에서 옮겨 받기 | 작은 보행자(`mAP_small`) 개선 후보 |
+| `dfine-s` | D-FINE | `weights/pretrained/dfine-s.pt` | 자동 내려받기 (DVC 추적) | Transformer 계열 비교 후보 |
+| `rfdetr-s` | RF-DETR | `weights/pretrained/rfdetr-s.pt` | 자동 내려받기 (DVC 추적) | Transformer 계열 비교 후보 |
 
 - `yolox-m`, `yolo9-t`를 뺀 5개는 50 epoch 기준선 학습을 마쳤다. 결과: [baseline-comparison-e50](../experiments/baseline-comparison-e50.md)
 
@@ -63,7 +66,7 @@ updated: 2026-12-18
 ```yaml
 # configs/train/model/yolo9_p2-s.yaml
 id: yolo9_p2-s
-weights: weights/baseline/v1/yolo9-s.pt
+weights: weights/pretrained/yolo9-s.pt
 model_class: LibreYOLO9P2
 size: s
 ```
