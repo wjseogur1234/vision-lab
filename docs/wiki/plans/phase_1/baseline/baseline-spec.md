@@ -1,27 +1,30 @@
 ---
 type: plan
-version: "0.0.0-draft.12"
+version: "0.0.0-draft.13"
 status: 진행
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 phase: [1, 2]
 sources: ["wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # 기준선 정의
 
 보행자 검출의 기준선을 정의한다.
 기준선은 기준 모델과 학습·평가 조건을 묶은 비교 기준이다.
-이 페이지는 Phase 1~2에 걸친 기준을 적는다.
+현재는 기존 가중치로 평가 절차를 검증한다.
+모델별 강점과 약점은 같은 검증셋에서 비교한다.
 
-- 학습 결과의 비교는 [baseline-comparison-e50](../../../records/experiments/baseline-comparison-e50.md)에 있다.
-- [최종 평가 보고서](../../../records/experiments/baseline-evaluation-report.md)에는 후보별 검증·최종 평가 결과가 있다.
+> [!note] 갱신됨 (2026-12-20)
+> [학습 기록](../../../records/experiments/baseline-comparison-e50.md)은 기존 3분할의 검증 점수다.
+> [평가 보고서](../../../records/experiments/baseline-evaluation-report.md)는 v2 검사 결과와 과거 성능을 구분한다.
+> v2의 모델별 점수와 배포 후보는 아직 확정하지 않았다.
 
-> [!warning] 초안
-> 2절~5절의 값은 제안이다. 사용자가 아직 확인하지 않았다.
-> 예외: 4.2절의 속도 목표(30 fps)와 그 근거는 사용자가 확인했다(2026-12-11).
-> 확정할 항목은 7절에 모았다.
+> [!warning] 제안 범위
+> 후보 2개와 합격 기준은 초안이다.
+> Orin Nano 30 fps 목표는 2026-12-11에 확정했다.
+> 구체적인 측정 조건은 4.2절에서 정한다.
 
 ## 1. 용어
 
@@ -30,74 +33,68 @@ updated: 2026-12-18
 - 기준 모델은 사용자가 지정한 `current_best`다.
 - 기준 가중치(`initial_baseline`)는 파인튜닝 전후를 비교할 때 쓴다.
 - `experiment=baseline`은 학습 설정이다. 실행에 `purpose=baseline` 태그를 붙인다.
-- 기준선으로 쓸 실행은 3절의 학습 조건을 충족해야 한다.
+- 첫 비교는 3절의 체크포인트로 고정한다.
 - 합격 기준은 배포 후보가 충족해야 하는 정확도와 속도 조건이다.
 
 ## 2. 기준 모델
 
 ### 2.1 후보 (제안)
 
-학습 중 검증 지표로 후보 2개를 제안한다.
-값의 근거: [baseline-comparison-e50 1절](../../../records/experiments/baseline-comparison-e50.md#1-요약)
+기존 검증셋의 첫 50에폭 최고점으로 후보 2개를 제안했다.
+[학습 요약](../../../records/experiments/baseline-comparison-e50.md#1-요약)과 [연산량](../../../records/experiments/baseline-comparison-e50.md#4-모델-크기와-연산량)을 기준으로 했다.
 
-| 후보 | run | val mAP50-95 | 파라미터 | GFLOPs (640) | 장점 |
+| 후보 | 모델 ID | 기존 val mAP50-95 | 파라미터 | GFLOPs (640) | 장점 |
 |---|---|---:|---:|---:|---|
-| `yolo9_p2-s` | run-003 | 0.3450 | 7.84M | 47.83 | 정확도 1위. small 0.3211 |
-| `dfine-s` | run-005 | 0.3241 | 10.22M | 25.31 | 연산량 최소. 정확도 2위 |
+| `yolo9_p2-s` | `yolo9_p2-s.04c4875f.best` | 0.3450 | 7.84M | 47.83 | 정확도 1위. small 0.3211 |
+| `dfine-s` | `dfine-s.7670b377.best` | 0.3241 | 10.22M | 25.31 | 연산량 최소. 정확도 2위 |
 
-- 나머지 3개(`rfdetr-s`, `yolo9-s`, `yolox-s`)는 후보에서 뺀다.
-  - `rfdetr-s`는 연산량이 77.82 GFLOPs로 가장 크다. 정확도는 3위다.
-  - `yolo9-s`, `yolox-s`는 정확도가 4위, 5위다.
-- 최종 선택은 Orin Nano 속도를 잰 뒤에 한다(4절).
-- `yolo9_p2-s`의 연산량은 `dfine-s`의 약 1.9배다. 30 fps를 넘는지 먼저 잰다.
-- 두 후보가 모두 속도 기준을 넘으면 test AP50-95가 높은 쪽을 고른다.
+- 당시 다른 3개 모델의 순위는 [학습 기록](../../../records/experiments/baseline-comparison-e50.md#1-요약)에서 확인한다.
+- v2 검증에는 학습 모델 5개를 모두 포함한다.
+- P2의 연산량은 D-FINE의 약 1.9배다. 기기 속도는 따로 잰다.
+- [모델 레지스트리](../../../../../configs/eval/models.yaml)의 `current_best`는 `null`이다.
+  기본 학습 모델 `yolox-s`와 기본 평가 모델 `yolo9_p2-s`는 실행 기본값이다.
 
-> [!note] 갱신됨 (2026-12-12)
-> `yolox-s`는 [기본 학습 모델](../../../../../configs/train/train.yaml)이다.
-> 50에폭 검증에서는 5위였다.
-> [모델 레지스트리](../../../../../configs/eval/models.yaml)의 `current_best`는 아직 `null`이다.
+## 3. 학습 조건과 평가용 가중치
 
-## 3. 학습 조건 (제안)
+5개 모델은 `detect-person-all-640`에서 학습했다.
+기존 train은 70,169장, 검증셋은 15,055장이다.
+검증·저장 간격은 10에폭이다. 50에폭에서 100에폭까지 연장했다.
+첫 50에폭 최고점은 모델에 따라 30 또는 40에폭이다.
+[연장 전후 지표](../../../records/experiments/baseline-comparison-e50.md#1-요약)와
+[학습 연장 절차](../../../specs/training/training-logging-design.md#학습-연장)를 참조한다.
 
-| 항목 | 값 | 근거 |
-|---|---|---|
-| 데이터 | `detect-person-all-640` | 101·110 혼합, SSD 해상도 축소본 ([ADR-0008](../../../specs/adr/adr-0008-resized-ssd-training-copy.md)) |
-| epoch | 50 | 5개 모델 모두 epoch 30~40에서 최고점이었다 |
-| checkpoint | `best.pt` | val `mAP50-95`가 가장 높은 epoch ([libreyolo-metrics 6절](../../../records/libreyolo/libreyolo-metrics.md#6-학습률과-진행-상태)) |
-| 검증·저장 간격 | 10 epoch | `train.yaml`의 `eval_interval`, `save_period` |
-| seed | 0 | `train.yaml` |
-| 하이퍼파라미터 | 모델별 LibreYOLO 기본값 | 튜닝하지 않았다 |
-| 실행 | `experiment=baseline data=detect-person-all-640 train.epochs=50` | e50 run과 같다 |
+| 학습 실행의 `weights/` | 쓰임 |
+|---|---|
+| `best-epoch-0050.pt` | 첫 50에폭 중 최고점. v2 평가에 고정한 가중치 |
+| `last-epoch-0050.pt` | 50에폭 종료 시점의 상태 |
+| `best.pt` | 연장한 전체 100에폭 중 최고점 |
+| `last.pt` | 마지막 학습 상태. 학습 재개에 사용 |
 
-- epoch 50을 쓰면 run-003, run-005를 다시 학습하지 않는다.
-- epoch 100은 근거가 없다. 모델마다 11시간 넘게 걸린다(run-003 기준 50 epoch에 11.3 h).
-- `experiment=baseline`의 기본값은 지금 `data: person`, `epochs: 100`이다.
-  기준선 조건과 다르다. 설정을 맞출지는 7절에서 정한다.
-
-> [!question] epoch 50 하락
-> 5개 모두 epoch 50에서 val mAP50-95가 0.012~0.022 떨어졌다.
-> `best.pt`를 쓰면 이 하락은 결과에 들어가지 않는다.
-> 원인은 확인하지 않았다. [baseline-comparison-e50 5.2절](../../../records/experiments/baseline-comparison-e50.md#52-epoch-50에서-모두-떨어졌다)
+[현재 학습 설정](../../../../../configs/train/train.yaml)의 기본 데이터는 `person-2split`이다.
+[baseline 설정](../../../../../configs/train/experiment/baseline.yaml)도 같다.
+기존 혼합 학습을 다시 실행할 필요는 없다.
+[평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)의 모델 ID로 가중치를 선택한다.
 
 ## 4. 평가 조건
 
-### 4.1 정확도 (test)
+### 4.1 정확도 (v2 val)
 
-test 분할로 평가한다. test는 최종 평가에만 쓴다.
-이 절의 지표 이름은 [평가 규칙](../../../specs/evaluation/evaluation-protocol.md#1-지표-이름)을 따른다.
+1. 혼합 v2 검증셋 29,730장으로 같은 조건에서 평가한다.
+2. 정답 수, 예측 수, TP·FP·FN의 합계를 검증한다.
+3. 사전 학습과 파인튜닝을 같은 구조 4쌍으로 비교한다.
+4. P2는 학습한 YOLO9-S와 구조 차이를 비교한다.
+5. 110 전용 v2 검증셋 27,389장은 별도로 보고한다.
 
-| 항목 | 값 |
-|---|---|
-| 데이터 | `detect-person-all-640`의 test 분할 |
-| 방법 | Phase 2 평가 코드(`scripts/eval/evaluate.py`). 조건은 [evaluation-protocol 5절](../../../specs/evaluation/evaluation-protocol.md#5-고정-평가-조건)을 따른다. `model.val`은 회귀 확인의 참고값이다 |
-| 입력 크기 | 640 |
-| 주 지표 | `AP50-95` |
-| 보조 지표 | `AP50`, `AP_small`, `AP_medium`, `AR100`, `AR_small` |
-| 출처별 평가 | 같은 `test` 예측을 `test-101.json`과 `test-110.json`으로 나눠 집계한다 |
-| 제외 지표 | `AP_large`. 대형 정답 상자가 2개다 |
+주 지표는 `AP50-95`다. 재현율과 FN을 함께 기록한다.
+소형 객체의 AP와 재현율도 확인한다.
+[고정 평가 조건](../../../specs/evaluation/evaluation-protocol.md#5-고정-평가-조건)을 따른다.
+기존 val과 test를 합친 뒤 중복 촬영 묶음을 제외했다.
+별도 test가 없으므로 새 점수는 검증 결과다.
 
-test 분할의 크기 분포는 다음과 같다.
-기준: `annotations/test.json`의 `area`, `iscrowd` 0인 상자. 2026-12-11에 셌다.
+<details>
+<summary>이전 3분할 test의 크기 분포 (2026-12-11)</summary>
+
+기존 `annotations/test.json`에서 `iscrowd=0`인 상자의 `area`를 셌다.
 
 | 크기 구간 (640×360 기준) | 상자 수 | 비율 |
 |---|---:|---:|
@@ -112,8 +109,7 @@ test 분할의 크기 분포는 다음과 같다.
 | `test-101.json` | 12,927 | 22,278 |
 | `test-110.json` | 2,128 | 8,622 |
 
-- 소형 정답 상자가 전체의 91.8%다.
-- 전체 `AP50-95`와 소형 구간의 `AP_small`을 구분한다.
+</details>
 
 ### 4.2 속도 (Orin Nano)
 
@@ -154,37 +150,28 @@ Orin Nano의 속도는 별도로 측정해야 한다.
 
 ## 5. 합격 기준 (제안)
 
-배포 후보는 다음 두 조건을 모두 넘어야 한다.
-
-1. test `AP50-95`가 기준선 이상이다.
+1. 같은 v2 검증셋의 `AP50-95`가 지정한 기준 모델 이상이다.
 2. Orin Nano에서 4.2절 조건으로 30 fps 이상이다.
 
-- 1번은 상대 기준이다. 기준선보다 낮은 모델은 받지 않는다.
-- 절대값 기준(예: test `AP50-95` 0.30 이상)은 아직 없다. 7절에서 정한다.
-- 출처별(`test-101`, `test-110`) 기준을 따로 둘지는 7절에서 정한다.
-- 기준선 자신도 2번을 넘어야 한다. 넘지 못하면 기준 모델을 다시 고른다.
+지금은 기준 모델도 기기 측정값도 없다.
+이 초안으로 합격 여부를 정할 수 없다.
 
-## 6. 현재 상태 (2026-12-12)
+## 6. 현재 상태 (2026-12-20)
 
 | 항목 | 상태 |
 |---|---|
-| 기준선 후보 학습 | 완료. run-003, run-005 (50 epoch) |
-| 평가 스크립트 | [`scripts/eval/evaluate.py`](../../../../../scripts/eval/evaluate.py) |
-| 최종 평가 | 완료. [파인튜닝 전후 4쌍과 YOLO9-S 대비 P2 비교](../../../records/experiments/baseline-evaluation-report.md) |
-| 기준 모델 | 미지정 |
-| ONNX·TensorRT 변환 | 하지 않았다 |
-| Orin Nano 측정 | 하지 않았다 |
-| "Orin Nano 30 fps" 근거 | 배포 조건. Orin Nano 1대당 카메라 1대, 카메라 30 fps (2026-12-11 사용자 확인, 4.2절) |
+| 학습 | 5개 모델 모두 100에폭 완료 |
+| 데이터 | [혼합·110 전용 v2 검사 완료](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과) |
+| 정량·정성 평가 | v2 평가 실행 대기. [회귀 확인](../../../specs/evaluation/evaluation-protocol.md#101-회귀-확인)과 결과 검증이 먼저다 |
+| 모델 내보내기 | [추론용 .pt 생성 및 검증](../../../specs/evaluation/eval-inference-architecture.md) 지원 |
+| ONNX·TensorRT 변환과 Orin Nano 측정 | 미실시 |
 
 ## 7. 정해야 할 것
 
-- [ ] 기준 모델: `yolo9_p2-s`, `dfine-s` 중 하나. 또는 Orin Nano 측정 뒤로 미룬다(2.1절 제안).
-- [ ] epoch: 50(제안) 또는 100.
-- [ ] checkpoint: `best.pt`(제안) 또는 `last.pt`.
-- [ ] `experiment=baseline` 기본값을 기준선 조건에 맞출지. 지금은 `data: person`, `epochs: 100`이다(3절).
-- [ ] 합격 기준의 절대값. 예: test `AP50-95`의 최솟값.
-- [ ] 출처별 합격 기준. `test-101`, `test-110`에 따로 기준을 둘지.
-- [ ] Orin Nano 세부 조건: 기기 종류, 전원 모드, 정밀도, 입력 크기, 측정 범위(4.2절).
-- [x] 30 fps 기준의 출처: 배포 조건(Orin Nano 1대당 카메라 1대, 카메라 30 fps). 요구사항으로 확정했다(2026-12-11).
+- [ ] 평가 검증 뒤 기준 모델을 정한다.
+- [ ] 정확도의 최솟값과 출처별 합격 기준을 정한다.
+- [ ] Orin Nano의 기기 종류, 전원 모드, 정밀도와 측정 범위를 정한다.
+- [x] 첫 비교에 쓸 체크포인트를 고정했다(3절).
+- [x] 카메라 1대당 30 fps를 목표로 정했다(4.2절).
 
 관련 페이지: [baseline-comparison-e50](../../../records/experiments/baseline-comparison-e50.md), [libreyolo-metrics](../../../records/libreyolo/libreyolo-metrics.md), [overview](../../../overview.md)

@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 tags: [evaluation, inference, libreyolo, code-review]
 phase: [2]
 sources: ["wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/qualitative-evaluation.md", "../src/infer/models.py", "../src/infer/pipeline.py", "../src/workflows/detection.py", "../src/eval/pipeline.py", "../src/eval/metrics.py", "../src/eval/comparison.py", "../src/eval/qualitative.py", "wiki/records/experiments/baseline-evaluation-report.md", "../src/eval/detection_comparison.py", "../src/eval/review_results.py", "../tests/scripts/eval/test_eval_configs.py"]
@@ -45,6 +45,22 @@ updated: 2026-12-20
 4. 이 검사는 산출물 사이의 일치 여부를 확인한다. 짝짓기 알고리즘과 COCO 집계 자체의 정확성은 별도로 확인한다.
    기존 3분할 val과 v2 val에 같은 회귀 허용차를 적용하지 않는다.
    [검증 기준](../../specs/evaluation/evaluation-protocol.md#101-회귀-확인)을 따른다.
+
+### 추가 확인 사항 (2026-12-20)
+
+> [!note] 갱신됨 (2026-12-20)
+> [비교 도구의 검사 범위](../../specs/evaluation/evaluation-protocol.md#10-비교-규칙)를 확인했다.
+> 아래는 재현성 점검 항목이다. v2 성능의 오류 여부는 아직 확인하지 않았다.
+
+| 현재 동작 | 검증할 내용 |
+|---|---|
+| `metadata_build_hash`는 생성 시각을 포함한다 | 같은 입력과 조건으로 메타데이터를 다시 만들었을 때와 CSV 내용만 바뀌었을 때를 구분한다 |
+| 평가 구현 해시는 `metrics.py`를 대상으로 한다 | [추론](../../../../src/infer/models.py)과 [좌표 변환](../../../../src/utils/boxes.py)의 변경도 별도로 대조한다 |
+| 지연 측정의 장비·배치만 자동 비교한다 | 정확도 추론의 장비와 배치는 두 실행의 `inference`에서 확인한다 |
+
+후속 개선안은 [메타데이터 생성 기록](../../specs/data/metadata-schema.md#비교할-메타데이터-고정)과
+실제 집계에 쓴 표의 내용 해시를 구분하는 것이다.
+현재는 데이터셋마다 같은 표를 고정해 사용한다.
 
 ## 2. 멘토가 직접 지적한 부분
 

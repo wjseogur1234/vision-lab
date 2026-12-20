@@ -1,6 +1,6 @@
 ---
 type: plan
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 status: 진행
 tags: [api, inference, design]
 phase: [2]
@@ -13,6 +13,13 @@ updated: 2026-12-20
 
 외부 시스템이 보행자 검출을 호출하는 인터페이스 설계다(TASK-09).
 Phase 2에서는 요청과 응답을 설계한다. 서버 구현과 배포는 범위 밖이다.
+
+> [!note] 갱신됨 (2026-12-20)
+> 현재 [모델 내보내기](../../../../../scripts/export/export_model.py)는 추론용 `.pt`를 만든다.
+> MLflow는 실험 추적과 모델 등록에 쓴다.
+> MLflow Serving과 Jetson 변환은 보류했다.
+> 아래 주소와 응답은 제안한 API의 예시다.
+
 [이미지별 예측](../../../GLOSSARY.md#추론과-짝짓기) 1건에는 검출 결과가 0개 이상 들어간다.
 
 - 요구사항: [evaluation-spec 2.8절](../evaluation/evaluation-spec.md#28-추론-api-task-09)

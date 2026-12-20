@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 status: 진행
 tags: [requirements, evaluation, inference, metadata, api]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # 추론·평가 요구사항
@@ -17,14 +17,16 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 | 문서 | 다루는 것 |
 |---|---|
 | 이 페이지 | 추론·평가 시스템의 기능·비기능 요구사항 |
-| [baseline-spec](../../phase_1/baseline/baseline-spec.md) | 기준 모델, 학습 조건, 합격 기준(test AP, Orin Nano 30 fps) |
+| [baseline-spec](../../phase_1/baseline/baseline-spec.md) | 기준 모델, 학습 조건, 합격 기준 초안과 Orin Nano 30 fps 목표 |
 | [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md) | 비교 조건의 값, 지표 정의, 모델 역할 |
 | [eval-inference-architecture](../../../specs/evaluation/eval-inference-architecture.md) | 모듈, 파일 형식 |
 | [mlflow-tracking-spec](../../../specs/tracking/mlflow-tracking-spec.md) | MLflow 이름, tag, 기록 항목 |
 
 ## 1. 범위
 
-- 대상 데이터: `detect-person-all-640`의 val, test.
+- 기본 평가 데이터는 `detect-person-all-640-2split-v2`의 val이다.
+- 110 전용 검증은 `detect-person-110-100k-640-2split-v2`의 val로 분리한다.
+- 두 데이터셋은 [버전과 평가 범위](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)가 다르다.
 - [평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)은 모델 구조 5개와 가중치 9개다.
   COCO 사전 학습 4개와 학습 가중치 5개를 쓴다.
   P2는 학습한 YOLO9-S와 비교한다.
@@ -43,7 +45,7 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 | DV-5 | 분할별 양성·배경 이미지 수, 이미지당 객체 수, 상자 크기 분포를 센다 |
 | DV-6 | 같은 파일·장소·촬영 묶음이 두 분할에 있는지 확인한다 |
 | DV-7 | 같은 내용의 이미지가 다른 이름으로 있는지 확인한다 |
-| DV-8 | 결과를 파일로 저장한다. GT 상자를 그린 표본 이미지를 저장한다 |
+| DV-8 | 검사 결과와 분포를 파일로 저장한다. 표본의 GT는 검수 도구로 확인한다 |
 | DV-9 | 데이터셋 파일을 바꾸지 않는다 |
 
 ### 2.2 메타데이터 (TASK-05)
@@ -69,7 +71,7 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 | IN-4 | 상자는 COCO `[x, y, w, h]`, 추론한 이미지의 px 좌표로 쓴다 |
 | IN-5 | `person`의 클래스 번호 0을 가공 COCO의 `category_id=1`에 대응시킨다. 다른 클래스는 제외한다 |
 | IN-6 | 이미지별 예측을 파일에 쓴다. 검출 결과가 0개인 이미지도 포함한다 |
-| IN-7 | 상자를 이미지에 그린다 |
+| IN-7 | 검수 도구에서 이미지 위에 예측 상자를 표시할 수 있도록 좌표를 저장한다 |
 | IN-8 | 가중치 해시가 레지스트리와 다르면 멈춘다 |
 | IN-9 | `infer` 패키지는 학습, 평가, API 코드를 import하지 않는다 |
 
@@ -87,7 +89,7 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 | EV-8 | 두 평가 Run의 조건이 다르면 비교하지 않는다 |
 | EV-9 | 구조가 같은 학습 가중치와 기준 가중치의 지표 차이(Δ)를 계산한다 |
 | EV-10 | recall과 FN을 AP와 함께 보고한다 |
-| EV-11 | test는 확정한 조건으로 모델마다 1회만 평가한다 |
+| EV-11 | v2 점수는 검증 결과로 보고한다. 기존 val·test의 AP를 평균하지 않는다 |
 
 조건과 정의: [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md)
 
@@ -108,7 +110,7 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 |---|---|
 | QL-1 | GT와 예측 상자를 한 이미지에 다른 색으로 그린다 |
 | QL-2 | FN·FP가 많은 이미지, 배경 이미지 오검출, 낮은 IoU TP, 낮은 신뢰도 TP, 정상 TP 표본을 자동으로 고른다 |
-| QL-3 | 같은 이미지의 두 모델 결과를 나란히 그린다 |
+| QL-3 | 같은 이미지의 두 모델 결과를 대조한다. 비교 실행의 순위로 검토 대상을 고른다 |
 | QL-4 | 메타데이터 값으로 사례를 고를 수 있다 |
 | QL-5 | 실패 원인은 사람이 검토해 적는다. 코드가 정하지 않는다 |
 
@@ -146,7 +148,7 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 | NF-5 | 시험 가능성 | 지표 계산은 GPU와 실제 데이터 없이 단위 테스트를 돌린다 |
 | NF-6 | 비파괴 | 원본 데이터, 가공 데이터셋, 기존 checkpoint, 기존 MLflow Run을 바꾸지 않는다 |
 | NF-7 | 의존성 | `lab` 이미지에 없는 라이브러리를 들이지 않는다. 필요하면 사용자에게 먼저 묻는다 |
-| NF-8 | 실행 환경 | 모든 실행은 `lab` 컨테이너에서 한다 |
+| NF-8 | 실행 환경 | 전처리·학습·추론·평가는 `lab`에서 한다. 검수 앱은 `fiftyone` 서비스를 쓴다 |
 | NF-9 | 정직한 보고 | 실행하지 않은 평가를 완료로 보고하지 않는다. 확인하지 않은 값은 가정으로 적는다 |
 
 ## 4. 완료 조건
@@ -155,5 +157,12 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 추가로 다음을 만족한다.
 
 - 가중치 9개 각각에 `experiment.status=valid`인 검증 실행이 있다.
-- 학습 가중치 5개의 val `AP50-95`가 회귀 확인을 통과한다. [evaluation-protocol 10.1절](../../../specs/evaluation/evaluation-protocol.md#101-회귀-확인)
+- 같은 v2 입력으로 반복 평가한 결과를 대조한다.
+- 이미지별 TP·FP·FN의 합이 전체 지표와 맞는다.
+- 기존 학습 점수와의 회귀 확인은 당시 분할과 가중치로 한정한다. [evaluation-protocol 10.1절](../../../specs/evaluation/evaluation-protocol.md#101-회귀-확인)
+- 비교 실행으로 같은 구조 4쌍과 P2 구조 1쌍을 검증한다.
 - 코드와 설계 문서의 파일 형식이 같다.
+
+> [!note] 갱신됨 (2026-12-20)
+> [코드 검토 기록](../../../records/experiments/evaluation-code-review.md)과 실제 모델 재평가를 구분한다.
+> 현재 v2에서는 데이터 검사까지 마쳤다. 위 완료 조건은 아직 충족하지 않았다.

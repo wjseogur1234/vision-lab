@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.13"
+version: "0.0.0-draft.14"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -39,8 +39,9 @@ flowchart LR
 ## 1. 비교할 가중치와 분할을 정한다
 
 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 학습 가중치의 `initial_baseline`을 찾는다.
-기준 가중치를 A, 학습 가중치를 B로 둔다.
-B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best_e50.pt`다.
+같은 구조의 사전 학습 가중치를 A, 학습 가중치를 B로 둔다.
+P2는 `initial_baseline`이 비어 있다. 이때 A는 학습한 YOLO9-S다.
+학습 가중치는 각 실행의 `weights/best-epoch-0050.pt`다.
 
 | 대상 | A의 출처 | 비교할 때 확인할 점 |
 |---|---|---|
@@ -61,7 +62,7 @@ B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best_e50.pt`다.
 | `data/processed/metadata/<데이터셋>/` | `build.json`의 입력 해시를 확인한다. `images.csv`와 `objects.csv`는 모델 간에 재사용한다. |
 | `outputs/runs/detect/<timestamp>/` | `run.json`에서 실행 상태, 가중치 해시, 분할을 확인한다. `predictions.json`을 이미지 목록과 대조한다. |
 
-이미지마다 예측 기록이 한 줄씩 있어야 한다.
+`predictions.json`은 이미지마다 원소가 하나씩 있는 JSON 배열이다.
 검출 결과가 없으면 `"detections": []`로 기록한다.
 [평가 입력 검사](../../../../src/eval/inputs.py)는 행 누락이나 중복을 확인한다.
 이미지 ID와 파일명, 모델 ID도 대조한다.
@@ -102,7 +103,7 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 ## 4. 환경별 성능을 측정한다
 
 1. `images.csv`에서 평가 분할을 고른다.
-2. `file_name`으로 `per_image.csv`와 연결한다. 분할마다 `image_id`는 1부터 시작한다.
+2. `file_name`으로 `per_image.csv`와 연결한다. `image_id`는 분할마다 겹칠 수 있다. v2의 ID에는 빈 번호도 있다.
 3. 날씨, 시간대, 밀집도 등으로 이미지를 묶는다. 복합 조건의 예는 `weather+time_of_day`다.
 4. 각 묶음의 이미지 수와 정답 수를 센다. TP·FP·FN을 합산한 뒤 정밀도와 재현율을 계산한다.
 5. 해당 이미지의 예측과 정답으로 COCO AP를 다시 계산한다. 결과는 `slices.csv`에서 확인한다.
@@ -112,7 +113,8 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 표본이 적은 조건은 일반화 성능을 판단할 때 제외한다.
 배경 이미지는 정답이 0개이므로 오검출 수로 판단한다.
 `missing`과 `unknown`은 각각 따로 집계한다.
-예를 들어 110은 날씨 정보가 없어 `missing`에 속한다.
+110은 날씨와 시간대가 모두 `missing`이다.
+101의 `afternoon`, `dawn`을 주야간 판정으로 바꾸지 않는다.
 [현재 메타데이터 항목](../data/metadata-schema.md#3-imagescsv)
 크기별 재현율은 개별 정답 상자의 크기를 기준으로 구한다.
 [메타데이터 키](../data/metadata-schema.md#2-저장-위치와-파일) · [슬라이스 계산](../../../../src/eval/slices.py) · [크기와 배경](evaluation-protocol.md#7-크기별배경-이미지-분석)
@@ -125,7 +127,7 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 실행마다 `outputs/runs/detect/<timestamp>/`가 새로 생긴다.
 `metrics.json`은 전체 변화량, `comparison.csv`는 이미지별 변화를 담는다.
 주 지표는 `coco.AP50-95.delta`다. 동일한 데이터의 예측 전체에서 계산한 두 AP를 뺀다.
-`slices_delta.csv`는 조건별 변화량을 담는다.
+같은 버전의 메타데이터로 양쪽 슬라이스를 계산한 경우 `slices_delta.csv`에서 조건별 변화량을 확인한다.
 변화량은 B에서 A를 뺀 값이다. 미검출이 줄면 ΔFN은 음수다.
 [비교 규칙](evaluation-protocol.md#10-비교-규칙) · [비교 폴더](eval-inference-architecture.md#56-비교-폴더)
 
@@ -148,12 +150,16 @@ P2의 군중 장면 미검출이 1,270개 적었다.
 
 위 수치는 이전 3분할에서 측정했다.
 새 비교에는 v2의 평가 실행 두 개가 필요하다.
-두 폴더 경로를 `RUN_A`와 `RUN_B`로 지정한다.
+컨테이너에서 읽을 수 있는 상대 경로를 `RUN_A`와 `RUN_B`에 넣는다.
+[비교 명령](../../../../README.md#두-평가-실행-비교)의 기본값으로 검토 순위도 남긴다.
 
 ```bash
 docker compose run --rm lab python scripts/eval/compare_models.py \
-  run_a="$RUN_A" run_b="$RUN_B" comparison.max_improved=0 comparison.max_degraded=0
+  run_a="$RUN_A" run_b="$RUN_B" dataset.split=val
 ```
+
+110 전용 v2는 두 입력 모두 110 전용으로 평가한다.
+비교할 때도 `dataset.dir=data/processed/detect-person-110-100k-640-2split-v2`를 지정한다.
 
 ## 6. 결과를 기록한다
 

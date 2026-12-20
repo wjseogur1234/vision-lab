@@ -1,6 +1,6 @@
 ---
 type: plan
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.10"
 status: 대기
 tags: [error-analysis, qualitative, improvement-strategy, person-detection]
 phase: [2]
@@ -11,9 +11,14 @@ updated: 2026-12-20
 
 # Phase 2 오류 분석 및 성능 개선 전략
 
-`detect-person-all-640` 검증 분할의 정량·슬라이스·정성 평가 결과를 정리한다.
+> [!note] 갱신됨 (2026-12-20)
+> 1절의 수치와 2절의 관찰은 **기존 3분할**의 `detect-person-all-640`에서 얻었다.
+> 당시의 예측·비교 파일은 삭제했다. 번호는 보고서에서만 대조한다.
+> [혼합 v2 검증셋](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)의 성능은 아직 측정하지 않았다.
+> 제안한 개선 폭은 목표값이다. 실행 전 v2에서 현상을 다시 확인한다.
+
 관찰된 오류에서 다음 단계(Phase 3 이전 개선 실험)의 가설과 실험 설계를 도출한다.
-모든 오류 분석과 전략 수립은 `val` 분할과 데이터 검증·메타데이터 결과만 쓴다(결정 5A).
+오류 분석은 `val` 예측과 데이터 검사·메타데이터를 사용한다.
 이 단계에서 새 학습이나 재라벨링은 하지 않는다.
 
 - 평가 결과 종합: [baseline-evaluation-report](../../../records/experiments/baseline-evaluation-report.md)
@@ -60,8 +65,8 @@ updated: 2026-12-20
    - 장소별 최하위인 `LG전자 부천랜드점 부근`(2,202장, GT 10,278개)의 `run-002` Recall은 `0.3543`(FN 6,637개), AP50-95는 `0.2293`이다.
 3. **새벽 슬라이스의 정밀도는 오후보다 낮았다.**
    - `run-002`의 `dawn`(1,160장, GT 1,961개) Precision은 `0.5256`, F1은 `0.5139`로 주간(`afternoon` P `0.7538`, F1 `0.6167`)보다 크게 낮다.
-   - `id3597`에서 보듯 야간 볼라드·기둥·차량 반사가 사람으로 오검출된다.
-   - `id5748`처럼 실제 야간 장면이 `afternoon`으로 기록된 메타데이터 잡음도 있다.
+   - `id3597`에서 볼라드·기둥·차량 반사를 사람으로 오검출한 사례를 관찰했다.
+   - `id5748`은 육안으로 어둡게 보였다. 원본의 시간대는 `afternoon`이다. 두 정보를 구분한다.
 4. **검증 F1이 가장 높은 신뢰도 기준값은 모델마다 달랐다.**
    - 공통 기준 `conf=0.25`에서 `dfine-s.7670b377.best`는 Recall `0.7148`이지만 FP가 111,115개(Precision `0.2772`, 배경 이미지 오검출 1,222/1,387장)다.
    - `best_conf=0.50`으로 올리면 Precision `0.6971`, Recall `0.5272`, F1 `0.6004`(FP 13,654개)로 바뀐다.
@@ -73,7 +78,14 @@ updated: 2026-12-20
    - `build.json` 기준 `val`에는 `foggy`(0장), `light=F`(0장), `resolution=HD`(0장)가 없다.
    - 반면 `train`에는 `foggy` 782장, `light=F` 4,474장, `HD` 16,151장이 있다.
    - `test`에도 `foggy` 205장, `HD` 2,523장이 있다.
-   - 또한 TASK-01 검증에서 AI Hub 110의 동일 바이트 중복 35개 그룹(분할 간 27쌍: `train,val` 13쌍, `test,train` 14쌍; `train` 내부 8쌍)을 발견했다.
+   - 기존 110 이미지에서 동일 바이트 중복 35그룹을 확인했다.
+     [다시 확인한 결과](../../../records/experiments/baseline-evaluation-report.md#21-데이터-품질-검증-기존-3분할)는 train–val 14쌍, train–test 13쌍, train 내부 8그룹이다.
+
+> [!note] 갱신됨 (2026-12-20)
+> 혼합 v2 val의 분할 간 동일 파일은 0그룹이다.
+> 안개 205장, HD 2,523장, 군중 1,219장이 포함된다.
+> 101의 `light=F`는 여전히 0장이다.
+> [메타데이터 분포](../../../specs/data/metadata-schema.md#31-density-경계)를 확인한다.
 
 ---
 
@@ -97,7 +109,8 @@ updated: 2026-12-20
   - 110의 서로 다른 영상에 같은 정지 프레임이 포함됐을 수 있다.
     중복이 생긴 단계는 확인하지 않았다.
 - **개선 전략**:
-  - (1) `data/processed/` 새 버전(`v3`) 생성 시 파일 SHA-256 기준 중복 35그룹을 정리한다(분할 간 중복은 `train`에서 제거하거나 동일 분할로 묶음).
+  - (1) v2는 train을 유지했다. 학습 영상과 연결된 촬영 묶음을 val에서 제외했다.
+    train 내부 8그룹을 변경하려면 새 학습 실험으로 분리한다.
   - (2) `yolo9_p2-s`와 `dfine-s` 두 모델 모두 신뢰도 0.65 이상으로 사람을 검출한 배경 이미지를 고른다.
     오검출이 많은 양성 이미지도 검수 후보에 넣는다.
     사람이 검토한 뒤 평가에서 제외할 영역을 표시한다.
@@ -107,7 +120,7 @@ updated: 2026-12-20
   - 비교군: 기존 `detect-person-all-640` vs 중복 제거·고신뢰 누락 후보 필터 적용 `v3` 학습본(평가는 동일 클린 `val` 기준).
   - 변경 대상은 `change.target=dataset`이다. `change.method`에는 `dedup_and_noisy_label_filter` 값을 쓴다.
 - **평가 기준**:
-  - 중복 검사 `cross_split_duplicate_content = 0`, `duplicate_content = 0`.
+  - `report.json`의 `checks.duplicate_content_groups_cross_split`이 0인지 확인한다. 분할 내부 중복은 별도로 기록한다.
   - 클린 `val` 기준 `AP50-95` +0.010 이상 또는 `neg/fp_images` 25% 이상 감소(Recall 저하 0.005 이내).
 
 ### 전략 2 [P0 | 데이터 전처리]: 고해상도 입력(960~1280) 및 타일링(SAHI)
@@ -151,7 +164,9 @@ updated: 2026-12-20
   - (A) `val` 예측으로 모델별 운영 임계값(`best_conf`)과 post-hoc temperature scaling을 적용해 확률을 보정한다.
   - (B) `yolo9_p2-s`의 추론 NMS `iou`를 `0.60`, `0.65`, `0.70` 및 Soft-NMS(Gaussian)로 비교한다(평가는 동일 조건 기준과 운영 조건 기준을 분리해 기록).
 - **실험 설계**:
-  - 추가 학습 없이 `run-002`, `run-010`, `run-009`의 `val` raw 추론 결과로 후처리 파라미터 스윕 수행.
+  - v2에서 새로 수집한 예측으로 신뢰도 기준을 비교한다.
+  - 저장한 예측은 이미 후처리를 거쳤다. NMS 변경 시 다시 추론한다.
+  - [고정 조건 비교](../../../specs/evaluation/evaluation-protocol.md#10-비교-규칙)는 추론 IoU가 다른 실행을 거부한다. 변경 실험은 별도로 보고한다.
   - 변경 대상은 `change.target=postprocess`이다. `change.method`에는 `nms_iou_sweep` / `temp_scaling` 값을 쓴다.
 - **평가 기준**:
   - `crowd` Recall +0.020 이상 증가하면서 전체 `val` Precision 하락 0.015 이내, F1 순증가(+0.005 이상).
@@ -164,18 +179,18 @@ updated: 2026-12-20
   - 반대로 `val`의 `crowd`는 1,078장(최대 112명)으로 `test` 148장(최대 23명)의 7.3배다.
   - `val`의 `road_type=mid_block`은 8,011장(62%)인 반면 `test`는 `intersection`이 9,031장(70%)이다.
 - **문제 정의**:
-  - 현재 `val`만으로 모델을 고르면 `foggy`·`HD`·`light=F` 성능을 검증할 수 없고, 특정 군중 장소(역곡남부역사거리·LG전자 부천랜드점)에 과도하게 편중된다.
+  - 당시 3분할의 `val`만으로 모델을 고르면 `foggy`·`HD`·`light=F` 성능을 검증할 수 없고, 특정 군중 장소(역곡남부역사거리·LG전자 부천랜드점)에 과도하게 편중된다.
 - **원인 가설**:
   - 장소 단위 분할(`v2`)이 장소 수와 이미지 수 균형만 맞추고 날씨·해상도·군중 비율을 제약 조건에 넣지 않았다.
 - **개선 전략**:
   - 장소·촬영 묶음 누출 금지 원칙을 유지하면서, `propose_splits.py`의 다목적 최적화 제약에 `foggy`, `HD`, `crowd`, `road_type` 비율을 넣은 분할안(`v3`)을 검토한다.
   - 단, 기존 Phase 1·2 비교 연속성을 위해 `v2` 기준선은 보존하고 `v3`는 새 데이터셋 버전으로 분리한다.
 - **실험 설계**:
-  - `scripts/data/propose_splits.py`로 후보 분할안을 생성하고 `build_metadata.py` 분포 표로 `train`/`val`/`test` 간 JS-divergence를 비교한다.
+  - 새 배정안을 검토할 때는 기존 v2를 유지한다. 후보별 `train`과 `val` 분포를 비교한다.
   - MLflow 태그는 `change.target=dataset`, `change.method=stratified_location_split_v3`.
 - **평가 기준**:
   - 분할 간 장소·촬영 묶음·파일 해시 누출 0건.
-  - `val`과 `test` 모두 `foggy`, `HD`, `crowd`, `dawn` 최소 표본(각 100장 이상) 확보.
+  - 후보 `val`의 `foggy`, `HD`, `crowd`, `dawn`별로 최소 100장을 확보하는 방안을 검토한다.
 
 ### 전략 5 [P1 | 데이터 증강]: 저조도·소형·가림 특화 증강
 
@@ -197,13 +212,14 @@ updated: 2026-12-20
   - 증강 3개 축(저조도, 소형 Copy-Paste, 가림 Cutout)을 1개씩 순차 ablation 한다.
   - 변경 대상은 `change.target=augmentation`이다. `change.method`에는 `lowlight_aug` / `small_copypaste` / `occlusion_erasing` 값을 쓴다.
 - **평가 기준**:
-  - `val` 전체 `AP50-95` 유지 또는 상승하면서 `dawn` Precision +0.080 이상(`0.5256` → `0.605+`), `dawn` F1 +0.050 이상.
+  - `val` 전체 `AP50-95` 유지 또는 상승하면서 `dawn` Precision +0.080 이상(`0.5256` → `0.6056` 이상), `dawn` F1 +0.050 이상.
   - `val` `neg/fp_images` 증가하지 않음.
 
 ### 전략 6 [P1 | 학습 전략]: 과적합 완화(학습률 스케줄·EMA·조기 종료) 및 배경 이미지·고난도 표본 균형
 
 - **관찰**:
-  - Phase 1 [baseline-comparison-e50](../../../records/experiments/baseline-comparison-e50.md)에서 학습한 모델 5개 모두 30~40 epoch 부근에서 `val AP50-95`가 정점에 오른 뒤 50 epoch에 하락했다.
+  - [학습 5건](../../../records/experiments/baseline-comparison-e50.md) 모두 첫 50에폭 안에서는 30~40에폭에 최고점을 기록했다.
+  - 연장 뒤 YOLOX-S, YOLO9-S와 P2의 최고점은 80~90에폭으로 바뀌었다. 전체 모델에 같은 조기 종료 시점을 적용할 근거는 부족하다.
   - `run-002`는 `val`에서 `AP50-95=0.3448`, `AR100=0.4892`이지만 `101` vs `110` 도메인 간 격차가 0.1722다.
 - **문제 정의**:
   - 학습 후반에 검증 성능이 하락했다. 과적합 여부는 확인하지 않았다.
@@ -272,14 +288,14 @@ updated: 2026-12-20
 
 | 순서 | 전략 | 변경 대상 | 선행 조건 | 기대 효과 |
 |---|---|---|---|---|
-| 1 | 전략 3 (후처리·보정) | `postprocess` | 없음 (학습 불필요) | `dfine-s`와 `rfdetr-s`의 F1 변화와 군중 이미지의 NMS 영향 확인 |
+| 1 | 전략 3 (후처리·보정) | `postprocess` | v2 평가 지표 검증 | `dfine-s`와 `rfdetr-s`의 F1 변화와 군중 이미지의 NMS 영향 확인 |
 | 2 | 전략 1 (중복 제거·누락 후보 점검) | `dataset` | 사람 검수 1회 | 분할 간 중복 0건과 라벨 누락 감소 여부 확인 |
 | 3 | 전략 2 (고해상도 `960`/`1280` · 타일) | `preprocessing` / `postprocess` | Orin Nano 속도 예산 확인 | `AP_small`·`crowd` Recall 최대 폭 개선 |
 | 4 | 전략 5 + 6 (저조도·소형 증강 + LR/과적합) | `augmentation` / `hyperparameter` / `finetuning` / `dataset` | 전략 1 완료 | `dawn` Precision 회복, epoch 후반 하락 제거 |
 | 5 | 전략 4 + 7 + 8 (분할 보완·모델 확장·도메인) | `dataset` / `architecture` / `preprocessing` | 1~4 결과 반영 | 전체 조건 강건성 및 배포 속도·정확도 최종 확정 |
 
-> [!note] 테스트 분할 보호
-> 위 1~5단계 실험과 하이퍼파라미터 선택은 모두 `val`에서만 수행한다.
-> `test` 평가는 최종 후보 1~2개를 고른 뒤 1회만 실행한다(결정 5A).
+> [!note] 결과 해석
+> 현재 2분할에는 독립 test가 없다.
+> 같은 val에서 조건을 고르고 측정한 수치는 검증 결과로 보고한다.
 
 관련 페이지: [baseline-evaluation-report](../../../records/experiments/baseline-evaluation-report.md), [phase2-plan](../roadmap/phase2-plan.md), [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md)

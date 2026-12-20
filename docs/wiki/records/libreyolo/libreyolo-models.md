@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.2.0-draft.17"
+version: "0.2.0-draft.18"
 tags: [libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo/libreyolo-model-reference.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation/evaluation-protocol.md"]
@@ -31,7 +31,10 @@ updated: 2026-12-20
 > [!note] 갱신됨 (2026-12-20)
 > 기존 사전학습 사본 4개는 외부 원본과 SHA-256이 같았다.
 > [외부 원본](../../specs/data/dvc-tracking.md#1-추적-대상)은 `weights/Libre*.pt`에서 읽는다.
-> P2 전이 직후 가중치는 각 실행의 `weights/initial.pt`에 보존한다.
+> 새 P2 학습은 전이 직후 가중치를 `weights/initial.pt`에 보존한다.
+> 기존 P2 학습에서는 전이 직후 파일을 남기지 않았다.
+> [학습 5건](../experiments/baseline-comparison-e50.md)은 100에폭까지 연장했다.
+> 평가용 모델은 첫 50에폭 최고점으로 고정했다.
 
 ## Phase 1 설정 모델
 
@@ -63,7 +66,7 @@ updated: 2026-12-20
 - 모델 설정에 `model_class`와 `size`를 적으면 옮겨 받기로 학습한다.
   - 학습 코드는 빈 모델(`LibreYOLO9P2(None, size="s")`)을 만든다.
   - `weights`의 파일을 `train(pretrained=...)`로 넘긴다.
-  - 재개는 실행 폴더의 `last.pt`에서 모델을 읽는다. 옮겨 받기를 다시 하지 않는다.
+  - 재개는 실행 폴더의 `weights/last.pt`에서 모델을 읽는다. 옮겨 받기를 다시 하지 않는다.
 
 ```yaml
 # configs/train/model/yolo9_p2-s.yaml
@@ -74,7 +77,7 @@ size: s
 ```
 
 위 설정의 `LibreYOLO9s.pt`는 가중치를 옮길 때 쓰는 원본이다.
-학습 `run-008`의 0에폭 가중치는 v1에서 제외했다.
+별도로 재현한 [0에폭 실행](../experiments/baseline-evaluation-report.md#부록-p2-초기화-확인)은 2026-12-20에 삭제했다.
 [학습한 YOLO9-S와 P2를 비교한다](../experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교).
 [평가 대상과 가중치 경로](../../specs/evaluation/evaluation-protocol.md#3-평가-대상)
 

@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.10"
+version: "0.0.0-draft.11"
 status: 완료
 tags: [training, mlflow, dvc, hydra]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-06
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # 학습 이름 규칙 2차 구현과 검증
@@ -14,35 +14,36 @@ updated: 2026-12-15
 이 페이지는 실행 기록의 현재 조회 방법을 먼저 설명한다.
 그 뒤에 2026-12-06의 2차 구현과 검증 기록을 둔다.
 
-> [!note] 갱신됨 (2026-12-12)
-> 새 실행에는 [ADR-0011](../../../specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)을 적용한다.
-> 2026-12-06과 12-07의 검증 기록은 당시 이름과 경로를 쓴다.
-> 용어는 [학습과 실험 기록](../../../GLOSSARY.md#학습과-실험-기록)을 따른다.
+> [!note] 갱신됨 (2026-12-20)
+> 이관 전 [ADR-0011](../../../specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)의 번호와 현재 타임스탬프를 구분한다.
+> 12월 6~7일의 검증 기록에는 당시 경로를 그대로 둔다.
 
 ## 실제 실행 기록 확인
 
-결과 루트마다 번호를 따로 매긴다. 기준선 학습과 P2 기준 가중치 생성은 같은 루트를 쓴다.
-아래 결과 경로는 `outputs/runs/detect/` 기준이다.
-
-| 실행 유형 | 기본 설정 | 데이터셋과 에폭 | 결과 경로 | MLflow 실험 |
-|---|---|---|---|---|
-| 스모크 학습 | [`experiment=smoke`](../../../../../configs/train/experiment/smoke.yaml) | `person-mini`, 1에폭 | `smoke/<실행명>/` | 로컬에만 기록 |
-| 기준선 학습 | [`experiment=baseline`](../../../../../configs/train/experiment/baseline.yaml) | `person`, 100에폭 | `train/<실행명>/` | `person-detection/train` |
-| P2 기준 가중치 생성 | [`experiment=p2_baseline`](../../../../../configs/train/experiment/p2_baseline.yaml) | `detect-person-all-640`, 0에폭 | `train/<실행명>/` | 기본값은 로컬 기록 |
-| 평가 | [`evaluate.yaml`](../../../../../configs/eval/evaluate.yaml) | 가중치와 분할별로 실행 | `eval/<실행명>/` | `person-detection/eval` |
-
-[실행명 규칙](../../../specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 유형별 예시가 있다.
+학습·스모크·추론·평가·비교의 루트는 `outputs/runs/detect/`다.
+[실행명 규칙](../../../specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 한국 시각으로 폴더를 만든다.
 
 ### 로컬에서 설정과 가중치 확인
 
-프로젝트 루트에서 학습 `run-002`의 기록을 확인한다.
-다른 실행을 보려면 `R`에 해당 폴더 경로를 넣는다.
+1. 자동 색인 `experiments.csv`에서 `kind`, `model`, `dataset`을 확인한다.
+2. `run_name`으로 폴더를 찾는다. `record`는 색인에서 본 기록의 상대 경로다.
+3. 학습은 `provenance.model`, 평가는 `model_id`를 확인한다.
+   비교는 `source_models.run_a`와 `source_models.run_b`를 확인한다.
+
+아래 예시는 기존 YOLOX-S 학습의 마지막 에폭을 읽는다.
 
 ```bash
-R=outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640
+R=outputs/runs/detect/2026-12-08-15-11-23-000000
 docker compose run --rm lab cat "$R/run.json"
-docker compose run --rm lab tail -n 1 "$R/metrics.jsonl"
+docker compose run --rm lab tail -n 1 "$R/progress.json"
 ```
+
+최초 명령의 변경값은 `.hydra/overrides.yaml`에 있다.
+연장 후 설정은 `.hydra/config.yaml`에서 확인한다.
+[평가용 최고점과 종료본](../baseline/baseline-spec.md#3-학습-조건과-평가용-가중치)을 구분한다.
+
+<details>
+<summary>스모크 파일 구성 이력 (2026-12-07)</summary>
 
 아래 표는 2026-12-07에 확인한 `outputs/smoke/run-001/`의 기록이다.
 
@@ -58,26 +59,20 @@ docker compose run --rm lab tail -n 1 "$R/metrics.jsonl"
 `mlflow_run_id`가 `null`이면 MLflow에 이 실행의 Run이 없다.
 나중에 서버를 켜도 이 실행은 자동 등록되지 않는다.
 
+</details>
+
 ### MLflow에서 같은 실행 확인
 
-스모크 학습은 로컬에서만 확인한다.
-MLflow로 기록한 학습은 다음 순서로 찾는다.
+1. `run.json`의 `experiment_name`을 [로컬 MLflow](http://127.0.0.1:5000)에서 찾는다.
+   기존 혼합 학습 5건은 `detect-person-all-640_baseline`에 있다.
+2. Run Name과 폴더명, Run ID와 `mlflow.run_id`를 각각 대조한다.
+   `run_id`는 프로젝트가 부여한 별도 UUID다.
+3. 모델은 태그로 확인한다. 예를 들어 `tags.model = 'yolox-s'`로 검색한다.
+4. `val/mAP50-95`는 학습 중 검증 지표다.
+   [별도 평가 지표](../../../specs/tracking/mlflow-tracking-spec.md#76-metrics)와 구분한다.
 
-1. 로컬 `run.json`에서 `run_dir`과 `mlflow_run_id`를 읽는다.
-2. [로컬 MLflow](http://127.0.0.1:5000)에서 `person-detection/train`을 연다.
-3. 기준선 학습을 찾으려면 `tags.purpose = 'baseline'`으로 거른다.
-4. 실행 한 건을 찾으려면 `tags.run_dir`에 전체 상대 경로를 지정한다.
-5. 찾은 실행의 MLflow Run ID와 `mlflow_run_id`를 대조한다.
-
-| MLflow 화면 | 확인할 값 |
-|---|---|
-| Parameters | LibreYOLO 학습 인자. 예: `batch`, `epochs`, `lr0` |
-| Model metrics | 에폭별 학습 지표. 예: `train/loss`, `val/mAP50` |
-| System metrics | 실행 중 수집한 CPU·GPU 사용률과 메모리 사용량 |
-| Tags | `purpose`, `run_dir`, `run_id`, `model`, `dataset` |
-| Artifacts | `config.yaml`, `train_config.yaml`, `metrics.jsonl`, `best.pt` |
-
-두 지표의 차이는 [MLflow 기록 규격 5.1절](../../../specs/tracking/mlflow-tracking-spec.md#51-params와-metrics)에 있다.
+스모크와 단독 추론은 로컬에서만 확인한다.
+학습과 평가의 [기본 실험명](../../../specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)은 데이터셋과 연구 목적을 조합한다.
 
 ## 2026-12-06 검증 기록
 

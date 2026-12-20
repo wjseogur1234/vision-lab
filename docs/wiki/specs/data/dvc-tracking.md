@@ -1,8 +1,8 @@
 ---
 type: spec
-version: "0.0.0-draft.28"
+version: "0.0.0-draft.29"
 tags: [dvc, data-versioning, dataset, weights]
-phase: [0]
+phase: [0, 1, 2]
 sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
 updated: 2026-12-20
@@ -40,7 +40,13 @@ git에는 파일 대신 `.dvc` 포인터만 올린다.
 
 프로젝트에서 학습한 가중치는 `outputs/runs/detect/<시각>/weights/`에 둔다.
 2026-12-20에 학습 실행 6개의 호환 링크를 제거하고 실제 폴더를 이 경로로 옮겼다.
-학습 가중치 71개와 외부 원본 4개의 SHA-256이 이관 전과 같다.
+이관 당시 학습 가중치 71개와 외부 원본 4개의 SHA-256이 원본과 일치했다.
+
+> [!note] 갱신됨 (2026-12-20)
+> 이후 [P2 초기화 실행](../../records/experiments/baseline-evaluation-report.md#부록-p2-초기화-확인)을 삭제했다.
+> 현재 학습 폴더는 5개, 그 안의 `.pt` 파일은 70개다.
+> 이 중 각 모델의 첫 50에폭 최고점과 종료본만 DVC에 등록했다.
+
 실행별 포인터 10개의 `outs`는 그대로 유지했다. `meta.source.preserved_path`는 새 경로를 가리킨다.
 `last-epoch-0050.pt`는 2026-12-13에 보존한 50에폭 종료본이다.
 모두 51에폭 재개 시 읽은 파일과 해시가 같다.
@@ -82,8 +88,9 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 | `data/processed/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
 | `data/processed/detect-person-all-640.dvc` | SSD 640 해상도 축소본. 파일 100,287개 ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,425 B (약 10.5 GiB) |
 | `configs/data/detect-person-all-640.yaml.dvc` | 640 해상도 축소본 YAML | 408 B |
+| [detect-person-110-100k-640.dvc](../../../../data/processed/detect-person-110-100k-640.dvc) | 110 전용 v2가 공유하는 이미지 원본 포함. 파일 100,006개 | 11,685,555,408 B |
 
-- 각 가공 폴더의 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
+- 기존 3분할의 기본 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
 - `detect-person-all`은 출처별 test JSON 2개가 더 있어 8개다.
 - `detect-person-all-640`은 위 8개에 축소 이미지 100,279장을 더해 100,287개다.
 
@@ -91,7 +98,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 
 | 구분 | 추적 여부 | 이유 |
 |---|---|---|
-| 전체 가공 데이터셋·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
+| 위 표와 [v2 목록](#2분할-v2)의 가공본·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
 | 외부 원본 4개, 최고점 5개, 종료본 5개 | 추적한다 | 원본과 최고점은 비교 평가에 쓴다. 종료본은 연장 직전의 학습 상태다 |
 | 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
 | 표본 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
@@ -184,18 +191,29 @@ docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/run
 
 ## 4. 학습 기록과의 연결
 
-학습 기록은 가공 데이터 포인터의 md5를 MLflow 태그로 남긴다.
+[출처 수집 코드](../../../../src/tracking/provenance.py)는 세 종류의 해시를 구분한다.
 
-- 태그 이름은 `dataset_hash`다. 값은 `data/processed/<데이터셋>.dvc`의 md5 앞 12자리다.
-- 포인터가 없으면 값은 `unknown`이다. 학습은 계속한다.
+| 기록 | 계산 대상 |
+|---|---|
+| `dataset_hash` | 정상 DVC 포인터의 `outs[0].md5` 앞 12자리 |
+| `split_hash` | 분할 파일의 SHA-256 앞 12자리 |
+| `dataset.dvc.metadata_sha256` | 포인터 파일 자체의 SHA-256 |
+
+`-2split` 또는 `-2split-v숫자` 가공본에 포인터가 없을 때는 예외다.
+`annotations/train.json`, `annotations/val.json`, `manifest.csv` 순으로 각 SHA-256 문자열을 잇는다.
+이를 다시 SHA-256으로 계산해 앞 12자리를 쓴다.
+입력이 빠지거나 다른 이름의 데이터셋에 포인터가 없으면 `unknown`이다.
+이 대체값으로 DVC 복원 가능 여부를 판단할 수 없다.
+
 - `person`의 태그는 `a46ccda46855`다. `person-mini`는 `unknown`이다.
 - `detect-person-all`의 태그는 `b7dd7637b8be`다. `detect-person-all-mini`는 `unknown`이다.
 - `detect-person-all-640`의 태그는 `8ed478d6be04`다.
   폴더 이름을 바꾸면서 `metadata.yaml`의 `name`을 갱신했다. 이전 실행에는 당시 해시가 남는다.
   [필수 태그](../tracking/mlflow-tracking-spec.md#52-필수-tags)
 
-입력별 포인터와 일치 상태 기록은 후속 범위다.
-DVC 입력이 일치하지 않아도 학습은 계속한다.
+`run.json`의 `dataset.dvc`에 추적 여부와 포인터 정보를 기록한다.
+이미지 폴더가 외부 가공본을 가리키면 `dataset.dvc.images`도 기록한다.
+포인터 유무와 실제 파일의 전체 일치 검사는 구분한다.
 ([training-logging-design 후속 범위](../training/training-logging-design.md#후속-범위))
 
 ## 5. 정해야 할 것
@@ -203,6 +221,7 @@ DVC 입력이 일치하지 않아도 학습은 계속한다.
 - [ ] DVC 원격 저장소의 위치.
 - [ ] 현재 제외한 표본 데이터셋과 나머지 후보 가중치 2개를 추적할지.
 - [x] `detect-person-all/images/` 링크 처리. DVC는 링크를 따라가지 않는다(1.1절).
-- [ ] DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법.
+- [x] 640 해상도 [2분할 v2](#2분할-v2)의 공유 이미지 링크 복원 절차.
+- [ ] 원본 해상도 `detect-person-all/images/` 내부의 여러 링크를 복원하는 방법.
 
 관련 페이지: [dataset-split-plan](../../plans/phase_0/data/dataset-split-plan.md), [overview](../../overview.md)

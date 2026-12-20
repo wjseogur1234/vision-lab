@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.14"
+version: "0.0.0-draft.15"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -54,27 +54,34 @@ updated: 2026-12-20
 
 ```bash
 docker compose run --rm -T lab python - "$RUN_DIR" <<'PY'
+import csv
+import hashlib
 import json
 import sys
 from pathlib import Path
-import pandas as pd
 
 run = Path(sys.argv[1])
 record = json.loads((run / "run.json").read_text())
-assert record["split"] == "val" and record["status"] == "completed"
-images = pd.read_csv(Path("data/processed/metadata") / record["dataset"]["name"] / "images.csv")
-metrics = pd.read_csv(run / "evaluation/per_image.csv")
-val = images.loc[images["split"] == "val", ["file_name", "density"]]
-rows = metrics.merge(val, on="file_name", how="left", validate="one_to_one")
-assert rows["density"].notna().all()
-crowd = rows.loc[(rows["density"] == "crowd") & (rows["fn"] > 0)]
-ranked = crowd.sort_values(["fn", "file_name"], ascending=[False, True])
-print(ranked[["image_id", "gt", "tp", "fp", "fn"]].head(5).to_string(index=False))
+assert record["kind"] == "eval" and record["status"] == "completed"
+assert record["split"] == "val"
+meta = Path("data/processed/metadata") / record["dataset"]["name"]
+digest = hashlib.sha256((meta / "build.json").read_bytes()).hexdigest()
+assert digest[:12] == record["metadata_build_hash"]
+with (meta / "images.csv").open(encoding="utf-8") as stream:
+    val = {r["file_name"]: r for r in csv.DictReader(stream) if r["split"] == "val"}
+with (run / "per_image.csv").open(encoding="utf-8") as stream:
+    rows = list(csv.DictReader(stream))
+assert len(rows) == len(val) == len({r["file_name"] for r in rows})
+assert all(val[r["file_name"]]["image_id"] == r["image_id"] for r in rows)
+crowd = [r for r in rows if val[r["file_name"]]["density"] == "crowd" and int(r["fn"]) > 0]
+for row in sorted(crowd, key=lambda r: (-int(r["fn"]), r["file_name"]))[:5]:
+    print({key: row[key] for key in ("image_id", "gt", "tp", "fp", "fn")})
 PY
 ```
 
-이전 3분할 P2 실행의 첫 행은 이미지 `5748`이었다. 정답 108개 중 85개를 놓쳤다.
-`qualitative/cases.csv`에서 `image_id`로 검색한다.
+실행별 `qualitative/cases.csv`에서 선별한 `image_id`를 찾는다.
+이전 3분할 P2의 예시는 `5748`이다. 당시 정답 108개 중 85개를 놓쳤다.
+새 검증셋에서는 같은 ID가 같은 장면인지 `file_name`으로 확인한다.
 새 실행의 `image_path`는 비어 있다. `file_name`으로 데이터셋 이미지를 찾는다.
 
 ### 자동 선별 기준
@@ -88,14 +95,14 @@ PY
 
 기본값은 유형별 최대 20장, 난수 시드 0이다.
 같은 이미지가 여러 유형에 속할 수 있다.
-새 검증 실행에서 군중 장면만 그리려면 두 옵션을 함께 지정한다.
+새 검증 실행에서 군중 장면만 선별하려면 두 옵션을 함께 지정한다.
 
 ```text
 eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 ```
 
 필터는 메타데이터가 있을 때 사례 선별에만 적용된다.
-선별은 그리기와 따로 실행된다. `select_cases`는 이미지 파일 없이 선별 결과만 돌려준다.
+평가 실행은 사례 표를 만든다. 검토용 JPG를 자동으로 만들지 않는다. `select_cases`는 이미지 파일 없이 선별 결과만 돌려준다.
 선별 기준을 바꾸면 이 함수의 결과로 먼저 확인한다.
 [평가 설정](../../../../configs/eval/evaluate.yaml) · [선별 코드](../../../../src/eval/qualitative.py) · [사례 파일 구조](eval-inference-architecture.md#53-평가-실행-폴더)
 
@@ -110,6 +117,9 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 3. 표시한 상자와 신뢰도를 보고 모델이 찾은 사람을 확인한다.
 4. 같은 프레임에서 파인튜닝 전후의 변화와 남은 오류를 적는다.
 
+아래 색상은 기존 시각화 도구의 범례다.
+FiftyOne에서는 예측 필드와 판정 값을 기준으로 읽는다.
+
 | 상자 색 | 의미 |
 |---|---|
 | 초록 | 예측과 짝이 된 정답 |
@@ -117,7 +127,7 @@ eval.qualitative_filter_key=density eval.qualitative_filter_value=crowd
 | 하늘색 | 정답과 짝이 된 예측(TP) |
 | 주황 | 짝을 찾지 못한 예측(FP) |
 
-기본 그림은 신뢰도 0.25, 짝짓기 IoU 0.50을 쓴다.
+기본 판정은 신뢰도 0.25, 짝짓기 IoU 0.50을 쓴다.
 [정량 평가](quantitative-evaluation.md#3-전체-성능을-측정한다)와 같은 기준이다.
 `matches.jsonl`의 `missed`에서 놓친 정답의 `ann_id`를 찾는다.
 `best_iou`는 신뢰도 기준을 통과한 예측과의 최대 IoU다.
@@ -145,6 +155,9 @@ FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 �
 ### FiftyOne 저장 뷰
 
 [검수 앱](../../../../scripts/review/fiftyone/results.py)은 시작할 때 완료된 검증 결과를 연결한다.
+[기본 서비스](../../../../compose.yaml)는 110 전용 v2의 라벨과 이미지를 연다.
+혼합 v2의 평가를 이 데이터셋에 연결하지 않는다.
+[실행 선택](../../../../README.md#데이터-버전과-모델-판정)은 `REVIEW_RUNS`로 제한할 수 있다.
 [실행 정보](../../../../src/eval/review_results.py)에서 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`를 읽는다.
 `run_name`과 실행 폴더명, 기록된 MLflow Run Name이 일치해야 한다.
 이름은 가져온 시간과 무관하다. 실행별 예시는 다음과 같다.
@@ -172,10 +185,9 @@ FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 �
 ### YOLO9-P2-S 검증 사례
 
 아래 표는 과거 0에폭 초기화 확인 기록이다.
-현재 성능 비교는 학습한 YOLO9-S(평가 `run-007`)를 A로 쓴다.
-당시 평가 `run-020`과 `run-002`의 비교 그림은
-`outputs/runs/compare/yolo9_p2-s/val/side_by_side/`에 있다.
-단일 실행의 사례는 2절의 `run` 폴더에서 찾는다.
+당시 `run-020`과 `run-002`의 비교 그림은 정리 과정에서 삭제했다.
+아래 파일명은 당시의 식별자다.
+새 비교에서는 학습한 YOLO9-S와 P2의 v2 평가 실행을 지정한다.
 
 | 이미지와 파일 | 공통 기준의 집계 | 육안 관찰과 해석 |
 |---|---|---|
@@ -201,7 +213,8 @@ FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 �
 | `review_cause` | `small_object` |
 | `review_note` | 원거리 횡단보도에서 작은 상자가 겹친다. 비슷한 크기에서 겹침이 적은 장면도 확인한다. |
 
-같은 실행 폴더에서 사례를 다시 선별하면 목록을 덮어쓴다.
+예측을 재사용해 평가하면 새 실행에 사례 표가 생긴다.
+기존 표에 적은 검토 메모는 자동으로 옮겨지지 않는다.
 검토 결과는 실행 ID와 이미지 ID를 붙여 분석 보고서에 남긴다.
 MLflow에서 파일 기록을 켜면 평가 시점의 사례 목록이 올라간다.
 이미지와 이후 검토 메모는 로컬에서 관리한다.

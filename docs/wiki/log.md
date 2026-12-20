@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.101"
+version: "0.15.0-draft.103"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,24 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] lint | 검증셋 공통 표본과 평가 재현 조건 확인
+
+- [평가 보고서](records/experiments/baseline-evaluation-report.md#두-검증셋의-110-표본-중복)에 두 검증셋의 공통 이미지 2,661장과 정답 상자 9,817개를 기록했다. 학습셋 대조와 구분했다.
+- [평가 프로토콜](specs/evaluation/evaluation-protocol.md#10-비교-규칙)과 [코드 검토](records/experiments/evaluation-code-review.md)에 자동 검사 범위와 별도 확인 항목을 명시했다.
+- [메타데이터 고정](specs/data/metadata-schema.md#비교할-메타데이터-고정), [기존 예측 재사용](specs/evaluation/eval-inference-architecture.md#기존-예측-재사용)과 [평가 명령](../../README.md#기존-가중치-평가)을 보완했다.
+- [MLflow](specs/tracking/mlflow-tracking-spec.md#기존-학습-이관-2026-12-20), [학습 로그](specs/training/training-logging-design.md), [학습 구조](specs/training/training-architecture.md)에서 이관한 5건과 신규 로거의 설정·곡선·자원 기록을 구분했다.
+- [실험 분류](specs/tracking/experiment-classification-log-design.md#31-experiment-생성분리-기준)에서 ADR-0009·0011과 현행 규격을 대조하고 [목차](index.md)와 [개요](overview.md)에 연결했다.
+
+## [2026-12-20] lint | v2 평가 절차와 실험 기록 전반 대조
+
+- [목차](index.md), [개요](overview.md), [용어집](GLOSSARY.md), [실행 안내](../../README.md)에 기존 모델 평가 순서와 결과 조회 방법을 반영했다.
+- [분할 계획](plans/phase_0/data/dataset-split-plan.md), [110 조사](records/datasets/aihub-110-child-zone.md), [메타데이터](specs/data/metadata-schema.md), [DVC](specs/data/dvc-tracking.md)에 train 유지, 공유 이미지와 시간대 한계를 명시했다.
+- [기준선](plans/phase_1/baseline/baseline-spec.md), [Phase 2 계획](plans/phase_2/roadmap/phase2-plan.md), [요구사항](plans/phase_2/evaluation/evaluation-spec.md), [오류 분석](plans/phase_2/evaluation/error-analysis-strategy.md), [API 설계](plans/phase_2/inference/inference-api-spec.md)에서 실측과 제안을 구분했다.
+- [모델 기록](records/libreyolo/libreyolo-models.md), [학습 구조](specs/training/training-architecture.md), [학습 로그](specs/training/training-logging-design.md), [조회 절차](plans/phase_1/tracking/training-naming-plan.md)에 타임스탬프 경로와 첫 50에폭 최고점을 반영했다.
+- [MLflow](specs/tracking/mlflow-tracking-spec.md)와 [실험 분류](specs/tracking/experiment-classification-log-design.md)에서 학습·평가·비교의 ID와 저장 항목을 대조했다.
+- [평가 구조](specs/evaluation/eval-inference-architecture.md), [프로토콜](specs/evaluation/evaluation-protocol.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [정성 평가](specs/evaluation/qualitative-evaluation.md)에서 파일 경로, 사례 표와 FiftyOne 검수 범위를 바로잡았다.
+- 학습 5건의 진행 이력과 MLflow ID, 가중치 9개의 해시, v2 두 버전의 입력 해시를 확인했다. 새 모델 평가는 실행하지 않았다.
 
 ## [2026-12-20] query | 기준선 연장 결과와 2분할 v2 실험 기준 대조
 - 갱신: [목차](index.md), [개요](overview.md), [학습 비교](records/experiments/baseline-comparison-e50.md), [평가 보고서](records/experiments/baseline-evaluation-report.md), [코드 리뷰](records/experiments/evaluation-code-review.md)

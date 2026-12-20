@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.2.0-draft.9"
+version: "0.2.0-draft.10"
 tags: [dataset, aihub, cctv, bbox, video]
-phase: [0]
-sources: ["wiki/specs/data/raw-manifest.md", "wiki/GLOSSARY.md"]
+phase: [0, 2]
+sources: ["wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/data/raw-manifest.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # AI Hub 110 — 어린이 보호구역 내 어린이 도로보행 위험행동 영상 데이터
@@ -51,6 +51,12 @@ updated: 2026-12-15
 > `matched`는 111,300행이 됐다. [원본 대응표](../../specs/data/raw-manifest.md#2026-12-07-110-재생성-결과)
 > 대응 규칙은 7절에 있다.
 
+> [!note] 갱신됨 (2026-12-20)
+> 영상 이름의 `YYYY_MM_DD_HH_MM`은 [촬영 묶음](../../GLOSSARY.md#데이터-분할)을 정할 때 쓴다.
+> [현재 추출 규칙](../../specs/data/metadata-schema.md#3-imagescsv)은 110의 시간대와 날씨를 `missing`으로 둔다.
+> 파일명 시각만으로 주간·야간을 분류하지 않는다.
+> [v2 검증 범위](../experiments/baseline-evaluation-report.md#메타데이터와-배경-오검출)는 혼합 데이터의 110 표본과 110 전용 표본을 구분한다.
+
 ## 4. 이전 조사 기록
 
 2026-11-16 조사에서는 아래 대응 후보를 찾았다.
@@ -89,7 +95,7 @@ Pascal VOC 형식이다. 프레임마다 XML 1개다.
 
 - 원본과 라벨이 연결된 프레임에서 `person` 상자만 쓴다.
 - 유효한 사람 상자가 0개인 프레임은 [배경 이미지](../../GLOSSARY.md#검출-대상과-라벨) 후보다.
-- 101과 합쳐 학습한다. 최종 평가에서는 110의 지표도 따로 집계한다. [분할 계획 6절](../../plans/phase_0/data/dataset-split-plan.md#6-ai-hub-110-사용-계획)
+- 101과 합쳐 학습한다. 검증 때는 출처별로 110의 지표도 집계한다. [분할 계획 6절](../../plans/phase_0/data/dataset-split-plan.md#6-ai-hub-110-사용-계획)
 - `detect-person-all`에 영상 371개를 넣었다. 영상마다 38장이다. ([분할 계획 6.2절](../../plans/phase_0/data/dataset-split-plan.md#62-프레임-샘플링))
 - 같은 분에 촬영한 A·B 카메라 영상은 한 분할에 둔다. [촬영 묶음](../../GLOSSARY.md#데이터-분할)
 

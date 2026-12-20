@@ -1,6 +1,6 @@
 ---
 type: glossary
-version: "0.0.0-draft.11"
+version: "0.0.0-draft.12"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
@@ -80,6 +80,8 @@ AI Hub가 배포할 때 정한 구분이다.
 프로젝트에서 용도별로 나눈 이미지 집합이다.
 학습은 `train`, 검증은 `val`을 쓴다.
 기존 3분할에만 별도 `test`가 있다.
+`-2split`은 기존 train을 유지하고 val과 test를 합친 버전이다.
+`-2split-v2`는 통합 val에서 학습 영상과 연결된 촬영 묶음을 제외했다.
 
 **분할 안 (split plan)**\
 장소나 촬영 묶음을 분할별로 배정한 목록이다.
@@ -136,12 +138,24 @@ _피할 표현_ `-mini`와 `-640`을 통틀어 ‘축소본’
 정식 성능 비교에서 제외하며 로컬에만 기록한다.
 
 **실험 (MLflow Experiment)**\
-모델, 데이터셋, 변형, 주요 조건이 같은 실행의 묶음이다.
-같은 조건에서 시드만 바꾼 학습은 한 실험에 모인다.
+기본값은 같은 데이터셋과 연구 목적을 가진 실행의 묶음이다.
+예를 들어 `detect-person-all-640_baseline`에는 학습 모델 5종이 있다.
+모델과 변형은 태그로, 학습 조건은 파라미터로 확인한다.
 
 **실행 (Run)**\
-독립된 학습이나 평가 한 건을 기록하는 단위다.
-같은 가중치라도 `val` 평가와 `test` 평가는 별도 실행이다.
+학습·스모크·추론·평가·비교 한 건을 기록하는 단위다.
+`kind`로 실행 종류를, `splits`로 사용한 분할을 확인한다.
+학습 중 검증은 같은 실행에 남긴다. 기존 가중치로 다시 평가하면 새 실행을 만든다.
+
+**실행명 (Run Name)**\
+한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`로 쓴다.
+로컬 폴더명과 MLflow의 표시 이름이 같다.
+FiftyOne의 전체 평가 뷰도 같은 실행명을 쓴다.
+
+**실행 ID (Run ID)**\
+로컬 `run.json`의 `run_id`는 실행마다 부여한 UUID다.
+MLflow에서 발급한 ID는 `mlflow.run_id`에 기록한다.
+[실행명과 ID](specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)를 구분한다.
 
 **시도 (attempt)**\
 학습을 시작하거나 재개한 뒤 멈출 때까지의 구간이다.
@@ -192,7 +206,13 @@ P2는 전용 기준 가중치가 없다. 학습한 YOLO9-S와 성능을 비교�
 
 **최고 체크포인트 (`best.pt`)**\
 한 번의 학습에서 검증 mAP50-95가 가장 높았던 시점의 가중치다.
-각 학습 실행에 하나씩 있을 수 있다.
+학습을 연장하면 이 파일이 바뀔 수 있다.
+
+**평가용 최고 체크포인트 (`best-epoch-0050.pt`)**\
+기존 혼합 학습의 첫 50에폭 내 최고점이다.
+`0050`은 선택 구간의 끝이다. 실제 최고 에폭은 모델마다 다르다.
+50에폭 종료본은 `last-epoch-0050.pt`다.
+[체크포인트별 사용처](plans/phase_1/baseline/baseline-spec.md#3-학습-조건과-평가용-가중치)를 확인한다.
 
 [기준선 정의](plans/phase_1/baseline/baseline-spec.md#1-용어) · [모델 역할](specs/evaluation/evaluation-protocol.md#2-모델-역할) · [가중치 비교 쌍](specs/evaluation/evaluation-protocol.md#3-평가-대상)
 

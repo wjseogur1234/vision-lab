@@ -76,7 +76,7 @@ train과 val의 COCO JSON, manifest의 SHA-256을 순서대로 이어 다시 해
 이 값은 이미지 내용을 포함하지 않는다.
 
 통합 val에는 독립 test가 없다. 이전 15% 검증 지표와 구분한다.
-기존 학습 기록과 가중치는 유지한다. 새 검증 결과에 따라 최고 에폭은 달라질 수 있다.
+기존 학습 기록과 가중치는 유지한다. v2에서 다시 평가해도 학습 기록의 최고 에폭은 바뀌지 않는다.
 [평가 프로토콜](docs/wiki/specs/evaluation/evaluation-protocol.md#4-val과-test)을 따른다.
 
 ### 기존 학습을 유지한 평가용 v2
@@ -145,9 +145,32 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini-2
 데이터 검증, 추론, 평가, 모델 비교에서는 검수용 JPG를 생성하지 않는다.
 `sample_count`, `seed`(데이터 검증), `visualize.*`(추론) 옵션은 없다.
 이미지 디코딩, 중복 검사, 평가 지표와 성능 곡선은 유지한다.
-평가 사례는 `qualitative/cases.csv`에, 모델 간 개선·저하 사례는 `comparison.json`에 기록한다.
+평가 사례는 `qualitative/cases.csv`에, 모델 간 개선·저하 사례는 `comparison.csv`에 기록한다.
 이전 파일 형식과의 호환을 위해 `image_path`는 빈 값으로, 검증 보고서의 `samples`는 빈 목록으로 둔다.
 데이터 검증에서 `overwrite=true`를 쓰면 이번에 생성한 결과 파일만 교체한다.
+
+### 기존 가중치 평가
+
+[모델 목록](configs/eval/models.yaml)에서 `model_id`를 선택한다.
+학습 모델에는 해당 실행의 `run.json`과 평가용 체크포인트가 필요하다.
+아래 명령은 기존 YOLOX-S의 첫 50에폭 최고점을 혼합 v2에서 평가한다.
+추론과 평가가 같은 `eval` 실행에 기록된다.
+
+```bash
+docker compose up -d mlflow
+docker compose run --rm lab python scripts/eval/evaluate.py \
+  model_id=yolox-s.ac01bdb4.best dataset=detect-person-all-640-2split-v2 split=val \
+  tracking.description.objective=v2-validation \
+  tracking.change_target=finetuning tracking.change_method=vanilla_finetune
+```
+
+설정만 확인할 때는 평가 명령 끝에 `--cfg job --resolve`를 붙인다.
+MLflow를 쓰지 않을 때는 `tracking.kind=none`을 지정한다.
+110 검수용 평가는 `dataset=detect-person-110-100k-640-2split-v2`로 바꾼다.
+모델을 바꿀 때는 [평가 태그](docs/wiki/specs/tracking/mlflow-tracking-spec.md#73-확장-tags)도 목적에 맞춘다.
+같은 검증셋을 쓸 때는 [메타데이터를 고정](docs/wiki/specs/data/metadata-schema.md#비교할-메타데이터-고정)한다.
+[기존 예측 재집계](docs/wiki/specs/evaluation/eval-inference-architecture.md#기존-예측-재사용)와
+[지표 검증](docs/wiki/specs/evaluation/evaluation-protocol.md#101-회귀-확인) 후 같은 조건의 두 평가를 비교한다.
 
 ### MLflow 실험 그룹
 
@@ -179,6 +202,7 @@ MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epo
 | `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `weights/`에 둔다. |
 | `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
 | `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
+| `compare` | 두 평가를 참조한다. `metrics.json`은 전체 지표, `comparison.csv`는 이미지별 변화를 담는다. |
 | `smoke` | 검증용 학습 실행으로 분류한다. MLflow에 등록하지 않는다. |
 
 설정은 `.hydra/`, 상태·출처는 `run.json`, 실행 로그는 `log.txt`에서 읽는다.
@@ -208,7 +232,7 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 ```
 
 [비교 설정](configs/eval/compare.yaml)은 전체 AP50–95와 이미지별 F1을 구분한다.
-변화량은 B에서 A를 뺀 값이다. 사람이 없는 장면은 FP가 줄면 개선으로 분류한다.
+변화량은 B에서 A를 뺀 값이다. 정답 상자가 없는 장면은 FP가 줄면 개선으로 분류한다.
 기존 예측을 읽어 결과를 `outputs/runs/detect/<timestamp>/`에 `kind=compare`로 저장한다.
 `metrics.json`에서 전체 지표를, `comparison.csv`에서 이미지별 판정과 새로 찾거나 놓친 정답 ID를 읽는다.
 MLflow에는 변화량과 두 평가 실행의 ID가 남는다. 로컬만 쓰려면 `tracking.kind=none`을 지정한다.
@@ -301,7 +325,7 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=base
 
 설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
 프로젝트 루트의 `weights/`에는 외부 사전학습 모델만 둔다.
-[학습 설정](configs/train/model/)과 [평가 레지스트리](configs/eval/models.yaml)는 같은 배포 파일을 읽는다.
+[학습 초기화](configs/train/model/)와 [사전 학습 모델 평가](configs/eval/models.yaml)는 같은 외부 원본을 읽는다.
 예를 들어 YOLO9-S와 P2 학습은 모두 `weights/LibreYOLO9s.pt`에서 시작한다.
 파인튜닝 결과는 해당 학습의 `outputs/runs/detect/<timestamp>/weights/`에 둔다.
 새 P2 학습은 가중치 전이 후 첫 epoch 직전에 기준 가중치를 저장한다.

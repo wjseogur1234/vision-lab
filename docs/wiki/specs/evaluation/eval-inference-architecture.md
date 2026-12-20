@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.43"
+version: "0.0.0-draft.45"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
-sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
+sources: ["../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-20
 ---
@@ -19,9 +19,10 @@ updated: 2026-12-20
 - 요구사항: [evaluation-spec](../../plans/phase_2/evaluation/evaluation-spec.md)
 - 학습 쪽 구조: [training-architecture](../training/training-architecture.md)
 
-> [!note] 구현 반영 완료 (2026-12-11)
-> Phase 2 모듈과 스크립트 구현을 마쳤다.
-> 파일 형식(5절)은 여러 모듈이 함께 읽으므로 바꾸기 전에 사용자에게 알린다.
+> [!note] 갱신됨 (2026-12-20)
+> 아래는 현재 구현한 배치 추론·평가·비교와 모델 내보내기 구조다.
+> [추론 API](../../plans/phase_2/inference/inference-api-spec.md)는 설계 단계다.
+> 파일 형식(5절)은 여러 모듈이 함께 읽는다.
 
 ## 1. 원칙
 
@@ -53,12 +54,12 @@ updated: 2026-12-20
 | `data.metadata` | 이미지·객체 메타데이터 추출, 검사, 저장 | `manifest.csv`, COCO JSON, 101 원본 `meta` | [metadata-schema](../data/metadata-schema.md)의 파일 | 05 |
 | `infer.schema` | 추론 결과 형식. 쓰기와 읽기. 추론 조건 변환 | 추론 설정 | `Detection`, `ImagePrediction`, 추론 조건 4개 | 03 |
 | `infer.models` | 레지스트리 항목으로 모델 로딩. class 대응. 가중치 해시 확인 | `ModelSpec` | `Detector` | 03 |
-| `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSONL 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.json`, `latency.json` | 03 |
+| `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSON 배열 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.json`, `profiling/latency.json` | 03 |
 | `eval.schema` | 평가 CSV의 열과 순서 정의 | 공통 지표 이름 | 이미지별 결과, 곡선, 슬라이스의 열 목록 | 공용 |
 | `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.json`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/*.csv` | 04 |
-| [eval.plots](../../../../src/eval/plots.py) | PR, F1-신뢰도, IoU 스윕 곡선 그리기. `matplotlib`은 이 모듈만 쓴다 | 곡선 표 | `curves/*.png` | 04 |
+| [eval.plots](../../../../src/eval/plots.py) | PR, F1-신뢰도, IoU 스윕 곡선 그리기. `matplotlib`은 이 모듈만 쓴다 | 곡선 표 | 실행 폴더의 PNG | 04 |
 | `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
-| `eval.qualitative` | 단일 평가의 검수 사례 선별 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
+| `eval.qualitative` | 단일 평가의 검수 사례 선별 | 짝짓기 결과, 메타데이터 | `qualitative/cases.csv` | 07 |
 | [eval.registry](../../../../src/eval/registry.py) | 모델 레지스트리와 학습 기록 읽기 | `configs/eval/models.yaml`, 학습 `run.json` | `ModelSpec`, 모델 출처 | 02 |
 | [eval.inputs](../../../../src/eval/inputs.py) | 라벨과 예측 읽기, 해시와 이미지별 대응 검사 | 평가 폴더와 데이터셋 | 평가 입력과 이미지별 예측 | 04 |
 | [eval.comparison](../../../../src/eval/comparison.py) | 완료 상태와 평가 조건 검사, 지표 차이와 사례 비교 | 평가 결과 두 건 | 비교 폴더 | 02, 06, 07 |
@@ -91,7 +92,7 @@ updated: 2026-12-20
 - 설정은 `configs/common.yaml`을 공유한다. `configs/infer/`, `configs/eval/`은 학습 설정처럼 defaults에 `/../common@_here_`를 쓴다. 링크를 만들지 않는다(`5a6283a`).
 - 단독 추론과 평가는 [detection.yaml](../../../../configs/detection.yaml)을 함께 읽는다.
   모델, 데이터셋, 추론과 지연 측정의 기본값을 여기서 정한다.
-  출력 경로와 평가 기준은 각 실행 설정에 둔다.
+  두 실행의 기본 결과 루트도 이 파일에서 읽는다. 고정 기준과 스윕은 `configs/eval/evaluate.yaml`에 둔다.
 - `pyproject.toml`의 wheel 대상에 `src/infer`, `src/eval`, `src/tracking`, `src/workflows`가 포함된다.
 
 ### 추론용 모델 내보내기
@@ -282,21 +283,48 @@ flowchart TD
 - `run_dir=null`이면 평가 스크립트가 추론부터 시작한다.
   추론은 `workflows.detection.run_inference_job`이 맡는다. 단독 추론과 같은 함수다.
   기본 결과 경로는 `outputs/runs/detect/<timestamp>/`이다.
-- `run_dir`을 지정하면 그 폴더의 예측을 읽는다. 평가 결과는 별도의 실행에 저장한다.
-- 단독 추론과 평가는 같은 결과 루트에서 번호를 배정한다.
-  `run_dir` 재사용 시 기존 라벨 경로와 `annotation_sha256`을 확인한다.
-  불일치는 상태와 로그를 바꾸기 전에 거부한다.
+- `run_dir`을 지정하면 기존 예측을 읽어 새 `eval` 실행에 결과를 저장한다.
 - 기존 3분할의 test 평가 Run은 `test.json`으로 추론한다. `test-101`, `test-110` 지표는 같은 Run 안에서 함께 계산한다.
 - MLflow Run은 `evaluate`가 연다. `run_inference`만 돌리면 MLflow 기록은 없다.
 - 새 평가와 예측 재사용은 같은 [실험명 규칙](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)을 적용한다.
   기본 평가는 `<dataset>_baseline-eval`, 비교는 `<dataset>_compare`에 기록한다.
+
+### 기존 예측 재사용
+
+재집계할 때는 `run_dir`에 완료된 `infer` 또는 `eval` 폴더를 지정한다.
+아래 예시는 혼합 v2에서 만든 전체 분할 예측을 로컬에서 다시 평가한다.
+`RUN_DIR`에는 프로젝트 루트 기준의 상대 경로를 넣는다.
+
+```bash
+docker compose run --rm lab python scripts/eval/evaluate.py \
+  run_dir="$RUN_DIR" dataset=detect-person-all-640-2split-v2 tracking.kind=none
+```
+
+| 구분 | 적용 기준 |
+|---|---|
+| 원본에서 유지 | 모델 ID, 가중치 출처, 클래스 대응, 분할, 원래 추론 조건, 예측과 해시 |
+| 새로 지정 | `eval.conf_fixed`, `eval.iou_match`, 스윕, 메타데이터 경로, 사례 선별 조건과 추적 설정 |
+| 데이터 선택 | `dataset`으로 원본과 같은 데이터셋을 지정한다. 대상 분할은 원본 기록에서 읽는다 |
+| 지연 시간 | 원본에 `profiling/latency.json`이 있으면 복사한다. 재집계 중에는 측정하지 않는다 |
+| 실행 출처 | 새 UUID와 실행 시각을 부여한다. `source_prediction_run_id`는 예측을 가져온 실행의 로컬 UUID다 |
+
+[재사용 코드](../../../../src/eval/pipeline.py#L75)는 라벨 경로와 해시, 예측 해시를 먼저 확인한다.
+일부 이미지만 추론한 결과는 [전체 분할 검사](../../../../src/eval/inputs.py#L28)를 통과할 수 없다.
+새 `.hydra/config.yaml`에는 재집계 요청값이 남는다.
+실제 모델과 추론값은 `run.json`의 `model_id`와 `inference`에서 읽는다.
+Git과 라이브러리 버전은 재집계 시점에 기록한다.
+추론 당시 환경은 원본 실행까지 거슬러 확인한다.
+
+모델, 분할, 입력 크기, 추론 IoU 또는 수집 하한을 바꾸려면 `run_dir=null`로 다시 추론한다.
+재집계로는 수집 하한 아래의 예측이나 NMS에서 제거된 상자를 복원할 수 없다.
+동일 조건 재현은 [회귀 확인](evaluation-protocol.md#101-회귀-확인)을 따른다.
 
 ## 5. 파일 형식
 
 ### 5.1 모델 레지스트리 `configs/eval/models.yaml`
 
 ```yaml
-current_best: null            # 모델 ID 1개. test 최종 비교 뒤 사용자가 정한다
+current_best: null            # 비교 결과 검증 뒤 사용자가 모델 ID 1개를 정한다
 models:
   yolo9_p2-s.04c4875f.best:
     model: yolo9_p2-s
@@ -311,18 +339,18 @@ models:
 - 9개 항목의 목록: [evaluation-protocol 3절](evaluation-protocol.md#3-평가-대상)
 - 로딩할 때 가중치 SHA-256이 다르면 멈춘다. 가중치가 바뀌었다는 뜻이다.
 - `initial_baseline` 역할 항목은 고치지 않는다.
-- 학습 Run의 MLflow ID는 `train_run_dir`의 `run.json`(`mlflow_run_id`)에서 읽는다.
+- 학습 Run의 MLflow ID는 `train_run_dir`의 `run.json`의 `mlflow.run_id`에서 읽는다.
 
 ### 5.2 추론 결과 `predictions.json`
 
 JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 원소 하나를 쓴다.
 검출 결과가 없으면 `detections`에 빈 배열을 쓴다.
 전체 평가에서 `inference.limit`으로 이미지가 제외되면 모델을 불러오기 전에 중단한다.
-예측을 재사용할 때는 `run.json`에 저장된 해시가 있으면 먼저 대조한다.
+예측을 재사용하려면 원본 `run.json`의 `predictions_sha256`이 파일과 일치해야 한다.
 `eval.inputs.index_predictions`가 분할의 이미지 ID와 예측 행을 대조한다.
 행 누락, 중복, 분할 밖 ID, 파일명이나 모델 ID 불일치가 있으면 계산을 중단한다.
 [eval.metrics](../../../../src/eval/metrics.py)는 전체 평가의 고정 지표, PR 곡선과 스윕에 같은 이미지별 입력을 쓴다.
-평가를 다시 시작하면 이전 종료 시각, 오류와 짝짓기·이미지별 결과 해시를 초기화한다.
+새 평가 실행에 종료 시각과 판정 파일 해시를 기록한다. 원본 실행은 유지한다.
 
 ```json
 {"schema_version": 1,
@@ -369,6 +397,8 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 ├── confusion_matrix.csv
 ├── confusion_matrix.png
 ├── pr_curve.png
+├── f1_conf_curve.png
+├── iou_sweep.png
 ├── curves/             곡선 CSV
 ├── qualitative/        사례를 선별할 때
 └── profiling/          지연 측정 시 latency.json
@@ -389,7 +419,7 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 
 | 키 | 내용 |
 |---|---|
-| `conditions` | [evaluation-protocol 5절](evaluation-protocol.md#5-고정-평가-조건)의 값. 비교 도구가 검사한다 |
+| `conditions` | 데이터셋·분할과 두 해시, `imgsz`, `conf`, `iou`, `max_det`, `conf_fixed`, `iou_match`. 배치와 장비는 [별도로 확인한다](evaluation-protocol.md#10-비교-규칙) |
 | `counts` | 이미지 수, 배경 이미지 수, GT 수, 예측 수 |
 | `coco` | `AP50-95`, `AP50`, `AP75`, `AP_small`, `AP_medium`, `AP_large`, `AR1`, `AR10`, `AR100`, `AR_small`, `AR_medium` |
 | `fixed` | `conf`, `iou`, `tp`, `fp`, `fn`, `precision`, `recall`, `f1`, `recall_small`, `recall_medium` |
@@ -428,13 +458,13 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 | `case_type` | `fn_heavy`, `fp_heavy`, `negative_fp`, `low_iou_tp`, `low_conf_tp`, `tp_sample` |
 | `file_name`, `image_id` | 이미지 |
 | `reason` | 선별 근거 수치. 예: `fn=7`, `iou=0.52` |
-| `image_path` | 그린 이미지 경로 |
+| `image_path` | 호환용 빈칸. 원본은 `file_name`으로 찾는다 |
 | `review_cause` | 사람이 검토한 실패 원인. 처음에는 비어 있다 |
 | `review_note` | 검토 메모 |
 
-- 유형마다 20장을 고른다. 같은 점수는 `file_name` 순이다. `tp_sample`은 seed 0으로 뽑는다.
+- 기본값으로 유형마다 최대 20장을 고른다. 같은 점수는 `file_name` 순이다. `tp_sample`은 seed 0으로 뽑는다.
 - [eval.qualitative](../../../../src/eval/qualitative.py)의 `select_cases`가 사례를 고른다. 이 함수는 파일을 쓰지 않는다.
-  `select_and_render_cases`가 고른 사례를 그리고 `cases.csv`를 쓴다.
+  `write_cases`가 `select_cases`를 호출하고 `cases.csv`를 쓴다.
 - `review_cause` 값: `low_illumination`, `low_contrast`, `small_object`, `occlusion`, `motion_blur`, `background_confusion`, `annotation_error`, `localization_error`, `domain_shift`, `other`.
 - 코드는 `review_cause`를 채우지 않는다. 수치만으로 원인을 정하지 않는다.
 
@@ -458,11 +488,9 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 
 ### 5.5 데이터 검증 폴더
 
-> [!warning] 모순
-> [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)은 `outputs/runs/detect/valid/<dataset>/`을 지정한다.
-> [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/data/val/<dataset>/`에 쓴다.
-> 학습셋 검수표는 `outputs/data/train/<dataset>/`에 둔다. 모델 실행은 `outputs/runs/detect/`에서 관리한다.
-> 아래 예시는 검증 설정과 [평가 보고서](../../records/experiments/baseline-evaluation-report.md)의 경로를 따른다.
+[검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/data/val/<dataset>/`에 쓴다.
+학습셋 검수표는 `outputs/data/train/<dataset>/`에 둔다.
+모델 실행은 [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 시각별로 기록한다.
 
 ```text
 outputs/data/val/detect-person-all-640-2split-v2/
@@ -471,6 +499,7 @@ outputs/data/val/detect-person-all-640-2split-v2/
 └── stats/          분할별 분포 CSV (양성/배경, 이미지당 객체 수, 크기)
 ```
 
+- 별도 누출 검사 기록인 `leakage-check.json`은 [v2 검사 결과](../../records/experiments/baseline-evaluation-report.md#제외-기준과-한계)에서 확인한다.
 - 이미 있으면 멈춘다. `overwrite=true`면 이번에 생성한 파일만 교체하고, 같은 폴더의 검수 기록은 남긴다.
 - 데이터셋 파일은 읽기만 한다. 문제를 찾아도 고치지 않는다.
 - 분할 간 누출 검사: 같은 `file_name`, 같은 장소·카메라(101), 같은 촬영 묶음(110)이 두 분할에 있는지 본다.

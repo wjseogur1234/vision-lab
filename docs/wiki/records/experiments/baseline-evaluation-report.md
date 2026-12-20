@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.26"
+version: "0.0.0-draft.27"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml"]
@@ -85,7 +85,9 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 2. `outputs/runs/detect/<timestamp>/`에서 `run.json`, `metrics.json`, `predictions.json`, `matches.jsonl`과 `per_image.csv`를 대조한다.
 3. 같은 데이터셋의 완료된 평가 두 건을 [비교](../../../../scripts/eval/compare_models.py)한다.
    `metrics.json`에서 B−A를, `comparison.csv`에서 이미지별 판정을 확인한다.
-4. 전체 지표가 일치하면 `slices.csv`와 `slices_delta.csv`로 조건별 차이를 확인한다.
+4. 각 실행의 지표와 이미지별 합계가 일치하면 조건별로 비교한다.
+   두 실행에 [같은 메타데이터](../../specs/data/metadata-schema.md#비교할-메타데이터-고정)를 쓴다.
+   `slices.csv`에서 표본 수를, `slices_delta.csv`에서 변화량을 확인한다.
    110 전용 v2의 사례는 [FiftyOne 저장 뷰](../../specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)로 대조한다.
 
 ### 지표 검증
@@ -132,7 +134,6 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
   [변환 코드](../../../../src/data/filter_validation.py)는 연결된 9개 묶음의 검증 영상 10개를 제외했다.
 - 혼합 val에서 101은 25,854장으로 유지했다.
   110은 4,256장에서 3,876장으로 줄었다.
-  두 검증셋은 110 영상을 공유한다. 성능을 합산하지 않는다.
   110 전용 val에는 배경 이미지가 없다.
 - 파일 경로, 영상 ID, 촬영 묶음이 학습셋과 겹치지 않았다.
   JPEG 바이트와 디코딩한 픽셀을 각각 SHA-256으로 대조했다.
@@ -144,6 +145,36 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
   110의 실제 장소나 카메라의 독립성은 확인하지 못했다.
   파일명 시각은 촬영 묶음을 정할 때만 썼다.
   110의 `time_of_day`는 `missing`으로 유지했다.
+
+### 두 검증셋의 110 표본 중복
+
+> [!note] 갱신됨 (2026-12-20)
+> 혼합 v2의 110 표본과 110 전용 v2는 **같은 영상 102개**에서 나왔다.
+> 두 검증셋의 표본 수와 성능은 각각 보고한다.
+> 위 표의 누출 검사는 학습셋과 각 검증셋을 대조한 결과다.
+
+| 집계 단위 | 혼합 v2 val 중 110 | 110 전용 v2 val | 두 집합에 공통 |
+|---|---:|---:|---:|
+| 촬영 묶음 (`capture_group`) | 61 | 61 | 61 |
+| 영상 (`video_id`) | 102 | 102 | 102 |
+| 이미지 (`file_name`) | 3,876 | 27,389 | 2,661 |
+| 사람 정답 상자 | 13,626 | 100,401 | 9,817 |
+
+공통 이미지 2,661장은 혼합 val의 110 표본 중 **68.65%**다.
+110 전용 val에서는 **9.72%**다.
+같은 프레임까지 포함한 영상은 74개, 촬영 묶음은 47개다.
+나머지 영상에서도 두 검증셋이 서로 다른 시점의 프레임을 쓴다.
+110 전용 결과는 같은 영상에서 표본을 늘린 보조 검증으로 해석한다.
+
+집계 방법은 다음과 같다.
+
+1. 두 [이미지 표](../../specs/data/metadata-schema.md#3-imagescsv)에서 `split=val`, `source=110`을 고른다.
+2. 각 표의 영상 ID와 촬영 묶음을 중복 없이 센 뒤 교집합을 구한다.
+3. 두 표에서 `file_name`이 같은 이미지를 짝지었다.
+   2,661쌍 모두 JPEG 파일의 전체 SHA-256이 같았다.
+4. 각 데이터셋의 `annotations/val.json`에서 해당 이미지의 상자를 찾았다.
+   이미지별로 `category_id`와 `bbox` 목록을 정렬해 비교했다.
+   공통 정답 상자 9,817개의 범주와 좌표가 일치했다.
 
 ### 메타데이터와 배경 오검출
 

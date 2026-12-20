@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.3.0-draft.19"
+version: "0.3.0-draft.21"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -36,6 +36,7 @@ MLflow는 현재 SQLite 구성을 사용한다.
 > [!note] 경로 변경 이력
 > 2026-12-07에는 학습과 스모크 결과 루트를 분리했다.
 > 2026-12-11에는 [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)에 따라 실행 유형별로 모았다.
+> 2026-12-20부터 [현재 실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 실행 유형에 관계없이 타임스탬프 폴더를 쓴다.
 
 ## 학습 결과 폴더 이름
 
@@ -50,6 +51,7 @@ MLflow는 현재 SQLite 구성을 사용한다.
 | `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `weights/`에 둔다. |
 | `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
 | `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
+| `compare` | 두 평가를 참조한다. `metrics.json`과 `comparison.csv`에 변화량을 남긴다. |
 | `smoke` | 검증용 학습 실행으로 분류한다. MLflow에 등록하지 않는다. |
 
 설정은 `.hydra/`, 상태·출처는 `run.json`, 실행 로그는 `log.txt`에서 읽는다.
@@ -87,7 +89,8 @@ MLflow는 현재 SQLite 구성을 사용한다.
 최초 학습은 데이터 검사 전에 시작 시각을 쓴다.
 재개는 폴더 잠금을 확보한 뒤 시작 시각을 쓴다.
 시도가 끝나면 종료 시각과 결과를 쓴다.
-상태는 `running`, `completed`, `failed`, `interrupted`다.
+시도 상태는 `running`, `completed`, `failed`, `interrupted`다.
+스키마 2의 `run.json` 최상위 `status`는 마지막 시도를 따른다. 중단은 `cancelled`로 표시한다.
 실패 단계는 데이터 검사, 학습 초기화, 학습, 종료 처리로 구분한다.
 강제 종료로 종료 기록이 남지 않으면 잠금 상태와 함께 확인한다.
 `status.json`은 LibreYOLO가 기록한다.
@@ -134,7 +137,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 3. 선택한 폴더의 저장소 루트 기준 상대 경로가 `run.json`의 `run_dir`과 같다.
 4. 폴더 잠금을 확보할 수 있다.
 5. LibreYOLO 버전이 최초 학습과 같다.
-6. `mlflow_run_id`가 있으면 해당 MLflow Run을 조회할 수 있다.
+6. `mlflow.run_id`가 있으면 해당 MLflow Run을 조회할 수 있다.
 7. `train.epochs`를 지정하면 저장된 값보다 크다.
    예외: 끝나지 않은 마지막 재개와 같은 값을 다시 지정하면 그 변경을 그대로 잇는다.
    값을 지정하지 않고 `resume`만 주어도 그 변경을 잇는다.
@@ -170,12 +173,20 @@ docker compose run --rm lab python scripts/train/run_training.py \
 2. 시도 기록에 `config_changes`와 `archived_best`를 남기고 `run.json`에 쓴다.
    - `config_changes`의 예: `{"train.epochs": {"from": 50, "to": 100}}`
    - `archived_best`에는 보존한 사본의 경로와 SHA-256을 적는다. 보존하지 않았으면 `null`이다.
-3. 그다음 `config.yaml`의 `train` 값을 바꾼다. 이후 재개도 새 값을 쓴다.
+3. 그다음 `.hydra/config.yaml`의 `train` 값을 바꾼다. 이후 재개도 새 값을 쓴다.
    - 임시 파일에 쓴 뒤 바꿔 넣는다. 중간에 끊겨도 이전 파일이 남는다.
    - 학습이 실패하면 같은 값을 다시 주거나 `resume`만 주어 재개한다. 이전 시도의 `config_changes`와 `archived_best`를 잇는다.
 4. 같은 MLflow Run을 다시 연다. 바꾼 값을 tag로 남긴다.
    - 예: `resume.1.train.epochs = 50→100`
-   - MLflow param은 바꿀 수 없다. 그래서 `epochs` param은 최초 값으로 남는다.
+   - [현재 로거](../../../../src/tracking/train.py#L69)는 재개 시 변경 태그를 기록한다.
+     기존 `epochs` 파라미터를 다시 쓰지 않는다.
+
+> [!note] 갱신됨 (2026-12-20)
+> [실험 9로 이관한 학습 5건](../tracking/mlflow-tracking-spec.md#기존-학습-이관-2026-12-20)은 모두 `epochs=100`으로 조회된다.
+> 최초 목표는 로컬 `train_config.initial.yaml`에서 확인한다.
+> 50에폭에서 100에폭으로 늘린 이력은 `run.json`의 `resumes[0].config_changes`와
+> MLflow 태그 `resume.1.train.epochs`에 남아 있다.
+> 최초부터 100에폭을 계획한 것으로 해석하지 않는다.
 
 학습이 끝나면 최초 학습 설정과 LibreYOLO의 `train_config.yaml`을 비교한다.
 재개하며 바꾼 값은 차이로 보지 않는다. 대신 그 값이 실제로 들어갔는지 확인하고, 다르면 경고한다.
@@ -187,7 +198,7 @@ LibreYOLO는 체크포인트의 epoch 다음부터 학습한다.
 조기 종료는 `(현재 epoch) - best_epoch >= patience`일 때 멈춘다.
 `patience=0`이면 조기 종료를 끈다.
 
-학습 조건은 선택한 폴더의 `config.yaml`로 다시 만든다.
+학습 조건은 선택한 폴더의 `.hydra/config.yaml`로 다시 만든다.
 `project`는 선택한 폴더의 상위 경로로 정한다.
 `name`은 선택한 폴더 이름으로 정한다.
 잠금을 확보한 폴더에만 `exist_ok=True`를 적용한다.
@@ -203,7 +214,7 @@ YOLO9과 D-FINE은 호출 인자를 그대로 쓴다.
 
 프로젝트는 학습 인자를 모두 호출에 넣는다.
 그래서 재개 호출의 Hydra 기본값이 최초 값을 덮어쓸 수 있다.
-프로젝트가 `config.yaml`로 최초 인자를 다시 만들어 전달한다.
+프로젝트가 `.hydra/config.yaml`로 최초 인자를 다시 만들어 전달한다.
 모델 계열마다 같은 방식으로 최초 인자를 전달한다.
 실제 재개 동작은 W9에서 YOLOX-s로 확인했다.
 
@@ -251,8 +262,8 @@ LibreYOLO는 학습 체크포인트를 모델 가중치로 읽을 수 있다.
 
 | 파일 | 기록할 값 |
 |---|---|
-| `config.yaml` | 변수 참조를 해석한 최초 Hydra 설정 |
-| `overrides.yaml` | 최초 호출의 CLI 변경 내역 |
+| `.hydra/config.yaml` | 해석한 Hydra 설정. 연장하면 목표 에폭과 `patience`를 갱신한다 |
+| `.hydra/overrides.yaml` | 최초 호출의 CLI 변경 내역 |
 | `train_config.initial.yaml` | 초기화를 마친 학습기에 실제 적용된 설정 |
 
 LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
@@ -274,7 +285,7 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 | CLI 오버라이드 | 값 수정, `+` 추가, `~` 삭제를 지원한다. 탭 자동 완성은 명령을 입력하는 셸에 설정한다. [오버라이드 문법](https://hydra.cc/docs/1.3/advanced/override_grammar/basic/) · [탭 자동 완성](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/tab_completion/) |
 | 다중 실행 | 1차는 기본 런처의 로컬 순차 실행(`-m`)을 지원한다. [다중 실행](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/multi-run/) |
 | 출력 폴더와 작업 경로 | 프로젝트가 실행별 폴더를 확보한다. `hydra.job.chdir: false`를 유지한다. `data/raw/`는 기존 작업 경로를 기준으로 읽는다. [공통 설정](../../../../configs/common.yaml) · [Hydra 작업 경로](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
-| 설정 스냅샷 | `.hydra/` 자동 저장을 끈다. 프로젝트가 `config.yaml`과 `overrides.yaml`을 쓴다. Hydra 내부 설정을 담는 `hydra.yaml`은 생략한다. [Hydra 스냅샷](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
+| 설정 스냅샷 | `.hydra/` 자동 저장을 끈다. 프로젝트가 `.hydra/config.yaml`과 `.hydra/overrides.yaml`을 쓴다. Hydra 내부 설정을 담는 `hydra.yaml`은 생략한다. [Hydra 스냅샷](https://hydra.cc/docs/1.3/tutorials/basic/running_your_app/working_directory/) |
 | 자동 로깅 | Hydra의 `job_logging`과 `hydra_logging`을 끈다. 실행 폴더의 [로그 보존과 기록 범위](#로그-보존과-기록-범위)를 따른다. [Hydra 로깅 설정](https://hydra.cc/docs/1.3/configure_hydra/logging/) |
 | 설정 기반 객체 생성 | 출력 설정과 독립된 기능이다. 현재 로거는 `make_loggers()`로 생성한다. `_target_`을 쓰려면 `instantiate()`를 연결한다. [로거 생성 함수](../../../../src/tracking/train.py) · [Hydra 객체 생성](https://hydra.cc/docs/1.3/advanced/instantiate_objects/overview/) |
 
@@ -282,8 +293,8 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 
 신규 학습의 데이터 검사 전에 두 파일을 저장한다.
 
-- `config.yaml`에 변수 참조를 해석한 최종 실행 설정을 쓴다.
-- `overrides.yaml`에 Hydra의 `overrides.task` 목록을 쓴다.
+- `.hydra/config.yaml`에 변수 참조를 해석한 최종 실행 설정을 쓴다.
+- `.hydra/overrides.yaml`에 Hydra의 `overrides.task` 목록을 쓴다.
   `train.batch=32`처럼 사용자가 요청한 CLI 변경 문법을 보존한다.
   [Hydra 스냅샷 구현](https://github.com/hydra-ecosystem/hydra/blob/v1.3.8/hydra/core/utils.py#L162-L168)
 
@@ -298,7 +309,7 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 최종 실행명을 MLflow Run 이름으로 쓴다.
 프로젝트 `run_id`와 `run_dir`을 MLflow 태그로 기록한다.
 MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
-재개 시 `mlflow_run_id`로 같은 MLflow Run을 다시 연다.
+재개 시 `mlflow.run_id`로 같은 MLflow Run을 다시 연다.
 `run.json`에서 각 재개의 시작 에폭과 결과를 확인한다.
 스모크 학습은 로컬 전용이다. `tracking=mlflow`를 지정하면 중단한다.
 [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
@@ -325,9 +336,9 @@ MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
 확인 뒤 학습 중에 서버가 멈추는 경우는 막지 않는다.
 LibreYOLO가 로거를 끄고 학습을 계속한다.
 MLflow 지표에 빈 구간이 생긴다.
-오류는 `execution.log`에서 확인한다.
-확인을 통과했지만 Run을 열지 못하면 `mlflow_run_id`는 `null`로 남는다.
-이 경우에도 오류를 `execution.log`에 남긴다.
+오류는 `log.txt`에서 확인한다.
+확인을 통과했지만 Run을 열지 못하면 `mlflow.run_id`는 `null`로 남는다.
+이 경우에도 오류를 `log.txt`에 남긴다.
 
 ### 재개 시 로거 동작
 
@@ -341,13 +352,14 @@ MLflow는 같은 Run의 파라미터 값 변경을 거부한다.
 그러면 재개 구간이 MLflow에 남지 않는다.
 [MLflow 파라미터 규칙](https://mlflow.org/docs/latest/api_reference/rest-api.html#log-batch)
 
-그래서 `TaggedMLflowLogger`는 재개 시 다음처럼 동작한다.
+아래는 현재 `TaggedMLflowLogger`가 새로 기록하는 실행의 기본 동작이다.
+이관한 실행의 설정 파일 경로는 [기존 학습 이관](../tracking/mlflow-tracking-spec.md#기존-학습-이관-2026-12-20)에서 확인한다.
 
 | 시점 | 신규 학습 | 재개 |
 |---|---|---|
-| 시작 | 새 Run을 연다. 파라미터, 태그, `config.yaml`, `train_config.yaml`을 기록한다. | `mlflow_run_id`로 기존 Run을 연다. 파라미터, 태그, 설정 파일은 최초 값을 유지한다. |
+| 시작 | 새 Run을 연다. 파라미터, 태그, `config.yaml`, `train_config.yaml`을 기록한다. | `mlflow.run_id`로 기존 Run을 연다. 파라미터, 태그, 설정 파일은 최초 값을 유지한다. |
 | 에폭 종료 | 지표를 기록한다. | 지표를 기록한다. |
-| 종료 | `train_config.yaml`, `metrics.jsonl`, `best.pt`를 올린다. | `metrics.jsonl`, `best.pt`만 올린다. |
+| 정상 종료 | `progress.json`과 `checkpoints/best.pt`를 올린다. | 같은 경로에 연장된 이력과 최고점을 올린다. |
 
 MLflow Run ID가 있으면 재개 전에 해당 Run을 조회한다.
 서버 상태를 확인한 뒤 Run을 조회한다.
@@ -361,7 +373,7 @@ docker compose up -d mlflow
 
 서버에서 Run을 조회할 수 있게 되면 재개한다.
 저장된 MLflow Run ID가 `null`이면 재개 기록은 로컬에만 남긴다.
-MLflow 기록 오류는 `execution.log`에서 확인한다.
+MLflow 기록 오류는 `log.txt`에서 확인한다.
 
 ### 지표와 아티팩트 범위
 
@@ -450,6 +462,7 @@ DVC는 가공 데이터와 데이터셋 YAML을 추적한다. 외부 가중치, 
 
 ### 2차 구현 범위
 
+아래는 2026-12-06의 작업 목록이다. 당시 경로와 이름을 유지했다.
 [ADR-0004](../adr/adr-0004-short-run-dataset-names.md)의 결정을 구현한다.
 
 1. `configs/train/tracking/mlflow.yaml`의 experiment를 `person`으로 바꾼다.
@@ -461,7 +474,7 @@ DVC는 가공 데이터와 데이터셋 YAML을 추적한다. 외부 가중치, 
 ### 후속 범위
 
 - 동시 실행과 동시 재개를 별도 검증한다.
-- `metrics.jsonl`과 MLflow의 중복 에폭 처리 방식을 검토한다.
+- 로컬 [지표 병합](../../../../src/tracking/progress.py) 후 재개 구간에 MLflow 지표의 누락이나 중복이 있는지 확인한다.
 - DVC 입력별 포인터와 일치 상태를 기록한다.
   불일치·미추적·확인 불가를 구분한다.
   DVC 불일치는 기록하고 학습은 계속한다.
@@ -470,6 +483,8 @@ DVC는 가공 데이터와 데이터셋 YAML을 추적한다. 외부 가중치, 
 - Optuna, Joblib, Slurm은 사용할 때 연동한다.
 
 ## 1차 검증 기준
+
+이 절부터는 검증 당시의 경로와 필드 이름을 쓴다. 현재 사용법은 [실행 기록 확인](../../plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인)에서 확인한다.
 
 이 표는 1차 규칙(`<모델>_<데이터셋>`, `-vN`)으로 검증한 기준이다.
 2차 규칙의 기준은 [2차 검증 기준](#2차-검증-기준)에 있다.

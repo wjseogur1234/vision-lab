@@ -1,6 +1,6 @@
 ---
 type: plan
-version: "0.3.0-draft.17"
+version: "0.3.0-draft.18"
 status: 진행
 tags: [dataset, split, preprocessing, coco]
 phase: [0]
@@ -19,6 +19,20 @@ updated: 2026-12-20
 > 평가용 v2에서는 학습 영상과 연결된 촬영 묶음을 val에서 제외했다.
 > 제외 뒤 비율을 다시 맞추지 않았다.
 > [검증 결과](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)
+
+### 현재 검증셋을 준비하는 방법
+
+| 시작점 | 절차 | 보존할 항목 |
+|---|---|---|
+| v2 포인터와 로컬 캐시가 있다 | [DVC 복원](../../../specs/data/dvc-tracking.md#2분할-v2) 후 이미지 링크를 확인한다 | 공유 원본 이미지 |
+| 학습 때 쓴 기존 3분할이 있다 | [val과 test 통합](../../../../../scripts/data/merge_validation.py) 후 [검증 촬영 묶음 제외](../../../../../scripts/data/filter_validation.py)를 적용한다 | train 라벨과 이미지, 원본 3분할 |
+| 원자료로 새 실험을 만든다 | 4~6절을 참조해 [새로 생성](../../../../../README.md#원본에서-새로-만들기)한다 | 기존 평가용 버전과 실행 기록 |
+
+`aihub101-ped-v2`는 101의 장소 배정안 이름이다.
+`-2split-v2`는 검증 촬영 묶음을 제외한 가공본이다.
+원본에서 표본을 다시 추출하면 기존 학습 때의 표본과 달라질 수 있다.
+[제외 정책](../../../../../configs/prep/exclusions/aihub110-duplicates-v1.yaml)과
+[결과 확인 절차](../../../../../README.md#기존-학습을-유지한-평가용-v2)를 참조한다.
 
 101은 장소별로, 110은 촬영 묶음별로 분할한다.
 101 단독 배정은 4절, 혼합 데이터셋 배정은 6절에 있다.
@@ -67,6 +81,9 @@ updated: 2026-12-20
 
 ## 4. 분할 절차
 
+아래 1~6번과 4.1~4.4절은 기존 3분할의 설계 근거다.
+현재 [2분할 배정](../../../../../configs/prep/splits/aihub101-ped-v2-2split.splits.yaml)은 기존 train을 유지한다.
+
 1. Training과 Validation의 라벨을 합친다. 합계는 이미지 163,913장, 장소 37곳, 카메라 70대다(라벨 기준).
 2. 장소마다 원본 보행자 라벨이 있는 이미지 수를 센다.
 3. 장소를 `train`, `val`, `test`에 배정한다. 목표는 양성 이미지 수 기준 70%, 15%, 15%다.
@@ -81,7 +98,9 @@ updated: 2026-12-20
 배정은 시드를 고정한 지역 탐색(이동·맞교환)으로 만든다.
 결과 목록은 파일로 고정한다. 다시 실행해도 같은 결과가 나온다.
 분할 안 문서는 `src/data/split_locations.py`의 `location_plan()`이 만든다.
-`scripts/data/propose_splits.py`는 Hydra 설정을 읽고 이 함수를 부른다.
+현재 [배정 제안 설정](../../../../../configs/prep/propose_splits.yaml)은 양성 이미지 기준 train 70%, val 30%다.
+아래 명령은 새 2분할 후보를 `*-2split-proposal.splits.yaml`에 쓴다.
+기본 변환은 검토한 `*-2split.splits.yaml`을 읽는다.
 
 ```bash
 docker compose run --rm lab python scripts/data/propose_splits.py
@@ -245,27 +264,27 @@ LibreYOLO 규격은 [데이터셋 형식](../../../records/libreyolo/libreyolo-d
 ### 5.4 결과 구조
 
 ```text
-data/processed/person/
-├── annotations/{train,val,test}.json
+data/processed/person-2split/
+├── annotations/{train,val}.json
 ├── manifest.csv     이미지 1장이 1행
 ├── issues.csv       버린 항목과 이유
 └── metadata.yaml    생성 명령, 인수, 분할별 수
 
 configs/data/
-└── person.yaml                   LibreYOLO에 넘기는 데이터셋 YAML. DVC로 추적한다
+└── person-2split.yaml                   LibreYOLO에 넘기는 데이터셋 YAML
 
 configs/prep/splits/
-└── aihub101-ped-v2.splits.yaml   장소별 분할 목록. git에 올린다
+└── aihub101-ped-v2-2split.splits.yaml   장소별 분할 목록. Git에 올린다
 ```
 
 생성 명령은 다음과 같다.
 
 ```bash
-docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F overwrite=true]
+docker compose run --rm lab python scripts/data/build_coco.py name=person-2split
 ```
 
-- `name` 기본값은 `person`이다. 기존 v2 분할 파일을 사용한다.
-- 표본 데이터셋의 이름은 `name=person-mini`처럼 지정한다.
+- [변환 설정](../../../../../configs/prep/build_coco.yaml)의 기본 이름은 `person-2split`이다.
+- 표본은 `name=person-mini-2split fraction=0.065`로 지정한다.
   원본 폴더는 `metadata.yaml`의 `dataset_folder`에서 확인한다. [ADR-0005](../../../specs/adr/adr-0005-processed-dataset-names.md)
 - `fraction`은 양성 이미지를 뽑는 비율이다. 기본값은 1.0이다.
 - `background_ratio`, `seed` 기본값은 0.1, 0이다.
@@ -280,7 +299,7 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 
 - 101 단독 데이터셋은 원본 이미지를 복사하지 않는다.
 - YAML의 `path`는 `/app/data/processed/<이름>`이다. `annotations`는 `path` 기준 경로다.
-- 101 단독 데이터셋은 `train`, `val`, `test`에 모두 `/app/data/raw`를 적는다.
+- 101 단독 2분할의 `train`과 `val`에는 `/app/data/raw`를 적는다. 기존 3분할만 `test`를 포함한다.
 
 > [!note] 갱신됨 (2026-12-07)
 > 여러 출처를 합친 `detect-person-all`은 루트가 다르다.
@@ -299,7 +318,7 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 | 열 | 내용 | 값 예 |
 |---|---|---|
 | `file_name` | `data/raw/` 기준 원본 경로 | `101.교통문제_.../01.데이터/.../xxx.jpg` |
-| `split` | 분할 | `train`, `val`, `test` |
+| `split` | 분할 | `train`, `val`. 기존 3분할에만 `test`가 있다 |
 | `location` | 장소 | 원본의 장소 이름 |
 | `camera` | 카메라 ID | `BC01` |
 | `weather` | 날씨 | `sunny`, `rainy`, `cloudy`, `foggy`, `snow` |
@@ -412,9 +431,11 @@ docker compose run --rm lab python scripts/data/build_coco.py [name=N fraction=F
 기준: `data/processed/detect-person-all/metadata.yaml` (2026-12-07 생성).
 분할 안: `detect-person-all.splits.yaml`, `background_ratio=0.1`, `fraction=1.0`, `seed=0`.
 
-생성 명령은 다음 순서로 실행한다.
+아래는 2026-12-07의 3분할 생성 순서다.
+현재 [혼합 배정 제안](../../../../../configs/prep/sources/detect-person-all.yaml)은 새 2분할 후보를 쓴다.
+검토한 2분할을 쓰려면 `splits@split_plan=detect-person-all-2split.splits name=detect-person-all-2split`을 지정한다.
 
-```bash
+```text
 docker compose run --rm lab python scripts/data/propose_splits.py sources=detect-person-all
 docker compose run --rm lab python scripts/data/extract_child_frames.py
 docker compose run --rm lab python scripts/data/build_coco.py splits@split_plan=detect-person-all.splits name=detect-person-all
@@ -522,7 +543,7 @@ data/processed/detect-person-all/
 
 명령: `build_coco --name aihub101-ped-mini --fraction 0.065 --overwrite` (당시 형식)
 
-현재 형식: `python scripts/data/build_coco.py name=aihub101-ped-mini fraction=0.065 overwrite=true`
+현재의 [표본 생성](#54-결과-구조)은 2분할이다. 아래 표는 당시 3분할 수치다.
 
 | 분할 | 이미지 | 배경 이미지 | 보행자 상자 |
 |---|---:|---:|---:|
@@ -605,6 +626,6 @@ LibreYOLO 1.8.0으로 1 epoch를 학습했다(`smoke-v2`).
 > 110 데이터의 COCO 변환은 `detect-person-all`에서 했다(6.4절).
 
 - 원본 해상도인 `detect-person-all` 전체 학습은 확인하지 않았다. 표본으로 1에폭을 확인했다.
-  해상도 축소본은 [모델 5종을 50에폭 학습했다](../../../records/experiments/baseline-comparison-e50.md).
-- DVC로 복원한 뒤 `images/` 링크를 다시 만드는 방법. DVC는 이 링크를 기록하지 않는다. ([dvc-tracking 1.1절](../../../specs/data/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
+  해상도 축소본은 [모델 5종을 100에폭까지 학습했다](../../../records/experiments/baseline-comparison-e50.md).
+- 원본 해상도 `detect-person-all`을 복원한 뒤 `images/` 내부 링크를 다시 만드는 방법. DVC는 이 링크를 기록하지 않는다. ([dvc-tracking 1.1절](../../../specs/data/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인))
 - 추출 프레임과 AI Hub JPG의 화질 차이.
