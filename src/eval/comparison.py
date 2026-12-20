@@ -83,6 +83,11 @@ def compare_metrics(
             "dir": str(directory),
             "name": info.get("name", directory.name),
             "model_id": info.get("model_id"),
+            "run_id": info.get("run_id") or info.get("id"),
+            "source_model": info.get("source_model"),
+            "evaluation_protocol": info.get("protocol"),
+            "dataset_version": info.get("dataset_info"),
+            "configuration": str(layout.configuration(directory) / "config.yaml"),
             "role": info.get("role"),
         }
 
@@ -135,7 +140,7 @@ def compare_metrics(
 def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:
     """유효하고 완료된 평가 Run의 run.json·metrics.json·latency.json을 읽는다."""
     info = rundir.read_record(run_dir)
-    if info.get("status") != "completed":
+    if info.get("kind", "eval") != "eval" or info.get("status") != "completed":
         raise ValueError(
             f"완료되지 않은 평가 Run은 비교할 수 없습니다: {run_dir} (status={info.get('status')})"
         )
@@ -163,7 +168,7 @@ def compare_runs(
     run_b_dir: Path,
     *,
     dataset_dir: Path,
-    output_root: Path = Path("outputs/runs/detect/valid/compare"),
+    output_root: Path = Path("outputs/data/val/compare"),
     max_improved: int = 10,
     max_degraded: int = 10,
 ) -> Path:
@@ -173,6 +178,9 @@ def compare_runs(
     info_a, metrics_a, lat_a = load_completed_run(run_a_dir)
     info_b, metrics_b, lat_b = load_completed_run(run_b_dir)
 
+    for key in ("annotation_sha256", "protocol"):
+        if info_a.get(key) != info_b.get(key):
+            raise ValueError(f"평가 조건이 다릅니다: {key}")
     comparison = compare_metrics(
         run_a_dir,
         run_b_dir,

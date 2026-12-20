@@ -19,7 +19,7 @@ from common import (
     read_json,
 )
 from fiftyone import ViewField as F
-from review_results import find_review_runs, result_dir, review_rows
+from review_results import find_review_runs, result_dir, review_record, review_rows
 
 
 def import_results(dataset):
@@ -30,9 +30,14 @@ def import_results(dataset):
     runs = find_review_runs(
         EVAL_DIR, EVAL_DATASET, VAL_HASH, SPLIT_SIZES["val"], selected
     )
-    saved = dataset.info.get("val_results", {})
-    for model in sorted(set(saved) - set(runs)):
-        logger.warning("No local validation for %s, keeping saved results", model)
+    tracking = {
+        "version": 2, "task": "detect", "dataset_name": EVAL_DATASET,
+        "annotation_sha256": VAL_HASH, "split": "val", "ground_truth": "ground_truth",
+        "run_id": "local UUID", "source": "matches.jsonl",
+    }
+    if dataset.info.get("run_tracking") != tracking:
+        dataset.info["run_tracking"] = tracking
+        dataset.save()
     if not runs:
         logger.info("No matching local validation results for %s", EVAL_DATASET)
         return
@@ -40,67 +45,66 @@ def import_results(dataset):
     images, annotations = _load_val_annotations()
     val_view = dataset.match(F("split") == "val")
     sample_ids = _get_val_sample_ids(val_view, images)
-    for model, run_dir in runs.items():
-        record, expected_counts = _load_eval_run(run_dir, model)
-        prefix = model.replace("-", "_") + "_"
-        fields = {key: prefix + key for key in RESULT_COLORS}
-        versions = dataset.info.get("val_results", {})
-        version = [
-            record[key]
-            for key in ("id", "predictions_sha256", "matches_sha256")
-        ]
-        if versions.get(model) == version and all(
-            dataset.has_sample_field(field) for field in fields.values()
-        ):
-            logger.info("Reusing %s", model)
+    for run_dir in runs.values():
+        record, expected = _load_eval_run(run_dir)
+        uid = record["id"]
+        short = uid[:8]
+        key = "eval_" + short
+        pred = "pred_" + short
+        missed = key + "_fn"
+        versions = dataset.info.get("evaluations", {})
+        version = {
+            "run_id": uid, "run_name": run_dir.name, "model": record["model_id"],
+            "prediction_field": pred, "missed_field": missed,
+            "predictions_sha256": record["predictions_sha256"],
+            "matches_sha256": record["matches_sha256"],
+            "conf": expected["conf"], "iou": expected["iou"],
+        }
+        if key in versions and versions[key] != version:
+            raise ValueError(f"Conflicting evaluation or run prefix: {key}")
+        if key not in versions and any(dataset.has_sample_field(f) for f in (pred, missed)):
+            raise ValueError(f"Untracked fields for {key}")
+        if key in versions and all(dataset.has_sample_field(f) for f in (pred, missed)):
+            logger.info("Reusing %s", uid)
             continue
 
-        logger.info("Importing %s", run_dir.name)
-        labels = _load_result_labels(
-            run_dir, record, images, annotations, sample_ids
-        )
-        for key, labels_by_id in labels.items():
-            num_boxes = sum(
-                len(detections.detections)
-                for detections in labels_by_id.values()
-            )
-            if num_boxes != expected_counts[key]:
-                raise ValueError(
-                    f"{model}: expected {expected_counts[key]} {key} boxes, found {num_boxes}"
-                )
+        labels = _load_result_labels(run_dir, record, images, annotations, sample_ids)
+        for name in RESULT_COLORS:
+            count = sum(len(boxes.detections) for boxes in labels[name].values())
+            if count != expected[name]:
+                raise ValueError(f"{uid}: expected {expected[name]} {name} boxes, found {count}")
 
-        for key, field in fields.items():
+        combined = {}
+        for name in ("tp", "fp"):
+            for sample_id, boxes in labels[name].items():
+                combined.setdefault(sample_id, []).extend(boxes.detections)
+        predictions = {k: fol.Detections(detections=v) for k, v in combined.items()}
+        for field, data, count in (
+            (pred, predictions, expected["tp"] + expected["fp"]),
+            (missed, labels["fn"], expected["fn"]),
+        ):
             if not dataset.has_sample_field(field):
                 dataset.add_sample_field(
-                    field,
-                    fof.EmbeddedDocumentField,
-                    embedded_doc_type=fol.Detections,
+                    field, fof.EmbeddedDocumentField, embedded_doc_type=fol.Detections,
                 )
-
-            values = {
-                sample_id: labels[key].get(sample_id)
-                for sample_id in sample_ids.values()
-            }
             dataset.set_values(
-                field,
-                values,
-                key_field="id",
-                expand_schema=False,
-                progress=False,
+                field, {sid: data.get(sid) for sid in sample_ids.values()},
+                key_field="id", expand_schema=False, progress=False,
             )
+            if val_view.count(field + ".detections") != count:
+                raise ValueError(f"Unexpected count for {field}")
 
-            count = val_view.count(field + ".detections")
-            logger.info(
-                "%s %d boxes in %d images", field, count, len(labels[key])
-            )
-            if count != expected_counts[key]:
-                raise ValueError(
-                    f"Expected {expected_counts[key]} {field} detections, found {count}"
-                )
-
-        _save_result_views(dataset, val_view, model, fields)
-        _update_color_scheme(dataset, fields)
-        dataset.info["val_results"] = {**versions, model: version}
+        visible = ["split", "image_id", "video", "ground_truth"]
+        name = record["model"].replace("_", "-") + "-" + short
+        view = val_view.select_fields(visible + [pred, missed])
+        dataset.save_view(name, view, overwrite=True)
+        for result, color in RESULT_COLORS.items():
+            if result == "fn":
+                subset = val_view.exists(missed).select_fields(visible + [missed])
+            else:
+                subset = val_view.filter_labels(pred, F("result") == result).select_fields(visible + [pred])
+            dataset.save_view(name + "-" + result, subset, color=color, overwrite=True)
+        dataset.info["evaluations"] = {**versions, key: version}
         dataset.save()
 
 
@@ -153,12 +157,11 @@ def _get_val_sample_ids(val_view, images):
     return sample_ids
 
 
-def _load_eval_run(run_dir, model):
+def _load_eval_run(run_dir):
     """Loads and validates an evaluation run record.
 
     Args:
         run_dir: the run directory
-        model: the expected model name
 
     Returns:
         a tuple of ``(record, fixed)``, where ``fixed`` holds the expected
@@ -168,17 +171,16 @@ def _load_eval_run(run_dir, model):
         ValueError: if the run does not match the expected evaluation
     """
     path = run_dir / "metadata/run.json"
-    record = read_json(path if path.is_file() else run_dir / "run.json")
+    record = review_record(path if path.is_file() else run_dir / "run.json")
     fixed = read_json(result_dir(run_dir) / "metrics.json")["fixed"]
     actual = (
         record["status"],
-        record["model"],
         record["dataset"],
         record["split"],
         fixed["conf"],
         fixed["iou"],
     )
-    expected = ("completed", model, EVAL_DATASET, "val", 0.25, 0.5)
+    expected = ("completed", EVAL_DATASET, "val", 0.25, 0.5)
     if actual != expected:
         raise ValueError(
             f"Unexpected evaluation run '{run_dir}': {actual} != {expected}"
@@ -223,31 +225,3 @@ def _load_result_labels(run_dir, record, images, annotations, sample_ids):
             )
 
     return labels
-
-
-def _save_result_views(dataset, val_view, model, fields):
-    """Saves the combined and per-result review views of a model."""
-    name = model.replace("_", "-")
-    visible = ["split", "image_id", "video"]
-    dataset.save_view(
-        name,
-        val_view.select_fields(visible + list(fields.values())),
-        overwrite=True,
-    )
-    for key, field in fields.items():
-        view = val_view.exists(field).select_fields(visible + [field])
-        dataset.save_view(
-            name + "-" + key, view, color=RESULT_COLORS[key], overwrite=True
-        )
-
-
-def _update_color_scheme(dataset, fields):
-    """Sets the App colors of the given result fields."""
-    scheme = dataset.app_config.color_scheme
-    paths = set(fields.values())
-    scheme.fields = [
-        item for item in scheme.fields if item["path"] not in paths
-    ] + [
-        {"path": field, "fieldColor": RESULT_COLORS[key]}
-        for key, field in fields.items()
-    ]

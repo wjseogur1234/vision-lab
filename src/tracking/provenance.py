@@ -104,6 +104,45 @@ def _split_hash(splits_file: str, repo_dir: Path) -> str | None:
     return digest
 
 
+def _dvc_reference(folder: Path, repo: Path) -> dict:
+    pointer = folder.with_name(folder.name + ".dvc")
+    if not pointer.is_file():
+        return {"tracked": False}
+    ref = (read_yaml(pointer) or {})["outs"][0]
+    if not pointer.resolve().is_relative_to(repo.resolve()):
+        return {"tracked": False}
+    path = pointer.resolve().relative_to(repo.resolve()).as_posix()
+    algorithm = ref.get("hash", "md5")
+    return {
+        "tracked": True,
+        "metadata_path": path,
+        "metadata_sha256": file_sha256(pointer),
+        "git_revision": _run_git(repo, "log", "-1", "--format=%H", "--", path)
+        if not _run_git(repo, "status", "--porcelain", "--", path) else None,
+        "hash_algorithm": algorithm,
+        "content_hash": ref[algorithm],
+    }
+
+
+def dataset_info(folder: Path, repo: Path, tags: dict) -> dict:
+    """DVC 포인터와 실제 라벨, 공유 이미지의 원본을 구분해 추적한다."""
+    folder = folder.resolve()
+    reference = _dvc_reference(folder, repo)
+    images = folder / "images"
+    if images.is_symlink() and images.resolve().parent != folder:
+        reference["images"] = _dvc_reference(images.resolve().parent, repo)
+    return {
+        "name": tags["dataset"],
+        "path": str(folder.relative_to(repo.resolve())) if folder.is_relative_to(repo.resolve()) else str(folder),
+        "version": tags["dataset_hash"],
+        "split_hash": tags["split_hash"],
+        "dvc": reference,
+        "annotations": {
+            p.stem: file_sha256(p) for p in sorted((folder / "annotations").glob("*.json"))
+        },
+    }
+
+
 def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
     meta_path = dataset_dir / "metadata.yaml"
     metadata = {}

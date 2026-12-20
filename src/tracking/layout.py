@@ -1,13 +1,14 @@
-"""실험을 조건별로 묶고 개별 실행의 경로를 배정한다."""
+"""작업별 루트에서 한국 시각으로 실행 폴더를 확보한다."""
 
-import json
 import re
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-KST = timezone(timedelta(hours=9), "KST")
+KST = ZoneInfo("Asia/Seoul")
+STAMP = "%Y-%m-%d-%H-%M-%S-%f"
 
 
 def token(value: object) -> str:
@@ -40,6 +41,9 @@ def experiment_name(
     config: dict, kind: str, *, model: str, dataset: str, role: str | None = None
 ) -> str:
     """CLI 덮어쓰기를 적용한 설정으로 실험명을 만든다. 모델 ID는 그대로 둔다."""
+    explicit = config.get("experiment_name") or (config.get("tracking") or {}).get("experiment")
+    if explicit and str(explicit).strip():
+        return str(explicit).strip()
     naming = config.get("naming") or {}
     variant = naming.get("variant")
     components = [model]
@@ -81,69 +85,48 @@ def experiment_name(
     return result
 
 
-def format_run_name(started: datetime, seed: int | None = None) -> str:
+def format_run_name(started: datetime) -> str:
     if started.utcoffset() is None:
         raise ValueError("시간대가 있는 시각이 필요합니다.")
-    stamp = started.astimezone(KST).strftime("%Y-%m-%d_%H-%M")
-    return stamp if seed is None else f"{stamp}_seed{int(seed)}"
+    return started.astimezone(KST).strftime(STAMP)
 
 
 def allocate(
     root: Path, experiment: str, kind: str, *, seed: int | None = None
 ) -> tuple[Path, dict]:
-    """mkdir로 충돌을 판별한다. 충돌 시 실제 로컬 UUID의 앞 8자를 붙인다."""
-    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", experiment):
-        raise ValueError(f"잘못된 실험명: {experiment}")
-    started = datetime.now(KST)
-    base = root / experiment
-    base.mkdir(parents=True, exist_ok=True)
-    if base.is_symlink():
-        raise ValueError(f"실험 폴더는 심볼릭 링크일 수 없습니다: {base}")
-    stamp = format_run_name(started, seed)
-    identity = str(uuid.uuid4())
-    folder = base / stamp
+    """실험명은 경로에 쓰지 않는다. 충돌 시 다음 마이크로초를 원자적으로 확보한다."""
+    if not experiment.strip() or kind not in {"train", "eval", "infer", "smoke"}:
+        raise ValueError("실험명과 실행 종류를 확인하세요.")
+    root.mkdir(parents=True, exist_ok=True)
+    started = datetime.now(KST).astimezone(KST)
     while True:
+        folder = root / format_run_name(started)
         try:
             folder.mkdir()
         except FileExistsError:
-            identity = str(uuid.uuid4())
-            folder = base / f"{stamp}_{identity[:8]}"
+            started += timedelta(microseconds=1)
         else:
             break
-    for name in ("metadata", ".hydra", "logs", "metrics"):
-        (folder / name).mkdir()
-    (folder / ".hydra" / f"{experiment}.yaml").symlink_to("config.yaml")
+    (folder / ".hydra").mkdir()
     return folder, {
-        "run_id" if kind in {"train", "smoke"} else "id": identity,
+        "schema_version": 2,
+        "run_id": str(uuid.uuid4()),
         "experiment_name": experiment,
         "run_name": folder.name,
-        "run_kind": kind,
+        "kind": kind,
         "seed": seed,
-        "created": started.astimezone(KST).isoformat(timespec="milliseconds"),
+        "timezone": "Asia/Seoul",
+        "time_precision": "microseconds",
+        "created_at": started.isoformat(timespec="microseconds"),
+        "finished_at": None,
+        "status": "running",
     }
 
 
 def training_paths(run: Path) -> None:
-    """LibreYOLO가 쓰는 기본 경로를 용도별 하위 폴더에 연결한다."""
+    """LibreYOLO가 요구하는 경로로 체크포인트를 공유한다."""
     (run / "checkpoints").mkdir()
     (run / "weights").symlink_to("checkpoints", target_is_directory=True)
-    (run / "train.log").symlink_to("logs/train.log")
-    (run / "metrics.jsonl").symlink_to("metrics/train.jsonl")
-
-
-def split_metrics(run: Path) -> None:
-    """전체 이력은 보존하고 검증한 에폭만 따로 기록한다."""
-    history = run / "metrics/train.jsonl"
-    if not history.is_file():
-        return
-    with history.open(encoding="utf-8") as stream, (history.parent / "val.jsonl").open(
-        "w", encoding="utf-8"
-    ) as val:
-        for line in stream:
-            row = json.loads(line)
-            if row.get("validated"):
-                values = {k: v for k, v in row.items() if not k.startswith(("train/", "lr/"))}
-                val.write(json.dumps(values, ensure_ascii=False) + "\n")
 
 
 def configuration(run: Path) -> Path:

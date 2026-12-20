@@ -1,6 +1,6 @@
 """모델 추론 실행 진입점 (TASK-03).
 
-모델 레지스트리에서 모델을 읽어 분할 전체를 배치 추론하고 evaluation/predictions.json과 profiling/latency.json을 저장한다.
+모델 레지스트리에서 모델을 읽어 분할 전체를 배치 추론하고 predictions.json과 profiling/latency.json을 저장한다.
 """
 
 import logging

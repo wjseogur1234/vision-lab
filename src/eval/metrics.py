@@ -561,7 +561,10 @@ def _write_metric_files(
         curves_dir / "iou_sweep.csv", IOU_SWEEP_FIELDS, curves.iou_sweep, extrasaction="ignore"
     )
     figures = curves_dir
-    if output_dir.name == "evaluation" and (output_dir.parent / "metadata").is_dir():
+    if (output_dir / ".hydra").is_dir():
+        figures = output_dir
+        save_confusion_plot(figures, fixed)
+    elif output_dir.name == "evaluation" and (output_dir.parent / "metadata").is_dir():
         figures = output_dir.parent / "artifacts/figures"
         figures.mkdir(parents=True, exist_ok=True)
         save_confusion_plot(figures, fixed)

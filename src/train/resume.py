@@ -272,7 +272,7 @@ def _load_state(run_dir: Path, repo_dir: Path, values: dict[str, int]) -> Resume
     """잠긴 폴더의 기록과 설정을 확인한다. 재개를 거부하면 파일은 그대로 둔다."""
     check_files(run_dir)
     record = rundir.read_record(run_dir)
-    if record.get("schema_version") != 1 or not isinstance(record.get("resumes"), list):
+    if record.get("schema_version") not in (1, 2) or not isinstance(record.get("resumes"), list):
         raise ValueError("지원하는 실행 기록 형식이 아닙니다.")
     check_location(record, rundir.relative_path(run_dir, repo_dir))
     check_version(record, provenance.libreyolo_version())

@@ -1,9 +1,10 @@
 # @package _global_
 # 단독 추론과 평가에서 같은 모델과 추론 조건을 쓴다.
-output_root: outputs/runs/detect/valid
+output_root: outputs/runs/detect
+experiment_name: null
 hydra:
   sweep:
-    dir: ${output_root}/sweeps/${now:%Y-%m-%d_%H-%M-%S-%f}
+    dir: outputs/inventory/sweeps/detect/${now:%Y-%m-%d_%H-%M-%S-%f}
     subdir: ""
 
 registry: configs/eval/models.yaml

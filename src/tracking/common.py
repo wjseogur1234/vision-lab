@@ -66,6 +66,16 @@ def check_run(uri: str, run_id: str, timeout: int = 5) -> None:
             raise ValueError(f"삭제된 MLflow Run입니다: {run_id}")
 
 
+def dvc_tags(record: dict) -> dict[str, str]:
+    data = record.get("dataset_info") or record.get("dataset")
+    ref = data.get("dvc", {}) if isinstance(data, dict) else {}
+    return {
+        f"dvc.{name}": str(value)
+        for name, value in ref.items() if value is not None and not isinstance(value, dict)
+    } | ({"dvc.images": ref["images"]["content_hash"]}
+         if (ref.get("images") or {}).get("content_hash") else {})
+
+
 def ensure_experiment(tracking_uri: str | None, experiment_name: str) -> str:
     """Experiment를 확보하고 MLflow 3 공식 태그(`mlflow.experimentKind`)를 설정한다."""
     if tracking_uri:

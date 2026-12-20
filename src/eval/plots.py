@@ -12,11 +12,11 @@ import matplotlib.pyplot as plt
 
 def save_training_curves(run: Path) -> None:
     """검증한 에폭에 한해 검출 AP 곡선을 그린다."""
-    for phase, metric, title, filename in (
-        ("train", "train/loss", "Training loss", "loss_curve.png"),
-        ("val", "metrics/mAP50-95", "Validation AP50-95", "val_ap_curve.png"),
+    for metric, title, filename in (
+        ("train_loss", "Training loss", "loss_curve.png"),
+        ("val_map50_95", "Validation AP50-95", "val_ap_curve.png"),
     ):
-        history = run / "metrics" / f"{phase}.jsonl"
+        history = run / "progress.json"
         if not history.is_file():
             continue
         with history.open(encoding="utf-8") as stream:
@@ -28,7 +28,7 @@ def save_training_curves(run: Path) -> None:
         folder.mkdir(parents=True, exist_ok=True)
         fig, ax = plt.subplots(figsize=(7, 4), dpi=125, layout="constrained")
         ax.plot(*zip(*points), color="#116e76", marker="o" if len(points) < 25 else None)
-        ax.set(xlabel="Epoch", ylabel=title, title=run.parent.name)
+        ax.set(xlabel="Epoch", ylabel=title, title=run.name)
         ax.grid(axis="y", alpha=0.2)
         fig.savefig(folder / filename)
         plt.close(fig)

@@ -115,6 +115,15 @@ def build_evaluation_tags(
     }
     if record.get("experiment_name"):
         standard["experiment.name"] = record["experiment_name"]
+        source = record.get("source_model") or {}
+        standard.update({
+            "task": record.get("task", "detect"), "kind": "eval", "split": record["split"],
+            "source_run_id": none_if_empty(source.get("run_id")),
+            "source_mlflow_run_id": train_run_id,
+            "source_checkpoint": none_if_empty(source.get("checkpoint")),
+            "source_checkpoint_sha256": none_if_empty(source.get("sha256")),
+            **common.dvc_tags(record),
+        })
     if diff_tags_map:
         standard.update(diff_tags_map)
     return {**mandatory_compat, **standard}
@@ -200,6 +209,10 @@ def _log_eval_artifacts(run_dir: Path) -> None:
         "metrics.json",
         "latency.json",
         "confusion_matrix.csv",
+        "confusion_matrix.png",
+        "pr_curve.png",
+        "iou_sweep.png",
+        "f1_conf_curve.png",
         "slices.csv",
     )
     result = layout.evaluation(run_dir)
@@ -314,6 +327,10 @@ def log_evaluation_run(
 
     with mlflow.start_run(run_name=run_name) as active:
         mlflow_run_id = active.info.run_id
+        if record.get("schema_version") == 2:
+            record["mlflow_run_id"] = mlflow_run_id
+            record["mlflow_experiment_id"] = exp_id
+            rundir.write_record(Path(run_dir), record)
         mlflow.set_tags(final_tags)
         mlflow.log_params(params)
 

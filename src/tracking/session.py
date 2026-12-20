@@ -1,6 +1,7 @@
 """학습·추론·평가의 실행 기록과 실행 로그를 관리한다."""
 
 import logging
+import os
 import uuid
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
@@ -9,6 +10,7 @@ from pathlib import Path
 from typing import Literal
 
 from tracking import layout, provenance, rundir
+from tracking.progress import compact_exports, merge_log, sync_progress
 from utils.file_io import write_json
 from utils.logger import attach_file_handler, detach_handler
 
@@ -17,10 +19,13 @@ logger = logging.getLogger(__name__)
 
 @contextmanager
 def execution_log(run_dir: Path, *, phase: str = "execution") -> Iterator[None]:
-    """이전 실행은 기존 파일에 이어 쓰고 새 실행은 단계별 로그를 쓴다."""
+    """단계에 관계없이 한 로그에 기록한다. 분산 실행의 보조 작업자는 분리한다."""
     path = run_dir / "execution.log"
     if (run_dir / "logs").is_dir():
         path = run_dir / "logs" / f"{phase}.log"
+    elif (run_dir / ".hydra").is_dir():
+        rank = int(os.environ.get("RANK", "0"))
+        path = run_dir / (f"log-rank{rank:03d}.txt" if rank > 0 else "log.txt")
     handler = attach_file_handler(path, exclude=("libreyolo",))
     try:
         yield
@@ -29,11 +34,14 @@ def execution_log(run_dir: Path, *, phase: str = "execution") -> Iterator[None]:
 
 
 def timestamp() -> str:
-    return datetime.now(layout.KST).isoformat(timespec="milliseconds")
+    return datetime.now(layout.KST).isoformat(timespec="microseconds")
 
 
 def write_metadata(run_dir: Path, record: dict) -> None:
     """이관 시 현재 환경으로 과거 기록을 채우지 않는다."""
+    if record.get("schema_version") == 2:
+        # 환경과 데이터 정보는 run.json에 함께 기록한다.
+        return
     source = record.get("provenance") or record
     target = layout.metadata(run_dir)
     groups = {
@@ -144,7 +152,13 @@ def training_attempt(run_dir: Path, record: dict, attempt: dict) -> Iterator[Tra
         try:
             rundir.write_record(run_dir, record)
             resources.enter_context(execution_log(run_dir))
-            yield progress
+            try:
+                yield progress
+            finally:
+                if record.get("schema_version") == 2:
+                    sync_progress(run_dir)
+                    merge_log(run_dir)
+                    compact_exports(run_dir)
             finish_execution(execution, progress.stage)
             rundir.write_record(run_dir, record)
             logger.info("학습 종료: %s", record["run_dir"])
@@ -211,7 +225,7 @@ def new_prediction_record(
 
 def start_evaluation(run_dir: Path, record: dict) -> None:
     """기존 실행 이름을 유지하고 평가 시작 상태를 저장한다."""
-    record["status"] = "evaluating"
+    record["status"] = "running" if record.get("schema_version") == 2 else "evaluating"
     record["finished"] = None
     record["error"] = None
     record["matches_sha256"] = None
@@ -228,7 +242,15 @@ def finish_run(
     error: BaseException | None = None,
 ) -> None:
     """추론과 평가는 최상위에 종료 상태를 쓴다. 중단도 실패로 기록한다."""
-    record["status"] = "failed" if error is not None else status
+    if record.get("schema_version") == 2:
+        if error is not None:
+            record["status"] = "cancelled" if isinstance(error, KeyboardInterrupt) else "failed"
+        elif status == "predicted" and record["kind"] == "eval":
+            record["status"] = "running"
+        else:
+            record["status"] = "completed"
+    else:
+        record["status"] = "failed" if error is not None else status
     record["finished"] = timestamp()
     record["error"] = f"{type(error).__name__}: {error}" if error is not None else None
     rundir.write_record(run_dir, record)

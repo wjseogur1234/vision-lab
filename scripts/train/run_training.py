@@ -34,7 +34,7 @@ def main(cfg):
     )
 
     if result.get("epoch_metrics") == []:
-        logger.info("학습 0에폭 완료. 실행 기록: %s/metadata/run.json", result["save_dir"])
+        logger.info("학습 0에폭 완료. 실행 기록: %s/run.json", result["save_dir"])
         return
 
     logger.info(

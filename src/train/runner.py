@@ -7,6 +7,7 @@ import libreyolo
 from libreyolo import LibreYOLO
 from libreyolo.training import TrainEpochEvent, TrainStartEvent
 
+from tracking.progress import sync_progress
 from train.weights import (
     archive_checkpoint,
     download_missing_baseline,
@@ -29,7 +30,10 @@ class _TrainingCallback:
             self.on_start(event.start_epoch)
 
     def on_train_epoch_end(self, event: TrainEpochEvent) -> None:
-        archive_checkpoint(Path(event.save_dir), event.epoch)
+        directory = Path(event.save_dir)
+        archive_checkpoint(directory, event.epoch, step=getattr(event, "global_step", None))
+        if (directory / ".hydra").is_dir():
+            sync_progress(directory)
 
 
 def build_train_call(

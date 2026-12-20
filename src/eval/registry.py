@@ -1,11 +1,12 @@
 """모델 레지스트리를 검증하고 추론에 사용한 모델의 출처를 정리한다."""
 
+import re
 from pathlib import Path
 
 from infer.schema import ModelSpec
 from tracking.rundir import read_record
 from tracking.schema import ALLOWED_MODEL_ROLES as VALID_ROLES
-from utils.file_io import read_yaml
+from utils.file_io import read_yaml, sha256_file
 
 
 def load_registry(path: Path) -> tuple[str | None, dict[str, ModelSpec]]:
@@ -64,6 +65,30 @@ def _training_record(run_dir: Path | None) -> dict:
         return read_record(run_dir)
     except (OSError, TypeError, ValueError):
         return {}
+
+
+def model_source(spec: ModelSpec) -> dict:
+    """등록한 파일과 실제 체크포인트를 대조하고 전체 SHA-256을 보존한다."""
+    path = spec.weights.resolve(strict=True)
+    digest = sha256_file(path)
+    if not spec.weights_sha256 or not digest.startswith(spec.weights_sha256):
+        raise ValueError(f"모델 가중치 해시 불일치: {path}")
+    record = {}
+    if spec.train_run_dir:
+        record = read_record(spec.train_run_dir)
+        if not path.is_relative_to(spec.train_run_dir.resolve()):
+            raise ValueError(f"학습 실행에 속하지 않은 체크포인트: {path}")
+    step = re.fullmatch(r"model([0-9]+)\.pt", path.name)
+    return {
+        "type": "local" if record else "external",
+        "run_id": record.get("run_id"),
+        "run_name": record.get("run_name"),
+        "checkpoint": path.name,
+        "checkpoint_path": str(spec.weights),
+        "step": int(step[1]) if step else None,
+        "sha256": digest,
+        "registry_version": spec.registry_version,
+    }
 
 
 def prediction_model_fields(spec: ModelSpec) -> dict:

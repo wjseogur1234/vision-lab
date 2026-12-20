@@ -27,14 +27,14 @@ configs/data/*.yaml
 
 # 모델 가중치
 weights/*
-weights/baseline/**
 !weights/*.dvc
-
-# 하위 DVC 파일을 추적하려면 상위 폴더도 포함해야 한다.
-!weights/baseline/
-!weights/baseline/**/
-!weights/baseline/**/*.dvc
-!weights/baseline/AGENTS.md
+!weights/pretrained/
+!weights/finetuned-50ep/
+weights/pretrained/*
+weights/finetuned-50ep/*
+!weights/pretrained/*.pt.dvc
+!weights/finetuned-50ep/*.pt.dvc
+!weights/AGENTS.md
 
 # 실험 결과와 MLflow 로컬 저장소
 outputs/*

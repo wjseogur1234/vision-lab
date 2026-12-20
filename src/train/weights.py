@@ -10,25 +10,23 @@ from libreyolo.models.base import BaseModel
 from libreyolo.utils.download import download_url_to_path
 from libreyolo.utils.hf_hub import hf_url
 
-BASELINE_DIR = Path("weights/baseline/v1")
+PRETRAINED_DIR = Path("weights/pretrained")
 
 
 def resolve_weights_path(weights: Path) -> Path:
     """이전 실행의 설정을 읽을 때는 기존 파일을 우선한다."""
-    # 이전 설정의 기준 가중치는 이동한 v1 폴더에서 읽는다.
-    if weights.match("weights/baseline/*.pt") and not weights.exists():
-        weights = weights.parent / BASELINE_DIR.name / weights.name
+    if not weights.exists():
+        if weights.match("weights/baseline/v1/*.pt"):
+            weights = weights.parents[2] / "pretrained" / weights.name
+        elif weights.match("weights/baseline/*.pt"):
+            legacy = weights.parent / "v1" / weights.name
+            weights = legacy if legacy.is_file() else weights.parents[1] / "pretrained" / weights.name
     # 이전 실행 설정에 남은 중간 체크포인트 경로도 읽는다.
     if weights.parent.name == "weights" and re.fullmatch(r"epoch_[0-9]+\.pt", weights.name):
         archived = weights.parent / "checkpoint" / weights.name
         if not weights.exists() and archived.is_file():
             weights = archived
     return weights
-
-
-def transferred_baseline_path(repo_dir: Path, model_id: str, run_id: str) -> Path:
-    """전이 직후의 가중치는 0에폭 실험도 실행별로 보관한다."""
-    return repo_dir / BASELINE_DIR / run_id / f"{model_id}.pt"
 
 
 def save_baseline(path: Path, save: Callable[[str], object]) -> None:
@@ -39,12 +37,16 @@ def save_baseline(path: Path, save: Callable[[str], object]) -> None:
         path.hardlink_to(temp.name)
 
 
-def archive_checkpoint(run_dir: Path, epoch: int) -> None:
+def archive_checkpoint(run_dir: Path, epoch: int, *, step: int | None = None) -> None:
     """주기별 체크포인트만 하위 폴더로 옮긴다."""
     periodic = run_dir / "weights" / f"epoch_{epoch}.pt"
     if periodic.is_file():
         if (run_dir / "checkpoints").is_dir():
-            periodic.replace(run_dir / "checkpoints" / f"epoch-{epoch:04d}.pt")
+            name = f"model{step:06d}.pt" if step is not None else f"epoch-{epoch:04d}.pt"
+            target = run_dir / "checkpoints" / name
+            if target.exists():
+                raise FileExistsError(target)
+            periodic.rename(target)
             return
         directory = periodic.parent / "checkpoint"
         directory.mkdir(exist_ok=True)
@@ -53,7 +55,7 @@ def archive_checkpoint(run_dir: Path, epoch: int) -> None:
 
 def download_missing_baseline(weights: Path) -> None:
     """공식 배포 파일을 모델 ID 경로에 내려받는다."""
-    if weights.is_file() or not weights.parent.match(str(BASELINE_DIR)):
+    if weights.is_file() or not weights.parent.match(str(PRETRAINED_DIR)):
         return
     families = {
         "dfine": "LibreDFINE",

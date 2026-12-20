@@ -5,6 +5,7 @@
 
 import logging
 import math
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from infer.schema import prediction_options
 from tracking import common, layout, provenance, rundir, session
 from tracking import eval as eval_tracking
 from tracking.eval import record_mlflow
-from utils.file_io import read_json, write_jsonl, write_yaml
+from utils.file_io import read_json, sha256_file, write_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -68,16 +69,67 @@ def _evaluation_directory(
     repo_dir: Path,
     run_inference: Callable[[dict, Path], Path] | None,
 ) -> Path:
-    """기존 예측 폴더를 확인한다. 폴더를 지정하지 않으면 먼저 추론한다."""
+    """재사용하는 원본의 예측과 설정은 수정하지 않는다."""
     if config.get("run_dir"):
-        run_dir = Path(config["run_dir"])
-        if not run_dir.is_dir():
-            raise FileNotFoundError(f"평가 실행 폴더가 없습니다: {run_dir}")
-        return run_dir
+        source = Path(config["run_dir"])
+        if not source.is_dir():
+            raise FileNotFoundError(f"평가 실행 폴더가 없습니다: {source}")
+        previous = rundir.read_record(source)
+        if previous.get("kind", "infer") not in ("infer", "eval") or previous.get("status") not in (
+            "completed", "predicted"
+        ):
+            raise ValueError("추론 또는 평가를 완료한 실행만 재사용할 수 있습니다.")
+        split = previous["split"]
+        options = config["eval"]
+        override = options.get("override_best_conf")
+        eval_metrics.validate_best_conf(split, float(override) if override is not None else None)
+        expected = Path(config["dataset_dir"]) / "annotations" / f"{split}.json"
+        stored = repo_dir / previous["annotation_file"]
+        if stored.resolve() != expected.resolve():
+            raise ValueError(f"추론과 평가 데이터셋이 다릅니다: {stored} / {expected}")
+        if previous.get("annotation_sha256") != provenance.short_sha256(expected):
+            raise ValueError(f"추론 후 정답 파일이 바뀌었습니다: {expected}")
+        original = layout.evaluation(source) / "predictions.json"
+        if not original.is_file():
+            original = original.with_suffix(".jsonl")
+        digest = previous.get("predictions_sha256")
+        if not digest or sha256_file(original, len(digest)) != digest:
+            raise ValueError(f"예측 파일 해시 불일치: {original}")
+        experiment = config.get("experiment_name") or config["tracking"].get("experiment")
+        run, fields = layout.allocate(
+            Path(config["output_root"]), experiment or previous.get("experiment_name") or "eval", "eval"
+        )
+        record = {key: previous[key] for key in (
+            "model", "model_id", "role", "weights", "weights_sha256", "class_map", "train_run_dir",
+            "train_mlflow_run_id", "logged_model_id", "registry_version", "initial_baseline",
+            "source_model", "annotation_file", "annotation_sha256", "dataset", "dataset_source",
+            "dataset_hash", "split", "split_hash", "inference", "inference_summary", "predictions_sha256",
+        ) if key in previous}
+        current = provenance.collect(Path(config["dataset_dir"]), repo_dir)
+        for key in ("git_commit", "git_dirty", "git_branch"):
+            record[key] = current[key]
+        record.update(fields, task="detect", splits=[split], source_prediction_run_id=previous["id"],
+                      run_dir=rundir.relative_path(run, repo_dir), mlflow_run_id=None,
+                      libreyolo_version=provenance.libreyolo_version(), torch_version=provenance.torch_version())
+        record["dataset_info"] = previous.get("dataset_info") or provenance.dataset_info(
+            Path(config["dataset_dir"]), repo_dir, current
+        )
+        try:
+            rundir.write_record(run, record)
+            shutil.copy2(original, run / original.name)
+            latency = source / "profiling/latency.json"
+            if latency.exists():
+                (run / "profiling").mkdir()
+                shutil.copy2(latency, run / "profiling/latency.json")
+        except (Exception, KeyboardInterrupt) as error:
+            session.finish_run(run, record, error=error)
+            raise
+        return run
     if run_inference is None:
         raise ValueError("run_dir이 없으면 run_inference 함수를 넘겨야 합니다.")
     inference = {key: config[key] for key in SHARED_INFERENCE_KEYS}
     inference.update(
+        experiment_name=config.get("experiment_name") or config["tracking"].get("experiment"),
         run_kind="eval", naming=config.get("naming"), overrides=config.get("overrides", []),
         experiment_objective=config["tracking"].get("experiment_objective"),
     )
@@ -209,15 +261,17 @@ def run_evaluation_job(
             tracking_cfg = {**tracking_cfg, "experiment": record["experiment_name"]}
             config = {**config, "tracking": tracking_cfg}
         eval_metrics.validate_best_conf(record["split"], override_best)
-        if config.get("run_dir"):
-            # 잘못된 버전의 예측을 재사용할 때 기존 로그와 상태를 변경하지 않는다.
-            expected = dataset_dir / "annotations" / f"{record['split']}.json"
-            stored = repo_dir / record["annotation_file"]
-            if stored.resolve() != expected.resolve():
-                raise ValueError(f"추론과 평가 데이터셋이 다릅니다: {stored} / {expected}")
-            digest = record.get("annotation_sha256")
-            if digest and digest != provenance.short_sha256(expected):
-                raise ValueError(f"추론 후 정답 파일이 바뀌었습니다: {expected}")
+        if record.get("schema_version") == 2:
+            record["protocol"] = {
+                "evaluator": "person-detection-v1", "conf_fixed": conf_fixed, "iou_match": iou_match,
+                "conf_sweep": conf_sweep_spec, "iou_sweep": iou_sweep_spec,
+                "override_best_conf": override_best,
+            }
+            record["fiftyone"] = {
+                "dataset_name": record["dataset"],
+                "prediction_field": "pred_" + record["run_id"][:8],
+                "evaluation_key": "eval_" + record["run_id"][:8],
+            }
         metadata_build_hash = None
         metrics_out = None
         latency_data = None
@@ -280,8 +334,6 @@ def run_evaluation_job(
                 metadata_dir, metadata_build_hash = _verified_metadata_dir(config, dataset_dir)
                 _evaluate_details(inputs, eval_cfg, per_image_rows, match_records, metadata_dir)
 
-                if result != run_dir:
-                    write_jsonl(run_dir / "metrics" / f"{inputs.split}.jsonl", [metrics_out])
                 session.finish_run(run_dir, record)
 
                 if tracking_kind == "mlflow":

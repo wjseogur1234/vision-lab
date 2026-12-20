@@ -10,8 +10,8 @@ from pathlib import Path
 
 from tracking import common, layout, provenance, rundir, session
 from tracking import train as train_tracking
+from tracking.progress import sync_progress
 from train import checks, resume, runner
-from train.weights import transferred_baseline_path
 from utils.file_io import write_yaml
 
 logger = logging.getLogger(__name__)
@@ -40,7 +40,7 @@ def _baseline_path(
     model_options = config["model"]
     if checkpoint is not None or not model_options.get("model_class"):
         return None
-    return transferred_baseline_path(repo_dir, model_options["id"], record["run_id"])
+    return repo_dir / record["run_dir"] / "checkpoints" / "initial.pt"
 
 
 def _baseline_weights(
@@ -100,6 +100,10 @@ def _run_attempt(
         if checkpoint is None and (source_id := provenance.source_run_id(weights)):
             record["source_run_id"] = source_id
         rundir.write_record(run_dir, record)
+        if record.get("schema_version") == 2:
+            if checkpoint is None:
+                record["dataset"] = provenance.dataset_info(dataset_dir, repo_dir, tags)
+            record["training"] = config["train"]
         if record.get("experiment_name"):
             attempt["provenance"]["torch_version"] = provenance.torch_version()
             session.write_metadata(run_dir, record)
@@ -152,7 +156,7 @@ def _run_attempt(
             baseline_path=baseline_path,
         )
         progress.stage = "finalize"
-        layout.split_metrics(run_dir)
+        sync_progress(run_dir)
         if save_curves is not None:
             save_curves(run_dir)
         if checkpoint is None:
@@ -222,7 +226,10 @@ def run_new(
             hydra_job_num=hydra_job_num,
         )
         record.update(fields)
-        record["execution"]["started_at"] = fields["created"]
+        record["execution"]["started_at"] = fields["created_at"]
+        record["splits"] = ["train", "val"]
+        record["model"] = config["model"]["id"]
+        record["training"] = config["train"]
         return _run_attempt(
             config, repo_dir, run_dir, record, record, overrides=overrides, save_curves=save_curves
         )

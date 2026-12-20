@@ -6,23 +6,25 @@ outs:
 
 desc: 50 epoch 파인튜닝을 마친 시점(last.pt)의 보행자 1클래스 가중치
 meta:
-  model_id: rfdetr-s.run-007.e50
+  model_id: rfdetr-s.a36bda31.e50
   architecture: rfdetr-s
   role: finetuned
   source:
-    run_dir: outputs/runs/detect/train/run-007__rfdetr-s__finetuning-vanilla_finetune__all640
-    checkpoint: weights/last.pt  # 50에폭 종료 시점의 사본. 연장 학습 후 원본 경로는 바뀔 수 있다.
+    run_id: a36bda31-9dac-45b1-8c4e-16c3403596e0
+    run_dir: outputs/runs/detect/2026-12-10-07-08-43-000000
+    checkpoint: weights/last.pt  # 50에폭 당시 이름. 현재 사본은 preserved_path에 있다.
+    preserved_path: weights/finetuned-50ep/rfdetr-s.pt
     checkpoint_epoch_index: 49
     is_ema_weights: true
     sha256: b8ec9337b45868df2e415b4587abe80c1920f685d82f18e2d644d44a1f129c10
-    mlflow_run_id: a760f49e8a184dd48ad634b57eaef4dd
+    mlflow_run_id: a5ad5059977f44ab9a613849c0ca8c6f
     epoch: 50
     best_epoch: 30  # val mAP50-95 최고점. best.pt는 이 시점이다.
   initial_weights:
     dataset: COCO
     num_classes: 80
     model_id: rfdetr-s.pretrained
-    path: weights/baseline/v1/rfdetr-s.pt
+    path: weights/pretrained/rfdetr-s.pt
     sha256: e12c99ed5c2c677b67b5685b9d79ecf88a5d2c1aa0baefb974b87ed1e516ab67
   training:
     dataset: detect-person-all-640

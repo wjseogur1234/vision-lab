@@ -6,8 +6,10 @@ from pathlib import Path
 
 import mlflow
 from libreyolo.training import MLflowLogger
+from libreyolo.training.loggers.base import epoch_metrics
 
 from tracking import common, layout, rundir
+from tracking.progress import compact_exports, sync_progress, validation_metrics
 from tracking.schema import format_logged_model_name, none_if_empty
 
 logger = logging.getLogger(__name__)
@@ -141,18 +143,31 @@ class TaggedMLflowLogger(MLflowLogger):
         if self.on_model_logged is not None:
             self.on_model_logged(lm_id, reg_version)
 
+    def _handle_epoch_end(self, event) -> None:
+        if not self._run_active:
+            return
+        metrics = epoch_metrics(event)
+        val = {key[4:]: value for key, value in metrics.items() if key.startswith("val/")}
+        unique = validation_metrics(val)
+        metrics = {
+            key.replace("(", "_").replace(")", "_"): value
+            for key, value in metrics.items()
+            if not key.startswith("val/") or key[4:] in unique
+        }
+        mlflow.log_metrics(metrics, step=event.epoch)
+
     def _handle_end(self, event) -> None:
         if not self._run_active:
             return
         if self.log_artifacts:
             save_dir = Path(event.save_dir)
             metrics_path = save_dir / "metrics.jsonl"
+            if (save_dir / ".hydra").is_dir() and not (save_dir / "metadata").is_dir():
+                sync_progress(save_dir)
+                compact_exports(save_dir)
+                metrics_path = save_dir / "progress.json"
             if metrics_path.is_file():
-                if (save_dir / "metrics").is_dir():
-                    layout.split_metrics(save_dir)
-                    mlflow.log_artifacts(str(save_dir / "metrics"), artifact_path="metrics")
-                else:
-                    mlflow.log_artifact(str(metrics_path))
+                mlflow.log_artifact(str(metrics_path))
             if self.resume_run_id is not None and self.log_checkpoints:
                 best_path = save_dir / "weights" / "best.pt"
                 if best_path.is_file():
@@ -322,6 +337,8 @@ def make_run_loggers(
 
     def save_mlflow_id(run_id: str) -> None:
         record["mlflow_run_id"] = run_id
+        if record.get("schema_version") == 2 and mlflow.active_run() is not None:
+            record["mlflow_experiment_id"] = mlflow.active_run().info.experiment_id
         rundir.write_record(run_dir, record)
 
     def save_logged_model(logged_model_id: str, registry_version: str | None) -> None:
@@ -332,7 +349,10 @@ def make_run_loggers(
 
     run_name = record["run_name"]
     if record.get("experiment_name"):
-        tags = {**tags, "experiment.name": record["experiment_name"]}
+        tags = {**tags, "experiment.name": record["experiment_name"],
+                "task": record.get("task", "detect"), "kind": record.get("kind", "train"),
+                "split": ",".join(record.get("splits", ["train", "val"])),
+                "seed": str(record.get("seed")), **common.dvc_tags(record)}
     extended = {}
     if kind == "mlflow" and not resuming and options.get("extended_tags"):
         diff = common.record_config_diff(config, repo_dir, run_dir, tracking_uri=options.get("uri"))

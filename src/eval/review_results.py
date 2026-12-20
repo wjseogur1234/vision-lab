@@ -9,6 +9,15 @@ def result_dir(run: Path) -> Path:
     return run / "evaluation" if (run / "metadata/run.json").is_file() else run
 
 
+def review_record(path: Path) -> dict:
+    record = json.loads(path.read_bytes())
+    if isinstance(record.get("dataset"), dict):
+        record["dataset"] = record["dataset"]["name"]
+    if "run_id" in record:
+        record["id"] = record["run_id"]
+    return record
+
+
 def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selected=()):
     """Find complete fixed-threshold validation results for the mounted labels."""
     runs = {}
@@ -20,7 +29,9 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
         run = path.parents[1] if path.parent.name == "metadata" else path.parent
         if run.is_symlink():
             continue
-        record = json.loads(path.read_bytes())
+        record = review_record(path)
+        if record.get("kind", record.get("run_kind", "eval")) != "eval":
+            continue
         keys = {str(run.relative_to(root)), record.get("id", "")}
         if path.parent == run:
             keys.add(run.name.split("__", 1)[0])
@@ -29,7 +40,7 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
         if (
             record.get("dataset") != dataset
             or record.get("split") != "val"
-            or record.get("role") != "finetuned"
+            or record.get("role") not in ("finetuned", "initial_baseline", "candidate", "current_best")
             or record.get("status") != "completed"
             or record.get("experiment_status") == "invalid"
             or record.get("annotation_sha256") != val_hash
@@ -45,10 +56,12 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
         ):
             raise ValueError(f"Inconsistent validation metrics: {run}")
         model = record["model"]
+        if record.get("schema_version") == 2:
+            model = record["run_id"]
         if model in runs:
             raise ValueError(
                 f"Multiple validations for {model}: {runs[model]}, {run}. "
-                "Set REVIEW_RUNS to the experiment/run paths or IDs to load"
+                "Set REVIEW_RUNS to timestamps or full run IDs"
             )
         runs[model] = run
         matched.update(keys)

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from data.dataset_input import read_dataset_metadata, resolve_image_root
 from eval import pipeline
-from eval.registry import get_model_spec, prediction_model_fields
+from eval.registry import get_model_spec, model_source, prediction_model_fields
 from infer.schema import ModelSpec, prediction_options
 from tracking import layout, provenance, rundir, session
 from utils.file_io import read_json, write_json, write_yaml
@@ -33,7 +33,7 @@ def _new_prediction_record(
 ) -> dict:
     """데이터와 코드의 출처를 모아 추론 기록을 만든다."""
     prov = provenance.collect(Path(config["dataset_dir"]), repo_dir)
-    return session.new_prediction_record(
+    record = session.new_prediction_record(
         run_dir,
         repo_dir,
         model_fields=prediction_model_fields(spec),
@@ -46,6 +46,9 @@ def _new_prediction_record(
             "device": str(config["device"]),
         },
     )
+    record["dataset_info"] = provenance.dataset_info(Path(config["dataset_dir"]), repo_dir, prov)
+    record["source_model"] = model_source(spec)
+    return record
 
 
 def _latency_annotation(config: dict) -> Path | None:
@@ -115,19 +118,19 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
     )
     run_dir, fields = layout.allocate(Path(config["output_root"]), experiment, run_kind)
     result = layout.evaluation(run_dir)
-    result.mkdir()
     with rundir.lock(run_dir), session.execution_log(run_dir, phase="inference"):
         record: dict | None = None
         try:
             snapshot = layout.configuration(run_dir)
             write_yaml(snapshot / "config.yaml", config)
-            write_yaml(snapshot / "inference.yaml", config)
             write_yaml(snapshot / "overrides.yaml", config.get("overrides", []))
             options = prediction_options(inf_cfg)
             record = _new_prediction_record(
                 config, repo_dir, run_dir, spec, annotation_file, options
             )
-            record.update(fields)
+            record.update(fields, task="detect", splits=[split])
+            record["id"] = record["run_id"]
+            record["mlflow_run_name"] = run_dir.name
             session.write_metadata(run_dir, record)
             rundir.write_record(run_dir, record)
 

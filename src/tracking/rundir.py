@@ -107,7 +107,33 @@ def preserve_initial_config(run_dir: Path) -> None:
         Path(temporary).unlink(missing_ok=True)
 
 
+def _snapshot(record: dict) -> dict:
+    """새 실행은 공개 형식으로 저장한다. 이전 형식의 읽기와 재개를 지원한다."""
+    if record.get("schema_version") != 2:
+        return record
+    data = record.copy()
+    if record["kind"] in {"train", "smoke"}:
+        execution = (record.get("resumes") or [record])[-1]["execution"]
+        data["status"] = execution["status"]
+        if data["status"] == "interrupted":
+            data["status"] = "cancelled"
+        data["finished_at"] = execution.get("ended_at")
+    else:
+        data["dataset"] = data.pop("dataset_info")
+        for key in ("id", "name", "created", "type"):
+            data.pop(key, None)
+        end = data.pop("finished", None)
+        data["finished_at"] = None if data["status"] == "running" else end
+    data["mlflow"] = {
+        "experiment_id": data.pop("mlflow_experiment_id", None),
+        "run_id": data.pop("mlflow_run_id", None),
+        "source_run_id": data.get("train_mlflow_run_id"),
+    }
+    return data
+
+
 def write_record(run_dir: Path, record: dict) -> None:
+    record = _snapshot(record)
     run_dir = metadata(run_dir)
     fd, temporary = tempfile.mkstemp(dir=run_dir, prefix=".run-", suffix=".json")
     try:
@@ -119,6 +145,10 @@ def write_record(run_dir: Path, record: dict) -> None:
         os.replace(temporary, run_dir / "run.json")
     finally:
         Path(temporary).unlink(missing_ok=True)
+    if record.get("schema_version") == 2:
+        from tracking.run_index import refresh_index
+
+        refresh_index(run_dir.parent)
 
 
 def read_record(run_dir: Path) -> dict:
@@ -126,4 +156,14 @@ def read_record(run_dir: Path) -> dict:
     record = read_json(path)
     if not isinstance(record, dict):
         raise TypeError(f"실행 기록은 JSON 객체여야 합니다: {path}")
+    if record.get("schema_version") == 2:
+        mlflow = record.pop("mlflow")
+        record["mlflow_run_id"] = mlflow["run_id"]
+        record["mlflow_experiment_id"] = mlflow.get("experiment_id")
+        if record["kind"] in {"eval", "infer"}:
+            record["dataset_info"] = record["dataset"]
+            record["dataset"] = record["dataset_info"]["name"]
+            record["id"] = record["run_id"]
+            record["name"] = record["run_name"]
+            record["finished"] = record["finished_at"]
     return record
