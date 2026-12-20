@@ -53,14 +53,6 @@ ALLOWED_CHANGE_SCOPES = ("single", "multi")
 ALLOWED_EXPERIMENT_STATUS = ("running", "valid", "invalid", "failed", "interrupted")
 ALLOWED_MODEL_ROLES = ("initial_baseline", "finetuned", "current_best", "candidate")
 
-ROLE_SHORT = {
-    "initial_baseline": "init",
-    "finetuned": "ft",
-    "current_best": "best",
-    "candidate": "cand",
-}
-
-MAX_RUN_NAME_LEN = 80
 _SAFE_TOKEN_RE = re.compile(r"[^a-z0-9_-]+")
 _FORBIDDEN_MODEL_NAME_CHARS = re.compile(r"[/:.%\"'\s]+")
 
@@ -140,60 +132,6 @@ def shorten_model_id(model_id: str) -> str:
     if second == "pretrained":
         return f"{family}-pre"
     return f"{family}-{sanitize_token(second).replace('-', '')}"
-
-
-def _truncate_name(name: str, max_len: int = MAX_RUN_NAME_LEN) -> str:
-    if len(name) <= max_len:
-        return name
-    return name[:max_len].rstrip("-_")
-
-
-def format_train_run_name(
-    seq: str,
-    model: str,
-    change_target: str,
-    change_method: str,
-    dataset: str,
-) -> str:
-    """ADR-0009 3A 학습 MLflow Run Name을 만든다.
-
-    형식: <seq>__<model>__<change.target>-<change.method>__<ds_short>
-    """
-    validate_change_target(change_target)
-    parts = [
-        sanitize_token(seq),
-        sanitize_token(model),
-        f"{sanitize_token(change_target)}-{sanitize_token(change_method)}",
-        shorten_dataset_name(dataset),
-    ]
-    return _truncate_name("__".join(parts))
-
-
-def _prediction_name(seq: str, model_id: str, dataset: str, split: str, kind: str) -> str:
-    """분할과 실행 종류는 긴 모델·데이터셋 이름에도 남긴다."""
-    suffix = f"__{sanitize_token(split)}__{kind}"
-    if len(suffix) + len(seq) + 6 > MAX_RUN_NAME_LEN:
-        raise ValueError("분할 또는 실행 종류가 너무 깁니다.")
-    prefix = f"{sanitize_token(seq)}__{shorten_model_id(model_id)}__{shorten_dataset_name(dataset)}"
-    return _truncate_name(prefix, MAX_RUN_NAME_LEN - len(suffix)) + suffix
-
-
-def format_eval_run_name(
-    seq: str, split: str, model_id: str, role: str, dataset: str
-) -> str:
-    """평가 폴더와 MLflow에 같은 이름을 쓴다. 변경 방법은 설정과 태그에 남긴다."""
-    role_short = ROLE_SHORT.get(role, sanitize_token(role))
-    return _prediction_name(seq, model_id, dataset, split, f"eval-{role_short}")
-
-
-def format_smoke_run_name(seq: str, model: str) -> str:
-    """스모크 실행 폴더 이름을 만든다. 형식: <seq>__<model>__smoke"""
-    return _truncate_name(f"{sanitize_token(seq)}__{sanitize_token(model)}__smoke")
-
-
-def format_infer_run_name(seq: str, split: str, model_id: str, dataset: str) -> str:
-    """단독 추론으로 시작한 실행을 표시한다."""
-    return _prediction_name(seq, model_id, dataset, split, "infer")
 
 
 def format_logged_model_name(model_family: str, suffix: str) -> str:

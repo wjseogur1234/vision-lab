@@ -19,7 +19,7 @@ from common import (
     read_json,
 )
 from fiftyone import ViewField as F
-from review_results import find_review_runs, review_rows
+from review_results import find_review_runs, result_dir, review_rows
 
 
 def import_results(dataset):
@@ -167,8 +167,9 @@ def _load_eval_run(run_dir, model):
     Raises:
         ValueError: if the run does not match the expected evaluation
     """
-    record = read_json(run_dir / "run.json")
-    fixed = read_json(run_dir / "metrics.json")["fixed"]
+    path = run_dir / "metadata/run.json"
+    record = read_json(path if path.is_file() else run_dir / "run.json")
+    fixed = read_json(result_dir(run_dir) / "metrics.json")["fixed"]
     actual = (
         record["status"],
         record["model"],

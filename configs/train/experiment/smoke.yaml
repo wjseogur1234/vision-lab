@@ -4,6 +4,5 @@ defaults:
 
 data: person-mini-2split
 purpose: smoke
-project: outputs/runs/${task}/smoke
 train:
   epochs: 1

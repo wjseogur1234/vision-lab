@@ -7,8 +7,7 @@ from data.dataset_input import read_dataset_metadata, resolve_image_root
 from eval import pipeline
 from eval.registry import get_model_spec, prediction_model_fields
 from infer.schema import ModelSpec, prediction_options
-from tracking import provenance, rundir, session
-from tracking.schema import format_eval_run_name, format_infer_run_name
+from tracking import layout, provenance, rundir, session
 from utils.file_io import read_json, write_json, write_yaml
 
 logger = logging.getLogger(__name__)
@@ -111,27 +110,32 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
     if run_kind == "eval":
         _check_full_split(annotation_file, inf_cfg.get("limit"))
 
-    def build_name(seq: str) -> str:
-        if run_kind == "eval":
-            return format_eval_run_name(seq, split, spec.model_id, spec.role, dataset)
-        return format_infer_run_name(seq, split, spec.model_id, dataset)
-
-    run_dir = rundir.claim(Path(config["output_root"]), config.get("name"), name_builder=build_name)
-    with rundir.lock(run_dir), session.execution_log(run_dir, named=True):
+    experiment = layout.experiment_name(
+        config, run_kind, model=spec.model, dataset=dataset, role=spec.role
+    )
+    run_dir, fields = layout.allocate(Path(config["output_root"]), experiment, run_kind)
+    result = layout.evaluation(run_dir)
+    result.mkdir()
+    with rundir.lock(run_dir), session.execution_log(run_dir, phase="inference"):
         record: dict | None = None
         try:
-            write_yaml(run_dir / "config.yaml", config)
+            snapshot = layout.configuration(run_dir)
+            write_yaml(snapshot / "config.yaml", config)
+            write_yaml(snapshot / "inference.yaml", config)
+            write_yaml(snapshot / "overrides.yaml", config.get("overrides", []))
             options = prediction_options(inf_cfg)
             record = _new_prediction_record(
                 config, repo_dir, run_dir, spec, annotation_file, options
             )
+            record.update(fields)
+            session.write_metadata(run_dir, record)
             rundir.write_record(run_dir, record)
 
             logger.info("모델 적재: %s (%s)", spec.model_id, spec.weights)
             detector = load(spec, device=str(config["device"]))
             record["inference"]["device"] = detector.device
 
-            pred_path = run_dir / "predictions.jsonl"
+            pred_path = result / "predictions.json"
             summary = run_dataset_inference(
                 detector,
                 annotation_file,
@@ -146,7 +150,7 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
 
             if lat_ann is not None:
                 _record_latency(
-                    detector, config.get("latency") or {}, lat_ann, image_root, options, run_dir
+                    detector, config.get("latency") or {}, lat_ann, image_root, options, run_dir / "profiling"
                 )
 
             session.finish_run(run_dir, record, status="predicted")

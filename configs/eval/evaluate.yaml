@@ -1,4 +1,4 @@
-# python scripts/eval/evaluate.py run_dir=outputs/runs/detect/eval/run-001__... ...
+# python scripts/eval/evaluate.py run_dir=outputs/runs/detect/valid/<experiment>/<run> ...
 # run_dir=null이면 추론부터 실행한다.
 defaults:
   - /../common@_here_
@@ -7,7 +7,6 @@ defaults:
 
 run_dir: null
 metadata_dir: data/processed/metadata/${dataset}
-output_root: outputs/runs/detect/eval
 
 eval:
   conf_fixed: 0.25
@@ -29,7 +28,7 @@ eval:
 tracking:
   kind: mlflow
   uri: http://mlflow:5000
-  experiment: person-detection/eval
+  experiment: null  # 실행 시 최종 설정에서 생성
   log_artifacts: true
   experiment_objective: baseline_eval
   change_target: none

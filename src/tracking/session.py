@@ -4,26 +4,23 @@ import logging
 import uuid
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from tracking import provenance, rundir
-from tracking.schema import format_eval_run_name
+from tracking import layout, provenance, rundir
+from utils.file_io import write_json
 from utils.logger import attach_file_handler, detach_handler
 
 logger = logging.getLogger(__name__)
 
 
 @contextmanager
-def execution_log(run_dir: Path, *, named: bool = False) -> Iterator[None]:
-    """새 추론·평가는 실행명을 붙인다. 기존 execution.log 경로도 유지한다."""
+def execution_log(run_dir: Path, *, phase: str = "execution") -> Iterator[None]:
+    """이전 실행은 기존 파일에 이어 쓰고 새 실행은 단계별 로그를 쓴다."""
     path = run_dir / "execution.log"
-    if named and not path.exists() and not path.is_symlink():
-        # 사용자 지정 이름은 파일 시스템의 한 구성요소 길이를 넘을 수 있다.
-        filename = f"{run_dir.name}__execution.log"
-        if len(filename.encode()) <= 255:
-            path.symlink_to(filename)
+    if (run_dir / "logs").is_dir():
+        path = run_dir / "logs" / f"{phase}.log"
     handler = attach_file_handler(path, exclude=("libreyolo",))
     try:
         yield
@@ -31,13 +28,29 @@ def execution_log(run_dir: Path, *, named: bool = False) -> Iterator[None]:
         detach_handler(handler)
 
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+def timestamp() -> str:
+    return datetime.now(layout.KST).isoformat(timespec="milliseconds")
+
+
+def write_metadata(run_dir: Path, record: dict) -> None:
+    """이관 시 현재 환경으로 과거 기록을 채우지 않는다."""
+    source = record.get("provenance") or record
+    target = layout.metadata(run_dir)
+    groups = {
+        "environment": ("git_commit", "git_branch", "git_dirty", "libreyolo_version", "torch_version"),
+        "dataset": ("dataset", "dataset_source", "dataset_hash", "split", "split_hash",
+                    "annotation_file", "annotation_sha256"),
+    }
+    for name, keys in groups.items():
+        info = {k: source[k] for k in keys if k in source}
+        if name == "environment":
+            info["seed"] = record.get("seed")
+        write_json(target / f"{name}.json", info)
 
 
 def new_execution() -> dict:
     return {
-        "started_at": utc_now(),
+        "started_at": timestamp(),
         "ended_at": None,
         "status": "running",
         "failed_stage": None,
@@ -53,7 +66,7 @@ def finish_execution(execution: dict, stage: str, error: BaseException | None = 
         execution["failed_stage"] = stage
         message = " ".join(str(error).splitlines())
         execution["error"] = f"{type(error).__name__}: {message}".rstrip(": ")
-    execution["ended_at"] = utc_now()
+    execution["ended_at"] = timestamp()
 
 
 def new_training_record(
@@ -190,31 +203,20 @@ def new_prediction_record(
         "predictions_sha256": None,
         "matches_sha256": None,
         "per_image_sha256": None,
-        "created": utc_now(),
+        "created": timestamp(),
         "finished": None,
         "error": None,
     }
 
 
-def start_evaluation(run_dir: Path, record: dict, config: dict) -> None:
+def start_evaluation(run_dir: Path, record: dict) -> None:
     """기존 실행 이름을 유지하고 평가 시작 상태를 저장한다."""
     record["status"] = "evaluating"
     record["finished"] = None
     record["error"] = None
     record["matches_sha256"] = None
     record["per_image_sha256"] = None
-    if config.get("name") is None:
-        record["mlflow_run_name"] = (
-            run_dir.name
-            if "__" in run_dir.name
-            else format_eval_run_name(
-                run_dir.name,
-                str(record["split"]),
-                str(record["model_id"]),
-                str(record.get("role") or "candidate"),
-                str(record.get("dataset") or "unknown"),
-            )
-        )
+    record["mlflow_run_name"] = run_dir.name
     rundir.write_record(run_dir, record)
 
 
@@ -227,6 +229,6 @@ def finish_run(
 ) -> None:
     """추론과 평가는 최상위에 종료 상태를 쓴다. 중단도 실패로 기록한다."""
     record["status"] = "failed" if error is not None else status
-    record["finished"] = utc_now()
+    record["finished"] = timestamp()
     record["error"] = f"{type(error).__name__}: {error}" if error is not None else None
     rundir.write_record(run_dir, record)

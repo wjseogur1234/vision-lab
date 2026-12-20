@@ -15,6 +15,7 @@ from mlflow.data import dataset_source_registry
 from mlflow.data.meta_dataset import MetaDataset
 
 from tracking.config_diff import compute_config_diff, diff_tags, write_config_diff
+from tracking.layout import configuration
 from tracking.schema import (
     EXPERIMENT_KIND,
     REGISTERED_MODEL_NAME,
@@ -142,7 +143,7 @@ def load_baseline_config(
     run_name = run.info.run_name or run_id
     local_dir = run.data.tags.get("local.run_dir") or run.data.tags.get("run_dir")
     if local_dir:
-        local_cfg = Path(repo_dir) / local_dir / "config.yaml"
+        local_cfg = configuration(Path(repo_dir) / local_dir) / "config.yaml"
         if local_cfg.is_file():
             loaded = read_yaml(local_cfg)
             if isinstance(loaded, dict):
@@ -150,7 +151,9 @@ def load_baseline_config(
 
     try:
         with tempfile.TemporaryDirectory() as tmp_dir:
-            downloaded = Path(client.download_artifacts(run_id, "config.yaml", tmp_dir))
+            paths = {item.path for item in client.list_artifacts(run_id)}
+            name = ".hydra/config.yaml" if ".hydra" in paths else "config.yaml"
+            downloaded = Path(client.download_artifacts(run_id, name, tmp_dir))
             if downloaded.is_file():
                 loaded = read_yaml(downloaded)
                 if isinstance(loaded, dict):
@@ -173,7 +176,7 @@ def record_config_diff(
         baseline_run_id=None if run_id in {"", "none"} else run_id,
         baseline_run_name=base_name,
     )
-    write_config_diff(run_dir / "config_diff.json", document)
+    write_config_diff(configuration(run_dir) / "config_diff.json", document)
     return diff_tags(document)
 
 

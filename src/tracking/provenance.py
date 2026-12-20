@@ -56,10 +56,10 @@ def source_run_id(weights: Path) -> str | None:
     folder = weights.parent
     if folder.name == "checkpoint":
         folder = folder.parent
-    if folder.name != "weights":
+    if folder.name not in {"weights", "checkpoints"}:
         return None
     record_path = folder.parent / "run.json"
-    if not record_path.is_file():
+    if not record_path.is_file() and not (folder.parent / "metadata/run.json").is_file():
         return None
     try:
         record = read_record(folder.parent)

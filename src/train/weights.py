@@ -43,6 +43,9 @@ def archive_checkpoint(run_dir: Path, epoch: int) -> None:
     """주기별 체크포인트만 하위 폴더로 옮긴다."""
     periodic = run_dir / "weights" / f"epoch_{epoch}.pt"
     if periodic.is_file():
+        if (run_dir / "checkpoints").is_dir():
+            periodic.replace(run_dir / "checkpoints" / f"epoch-{epoch:04d}.pt")
+            return
         directory = periodic.parent / "checkpoint"
         directory.mkdir(exist_ok=True)
         periodic.replace(directory / periodic.name)

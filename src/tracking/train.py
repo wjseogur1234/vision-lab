@@ -7,7 +7,7 @@ from pathlib import Path
 import mlflow
 from libreyolo.training import MLflowLogger
 
-from tracking import common, rundir
+from tracking import common, layout, rundir
 from tracking.schema import format_logged_model_name, none_if_empty
 
 logger = logging.getLogger(__name__)
@@ -96,7 +96,7 @@ class TaggedMLflowLogger(MLflowLogger):
             applied_config = save_dir / "train_config.yaml"
             if applied_config.is_file():
                 mlflow.log_artifact(str(applied_config))
-            diff_path = save_dir / "config_diff.json"
+            diff_path = layout.configuration(save_dir) / "config_diff.json"
             if diff_path.is_file():
                 mlflow.log_artifact(str(diff_path))
 
@@ -148,7 +148,11 @@ class TaggedMLflowLogger(MLflowLogger):
             save_dir = Path(event.save_dir)
             metrics_path = save_dir / "metrics.jsonl"
             if metrics_path.is_file():
-                mlflow.log_artifact(str(metrics_path))
+                if (save_dir / "metrics").is_dir():
+                    layout.split_metrics(save_dir)
+                    mlflow.log_artifacts(str(save_dir / "metrics"), artifact_path="metrics")
+                else:
+                    mlflow.log_artifact(str(metrics_path))
             if self.resume_run_id is not None and self.log_checkpoints:
                 best_path = save_dir / "weights" / "best.pt"
                 if best_path.is_file():
@@ -277,7 +281,10 @@ def _training_model_info(
     options = config["tracking"]
     train = config.get("train", {})
     role = str(options.get("model_role") or "candidate")
-    seq = run_dir.name.split("__", 1)[0]
+    seq = (
+        record["run_id"][:8] if record.get("experiment_name")
+        else run_dir.name.split("__", 1)[0]
+    )
     return {
         "name": format_logged_model_name(model, seq),
         "family": model,
@@ -327,6 +334,8 @@ def make_run_loggers(
         rundir.write_record(run_dir, record)
 
     run_name = record["run_name"]
+    if record.get("experiment_name"):
+        tags = {**tags, "experiment.name": record["experiment_name"]}
     extended = {}
     if kind == "mlflow" and not resuming and options.get("extended_tags"):
         diff = common.record_config_diff(config, repo_dir, run_dir, tracking_uri=options.get("uri"))

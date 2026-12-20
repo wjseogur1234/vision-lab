@@ -1,4 +1,4 @@
-# python scripts/eval/compare_models.py run_a=outputs/runs/detect/eval/run-001__... run_b=outputs/runs/detect/eval/run-005__...
+# python scripts/eval/compare_models.py run_a=outputs/runs/detect/valid/<experiment-a>/<run-a> run_b=outputs/runs/detect/valid/<experiment-b>/<run-b>
 defaults:
   - /../common@_here_
   - _self_
@@ -6,6 +6,6 @@ defaults:
 run_a: null
 run_b: null
 dataset_dir: data/processed/detect-person-all-640-2split-v2
-output_root: outputs/runs/detect/eval/compare
+output_root: outputs/runs/detect/valid/compare
 max_improved: 10
 max_degraded: 10

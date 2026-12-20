@@ -15,7 +15,7 @@ from PIL import Image
 from tqdm import tqdm
 
 from infer.models import Detector, sync_if_cuda
-from infer.schema import ImagePrediction, write_predictions_jsonl
+from infer.schema import ImagePrediction, write_predictions_json, write_predictions_jsonl
 from utils.file_io import read_json
 
 logger = logging.getLogger(__name__)
@@ -127,7 +127,7 @@ def run_dataset_inference(
     batch_size: int = 16,
     limit: int | None = None,
 ) -> dict:
-    """COCO 분할 JSON 전체를 배치 추론해 predictions.jsonl에 스트리밍 저장한다."""
+    """COCO 분할 JSON 전체를 배치 추론해 JSON 또는 JSONL에 스트리밍 저장한다."""
     _validate_batch_size(batch_size)
     doc = read_json(annotation_path)
     images = list(doc.get("images", []))
@@ -157,7 +157,8 @@ def run_dataset_inference(
                 yield pred
 
     t_start = time.perf_counter()
-    total_images = write_predictions_jsonl(tmp_path, predictions())
+    writer = write_predictions_json if output_jsonl.suffix == ".json" else write_predictions_jsonl
+    total_images = writer(tmp_path, predictions())
     os.replace(tmp_path, output_jsonl)
     total_s = time.perf_counter() - t_start
     return {

@@ -14,10 +14,10 @@ from eval import qualitative as eval_qual
 from eval import slices as eval_slices
 from eval.inputs import EvaluationInputs, load_evaluation_inputs, load_test_subsets
 from infer.schema import prediction_options
-from tracking import common, provenance, rundir, session
+from tracking import common, layout, provenance, rundir, session
 from tracking import eval as eval_tracking
 from tracking.eval import record_mlflow
-from utils.file_io import read_json, write_yaml
+from utils.file_io import read_json, write_jsonl, write_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +77,10 @@ def _evaluation_directory(
     if run_inference is None:
         raise ValueError("run_dir이 없으면 run_inference 함수를 넘겨야 합니다.")
     inference = {key: config[key] for key in SHARED_INFERENCE_KEYS}
-    inference.update(name=config.get("name"), run_kind="eval")
+    inference.update(
+        run_kind="eval", naming=config.get("naming"), overrides=config.get("overrides", []),
+        experiment_objective=config["tracking"].get("experiment_objective"),
+    )
     return run_inference(inference, repo_dir)
 
 
@@ -99,7 +102,7 @@ def _evaluate_details(
             per_image_rows,
             metadata_by_file,
             low_sample_threshold=int(eval_cfg.get("low_sample_threshold", 50)),
-            output_csv=inputs.run_dir / "slices.csv",
+            output_csv=layout.evaluation(inputs.run_dir) / "slices.csv",
         )
 
     cases_per_type = int(eval_cfg.get("qualitative_cases_per_type", 20))
@@ -108,7 +111,7 @@ def _evaluate_details(
         eval_qual.write_cases(
             per_image_rows,
             match_records,
-            inputs.run_dir / "qualitative",
+            layout.evaluation(inputs.run_dir) / "qualitative",
             cases_per_type=cases_per_type,
             seed=int(eval_cfg.get("qualitative_seed", 0)),
             metadata_by_file=metadata_by_file,
@@ -202,6 +205,9 @@ def run_evaluation_job(
     dataset_dir = Path(config["dataset_dir"])
     with rundir.lock(run_dir):
         record = rundir.read_record(run_dir)
+        if tracking_kind == "mlflow" and record.get("experiment_name"):
+            tracking_cfg = {**tracking_cfg, "experiment": record["experiment_name"]}
+            config = {**config, "tracking": tracking_cfg}
         eval_metrics.validate_best_conf(record["split"], override_best)
         if config.get("run_dir"):
             # 잘못된 버전의 예측을 재사용할 때 기존 로그와 상태를 변경하지 않는다.
@@ -235,14 +241,20 @@ def run_evaluation_job(
                 diff_tags_map=diff_tags_map,
             )
 
-        with session.execution_log(run_dir, named=True):
+        result = layout.evaluation(run_dir)
+        with session.execution_log(run_dir, phase="eval"):
             try:
-                session.start_evaluation(run_dir, record, config)
+                session.start_evaluation(run_dir, record)
                 inputs = load_evaluation_inputs(run_dir, repo_dir, dataset_dir, record)
-                latency_path = run_dir / "latency.json"
+                latency_path = run_dir / "profiling/latency.json"
+                if not latency_path.is_file():
+                    latency_path = result / "latency.json"
                 if latency_path.is_file():
                     latency_data = read_json(latency_path)
-                write_yaml(run_dir / "config.yaml", config)
+                snapshot = layout.configuration(run_dir)
+                write_yaml(snapshot / "config.yaml", config)
+                if snapshot != run_dir:
+                    write_yaml(snapshot / "overrides.yaml", config.get("overrides", []))
                 if tracking_kind == "mlflow":
                     diff_tags_map = common.record_config_diff(
                         config, repo_dir, run_dir, tracking_uri=str(tracking_cfg["uri"])
@@ -252,7 +264,7 @@ def run_evaluation_job(
                 metrics_out, per_image_rows, match_records = eval_metrics.evaluate_predictions(
                     inputs.coco,
                     inputs.predictions,
-                    run_dir,
+                    result,
                     conditions=_evaluation_conditions(record, inputs.split),
                     model_id=inputs.model_id,
                     conf_fixed=conf_fixed,
@@ -262,12 +274,14 @@ def run_evaluation_job(
                     override_best_conf=override_best,
                     subset_docs=load_test_subsets(dataset_dir, inputs.split),
                 )
-                record["matches_sha256"] = provenance.short_sha256(run_dir / "matches.jsonl")
-                record["per_image_sha256"] = provenance.short_sha256(run_dir / "per_image.csv")
+                record["matches_sha256"] = provenance.short_sha256(result / "matches.jsonl")
+                record["per_image_sha256"] = provenance.short_sha256(result / "per_image.csv")
 
                 metadata_dir, metadata_build_hash = _verified_metadata_dir(config, dataset_dir)
                 _evaluate_details(inputs, eval_cfg, per_image_rows, match_records, metadata_dir)
 
+                if result != run_dir:
+                    write_jsonl(run_dir / "metrics" / f"{inputs.split}.jsonl", [metrics_out])
                 session.finish_run(run_dir, record)
 
                 if tracking_kind == "mlflow":

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from tracking import common, provenance, rundir
+from tracking import common, layout, provenance, rundir
 from tracking.config_diff import differing_keys
 from utils.file_io import read_yaml
 
@@ -129,7 +129,10 @@ def archive_best(run_dir: Path, epochs: int, repo_dir: Path) -> dict | None:
     best = run_dir / BEST_CHECKPOINT
     if not best.is_file():
         return None
-    archived = run_dir / "weights" / "checkpoint" / f"best_e{epochs}.pt"
+    if (run_dir / "checkpoints").is_dir():
+        archived = run_dir / "checkpoints" / f"best-epoch-{epochs:04d}.pt"
+    else:
+        archived = run_dir / "weights" / "checkpoint" / f"best_e{epochs}.pt"
     if not archived.exists():
         archived.parent.mkdir(exist_ok=True)
         fd, temporary = tempfile.mkstemp(dir=archived.parent, prefix=".best-", suffix=".pt")
@@ -196,14 +199,17 @@ def save_config(run_dir: Path, config: dict) -> None:
             stream.write(text)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, run_dir / "config.yaml")
+        os.replace(temporary, layout.configuration(run_dir) / "config.yaml")
     finally:
         Path(temporary).unlink(missing_ok=True)
 
 
 def check_files(run_dir: Path) -> None:
-    for filename in ("run.json", "config.yaml", LAST_CHECKPOINT):
-        path = run_dir / filename
+    for path in (
+        layout.metadata(run_dir) / "run.json",
+        layout.configuration(run_dir) / "config.yaml",
+        run_dir / LAST_CHECKPOINT,
+    ):
         if not path.is_file():
             raise FileNotFoundError(f"재개에 필요한 파일이 없습니다: {path}")
 
@@ -270,7 +276,7 @@ def _load_state(run_dir: Path, repo_dir: Path, values: dict[str, int]) -> Resume
         raise ValueError("지원하는 실행 기록 형식이 아닙니다.")
     check_location(record, rundir.relative_path(run_dir, repo_dir))
     check_version(record, provenance.libreyolo_version())
-    config = load_config(run_dir / "config.yaml")
+    config = load_config(layout.configuration(run_dir) / "config.yaml")
     changes = plan_changes(config, values, _unfinished_changes(record))
     if record["mlflow_run_id"] is not None:
         common.check_run(config["tracking"]["uri"], record["mlflow_run_id"])

@@ -1,5 +1,6 @@
 """추론 결과 데이터 스키마 및 JSONL 직렬화 (TASK-03, eval-inference-architecture 5.2절)."""
 
+import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -101,6 +102,20 @@ class ImagePrediction:
             batch_size=int(data.get("batch_size", 1)),
             latency_ms=float(data.get("latency_ms", 0.0)),
         )
+
+
+def write_predictions_json(path: Path, predictions: Iterable[ImagePrediction]) -> int:
+    """대용량 배열을 한 이미지씩 쓴다. 검수 앱도 같은 순서로 읽는다."""
+    count = 0
+    with path.open("w", encoding="utf-8") as stream:
+        stream.write("[\n")
+        for item in predictions:
+            if count:
+                stream.write(",\n")
+            stream.write(json.dumps(item.to_dict(), ensure_ascii=False))
+            count += 1
+        stream.write("\n]\n")
+    return count
 
 
 def write_predictions_jsonl(path: Path, predictions: Iterable[ImagePrediction]) -> int:

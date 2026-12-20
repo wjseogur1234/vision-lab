@@ -8,7 +8,7 @@ import mlflow
 from mlflow.data.meta_dataset import MetaDataset
 from mlflow.entities import LoggedModelInput
 
-from tracking import common, rundir
+from tracking import common, layout, rundir
 from tracking.schema import (
     ALLOWED_CHANGE_TARGETS,
     ALLOWED_EXPERIMENT_STATUS,
@@ -113,6 +113,8 @@ def build_evaluation_tags(
         "eval.split": str(record.get("split") or "unknown"),
         "train.run_id": train_run_id,
     }
+    if record.get("experiment_name"):
+        standard["experiment.name"] = record["experiment_name"]
     if diff_tags_map:
         standard.update(diff_tags_map)
     return {**mandatory_compat, **standard}
@@ -200,16 +202,27 @@ def _log_eval_artifacts(run_dir: Path) -> None:
         "confusion_matrix.csv",
         "slices.csv",
     )
+    result = layout.evaluation(run_dir)
     for name in single_files:
-        path = run_dir / name
+        if name in ("config.yaml", "config_diff.json"):
+            path = layout.configuration(run_dir) / name
+        elif name == "latency.json" and (run_dir / "profiling").is_dir():
+            path = run_dir / "profiling" / name
+        elif name == "run.json":
+            path = layout.metadata(run_dir) / name
+        else:
+            path = result / name
         if path.is_file():
             mlflow.log_artifact(str(path))
 
-    curves_dir = run_dir / "curves"
+    curves_dir = result / "curves"
     if curves_dir.is_dir():
         mlflow.log_artifacts(str(curves_dir), artifact_path="curves")
 
-    cases_csv = run_dir / "qualitative" / "cases.csv"
+    figures = run_dir / "artifacts/figures"
+    if figures.is_dir():
+        mlflow.log_artifacts(str(figures), artifact_path="artifacts/figures")
+    cases_csv = result / "qualitative" / "cases.csv"
     if cases_csv.is_file():
         mlflow.log_artifact(str(cases_csv), artifact_path="qualitative")
 

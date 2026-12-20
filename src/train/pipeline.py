@@ -5,11 +5,11 @@ run_training은 설정의 resume 값으로 신규 학습과 재개를 구분한�
 """
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
-from tracking import common, provenance, rundir, session
+from tracking import common, layout, provenance, rundir, session
 from tracking import train as train_tracking
-from tracking.schema import format_smoke_run_name, format_train_run_name
 from train import checks, resume, runner
 from train.weights import transferred_baseline_path
 from utils.file_io import write_yaml
@@ -69,13 +69,14 @@ def _run_attempt(
     attempt: dict,
     *,
     overrides: list[str] | None = None,
+    save_curves: Callable[[Path], None] | None = None,
 ) -> dict:
     checkpoint = attempt.get("checkpoint")
     with session.training_attempt(run_dir, record, attempt) as progress:
         if checkpoint is None:
             logger.info("실행 시작: %s", record["run_dir"])
-            write_yaml(run_dir / "config.yaml", config, sort_keys=True)
-            write_yaml(run_dir / "overrides.yaml", overrides, sort_keys=True)
+            write_yaml(layout.configuration(run_dir) / "config.yaml", config, sort_keys=True)
+            write_yaml(layout.configuration(run_dir) / "overrides.yaml", overrides, sort_keys=True)
         else:
             logger.info("재개 %d 시작: %s", attempt["number"], record["run_dir"])
             if attempt.get("config_changes"):
@@ -99,6 +100,9 @@ def _run_attempt(
         if checkpoint is None and (source_id := provenance.source_run_id(weights)):
             record["source_run_id"] = source_id
         rundir.write_record(run_dir, record)
+        if record.get("experiment_name"):
+            attempt["provenance"]["torch_version"] = provenance.torch_version()
+            session.write_metadata(run_dir, record)
 
         model_options = config["model"]
         baseline_path = _baseline_path(config, repo_dir, record, checkpoint)
@@ -148,6 +152,9 @@ def _run_attempt(
             baseline_path=baseline_path,
         )
         progress.stage = "finalize"
+        layout.split_metrics(run_dir)
+        if save_curves is not None:
+            save_curves(run_dir)
         if checkpoint is None:
             rundir.preserve_initial_config(run_dir)
         else:
@@ -162,11 +169,15 @@ def run_training(
     *,
     sweep_id: str | None = None,
     hydra_job_num: int | None = None,
+    save_curves: Callable[[Path], None] | None = None,
 ) -> dict:
     """재개할 때는 기존 실행 폴더에서 학습 설정을 읽는다."""
     if config.get("resume") is not None:
-        return run_resume(config["resume"], overrides, repo_dir)
-    return run_new(config, overrides, repo_dir, sweep_id=sweep_id, hydra_job_num=hydra_job_num)
+        return run_resume(config["resume"], overrides, repo_dir, save_curves=save_curves)
+    return run_new(
+        config, overrides, repo_dir,
+        sweep_id=sweep_id, hydra_job_num=hydra_job_num, save_curves=save_curves,
+    )
 
 
 def run_new(
@@ -176,6 +187,7 @@ def run_new(
     *,
     sweep_id: str | None = None,
     hydra_job_num: int | None = None,
+    save_curves: Callable[[Path], None] | None = None,
 ) -> dict:
     tracking_options = config["tracking"]
     purpose = str(config.get("purpose") or "manual")
@@ -191,23 +203,16 @@ def run_new(
             )
             raise
 
-    prefix = "run"
-    model_id_cfg = str(config["model"]["id"])
-    change_target = str(tracking_options.get("change_target") or "finetuning")
-    change_method = str(tracking_options.get("change_method") or "vanilla_finetune")
-    dataset_cfg = str(config.get("data") or "unknown")
-
-    def build_name(seq: str) -> str:
-        if purpose == "smoke":
-            return format_smoke_run_name(seq, model_id_cfg)
-        return format_train_run_name(seq, model_id_cfg, change_target, change_method, dataset_cfg)
-
-    run_dir = rundir.claim(
-        Path(config["project"]),
-        config["name"],
-        prefix=prefix,
-        name_builder=build_name,
+    kind = "smoke" if purpose == "smoke" else "train"
+    experiment = layout.experiment_name(
+        config, kind, model=config["model"]["id"], dataset=config["data"]
     )
+    run_dir, fields = layout.allocate(
+        Path(config["project"]), experiment, kind, seed=config.get("seed")
+    )
+    layout.training_paths(run_dir)
+    if tracking_options["kind"] == "mlflow":
+        config = {**config, "tracking": {**tracking_options, "experiment": experiment}}
     with rundir.lock(run_dir):
         record = session.new_training_record(
             run_dir,
@@ -216,10 +221,20 @@ def run_new(
             sweep_id=sweep_id,
             hydra_job_num=hydra_job_num,
         )
-        return _run_attempt(config, repo_dir, run_dir, record, record, overrides=overrides)
+        record.update(fields)
+        record["execution"]["started_at"] = fields["created"]
+        return _run_attempt(
+            config, repo_dir, run_dir, record, record, overrides=overrides, save_curves=save_curves
+        )
 
 
-def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
+def run_resume(
+    folder: str,
+    overrides: list[str],
+    repo_dir: Path,
+    *,
+    save_curves: Callable[[Path], None] | None = None,
+) -> dict:
     """중단된 학습을 잇는다.
 
     train.epochs를 주면 그 epoch까지 늘리고, train.patience를 주면 조기 종료 기준을 바꾼다.
@@ -232,4 +247,6 @@ def run_resume(folder: str, overrides: list[str], repo_dir: Path) -> dict:
             sha256=state.sha256,
             extension=resume.extension_record(state, repo_dir),
         )
-        return _run_attempt(state.config, repo_dir, state.run_dir, state.record, attempt)
+        return _run_attempt(
+            state.config, repo_dir, state.run_dir, state.record, attempt, save_curves=save_curves
+        )

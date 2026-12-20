@@ -1,6 +1,6 @@
 kind: mlflow
 uri: http://mlflow:5000
-experiment: person-detection/train
+experiment: null  # 실행 시 최종 설정에서 생성
 log_artifacts: true
 log_config: true
 log_checkpoints: true

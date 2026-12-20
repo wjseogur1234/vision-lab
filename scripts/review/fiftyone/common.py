@@ -39,8 +39,8 @@ VERSIONS = {
 if VAL_HASH not in VERSIONS:
     raise ValueError(f"Unknown 110 validation labels: {VAL_HASH}")
 SUFFIX, SPLIT_SIZES, GT_COUNT = VERSIONS[VAL_HASH]
-DATASET_NAME = "aihub-110-100k-640" + SUFFIX
 EVAL_DATASET = "detect-person-110-100k-640" + SUFFIX
+DATASET_NAME = EVAL_DATASET if SUFFIX == "-2split-v2" else "aihub-110-100k-640" + SUFFIX
 LABEL_COUNTS = {"ground_truth": GT_COUNT, "candidates": 117827, "added_v1": 12}
 PENDING_CASES = (477, 494, 535, 550)
 RESULT_COLORS = {"tp": "#00cc66", "fp": "#ff3344", "fn": "#ffbf00"}

@@ -3,5 +3,3 @@ defaults:
   - /../common@_here_
   - /../detection@_here_
   - _self_
-
-output_root: outputs/runs/detect/eval

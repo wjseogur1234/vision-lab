@@ -6,7 +6,7 @@ from pathlib import Path
 from eval import qualitative as eval_qual
 from eval import slices as eval_slices
 from eval.inputs import index_predictions, read_run_predictions
-from tracking import rundir
+from tracking import layout, rundir
 from tracking.schema import BEST_CONF_KEYS, COCO_KEYS, FIXED_KEYS, LATENCY_KEYS, NEGATIVE_KEYS
 from utils.file_io import read_csv, read_json, write_json
 
@@ -141,8 +141,10 @@ def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:
         )
     if info.get("experiment_status") == "invalid":
         raise ValueError(f"invalid 처리된 평가 Run은 비교할 수 없습니다: {run_dir}")
-    metrics = read_json(run_dir / "metrics.json")
-    lat_path = run_dir / "latency.json"
+    metrics = read_json(layout.evaluation(run_dir) / "metrics.json")
+    lat_path = run_dir / "profiling/latency.json"
+    if not lat_path.is_file():
+        lat_path = run_dir / "latency.json"
     latency = read_json(lat_path) if lat_path.is_file() else None
     return info, metrics, latency
 
@@ -153,7 +155,7 @@ def load_comparison_rows(
     """예측과 COCO의 대응을 검증하고 이미지별 집계를 읽는다."""
     predictions = read_run_predictions(run_dir, record)
     index_predictions(coco_doc, predictions, model_id=record["model_id"])
-    return read_csv(run_dir / "per_image.csv")
+    return read_csv(layout.evaluation(run_dir) / "per_image.csv")
 
 
 def compare_runs(
@@ -161,7 +163,7 @@ def compare_runs(
     run_b_dir: Path,
     *,
     dataset_dir: Path,
-    output_root: Path = Path("outputs/runs/detect/eval/compare"),
+    output_root: Path = Path("outputs/runs/detect/valid/compare"),
     max_improved: int = 10,
     max_degraded: int = 10,
 ) -> Path:
@@ -188,13 +190,18 @@ def compare_runs(
         # 결과 폴더를 만들기 전에 멈춘다.
         raise FileNotFoundError(f"개선·저하 사례를 고를 정답 파일이 없습니다: {ann_path}")
 
-    out_dir = Path(output_root) / f"{run_a_dir.name}__{run_b_dir.name}"
+    def key(folder, record):
+        if record.get("experiment_name"):
+            return f"{folder.name}_{record['id'][:8]}"
+        return folder.name
+
+    out_dir = Path(output_root) / f"{key(run_a_dir, info_a)}__{key(run_b_dir, info_b)}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    if (run_a_dir / "slices.csv").is_file() and (run_b_dir / "slices.csv").is_file():
+    if (layout.evaluation(run_a_dir) / "slices.csv").is_file() and (layout.evaluation(run_b_dir) / "slices.csv").is_file():
         eval_slices.compute_slices_delta(
-            run_a_dir / "slices.csv",
-            run_b_dir / "slices.csv",
+            layout.evaluation(run_a_dir) / "slices.csv",
+            layout.evaluation(run_b_dir) / "slices.csv",
             out_dir / "slices_delta.csv",
         )
 

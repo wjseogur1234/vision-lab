@@ -56,11 +56,11 @@ models:
     model: yolox-s
     role: finetuned
     # 100에폭 연장 전의 best.pt 사본이다. 원래 경로의 best.pt는 연장 학습이 덮을 수 있다.
-    weights: outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640/weights/checkpoint/best_e50.pt
+    weights: outputs/runs/detect/train/yolox-s_detect-person-all-640_baseline_bs16_100ep/2026-12-08_15-11_seed0/checkpoints/best-epoch-0050.pt
     weights_sha256: 2e1f5ef2d444
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/train/run-002__yolox-s__finetuning-vanilla_finetune__all640
+    train_run_dir: outputs/runs/detect/train/yolox-s_detect-person-all-640_baseline_bs16_100ep/2026-12-08_15-11_seed0
     initial_baseline: yolox-s.pretrained
     logged_model_id: m-1a82d5df50f94fb7a95f87914a4e7358
     registry_version: "1"
@@ -68,11 +68,11 @@ models:
   yolo9_p2-s.run-003.best:
     model: yolo9_p2-s
     role: finetuned
-    weights: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/checkpoint/best_e50.pt
+    weights: outputs/runs/detect/train/yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep/2026-12-08_21-29_seed0/checkpoints/best-epoch-0050.pt
     weights_sha256: c82c2c6db0ca
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640
+    train_run_dir: outputs/runs/detect/train/yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep/2026-12-08_21-29_seed0
     # P2는 같은 구조의 사전 학습 가중치가 없다. 성능은 학습한 YOLO9-S와 비교한다.
     initial_baseline: null
     logged_model_id: m-49bf6dddfbdb468c9d8db454e4a4d722
@@ -81,11 +81,11 @@ models:
   yolo9-s.run-004.best:
     model: yolo9-s
     role: finetuned
-    weights: outputs/runs/detect/train/run-004__yolo9-s__finetuning-vanilla_finetune__all640/weights/checkpoint/best_e50.pt
+    weights: outputs/runs/detect/train/yolo9-s_detect-person-all-640_baseline_bs16_100ep/2026-12-09_08-49_seed0/checkpoints/best-epoch-0050.pt
     weights_sha256: 18ea5ae3f84a
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/train/run-004__yolo9-s__finetuning-vanilla_finetune__all640
+    train_run_dir: outputs/runs/detect/train/yolo9-s_detect-person-all-640_baseline_bs16_100ep/2026-12-09_08-49_seed0
     initial_baseline: yolo9-s.pretrained
     logged_model_id: m-d9a80502a0c3467f9af1519b770e31e2
     registry_version: "3"
@@ -93,11 +93,11 @@ models:
   dfine-s.run-005.best:
     model: dfine-s
     role: finetuned
-    weights: outputs/runs/detect/train/run-005__dfine-s__finetuning-vanilla_finetune__all640/weights/checkpoint/best_e50.pt
+    weights: outputs/runs/detect/train/dfine-s_detect-person-all-640_baseline_bs16_100ep/2026-12-09_18-50_seed0/checkpoints/best-epoch-0050.pt
     weights_sha256: 4c88bd05b16d
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/train/run-005__dfine-s__finetuning-vanilla_finetune__all640
+    train_run_dir: outputs/runs/detect/train/dfine-s_detect-person-all-640_baseline_bs16_100ep/2026-12-09_18-50_seed0
     initial_baseline: dfine-s.pretrained
     logged_model_id: m-efb571954f9d4bd7b34739a53553d79e
     registry_version: "4"
@@ -105,11 +105,11 @@ models:
   rfdetr-s.run-007.best:
     model: rfdetr-s
     role: finetuned
-    weights: outputs/runs/detect/train/run-007__rfdetr-s__finetuning-vanilla_finetune__all640/weights/checkpoint/best_e50.pt
+    weights: outputs/runs/detect/train/rfdetr-s_detect-person-all-640_baseline_bs8_100ep/2026-12-10_07-08_seed0/checkpoints/best-epoch-0050.pt
     weights_sha256: 6043f04f8d3e
     class_map:
       0: 1
-    train_run_dir: outputs/runs/detect/train/run-007__rfdetr-s__finetuning-vanilla_finetune__all640
+    train_run_dir: outputs/runs/detect/train/rfdetr-s_detect-person-all-640_baseline_bs8_100ep/2026-12-10_07-08_seed0
     initial_baseline: rfdetr-s.pretrained
     logged_model_id: m-904ebf2c5b20464bafbf6f004ce1b23a
     registry_version: "5"

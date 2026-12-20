@@ -61,12 +61,12 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/processed/${REVIEW_DATASET:-detect-person-110-100k-640-2split}/annotations
+        source: ./data/processed/${REVIEW_DATASET:-detect-person-110-100k-640-2split-v2}/annotations
         target: /dataset/annotations
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1
+        source: ./outputs/runs/detect/data/train/detect-person-110-100k-640/train-review-v1
         target: /audit
         read_only: true
         bind: {create_host_path: false}
@@ -81,7 +81,7 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./outputs/runs/detect/eval
+        source: ./outputs/runs/detect/valid
         target: /eval
         read_only: true
         bind: {create_host_path: false}

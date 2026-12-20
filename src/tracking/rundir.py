@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from tracking.layout import metadata
 from utils.file_io import read_json
 
 RUN_NUMBER = re.compile(r"run-([0-9]+)(?:__.*)?")
@@ -107,6 +108,7 @@ def preserve_initial_config(run_dir: Path) -> None:
 
 
 def write_record(run_dir: Path, record: dict) -> None:
+    run_dir = metadata(run_dir)
     fd, temporary = tempfile.mkstemp(dir=run_dir, prefix=".run-", suffix=".json")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
@@ -120,7 +122,7 @@ def write_record(run_dir: Path, record: dict) -> None:
 
 
 def read_record(run_dir: Path) -> dict:
-    path = run_dir / "run.json"
+    path = metadata(run_dir) / "run.json"
     record = read_json(path)
     if not isinstance(record, dict):
         raise TypeError(f"실행 기록은 JSON 객체여야 합니다: {path}")

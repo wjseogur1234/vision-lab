@@ -5,17 +5,23 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from infer.schema import ImagePrediction, read_predictions_jsonl
+from tracking.layout import evaluation
 from utils.file_io import read_json, sha256_file
 
 
 def read_run_predictions(run_dir: Path, record: dict) -> list[ImagePrediction]:
     """이전 실행에 해시가 있으면 저장된 길이만큼 SHA-256을 대조한다."""
-    path = run_dir / "predictions.jsonl"
+    folder = evaluation(run_dir)
+    path = folder / "predictions.json"
     if not path.is_file():
-        raise FileNotFoundError(f"predictions.jsonl이 없습니다: {path}")
+        path = folder / "predictions.jsonl"
+    if not path.is_file():
+        raise FileNotFoundError(f"예측 파일이 없습니다: {path}")
     expected = record.get("predictions_sha256")
     if expected and sha256_file(path, len(expected)) != expected:
         raise ValueError(f"예측 파일 해시 불일치: {path}")
+    if path.suffix == ".json":
+        return [ImagePrediction.from_dict(row) for row in read_json(path)]
     return read_predictions_jsonl(path)
 
 

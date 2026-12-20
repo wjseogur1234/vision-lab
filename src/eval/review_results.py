@@ -5,17 +5,27 @@ import json
 from pathlib import Path
 
 
+def result_dir(run: Path) -> Path:
+    return run / "evaluation" if (run / "metadata/run.json").is_file() else run
+
+
 def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selected=()):
     """Find complete fixed-threshold validation results for the mounted labels."""
     runs = {}
     selected = set(selected)
-    for path in sorted(root.glob("*/run.json")):
-        if path.parent.is_symlink():
-            continue
-        number = path.parent.name.split("__", 1)[0]
-        if selected and number not in selected:
+    matched = set()
+    paths = [*root.glob("*/run.json"), *root.glob("eval/*/run.json"),
+             *root.glob("*/*/metadata/run.json")]
+    for path in sorted(paths):
+        run = path.parents[1] if path.parent.name == "metadata" else path.parent
+        if run.is_symlink():
             continue
         record = json.loads(path.read_bytes())
+        keys = {str(run.relative_to(root)), record.get("id", "")}
+        if path.parent == run:
+            keys.add(run.name.split("__", 1)[0])
+        if selected and not selected.intersection(keys):
+            continue
         if (
             record.get("dataset") != dataset
             or record.get("split") != "val"
@@ -25,7 +35,7 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
             or record.get("annotation_sha256") != val_hash
         ):
             continue
-        metrics = json.loads((path.parent / "metrics.json").read_bytes())
+        metrics = json.loads((result_dir(run) / "metrics.json").read_bytes())
         fixed = metrics["fixed"]
         if (fixed["conf"], fixed["iou"]) != (0.25, 0.5):
             continue
@@ -33,16 +43,17 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
             metrics["conditions"].get(key) != record.get(key)
             for key in ("dataset", "split", "dataset_hash", "split_hash")
         ):
-            raise ValueError(f"Inconsistent validation metrics: {path.parent}")
+            raise ValueError(f"Inconsistent validation metrics: {run}")
         model = record["model"]
         if model in runs:
             raise ValueError(
-                f"Multiple validations for {model}: {runs[model]}, {path.parent}. "
-                "Select one per model with REVIEW_RUNS=run-027,run-028"
+                f"Multiple validations for {model}: {runs[model]}, {run}. "
+                "Set REVIEW_RUNS to the experiment/run paths or IDs to load"
             )
-        runs[model] = path.parent
+        runs[model] = run
+        matched.update(keys)
 
-    missing = selected - {p.name.split("__", 1)[0] for p in runs.values()}
+    missing = selected - matched
     if missing:
         raise ValueError(f"No matching validation results for {sorted(missing)}")
     return runs
@@ -55,9 +66,18 @@ def read_records(run: Path, key: str, checksum: str):
     until the generator is exhausted.
     """
     digest = hashlib.sha256()
-    with (run / f"{key}.jsonl").open("rb") as stream:
+    folder = result_dir(run)
+    path = folder / f"{key}.jsonl"
+    if key == "predictions" and (folder / "predictions.json").is_file():
+        path = folder / "predictions.json"
+    with path.open("rb") as stream:
         for line in stream:
             digest.update(line)
+            if path.suffix == ".json":
+                # The writer emits one array element per line.
+                line = line.strip().removesuffix(b",")
+                if line in (b"[", b"]", b""):
+                    continue
             yield json.loads(line)
     if digest.hexdigest()[:12] != checksum:
         raise ValueError(f"{run}: {key} checksum mismatch")

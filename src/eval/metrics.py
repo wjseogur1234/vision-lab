@@ -17,7 +17,7 @@ from faster_coco_eval import COCO, COCOeval_faster
 from data.dataset_input import annotations_by_image
 from data.metadata import size_bucket
 from eval.inputs import index_predictions
-from eval.plots import save_curve_plots
+from eval.plots import save_confusion_plot, save_curve_plots
 from eval.schema import (
     CONF_SWEEP_FIELDS,
     CONFUSION_FIELDS,
@@ -560,7 +560,12 @@ def _write_metric_files(
     write_csv(
         curves_dir / "iou_sweep.csv", IOU_SWEEP_FIELDS, curves.iou_sweep, extrasaction="ignore"
     )
-    save_curve_plots(curves_dir, curves.pr, curves.f1_conf, curves.iou_sweep, model_id)
+    figures = curves_dir
+    if output_dir.name == "evaluation" and (output_dir.parent / "metadata").is_dir():
+        figures = output_dir.parent / "artifacts/figures"
+        figures.mkdir(parents=True, exist_ok=True)
+        save_confusion_plot(figures, fixed)
+    save_curve_plots(figures, curves.pr, curves.f1_conf, curves.iou_sweep, model_id)
 
 
 def validate_best_conf(split: str, value: float | None) -> None:

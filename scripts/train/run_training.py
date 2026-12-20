@@ -11,6 +11,7 @@ from scripts._common import (
     resolve_config,
 )
 
+from eval.plots import save_training_curves
 from train.pipeline import run_training
 
 logger = logging.getLogger(__name__)
@@ -29,10 +30,11 @@ def main(cfg):
         Path.cwd(),
         sweep_id=Path(hydra_config.sweep.dir).name if multirun else None,
         hydra_job_num=hydra_config.job.num if multirun else None,
+        save_curves=save_training_curves,
     )
 
     if result.get("epoch_metrics") == []:
-        logger.info("학습 0에폭 완료. 실행 기록: %s/run.json", result["save_dir"])
+        logger.info("학습 0에폭 완료. 실행 기록: %s/metadata/run.json", result["save_dir"])
         return
 
     logger.info(
