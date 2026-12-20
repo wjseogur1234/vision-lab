@@ -92,8 +92,8 @@ def test_evaluation_retry_clears_failure_and_keeps_prediction_id(tmp_path):
         "split": "val",
         "model_id": "yolo9-s",
     }
-    config = {"tracking": {"kind": "none"}}
-    session.start_evaluation(tmp_path, record, config)
+    session.start_evaluation(tmp_path, record)
+    assert record["mlflow_run_name"] == tmp_path.name
     assert rundir.read_record(tmp_path)["status"] == "evaluating"
     session.finish_run(tmp_path, record, error=ValueError("invalid prediction"))
     failed = rundir.read_record(tmp_path)
@@ -101,7 +101,7 @@ def test_evaluation_retry_clears_failure_and_keeps_prediction_id(tmp_path):
     assert failed["finished"]
     assert failed["error"] == "ValueError: invalid prediction"
 
-    session.start_evaluation(tmp_path, record, config)
+    session.start_evaluation(tmp_path, record)
     restarted = rundir.read_record(tmp_path)
     assert restarted["status"] == "evaluating"
     assert restarted["finished"] is None

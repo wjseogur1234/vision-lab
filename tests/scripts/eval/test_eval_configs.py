@@ -23,7 +23,7 @@ def test_hydra_configs_compose():
     with initialize_config_dir(config_dir=str(ROOT / "configs/prep"), version_base=None):
         v_cfg = compose(config_name="validate_dataset")
         assert v_cfg.dataset == "detect-person-all-640-2split-v2"
-        assert v_cfg.output_dir == "outputs/runs/detect/eval/data/detect-person-all-640-2split-v2"
+        assert v_cfg.output_dir == "outputs/runs/detect/data/valid/detect-person-all-640-2split-v2"
         m_cfg = compose(config_name="build_metadata")
         assert m_cfg.enrich_raw_meta is True
         assert v_cfg.splits == m_cfg.splits == ["train", "val"]
@@ -32,19 +32,20 @@ def test_hydra_configs_compose():
         i_cfg = compose(config_name="inference")
         assert i_cfg.inference.imgsz == 640
         assert i_cfg.inference.iou == 0.6
-        assert i_cfg.output_root == "outputs/runs/detect/eval"
+        assert i_cfg.output_root == "outputs/runs/detect/valid"
 
     with initialize_config_dir(config_dir=str(ROOT / "configs/eval"), version_base=None):
         e_cfg = compose(config_name="evaluate")
         for key in read_yaml(ROOT / "configs/detection.yaml"):
-            assert e_cfg[key] == i_cfg[key]
+            if key != "hydra":
+                assert e_cfg[key] == i_cfg[key]
         assert e_cfg.eval.conf_fixed == 0.25
         assert e_cfg.eval.iou_match == 0.50
         assert e_cfg.output_root == i_cfg.output_root
         assert e_cfg.dataset == v_cfg.dataset == m_cfg.dataset
-        assert e_cfg.tracking.experiment == "person-detection/eval"
+        assert e_cfg.tracking.experiment is None
         c_cfg = compose(config_name="compare")
-        assert c_cfg.output_root == "outputs/runs/detect/eval/compare"
+        assert c_cfg.output_root == "outputs/runs/detect/valid/compare"
 
 
 @pytest.mark.parametrize("split", ["val", "test"])
@@ -101,27 +102,28 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
         assert not (tmp_path / "runs").exists()
 
     predicted = run_inference_job(config, tmp_path)
-    prediction = json.loads((predicted / "run.json").read_text())
+    prediction = json.loads((predicted / "metadata/run.json").read_text())
     assert prediction["status"] == "predicted"
-    assert predicted.name.endswith(f"__{split}__infer")
+    assert predicted.parent.name.endswith(f"_infer-pretrained-{split}_bs16")
+    assert prediction["experiment_name"] == predicted.parent.name
     assert prediction["annotation_sha256"]
-    assert (predicted / "execution.log").samefile(predicted / f"{predicted.name}__execution.log")
+    assert (predicted / "logs/inference.log").is_file()
     with pytest.raises(ValueError, match="데이터셋이 다릅니다"):
         run_evaluation_job(
             {**config, "run_dir": str(predicted), "dataset_dir": str(tmp_path / "other")}, tmp_path
         )
-    assert json.loads((predicted / "run.json").read_text()) == prediction
+    assert json.loads((predicted / "metadata/run.json").read_text()) == prediction
     assert prediction["model_id"] == config["model_id"]
     assert prediction["inference"]["device"] == "cpu"
     assert prediction["predictions_sha256"]
-    pred_file = predicted / "predictions.jsonl"
+    pred_file = predicted / "evaluation/predictions.json"
     original = pred_file.read_bytes()
     render = Mock()
     monkeypatch.setattr(qualitative, "write_cases", render)
     review = {**config["eval"], "qualitative_cases_per_type": 1}
     if split == "test":
         # 기존 예측의 실제 분할은 설정의 기본값보다 우선한다.
-        before = {p.name: p.read_bytes() for p in predicted.iterdir() if p.is_file()}
+        before = {p: p.read_bytes() for p in predicted.rglob("*") if p.is_file()}
         with pytest.raises(ValueError, match="override_best_conf"):
             run_evaluation_job(
                 {
@@ -132,14 +134,14 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
                 },
                 tmp_path,
             )
-        assert before == {p.name: p.read_bytes() for p in predicted.iterdir() if p.is_file()}
+        assert before == {p: p.read_bytes() for p in predicted.rglob("*") if p.is_file()}
     reused = run_evaluation_job({**config, "run_dir": str(predicted), "eval": review}, tmp_path)
     render.assert_called_once()
     rows, matches = render.call_args.args[:2]
     assert rows[0]["file_name"] == "a.jpg"
     assert rows[0]["image_id"] == matches[0]["image_id"] == 1
     assert reused == predicted
-    evaluation = json.loads((reused / "run.json").read_text())
+    evaluation = json.loads((reused / "metadata/run.json").read_text())
     assert evaluation["id"] == prediction["id"]
     assert evaluation["status"] == "completed"
     assert evaluation["predictions_sha256"] == prediction["predictions_sha256"]
@@ -150,11 +152,13 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
     fresh = run_evaluation_job(config, tmp_path)
     render.assert_called_once()
     assert fresh != reused
-    assert fresh.name.startswith("run-002__")
-    assert fresh.name.endswith(f"__{split}__eval-init")
+    assert fresh.parent.name.endswith(f"_eval-pretrained-{split}_bs16")
+    assert (fresh / "logs/eval.log").is_file()
+    assert (fresh / f"metrics/{split}.jsonl").is_file()
+    assert evaluation["mlflow_run_name"] == predicted.name
     assert detector.predict.call_count == 2
-    fresh_metrics = json.loads((fresh / "metrics.json").read_text())
-    reused_metrics = json.loads((reused / "metrics.json").read_text())
+    fresh_metrics = json.loads((fresh / "evaluation/metrics.json").read_text())
+    reused_metrics = json.loads((reused / "evaluation/metrics.json").read_text())
     assert fresh_metrics["fixed"]["tp"] == 1
     for metrics in (fresh_metrics, reused_metrics):
         if split == "test":

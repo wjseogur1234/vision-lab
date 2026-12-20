@@ -249,10 +249,14 @@ def test_review_selection_checks_version_split_and_counts(tmp_path):
     assert find_review_runs(tmp_path, dataset, "abc", 2) == {"dfine-s": first}
     with pytest.raises(ValueError, match="Inconsistent"):
         find_review_runs(tmp_path, dataset, "abc", 3)
-    second = create("run-028__also-valid")
+    second = tmp_path / "dfine-s_data_eval" / "2026-11-30_17-27"
+    (second / "metadata").mkdir(parents=True)
+    (second / "evaluation").mkdir()
+    (second / "metadata/run.json").write_text(json.dumps({**record, "id": "new-id"}))
+    (second / "evaluation/metrics.json").write_text(json.dumps(metrics))
     with pytest.raises(ValueError, match="Multiple"):
         find_review_runs(tmp_path, dataset, "abc", 2)
-    selected = find_review_runs(tmp_path, dataset, "abc", 2, ["run-028"])
+    selected = find_review_runs(tmp_path, dataset, "abc", 2, ["new-id"])
     assert selected == {"dfine-s": second}
     with pytest.raises(ValueError, match="No matching"):
         find_review_runs(tmp_path, dataset, "abc", 2, ["run-022"])

@@ -8,8 +8,8 @@ from hydra import compose, initialize_config_dir
     ("overrides", "project"),
     [
         ([], "outputs/runs/detect/train"),
-        (["experiment=smoke"], "outputs/runs/detect/smoke"),
-        (["experiment=smoke", "tracking=mlflow"], "outputs/runs/detect/smoke"),
+        (["experiment=smoke"], "outputs/runs/detect/train"),
+        (["experiment=smoke", "tracking=mlflow"], "outputs/runs/detect/train"),
         (["experiment=baseline"], "outputs/runs/detect/train"),
         (["experiment=smoke", "project=outputs/custom"], "outputs/custom"),
         (["project=outputs/custom"], "outputs/custom"),
@@ -25,8 +25,8 @@ def test_training_output_defaults(monkeypatch, overrides, project):
     assert config.task == "detect"
     assert config.project == project
     assert config.resume is None
-    assert config.name is None
-    assert config.hydra.sweep.dir.startswith("outputs/runs/detect/sweeps/")
+    assert config.naming.variant is None
+    assert config.hydra.sweep.dir.startswith("outputs/runs/detect/train/sweeps/")
     assert config.hydra.sweep.subdir == ""
 
 
@@ -48,7 +48,7 @@ def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking
     assert config.data == dataset
     assert config.tracking.kind == tracking
     if tracking == "mlflow":
-        assert config.tracking.experiment == "person-detection/train"
+        assert config.tracking.experiment is None
         assert config.tracking.log_system_metrics is True
 
 

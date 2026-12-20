@@ -76,6 +76,14 @@ def test_bind_mounts_are_read_only_and_never_created():
         assert mount["bind"]["create_host_path"] is False, mount["target"]
 
 
+def test_review_reads_training_tables_and_validation_runs_separately():
+    sources = {mount["target"]: mount["source"] for mount in _bind_mounts()}
+    assert sources["/eval"] == "./outputs/runs/detect/valid"
+    assert sources["/audit"] == (
+        "./outputs/runs/detect/data/train/detect-person-110-100k-640/train-review-v1"
+    )
+
+
 def test_container_runs_app_from_mounted_folder():
     dockerfile = (ROOT / "docker" / "Dockerfile.fiftyone").read_text(encoding="utf-8")
 

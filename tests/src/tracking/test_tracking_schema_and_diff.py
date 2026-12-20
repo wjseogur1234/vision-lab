@@ -1,6 +1,8 @@
 """ADR-0009 Taxonomy, Run·LoggedModel 명명, Registry Alias, Config Diff 단위 테스트."""
 
+from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -11,13 +13,10 @@ from tracking.config_diff import (
     flatten_config,
     write_config_diff,
 )
+from tracking.layout import allocate, experiment_name, format_run_name
 from tracking.schema import (
     ALLOWED_CHANGE_TARGETS,
-    format_eval_run_name,
-    format_infer_run_name,
     format_logged_model_name,
-    format_smoke_run_name,
-    format_train_run_name,
     registry_alias_for_role,
     shorten_dataset_name,
     validate_change_target,
@@ -48,34 +47,35 @@ def test_structured_run_names_and_logged_model_name():
     assert shorten_dataset_name("detect-person-all-640") == "all640"
     assert shorten_dataset_name("person-mini") == "mini"
 
-    tr_name = format_train_run_name(
-        "run-008", "yolo9_p2-s", "preprocessing", "imgsz_960", "detect-person-all-640"
+    cfg = {"train": {"batch": 16, "epochs": 50, "lr0": 0.001}}
+    keys = {"model": "YOLO9_P2-S", "dataset": "All_640"}
+    assert experiment_name(cfg, "train", **keys) == "yolo9-p2-s_all-640_baseline_bs16_lr1e-3_50ep"
+    cfg["naming"] = {"backbone": "R50", "neck": "fpn", "variant": "with_cbam"}
+    cfg["train"].update(batch=32, epochs=100, imgsz=960)
+    assert experiment_name(cfg, "train", **keys) == (
+        "yolo9-p2-s_r50_fpn_all-640_with-cbam_bs32_lr1e-3_img960x960_100ep"
     )
-    assert tr_name == "run-008__yolo9_p2-s__preprocessing-imgsz_960__all640"
-    assert len(tr_name) <= 80
-
-    ev_name = format_eval_run_name(
-        "run-020", "val", "yolo9_p2-s.run-003.best", "current_best", "detect-person-all-640-2split-v2"
-    )
-    assert ev_name == "run-020__yolo9_p2-s-run003__all640-2split-v2__val__eval-best"
-
-    pre_ev_name = format_eval_run_name(
-        "run-021", "test", "yolo9-s.pretrained", "initial_baseline", "detect-person-all-640"
-    )
-    assert pre_ev_name == "run-021__yolo9-s-pre__all640__test__eval-init"
-
-    assert format_smoke_run_name("run-001", "yolox-s") == "run-001__yolox-s__smoke"
-    name = format_infer_run_name(
-        "run-001", "val", "yolo9_p2-s.run-003.best", "detect-person-110-100k-640-2split-v2"
-    )
-    assert name == "run-001__yolo9_p2-s-run003__110-100k-640-2split-v2__val__infer"
-    long_name = format_infer_run_name("run-1000", "train", "model", "a" * 90)
-    assert len(long_name) <= 80 and long_name.endswith("__train__infer")
+    for bad in ("", "../unsafe", "a/b", "한글"):
+        cfg["naming"]["variant"] = bad or "___"
+        with pytest.raises(ValueError):
+            experiment_name(cfg, "train", **keys)
 
     # MLflow 3.18.0 LoggedModel 이름 금지 문자(/ : . % " ') 제거 확인
     lm_name = format_logged_model_name("yolo9_p2-s", "run-003.best")
     assert lm_name == "yolo9_p2-s__run-003-best"
     assert not any(ch in lm_name for ch in ("/", ":", ".", "%", '"', "'"))
+
+
+def test_run_time_seed_and_parallel_collision(tmp_path):
+    start = datetime(2026, 11, 30, 8, 27, tzinfo=timezone.utc)
+    assert format_run_name(start) == "2026-11-30_17-27"
+    with patch("tracking.layout.datetime") as clock:
+        clock.now.return_value = start
+        first, _ = allocate(tmp_path, "model_data_baseline", "train", seed=42)
+        second, fields = allocate(tmp_path, "model_data_baseline", "train", seed=42)
+    assert first.name == "2026-11-30_17-27_seed42"
+    assert second.name == f"{first.name}_{fields['run_id'][:8]}"
+    assert (first / "metadata").is_dir()
 
 
 def test_registry_alias_mapping():
