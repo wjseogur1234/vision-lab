@@ -15,9 +15,10 @@ def _entry(root: Path, run: Path) -> dict:
     prov = record.get("provenance") or record
     dataset = record.get("dataset") or prov.get("dataset")
     source = record.get("source_model") or {}
+    pair = record.get("source_models") or {}
     execution = (record.get("resumes") or [record])[-1].get("execution", {})
     kind = record.get("kind") or record.get("run_kind") or run.parent.name
-    splits = record.get("splits") or [record.get("split", "train")]
+    splits = record.get("splits", [record.get("split", "train")])
     status = record.get("status") or execution.get("status")
     if record.get("experiment_status") == "invalid":
         status = "invalid"
@@ -40,6 +41,8 @@ def _entry(root: Path, run: Path) -> dict:
         "source_checkpoint_path": source.get("checkpoint_path"),
         "source_checkpoint_sha256": source.get("sha256"),
         "mlflow_run_id": (record.get("mlflow") or {}).get("run_id") or record.get("mlflow_run_id"),
+        "eval_a": pair.get("run_a", {}).get("evaluation_run_id"),
+        "eval_b": pair.get("run_b", {}).get("evaluation_run_id"),
         "record": path.relative_to(root).as_posix(),
     }
 

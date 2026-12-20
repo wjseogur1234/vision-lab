@@ -19,7 +19,13 @@ from common import (
     read_json,
 )
 from fiftyone import ViewField as F
-from review_results import find_review_runs, result_dir, review_record, review_rows
+from review_results import (
+    comparison_selections,
+    find_review_runs,
+    result_dir,
+    review_record,
+    review_rows,
+)
 
 
 def import_results(dataset):
@@ -106,6 +112,16 @@ def import_results(dataset):
             dataset.save_view(name + "-" + result, subset, color=color, overwrite=True)
         dataset.info["evaluations"] = {**versions, key: version}
         dataset.save()
+
+    for stamp, category, fields, ids in comparison_selections(
+        EVAL_DIR, EVAL_DATASET, VAL_HASH, dataset.info.get("evaluations", {})
+    ):
+        view = val_view.select([sample_ids[i] for i in ids], ordered=True)
+        name = f"compare-{stamp}-{category}"
+        dataset.save_view(
+            name, view.select_fields(["split", "image_id", "video", "ground_truth", *fields]),
+            overwrite=True,
+        )
 
 
 def _load_val_annotations():

@@ -3,12 +3,12 @@
 import logging
 from pathlib import Path
 
-from eval import qualitative as eval_qual
 from eval import slices as eval_slices
-from eval.inputs import index_predictions, read_run_predictions
-from tracking import layout, rundir
+from eval.detection_comparison import compare_images, verified_rows
+from tracking import layout, provenance, rundir, session
+from tracking.eval import log_comparison
 from tracking.schema import BEST_CONF_KEYS, COCO_KEYS, FIXED_KEYS, LATENCY_KEYS, NEGATIVE_KEYS
-from utils.file_io import read_csv, read_json, write_json
+from utils.file_io import read_json, sha256_file, write_csv, write_json, write_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -140,13 +140,16 @@ def compare_metrics(
 def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:
     """유효하고 완료된 평가 Run의 run.json·metrics.json·latency.json을 읽는다."""
     info = rundir.read_record(run_dir)
-    if info.get("kind", "eval") != "eval" or info.get("status") != "completed":
+    if info.get("kind") != "eval" or info.get("status") != "completed":
         raise ValueError(
             f"완료되지 않은 평가 Run은 비교할 수 없습니다: {run_dir} (status={info.get('status')})"
         )
     if info.get("experiment_status") == "invalid":
         raise ValueError(f"invalid 처리된 평가 Run은 비교할 수 없습니다: {run_dir}")
-    metrics = read_json(layout.evaluation(run_dir) / "metrics.json")
+    path = layout.evaluation(run_dir) / "metrics.json"
+    if not info.get("metrics_sha256") or sha256_file(path) != info["metrics_sha256"]:
+        raise ValueError(f"평가 지표 해시를 확인할 수 없습니다: {run_dir}")
+    metrics = read_json(path)
     lat_path = run_dir / "profiling/latency.json"
     if not lat_path.is_file():
         lat_path = run_dir / "latency.json"
@@ -154,13 +157,71 @@ def load_completed_run(run_dir: Path) -> tuple[dict, dict, dict | None]:
     return info, metrics, latency
 
 
-def load_comparison_rows(
-    run_dir: Path, record: dict, coco_doc: dict
-) -> list[dict]:
-    """예측과 COCO의 대응을 검증하고 이미지별 집계를 읽는다."""
-    predictions = read_run_predictions(run_dir, record)
-    index_predictions(coco_doc, predictions, model_id=record["model_id"])
-    return read_csv(layout.evaluation(run_dir) / "per_image.csv")
+def _validate_input(info, metrics, dataset, split, conf_fixed, iou_match):
+    if info.get("task") != "detect" or info["splits"] != [split] or info["split"] != split:
+        raise ValueError("비교 작업 또는 데이터 분할 불일치")
+    source = info["source_model"]
+    checkpoint = Path(source["checkpoint_path"])
+    if (
+        not checkpoint.is_file()
+        or source["sha256"] != sha256_file(checkpoint)
+        or not source["sha256"].startswith(info["weights_sha256"])
+        or checkpoint.resolve() != Path(info["weights"]).resolve()
+    ):
+        raise ValueError(f"체크포인트 출처 또는 해시 불일치: {checkpoint}")
+    if source["type"] == "local":
+        training = Path(info["train_run_dir"])
+        if (
+            not checkpoint.resolve().is_relative_to(training.resolve())
+            or source["run_id"] != rundir.read_record(training)["run_id"]
+        ):
+            raise ValueError("체크포인트의 학습 실행 불일치")
+
+    saved = info["dataset_info"]
+    for key in ("name", "version", "split_hash"):
+        if saved[key] != dataset[key]:
+            raise ValueError(f"데이터 버전 불일치: {key}")
+    for ref in ("", "images"):
+        left, right = saved["dvc"], dataset["dvc"]
+        if ref:
+            left, right = left.get(ref, {}), right.get(ref, {})
+        if left.get("content_hash") != right.get("content_hash"):
+            raise ValueError("DVC 데이터 버전 불일치")
+    annotation_hash = dataset["annotations"][split]
+    if (
+        saved["annotations"][split] != annotation_hash
+        or info["annotation_sha256"] != annotation_hash[:12]
+    ):
+        raise ValueError("정답 파일 해시 불일치")
+    protocol = info["protocol"]
+    if not all(protocol.get(k) for k in ("evaluator", "implementation_sha256", "faster_coco_eval")):
+        raise ValueError("평가 구현 버전 누락")
+    if (protocol["conf_fixed"], protocol["iou_match"]) != (conf_fixed, iou_match):
+        raise ValueError("고정 신뢰도 또는 IoU 설정 불일치")
+    if (metrics["fixed"]["conf"], metrics["fixed"]["iou"]) != (conf_fixed, iou_match):
+        raise ValueError("고정 신뢰도 또는 IoU 결과 불일치")
+    expected = {
+        "dataset": dataset["name"], "dataset_hash": dataset["version"],
+        "split": split, "split_hash": dataset["split_hash"],
+        "conf_fixed": conf_fixed, "iou_match": iou_match,
+        **{k: info["inference"][k] for k in ("conf", "iou", "max_det", "imgsz")},
+    }
+    if any(metrics["conditions"].get(k) != v for k, v in expected.items()):
+        raise ValueError("실행 기록과 평가 지표의 조건 불일치")
+
+
+def _source(directory: Path, record: dict) -> dict:
+    return {
+        **record["source_model"],
+        "model_id": record["model_id"],
+        "evaluation_run_id": record["run_id"],
+        "evaluation_run_name": directory.name,
+        "evaluation_path": str(directory),
+        "evaluation_mlflow_run_id": record.get("mlflow_run_id"),
+        "metrics_sha256": record["metrics_sha256"],
+        "predictions_sha256": record["predictions_sha256"],
+        "matches_sha256": record["matches_sha256"],
+    }
 
 
 def compare_runs(
@@ -168,68 +229,95 @@ def compare_runs(
     run_b_dir: Path,
     *,
     dataset_dir: Path,
-    output_root: Path = Path("outputs/data/val/compare"),
+    output_root: Path = Path("outputs/runs/detect"),
+    split: str | None = None,
+    conf_fixed: float = 0.25,
+    iou_match: float = 0.50,
     max_improved: int = 10,
     max_degraded: int = 10,
+    config: dict | None = None,
+    overrides: list[str] | None = None,
 ) -> Path:
-    """두 평가 Run의 정량·slice 비교와 개선·저하 사례 목록을 생성한다."""
-    run_a_dir = Path(run_a_dir)
-    run_b_dir = Path(run_b_dir)
+    """독립적으로 완료한 평가 A와 B를 검증하고 B − A를 새 실행에 쓴다."""
+    run_a_dir, run_b_dir = Path(run_a_dir), Path(run_b_dir)
     info_a, metrics_a, lat_a = load_completed_run(run_a_dir)
     info_b, metrics_b, lat_b = load_completed_run(run_b_dir)
-
-    for key in ("annotation_sha256", "protocol"):
-        if info_a.get(key) != info_b.get(key):
+    if info_a["run_id"] == info_b["run_id"]:
+        raise ValueError("서로 다른 두 평가 실행을 지정하세요.")
+    for key in ("class_map", "annotation_sha256", "protocol"):
+        if not info_a.get(key) or info_a[key] != info_b.get(key):
             raise ValueError(f"평가 조건이 다릅니다: {key}")
+    split = split or info_a["split"]
+    if info_a["split"] != split or info_b["split"] != split:
+        raise ValueError("비교 분할 불일치")
+    annotation_path = dataset_dir / "annotations" / f"{split}.json"
+    if not annotation_path.is_file():
+        raise FileNotFoundError(f"비교할 정답 파일이 없습니다: {annotation_path}")
+    tags = provenance.collect(dataset_dir, Path.cwd())
+    dataset = provenance.dataset_info(dataset_dir, Path.cwd(), tags)
+    for info, metrics in ((info_a, metrics_a), (info_b, metrics_b)):
+        _validate_input(info, metrics, dataset, split, conf_fixed, iou_match)
+
     comparison = compare_metrics(
-        run_a_dir,
-        run_b_dir,
-        metrics_a,
-        metrics_b,
-        run_a_info=info_a,
-        run_b_info=info_b,
-        latency_a=lat_a,
-        latency_b=lat_b,
+        run_a_dir, run_b_dir, metrics_a, metrics_b, run_a_info=info_a, run_b_info=info_b,
+        latency_a=lat_a, latency_b=lat_b,
     )
-
-    select_cases = max_improved > 0 or max_degraded > 0
-    ann_path = Path(dataset_dir) / "annotations" / f"{info_a['split']}.json"
-    if select_cases and not ann_path.is_file():
-        # 결과 폴더를 만들기 전에 멈춘다.
-        raise FileNotFoundError(f"개선·저하 사례를 고를 정답 파일이 없습니다: {ann_path}")
-
-    def key(folder, record):
-        if record.get("experiment_name"):
-            return f"{folder.name}_{record['id'][:8]}"
-        return folder.name
-
-    out_dir = Path(output_root) / f"{key(run_a_dir, info_a)}__{key(run_b_dir, info_b)}"
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    if (layout.evaluation(run_a_dir) / "slices.csv").is_file() and (layout.evaluation(run_b_dir) / "slices.csv").is_file():
-        eval_slices.compute_slices_delta(
-            layout.evaluation(run_a_dir) / "slices.csv",
-            layout.evaluation(run_b_dir) / "slices.csv",
-            out_dir / "slices_delta.csv",
-        )
-
-    if select_cases:
-        coco_doc = read_json(ann_path)
-        # 키 이름은 이전 결과와 맞춘다. 이미지는 그리지 않고 사례 목록만 남긴다.
-        comparison["side_by_side"] = eval_qual.select_comparisons(
-            load_comparison_rows(run_a_dir, info_a, coco_doc),
-            load_comparison_rows(run_b_dir, info_b, coco_doc),
-            max_improved=max_improved,
-            max_degraded=max_degraded,
-        )
-
-    write_json(out_dir / "comparison.json", comparison)
-
-    logger.info(
-        "비교 완료: %s (ΔAP50-95=%s, ΔRecall=%s, ΔFN=%s)",
-        out_dir,
-        comparison["coco"]["AP50-95"]["delta"],
-        comparison["fixed"]["recall"]["delta"],
-        comparison["fixed"]["fn"]["delta"],
+    coco = read_json(annotation_path)
+    rows = compare_images(
+        verified_rows(run_a_dir, info_a, metrics_a, coco),
+        verified_rows(run_b_dir, info_b, metrics_b, coco),
+        max_improved=max_improved, max_degraded=max_degraded,
     )
-    return out_dir
+    settings = config or {
+        "task": "detect", "kind": "compare", "run_a": str(run_a_dir), "run_b": str(run_b_dir),
+        "dataset": {"dir": str(dataset_dir), "split": split},
+        "evaluation": {"confidence_threshold": conf_fixed, "iou_threshold": iou_match},
+        "comparison": {"aggregate_metric": "map50_95", "sample_metric": "f1",
+                       "max_improved": max_improved, "max_degraded": max_degraded},
+        "tracking": {"kind": "none"}, "output_root": str(output_root),
+    }
+    experiment = settings.get("experiment_name") or f"detect_{dataset['name']}_compare"
+    run, fields = layout.allocate(Path(output_root), experiment, "compare")
+    record = {
+        **fields, **tags, "task": "detect", "splits": [split], "split": split,
+        "run_dir": rundir.relative_path(run, Path.cwd()), "dataset_info": dataset,
+        "protocol": info_a["protocol"], "comparison": settings["comparison"],
+        "annotation_sha256": info_a["annotation_sha256"], "class_map": info_a["class_map"],
+        "source_models": {
+            "run_a": _source(run_a_dir, info_a), "run_b": _source(run_b_dir, info_b),
+        },
+    }
+    with rundir.lock(run), session.execution_log(run, phase="compare"):
+        try:
+            rundir.write_record(run, record)
+            write_yaml(run / ".hydra/config.yaml", settings)
+            write_yaml(run / ".hydra/overrides.yaml", overrides or [])
+            logger.info("평가 비교 시작: %s → %s", run_a_dir, run_b_dir)
+            if info_a.get("slices_sha256") and info_b.get("slices_sha256"):
+                if info_a.get("metadata_build_hash") != info_b.get("metadata_build_hash"):
+                    raise ValueError("조건별 집계의 메타데이터 버전 불일치")
+                for folder, info in ((run_a_dir, info_a), (run_b_dir, info_b)):
+                    if sha256_file(folder / "slices.csv") != info["slices_sha256"]:
+                        raise ValueError("조건별 집계 해시 불일치")
+                eval_slices.compute_slices_delta(
+                    run_a_dir / "slices.csv", run_b_dir / "slices.csv", run / "slices_delta.csv"
+                )
+            comparison["images"] = {
+                name: sum(r["category"] == name for r in rows)
+                for name in ("improved", "degraded", "unchanged")
+            }
+            comparison["aggregate_metric"] = "AP50-95"
+            comparison["sample_metric"] = "f1"
+            write_csv(run / "comparison.csv", list(rows[0]), rows)
+            write_json(run / "metrics.json", comparison)
+            record["comparison_sha256"] = sha256_file(run / "comparison.csv")
+            record["metrics_sha256"] = sha256_file(run / "metrics.json")
+            if settings["tracking"]["kind"] == "mlflow":
+                log_comparison(settings["tracking"]["uri"], run, record, comparison)
+            logger.info("비교 완료: %s (ΔAP50-95=%s)", run, comparison["coco"]["AP50-95"]["delta"])
+            session.finish_run(run, record)
+            return run
+        except (Exception, KeyboardInterrupt) as error:
+            logger.exception("비교 실패: %s", run)
+            session.finish_run(run, record, error=error)
+            raise

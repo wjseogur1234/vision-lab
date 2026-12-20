@@ -160,7 +160,7 @@ def read_record(run_dir: Path) -> dict:
         mlflow = record.pop("mlflow")
         record["mlflow_run_id"] = mlflow["run_id"]
         record["mlflow_experiment_id"] = mlflow.get("experiment_id")
-        if record["kind"] in {"eval", "infer"}:
+        if record["kind"] in {"eval", "infer", "compare"}:
             record["dataset_info"] = record["dataset"]
             record["dataset"] = record["dataset_info"]["name"]
             record["id"] = record["run_id"]

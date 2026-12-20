@@ -423,6 +423,40 @@ def record_mlflow(
     return mlflow_run_id
 
 
+def log_comparison(uri: str, run: Path, record: dict, comparison: dict) -> None:
+    """원본 두 실행을 참조하고 변화량만 별도 비교 실행의 지표로 기록한다."""
+    exp_id = common.ensure_experiment(uri, record["experiment_name"])
+    tags = {
+        "task": "detect", "kind": "compare", "split": record["split"],
+        "dataset": record["dataset"], "local.run_id": record["run_id"],
+        "local.run_dir": record["run_dir"], "git_commit": record["git_commit"],
+        **common.dvc_tags(record),
+    }
+    client = mlflow.MlflowClient(tracking_uri=uri)
+    for side, source in record["source_models"].items():
+        source_id = source.get("evaluation_mlflow_run_id")
+        if source_id:
+            original = client.get_run(source_id)
+            if (
+                original.info.status != "FINISHED"
+                or original.data.tags.get("experiment.status") == "invalid"
+                or original.data.tags.get("local.run_id") != source["evaluation_run_id"]
+            ):
+                raise ValueError(f"MLflow 평가 상태 또는 실행 ID 불일치: {side}")
+        for key in ("evaluation_run_id", "evaluation_mlflow_run_id", "model_id", "sha256"):
+            tags[f"{side}.{key}"] = none_if_empty(source.get(key))
+    with mlflow.start_run(experiment_id=exp_id, run_name=run.name, tags=tags) as active:
+        record["mlflow_experiment_id"] = exp_id
+        record["mlflow_run_id"] = active.info.run_id
+        mlflow.log_params({**record["comparison"], **record["protocol"]})
+        mlflow.log_metrics({
+            f"delta/{section}/{metric}": v["delta"]
+            for section in ("coco", "fixed", "latency")
+            for metric, v in comparison.get(section, {}).items() if v["delta"] is not None
+        })
+        mlflow.log_artifact(str(run / "metrics.json"))
+
+
 def mark_run_invalid(tracking_uri: str, mlflow_run_id: str, reason: str) -> None:
     """기존 평가 Run을 invalid로 표시하고 Description 끝에 사유를 덧붙인다(7.8절)."""
     if not reason or not reason.strip():

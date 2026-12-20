@@ -1,5 +1,6 @@
 """Join stored fixed-threshold matches to raw predictions and COCO annotations."""
 
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -70,6 +71,44 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
     if missing:
         raise ValueError(f"No matching validation results for {sorted(missing)}")
     return runs
+
+
+def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: dict):
+    """Yield only matching, ranked cases for already imported prediction fields."""
+    for path in sorted(root.glob("*/run.json")):
+        record = review_record(path)
+        if (
+            record.get("kind") != "compare"
+            or record.get("status") != "completed"
+            or record.get("dataset") != dataset
+            or record.get("split") != "val"
+            or record.get("annotation_sha256") != val_hash
+        ):
+            continue
+        fields = []
+        for name in ("run_a", "run_b"):
+            source = record["source_models"][name]
+            uid = source["evaluation_run_id"]
+            evaluated = evaluations.get("eval_" + uid[:8])
+            if not evaluated:
+                break
+            if evaluated["run_id"] != uid or any(
+                evaluated[key] != source[key] for key in ("predictions_sha256", "matches_sha256")
+            ):
+                raise ValueError(f"Different evaluation for {name}: {uid}")
+            fields.extend([evaluated["prediction_field"], evaluated["missed_field"]])
+        else:
+            table = path.with_name("comparison.csv")
+            if hashlib.sha256(table.read_bytes()).hexdigest() != record["comparison_sha256"]:
+                raise ValueError(f"Comparison checksum mismatch: {table}")
+            groups = {"improved": [], "degraded": []}
+            with table.open(encoding="utf-8", newline="") as stream:
+                for row in csv.DictReader(stream):
+                    if row["rank"]:
+                        groups[row["category"]].append((int(row["rank"]), int(row["image_id"])))
+            for name, rows in groups.items():
+                if rows:
+                    yield record["run_name"], name, fields, [i for _, i in sorted(rows)]
 
 
 def read_records(run: Path, key: str, checksum: str):

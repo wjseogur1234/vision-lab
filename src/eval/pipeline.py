@@ -7,6 +7,7 @@ import logging
 import math
 import shutil
 from collections.abc import Callable
+from importlib.metadata import version
 from pathlib import Path
 
 from data.metadata import verify_metadata_inputs
@@ -263,7 +264,11 @@ def run_evaluation_job(
         eval_metrics.validate_best_conf(record["split"], override_best)
         if record.get("schema_version") == 2:
             record["protocol"] = {
-                "evaluator": "person-detection-v1", "conf_fixed": conf_fixed, "iou_match": iou_match,
+                "evaluator": "person-detection-v1",
+                "implementation_sha256": sha256_file(Path(eval_metrics.__file__)),
+                "faster_coco_eval": version("faster-coco-eval"),
+                "conf_fixed": conf_fixed,
+                "iou_match": iou_match,
                 "conf_sweep": conf_sweep_spec, "iou_sweep": iou_sweep_spec,
                 "override_best_conf": override_best,
             }
@@ -328,11 +333,15 @@ def run_evaluation_job(
                     override_best_conf=override_best,
                     subset_docs=load_test_subsets(dataset_dir, inputs.split),
                 )
+                record["metrics_sha256"] = sha256_file(result / "metrics.json")
                 record["matches_sha256"] = provenance.short_sha256(result / "matches.jsonl")
                 record["per_image_sha256"] = provenance.short_sha256(result / "per_image.csv")
 
                 metadata_dir, metadata_build_hash = _verified_metadata_dir(config, dataset_dir)
                 _evaluate_details(inputs, eval_cfg, per_image_rows, match_records, metadata_dir)
+                if (result / "slices.csv").is_file():
+                    record["slices_sha256"] = sha256_file(result / "slices.csv")
+                    record["metadata_build_hash"] = metadata_build_hash
 
                 session.finish_run(run_dir, record)
 

@@ -95,7 +95,7 @@ def allocate(
     root: Path, experiment: str, kind: str, *, seed: int | None = None
 ) -> tuple[Path, dict]:
     """실험명은 경로에 쓰지 않는다. 충돌 시 다음 마이크로초를 원자적으로 확보한다."""
-    if not experiment.strip() or kind not in {"train", "eval", "infer", "smoke"}:
+    if not experiment.strip() or kind not in {"train", "eval", "infer", "smoke", "compare"}:
         raise ValueError("실험명과 실행 종류를 확인하세요.")
     root.mkdir(parents=True, exist_ok=True)
     started = datetime.now(KST).astimezone(KST)

@@ -4,6 +4,8 @@ import logging
 from pathlib import Path
 
 import hydra
+from hydra.core.hydra_config import HydraConfig
+from omegaconf import OmegaConf
 from scripts._common import EVAL_CONFIG_PATH, exit_on_error, resolve_config
 
 from eval.comparison import compare_runs
@@ -19,15 +21,25 @@ class MissingRunError(ValueError):
 def main(cfg):
     config = resolve_config(cfg)
     with exit_on_error(logger, "모델 비교 실패", usage_errors=(MissingRunError,)):
-        if not config.get("run_a") or not config.get("run_b"):
+        if any(OmegaConf.is_missing(cfg, key) or not config.get(key) for key in ("run_a", "run_b")):
             raise MissingRunError("run_a와 run_b를 모두 지정하세요.")
+        if (config["task"], config["kind"]) != ("detect", "compare"):
+            raise ValueError("이 명령은 detect 작업의 compare 실행만 지원합니다.")
+        comparison = config["comparison"]
+        if (comparison["aggregate_metric"], comparison["sample_metric"]) != ("map50_95", "f1"):
+            raise ValueError("탐지 비교는 전체 map50_95와 이미지별 f1을 지원합니다.")
         compare_runs(
             Path(config["run_a"]),
             Path(config["run_b"]),
-            dataset_dir=Path(config["dataset_dir"]),
+            dataset_dir=Path(config["dataset"]["dir"]),
+            split=config["dataset"]["split"],
             output_root=Path(config["output_root"]),
-            max_improved=int(config["max_improved"]),
-            max_degraded=int(config["max_degraded"]),
+            max_improved=int(comparison["max_improved"]),
+            max_degraded=int(comparison["max_degraded"]),
+            conf_fixed=float(config["evaluation"]["confidence_threshold"]),
+            iou_match=float(config["evaluation"]["iou_threshold"]),
+            config=config,
+            overrides=list(HydraConfig.get().overrides.task),
         )
 
 

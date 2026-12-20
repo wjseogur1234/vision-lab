@@ -1,11 +1,25 @@
-# python scripts/eval/compare_models.py run_a=outputs/runs/detect/<timestamp-a> run_b=outputs/runs/detect/<timestamp-b>
+# 입력은 평가가 완료된 실행 두 건이다. 변화량은 B - A로 기록한다.
 defaults:
   - /../common@_here_
   - _self_
 
-run_a: null
-run_b: null
-dataset_dir: data/processed/detect-person-all-640-2split-v2
-output_root: outputs/data/val/compare
-max_improved: 10
-max_degraded: 10
+task: detect
+kind: compare
+experiment_name: null
+run_a: ???
+run_b: ???
+dataset:
+  dir: data/processed/detect-person-all-640-2split-v2
+  split: val
+evaluation:
+  confidence_threshold: 0.25
+  iou_threshold: 0.50
+comparison:
+  aggregate_metric: map50_95
+  sample_metric: f1
+  max_improved: 10
+  max_degraded: 10
+output_root: outputs/runs/${task}
+tracking:
+  kind: mlflow
+  uri: http://mlflow:5000
