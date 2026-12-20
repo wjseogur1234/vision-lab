@@ -28,11 +28,19 @@ def config(tmp_path):
     }
 
 
+@pytest.mark.parametrize("lr0", [0, -1, float("inf"), float("nan")])
+def test_invalid_lr_is_rejected_before_allocating_a_run(config, tmp_path, lr0):
+    config["train"]["lr0"] = lr0
+    with pytest.raises(ValueError, match="학습률"):
+        pipeline.run_new(config, [], tmp_path)
+    assert not Path(config["project"]).exists()
+
+
 def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path, monkeypatch):
     config["purpose"] = "baseline"
     config["tracking"] = {"kind": "mlflow", "uri": "http://mlflow:5000"}
     root = Path(config["project"])
-    experiment = root / "yolox-s_mini_baseline_bs8_1ep"
+    experiment = "mini_baseline"
     run_dir = None
     source_dir = root / "previous"
     source_weights = source_dir / "weights" / "last.pt"
@@ -54,7 +62,7 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
         run_dir = tmp_path / kwargs["tags"]["run_dir"]
         assert run_dir.parent == root
         assert kwargs["run_name"] == run_dir.name
-        assert kwargs["experiment"] == experiment.name
+        assert kwargs["experiment"] == experiment
         return [FakeLogger(kwargs["on_run_start"])]
 
     def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
@@ -90,6 +98,8 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
     assert (run_dir / "artifacts/figures/val_ap_curve.png").is_file()
     assert record["sweep_id"] == "sweep-test"
     assert record["hydra_job_num"] == 1
+    assert record["experiment_name"] == experiment
+    assert record["variant"] == "baseline"
     assert record["provenance"]["weights"]["sha256"]
     assert record["source_run_id"] == "source-id"
     assert (run_dir / "train_config.initial.yaml").read_text() == "batch: 8\n"

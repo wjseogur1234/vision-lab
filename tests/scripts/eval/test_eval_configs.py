@@ -115,7 +115,7 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
     prediction = json.loads((predicted / "run.json").read_text())
     assert prediction["status"] == "completed"
     assert prediction["kind"] == "infer"
-    assert prediction["experiment_name"].endswith(f"_infer-pretrained-{split}_bs16")
+    assert prediction["experiment_name"].endswith("_infer")
     assert predicted.parent == tmp_path / "runs"
     assert prediction["source_model"]["type"] == "external"
     assert len(prediction["source_model"]["sha256"]) == 64
@@ -158,6 +158,9 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
     assert evaluation["run_id"] != prediction["run_id"]
     assert evaluation["source_prediction_run_id"] == prediction["run_id"]
     assert evaluation["kind"] == "eval"
+    assert evaluation["experiment_name"] == prediction["experiment_name"].removesuffix(
+        "_infer"
+    ) + "_baseline-eval"
     assert json.loads((predicted / "run.json").read_text()) == prediction
     assert not (predicted / "metrics.json").exists()
     assert evaluation["status"] == "completed"
@@ -169,6 +172,8 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
     fresh = run_evaluation_job(config, tmp_path)
     render.assert_called_once()
     assert fresh != reused
+    fresh_record = json.loads((fresh / "run.json").read_text())
+    assert fresh_record["experiment_name"] == evaluation["experiment_name"]
     assert fresh.parent == predicted.parent
     assert (fresh / "log.txt").is_file()
     assert not (fresh / "metrics").exists()
@@ -193,6 +198,7 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
     comparison = json.loads((out / "metrics.json").read_text())
     rec = json.loads((out / "run.json").read_text())
     assert rec["kind"] == "compare" and rec["status"] == "completed"
+    assert rec["experiment_name"] == prediction["experiment_name"].removesuffix("_infer") + "_compare"
     assert rec["splits"] == [split] and rec["run_name"] == out.name
     assert rec["source_models"]["run_a"]["evaluation_run_id"] == evaluation["run_id"]
     assert rec["source_models"]["run_b"]["sha256"] == sha256_file(weights)

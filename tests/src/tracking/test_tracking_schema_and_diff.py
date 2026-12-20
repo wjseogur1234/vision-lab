@@ -13,7 +13,7 @@ from tracking.config_diff import (
     flatten_config,
     write_config_diff,
 )
-from tracking.layout import allocate, experiment_name, format_run_name
+from tracking.layout import allocate, experiment_name, format_run_name, model_tags
 from tracking.schema import (
     ALLOWED_CHANGE_TARGETS,
     format_logged_model_name,
@@ -43,22 +43,55 @@ def test_secondary_targets_normalization():
         validate_secondary_targets("dataset,invalid_axis")
 
 
+@pytest.mark.parametrize(
+    ("kind", "objective", "expected"),
+    [
+        ("train", "baseline_train", "baseline"),
+        ("train", "ablation", "ablation"),
+        ("train", "tuning", "tuning"),
+        ("train", "improvement", "improvement"),
+        ("train", "repro_check", "repro-check"),
+        ("eval", "baseline_eval", "baseline-eval"),
+        ("eval", "final_test", "final-test"),
+        ("compare", None, "compare"),
+        ("infer", "baseline_eval", "infer"),
+        ("smoke", "baseline_train", "smoke"),
+    ],
+)
+def test_dataset_objective_groups(kind, objective, expected):
+    config = {"tracking": {"experiment_objective": objective}}
+    assert experiment_name(config, kind, dataset="All_640") == f"all-640_{expected}"
+
+
+def test_model_details_are_tags_and_do_not_split_groups():
+    cfg = {"train": {"batch": 16, "epochs": 50, "lr0": 0.001}}
+    first = experiment_name(cfg, "train", model="yolox-s", dataset="all-640")
+    cfg["naming"] = {"backbone": "R50", "neck": "fpn", "variant": "with_cbam"}
+    cfg["train"].update(batch=32, epochs=100, imgsz=960)
+    assert experiment_name(cfg, "train", model="yolo9-s", dataset="all-640") == first
+    assert first == "all-640_baseline"
+    assert model_tags(cfg, "yolo9-s") == {
+        "model.variant": "with-cbam", "model.backbone": "r50", "model.neck": "fpn",
+    }
+    assert model_tags({}, "yolo9_p2-s")["model.variant"] == "with-p2-head"
+    for bad in ("___", "../unsafe", "a/b", "한글"):
+        cfg["naming"]["variant"] = bad
+        with pytest.raises(ValueError):
+            model_tags(cfg, "yolo9-s")
+
+
+def test_explicit_experiment_names_override_automatic_groups():
+    cfg = {"tracking": {"experiment": "manual"}, "experiment_name": "preferred"}
+    for kind in ("train", "eval", "compare"):
+        assert experiment_name(cfg, kind, dataset="ds") == "preferred"
+        assert experiment_name({"tracking": cfg["tracking"]}, kind, dataset="ds") == "manual"
+    assert experiment_name({"purpose": "initial_baseline"}, "train", dataset="ds") == "ds_p2-init"
+    assert experiment_name({}, "eval", dataset="ds") == "ds_baseline-eval"
+
+
 def test_structured_run_names_and_logged_model_name():
     assert shorten_dataset_name("detect-person-all-640") == "all640"
     assert shorten_dataset_name("person-mini") == "mini"
-
-    cfg = {"train": {"batch": 16, "epochs": 50, "lr0": 0.001}}
-    keys = {"model": "YOLO9_P2-S", "dataset": "All_640"}
-    assert experiment_name(cfg, "train", **keys) == "yolo9-p2-s_all-640_baseline_bs16_lr1e-3_50ep"
-    cfg["naming"] = {"backbone": "R50", "neck": "fpn", "variant": "with_cbam"}
-    cfg["train"].update(batch=32, epochs=100, imgsz=960)
-    assert experiment_name(cfg, "train", **keys) == (
-        "yolo9-p2-s_r50_fpn_all-640_with-cbam_bs32_lr1e-3_img960x960_100ep"
-    )
-    for bad in ("", "../unsafe", "a/b", "한글"):
-        cfg["naming"]["variant"] = bad or "___"
-        with pytest.raises(ValueError):
-            experiment_name(cfg, "train", **keys)
 
     # MLflow 3.18.0 LoggedModel 이름 금지 문자(/ : . % " ') 제거 확인
     lm_name = format_logged_model_name("yolo9_p2-s", "run-003.best")
@@ -71,8 +104,8 @@ def test_run_time_seed_and_parallel_collision(tmp_path):
     assert format_run_name(start) == "2026-11-30-17-27-00-000000"
     with patch("tracking.layout.datetime") as clock:
         clock.now.return_value = start
-        first, _ = allocate(tmp_path, "model_data_baseline", "train", seed=42)
-        second, fields = allocate(tmp_path, "model_data_baseline", "train", seed=42)
+        first, _ = allocate(tmp_path, "data_baseline", "train", seed=42)
+        second, fields = allocate(tmp_path, "data_baseline", "train", seed=42)
     assert first.name == "2026-11-30-17-27-00-000000"
     assert second.name == "2026-11-30-17-27-00-000001"
     assert first.parent == second.parent == tmp_path

@@ -98,6 +98,22 @@ def test_record_config_diff_saves_same_change_as_tags(tmp_path: Path, monkeypatc
     assert tags["diff.summary"] == document["summary"]
 
 
+def test_ensure_experiment_reuses_group_created_by_concurrent_run(monkeypatch):
+    client = Mock()
+    client.get_experiment_by_name.side_effect = [
+        None,
+        SimpleNamespace(experiment_id="11", tags={"mlflow.experimentKind": EXPERIMENT_KIND}),
+    ]
+    error = mlflow.exceptions.MlflowException("duplicate")
+    error.error_code = "RESOURCE_ALREADY_EXISTS"
+    client.create_experiment.side_effect = error
+    monkeypatch.setattr(mlflow, "MlflowClient", lambda **kwargs: client)
+    select = Mock()
+    monkeypatch.setattr(mlflow, "set_experiment", select)
+    assert common.ensure_experiment(None, "ds_baseline") == "11"
+    select.assert_called_once_with("ds_baseline")
+
+
 def test_ensure_experiment_dataset_external_model_and_baseline_config(tmp_path: Path):
     tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     exp_id = common.ensure_experiment(tracking_uri, "person-detection/train")
