@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from train import resume
+from utils.file_io import sha256_file
 
 
 def test_resume_disallows_other_overrides():
@@ -55,6 +56,30 @@ def test_archive_best_keeps_the_first_copy(tmp_path: Path):
     assert resume.archive_best(run_dir, 50, tmp_path) == archived
     assert copy.read_bytes() == b"best at epoch 40"
     assert list(copy.parent.iterdir()) == [copy]
+
+
+def test_resume_archives_only_completed_extensions_and_rejects_conflicts(tmp_path):
+    folder = tmp_path / "weights"
+    folder.mkdir()
+    last = folder / "last.pt"
+    last.write_bytes(b"last before early stopping")
+    (tmp_path / "progress.json").write_text('{"epoch": 37}\n')
+    record = {"execution": {"status": "interrupted"}, "resumes": []}
+    state = resume.ResumeState(tmp_path, record, {}, last, sha256_file(last))
+    state.changes["train.epochs"] = {"from": 50, "to": 100}
+    assert resume.resume_checkpoint(state) == last
+    assert list(folder.iterdir()) == [last]
+
+    record["execution"]["status"] = "completed"
+    frozen = folder / "last-epoch-0037.pt"
+    assert resume.resume_checkpoint(state) == frozen
+    assert resume.resume_checkpoint(state) == frozen
+    assert not last.samefile(frozen)
+    frozen.write_bytes(b"another archived file")
+    with pytest.raises(ValueError, match="종료본"):
+        resume.resume_checkpoint(state)
+    assert frozen.read_bytes() == b"another archived file"
+    assert last.read_bytes() == b"last before early stopping"
 
 
 def test_resume_checks_required_files(tmp_path: Path):

@@ -234,6 +234,44 @@ def _mark_finished(run_dir: Path) -> None:
     rundir.write_record(run_dir, record)
 
 
+def test_extension_reads_frozen_last_and_leaves_best_separate(config, tmp_path, monkeypatch):
+    config["train"]["epochs"] = 50
+
+    def train(weights, data_yaml, options, loggers, *, on_start, **kwargs):
+        run = Path(options["project"]) / options["name"]
+        folder = run / "weights"
+        (run / "train_config.yaml").write_text("batch: 8\n")
+        if options["resume"]:
+            assert options["resume"] == str(weights)
+            assert weights == folder / "last-epoch-0050.pt"
+            assert weights.read_bytes() == b"finished 50"
+            on_start(51)
+            (folder / "last.pt").write_bytes(b"finished 100")
+            (folder / "best.pt").write_bytes(b"best 90")
+        else:
+            on_start(1)
+            (folder / "last.pt").write_bytes(b"finished 50")
+            (folder / "best.pt").write_bytes(b"best 40")
+            (run / "metrics.jsonl").write_text('{"epoch": 50}\n')
+        return {"save_dir": str(run)}
+
+    monkeypatch.setattr(checks, "check_dataset", lambda *args: tmp_path)
+    monkeypatch.setattr(runner, "train", train)
+    run = Path(pipeline.run_new(config, [], tmp_path)["save_dir"])
+    folder = run / "weights"
+    path = run.relative_to(tmp_path).as_posix()
+    pipeline.run_resume(path, [f"resume={path}", "train.epochs=100"], tmp_path)
+    attempt = rundir.read_record(run)["resumes"][0]
+    archived = folder / "last-epoch-0050.pt"
+    assert attempt["checkpoint"] == attempt["provenance"]["weights"] == {
+        "path": str(archived.relative_to(tmp_path)), "sha256": provenance.file_sha256(archived)
+    }
+    assert archived.read_bytes() == b"finished 50"
+    assert (folder / "best-epoch-0050.pt").read_bytes() == b"best 40"
+    assert (folder / "last.pt").read_bytes() == b"finished 100"
+    assert (folder / "best.pt").read_bytes() == b"best 90"
+
+
 def test_extended_resume_updates_epochs_and_keeps_previous_best(saved_run, tmp_path, monkeypatch):
     _mark_finished(saved_run)
     best = saved_run / "weights" / "best.pt"
@@ -551,15 +589,16 @@ def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monk
     saved = yaml.safe_load((run_dir / ".hydra/config.yaml").read_text())
     assert saved["model"]["model_class"] == "LibreYOLO9P2"
 
-    checkpoint = run_dir / "checkpoints" / "last.pt"
-    assert (run_dir / "weights").samefile(checkpoint.parent)
+    checkpoint = run_dir / "weights" / "last.pt"
+    assert checkpoint.parent.is_dir() and not checkpoint.parent.is_symlink()
+    assert not (run_dir / "checkpoints").exists()
     checkpoint.write_bytes(b"p2 checkpoint")
     folder = str(run_dir.relative_to(tmp_path))
     pipeline.run_resume(folder, [f"resume={folder}"], tmp_path)
 
     assert calls[1] == (checkpoint, str(checkpoint), None, "s")
     record = rundir.read_record(run_dir)
-    baseline_path = run_dir / "checkpoints/initial.pt"
+    baseline_path = run_dir / "weights/initial.pt"
     assert record["provenance"]["baseline_weights"] == {
         "path": str(baseline_path.relative_to(tmp_path)),
         "sha256": provenance.file_sha256(baseline_path),

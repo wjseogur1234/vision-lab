@@ -128,7 +128,10 @@ def test_resume_logger_reuses_run_without_relogging_initial_artifacts(
     monkeypatch.setattr(train_tracking.mlflow, "set_tracking_uri", lambda uri: calls.append(uri))
     monkeypatch.setattr(train_tracking.mlflow, "start_run", lambda **kw: calls.append(("start", kw)))
     monkeypatch.setattr(train_tracking.mlflow, "end_run", lambda **kw: calls.append(("end", kw)))
-    monkeypatch.setattr(train_tracking.mlflow, "log_artifact", lambda path: calls.append(Path(path).name))
+    monkeypatch.setattr(
+        train_tracking.mlflow, "log_artifact",
+        lambda path, artifact_path=None: calls.append((artifact_path, Path(path).name)),
+    )
 
     options = {"uri": "http://mlflow:5000"}
     if enabled is not None:
@@ -141,8 +144,8 @@ def test_resume_logger_reuses_run_without_relogging_initial_artifacts(
     assert calls == [
         "http://mlflow:5000",
         ("start", {"run_id": "id", "log_system_metrics": enabled}),
-        "metrics.jsonl",
-        "best.pt",
+        (None, "metrics.jsonl"),
+        ("checkpoints", "best.pt"),
         ("end", {"status": "FINISHED"}),
     ]
 
