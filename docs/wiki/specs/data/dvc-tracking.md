@@ -1,23 +1,30 @@
 ---
 type: spec
-version: "0.0.0-draft.29"
+version: "0.0.0-draft.30"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # DVC — 가공 데이터와 가중치 추적
 
-DVC는 큰 파일의 버전을 관리한다.
-git에는 파일 대신 `.dvc` 포인터만 올린다.
-포인터에는 파일의 md5 해시와 크기가 있다.
+Git에는 `.dvc` 포인터를 올린다.
+포인터에는 대상의 MD5와 크기가 있다.
+실제 파일을 복원하려면 해당 버전이 DVC 캐시에 있어야 한다.
+현재 이 프로젝트에는 DVC 원격 저장소가 없다.
+
+| 복원하려는 대상 | 필요한 자료 | 다음 확인 |
+|---|---|---|
+| [혼합·110 전용 v2](#2분할-v2) | 가공본, 공유 이미지 원본, 학습용 YAML의 포인터와 캐시 | `images/` 링크가 해당 원본에 연결되는지 확인한다 |
+| [기존 모델 평가](#2-명령) | 평가 레지스트리에 지정한 가중치 | 학습 모델은 해당 실행의 `run.json`도 확인한다 |
+| [중단된 학습 재개](../training/training-logging-design.md#재개-설정-이력) | 기존 실행 폴더와 `weights/last.pt` | 현재 재개용 파일은 50에폭 보존본과 별도로 관리한다 |
 
 > [!note] 근거
+> 2026-12-04에 DVC를 도입했다.
 > 2026-12-05에 기존 포인터와 `uv.lock`을 확인했다.
 > 2026-12-06에 `person-v3` 포인터 두 개를 등록했다.
-> 2026-12-04에 DVC를 도입했다.
 > 2026-12-07에 `detect-person-all` 관련 포인터 3개를 등록했다.
 > 2026-12-10에 `detect-person-all-640` 포인터 2개(`data/processed/`, `configs/data/`)를 확인해 반영했다.
 
@@ -141,7 +148,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 두 데이터셋의 라벨과 분할이 바뀌면 해당 포인터와 YAML을 함께 갱신한다.
 변경 전의 SHA-256 요약값과 DVC MD5는 계산 대상이 다르다.
 
-현재 프로젝트에 DVC 원격 저장소가 없다. 아래 명령은 DVC 캐시가 있는 별도 복구 환경에서 실행한다.
+아래 복원 명령은 DVC 캐시가 있는 별도 복구 환경에서 실행한다.
 `images` 링크가 없는 경우에만 새로 연결한다. 기존 링크와 원본은 유지한다.
 
 ```bash
@@ -155,6 +162,22 @@ for base in detect-person-all-640 detect-person-110-100k-640; do
   test -d "$dir/images"
 done'
 ```
+
+복원한 두 링크의 최종 경로를 확인한다.
+
+```bash
+docker compose run --rm lab sh -ec '
+for base in detect-person-all-640 detect-person-110-100k-640; do
+  target="data/processed/$base-2split-v2/images"
+  test -d "$target"
+  test "$target" -ef "data/processed/$base/images"
+  readlink -f "$target"
+done'
+```
+
+혼합과 110 전용 순서로 각 원본의 `images` 경로가 나온다.
+중간에 `-2split` 링크를 거쳐도 최종 폴더가 같으면 된다.
+검사가 멈추면 원본 복원 여부와 기존 링크의 대상을 확인한다.
 
 ## 2. 명령
 

@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.15"
+version: "0.0.0-draft.16"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -14,14 +14,17 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 정성적 평가 방법
 
-정성적 평가(Qualitative Evaluation)는 실제 장면에서 모델의 동작을 살핀다.
-사람이 정답과 예측을 대조해 실패 원인에 대한 가설을 세운다.
-검토할 이미지 선별과 상자 그리기는 자동화할 수 있다.
+정성 평가에서는 사람이 같은 장면의 정답과 예측을 대조한다.
+예를 들어 배경 이미지에 오검출이 많으면 실제 사람이 보이는지 먼저 살핀다.
+라벨 누락과 배경 사물의 오검출은 후속 조치가 다르다.
+
+[사례 선별](#2-검토할-이미지를-고른다)과 [상자 대조](#3-정답과-예측을-대조한다)를 마치면
+[검토 기록](#5-원인-가설을-기록하고-검증한다)에 관찰과 가설을 구분해 적는다.
 [정성 평가 요구사항](../../plans/phase_2/evaluation/evaluation-spec.md#26-정성-평가-task-07)
 
 ## 1. 확인할 질문을 정한다
@@ -48,12 +51,12 @@ updated: 2026-12-20
 같은 분할의 정답과 예측은 `image_id`로 찾는다.
 [메타데이터 저장 방식](../data/metadata-schema.md#2-저장-위치와-파일)
 
-새 평가 폴더를 `RUN_DIR`로 지정한다. 같은 버전의 메타데이터를 쓴다.
-프로젝트 루트에서 실행한다.
-미검출이 많은 군중 장면 5장의 ID와 검출 수를 출력한다.
+`RUN_DIR`에 완료된 val 평가 폴더의 프로젝트 상대 경로를 넣는다.
+아래 예시는 [기본 메타데이터 경로](../data/metadata-schema.md#2-저장-위치와-파일)를 쓴 실행용이다.
+프로젝트 루트에서 실행하면 미검출이 많은 군중 장면을 최대 5장 출력한다.
 
 ```bash
-docker compose run --rm -T lab python - "$RUN_DIR" <<'PY'
+docker compose run --rm -T lab python - "${RUN_DIR:?완료된 val 평가 폴더를 지정하세요}" <<'PY'
 import csv
 import hashlib
 import json
@@ -79,7 +82,12 @@ for row in sorted(crowd, key=lambda r: (-int(r["fn"]), r["file_name"]))[:5]:
 PY
 ```
 
-실행별 `qualitative/cases.csv`에서 선별한 `image_id`를 찾는다.
+출력 한 줄에서 `gt`는 정답 수, `fn`은 놓친 사람 수다.
+정상 종료했는데 출력이 없으면 미검출이 있는 군중 장면이 없다.
+해시 검사에서 멈추면 [생성 기록](../data/metadata-schema.md#비교할-메타데이터-고정)과 평가에 쓴 메타데이터를 대조한다.
+
+사례를 저장한 실행이라면 `qualitative/cases.csv`에서 같은 `image_id`를 찾는다.
+자동 선별 목록에 없으면 `per_image.csv`의 `file_name`으로 이미지를 찾는다.
 이전 3분할 P2의 예시는 `5748`이다. 당시 정답 108개 중 85개를 놓쳤다.
 새 검증셋에서는 같은 ID가 같은 장면인지 `file_name`으로 확인한다.
 새 실행의 `image_path`는 비어 있다. `file_name`으로 데이터셋 이미지를 찾는다.

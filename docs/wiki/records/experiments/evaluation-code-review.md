@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [evaluation, inference, libreyolo, code-review]
 phase: [2]
 sources: ["wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/qualitative-evaluation.md", "../src/infer/models.py", "../src/infer/pipeline.py", "../src/workflows/detection.py", "../src/eval/pipeline.py", "../src/eval/metrics.py", "../src/eval/comparison.py", "../src/eval/qualitative.py", "wiki/records/experiments/baseline-evaluation-report.md", "../src/eval/detection_comparison.py", "../src/eval/review_results.py", "../tests/scripts/eval/test_eval_configs.py"]
 created: 2026-12-19
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # LibreYOLO 추론·평가 코드 리뷰
@@ -16,10 +16,13 @@ updated: 2026-12-20
 > [혼합·110 전용 v2](baseline-evaluation-report.md#2분할-v2-검증-결과)는 데이터 검사를 마쳤다.
 > 전체 모델 재평가와 성능 차이 검증은 대기 중이다.
 
+지금 평가를 준비한다면 [비교 전 확인 사항](#현재-비교-전에-확인할-사항)부터 본다.
+수정 결과를 검토한다면 [검증 방법과 통과 기준](#4-유지할-구조와-검증-방법-cb-04-cb-07)을 본다.
+
 멘토링 발췌에는 파일명과 성능 측정값이 없다.
-2절은 발췌의 지적을 코드에서 확인한 내용이다.
-3절은 코드 검토에서 추가로 찾은 항목이다.
-우선순위는 프로젝트의 다음 평가를 기준으로 정했다.
+[2절](#2-멘토가-직접-지적한-부분)은 지적을 실제 코드와 대조한 결과다.
+[3절](#3-코드-리뷰에서-추가로-발견한-문제)은 검토 중 추가로 찾은 문제다.
+다음 평가에 미치는 영향으로 우선순위를 정했다.
 
 ## 1. 개선 우선순위
 
@@ -56,7 +59,7 @@ updated: 2026-12-20
 |---|---|
 | `metadata_build_hash`는 생성 시각을 포함한다 | 같은 입력과 조건으로 메타데이터를 다시 만들었을 때와 CSV 내용만 바뀌었을 때를 구분한다 |
 | 평가 구현 해시는 `metrics.py`를 대상으로 한다 | [추론](../../../../src/infer/models.py)과 [좌표 변환](../../../../src/utils/boxes.py)의 변경도 별도로 대조한다 |
-| 지연 측정의 장비·배치만 자동 비교한다 | 정확도 추론의 장비와 배치는 두 실행의 `inference`에서 확인한다 |
+| [지연 비교](../../../../src/eval/comparison.py)는 장비·배치 외에도 준비 횟수, 측정 장수, 분할과 표본 해시를 대조한다 | 정확도 추론의 장비와 배치는 두 실행의 `inference`에서 직접 확인한다 |
 
 후속 개선안은 [메타데이터 생성 기록](../../specs/data/metadata-schema.md#비교할-메타데이터-고정)과
 실제 집계에 쓴 표의 내용 해시를 구분하는 것이다.
@@ -160,6 +163,9 @@ CUDA에서는 두 구간의 시작과 끝에 각각 동기화한다.
 [FiftyOne 저장 뷰](../../specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 시각과 UUID로 연결한다.
 이 연결이 CSV 안의 메모를 보존하지는 않는다.
 [정성 평가 5절](../../specs/evaluation/qualitative-evaluation.md#5-원인-가설을-기록하고-검증한다)에도 이 동작이 적혀 있다.
+
+현재는 [정성 평가 기록](../../specs/evaluation/qualitative-evaluation.md#5-원인-가설을-기록하고-검증한다)에 실행 ID와 이미지 ID를 함께 남긴다.
+다시 선별하기 전에 수기 검토 내용이 보고서에 있는지 확인한다.
 
 **개선안**은 자동 선별 결과를 `cases.csv`에 두는 것이다.
 사람이 쓴 내용은 `reviews.csv`에 따로 보존한다.

@@ -1,25 +1,23 @@
 ---
 type: plan
-version: "0.0.0-draft.16"
+version: "0.0.0-draft.17"
 status: 진행
 tags: [plan, evaluation, inference, roadmap]
 phase: [2]
 sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_2/evaluation/error-analysis-strategy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Phase 2 통합 개발 계획
 
-Phase 2는 추론, 평가, API 설계를 다룬다.
-옛 Phase 2(추론, API)와 옛 Phase 3(테스트, 평가)를 2026-12-11에 합쳤다.
-이 페이지는 작업 순서, 작업 분해, 완료 조건을 적는다.
+다음 작업은 **같은 예측을 다시 평가해 지표가 일치하는지 확인하는 것**이다.
+두 v2 검증셋의 [데이터 검사](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)는 끝났다.
+[실행 순서](#3-실행-순서)의 2단계부터 진행한다.
 
-- 요구사항: [evaluation-spec](../evaluation/evaluation-spec.md)
-- 구조: [eval-inference-architecture](../../../specs/evaluation/eval-inference-architecture.md)
-- 평가 기준: [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md)
-- 메타데이터: [metadata-schema](../../../specs/data/metadata-schema.md)
-- API: [inference-api-spec](../inference/inference-api-spec.md)
+2026-12-11에 추론·API와 테스트·평가 계획을 Phase 2로 합쳤다.
+구현 범위는 [요구사항](../evaluation/evaluation-spec.md)에서 확인한다.
+코드 구조와 API 설계는 [문서 목록](#5-문서-목록)에서 찾는다.
 
 ## 1. 목적과 범위
 
@@ -72,6 +70,9 @@ Phase 2는 추론, 평가, API 설계를 다룬다.
 | 6 | 보고와 후속 설계 | 한계와 미확인 사항을 남긴다. API는 설계까지만 다룬다 |
 
 2~5단계의 v2 실측은 남아 있다.
+2단계에서 합계가 다르면 [예측 재사용 조건](../../../specs/evaluation/eval-inference-architecture.md#기존-예측-재사용)을 대조한다.
+같은 가중치와 라벨, 같은 신뢰도·IoU 기준을 썼는지 확인한다.
+원인을 확인할 때까지 모델 간 차이로 해석하지 않는다.
 [평가 완료 조건](../evaluation/evaluation-spec.md#4-완료-조건)을 확인한 뒤 후보를 논의한다.
 
 ## 4. 작업 분해와 완료 조건

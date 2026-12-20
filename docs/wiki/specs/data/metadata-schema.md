@@ -1,18 +1,27 @@
 ---
 type: spec
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.10"
 tags: [metadata, schema, slice-evaluation, dataset]
 phase: [2]
 sources: ["../src/data/metadata.py", "../src/eval/pipeline.py", "../src/eval/comparison.py", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 메타데이터 스키마
 
-평가 이미지와 정답 상자(GT)의 [메타데이터](../../GLOSSARY.md#조건별-평가와-오류-분석)를 정의한다.
-슬라이스 평가와 정성 평가에서 이 표를 읽는다.
-메타데이터는 모델·추론 결과와 따로 관리한다. 모델을 바꿔도 같은 표를 쓴다.
+[메타데이터](../../GLOSSARY.md#조건별-평가와-오류-분석)는 평가 이미지를 조건별로 묶을 때 쓴다.
+두 모델을 비교할 때는 [같은 표를 고정](#비교할-메타데이터-고정)해 쓴다.
+
+| 확인할 질문 | 읽을 파일과 열 | 한 행의 단위 |
+|---|---|---|
+| 군중 장면이 몇 장인가? | `images.csv`의 `density` | 이미지 한 장 |
+| 작은 보행자가 몇 명인가? | `objects.csv`의 `size_bucket` | 정답 상자 한 개 |
+| 같은 라벨로 만든 표인가? | `build.json`의 `inputs` | 입력 파일별 경로와 해시 |
+
+예를 들어 정답 상자가 3개인 이미지는 `images.csv`에 1행, `objects.csv`에 3행이 생긴다.
+배경 이미지는 `images.csv`에만 남는다.
+이미지 수는 두 표를 결합하기 전에 센다.
 
 - [메타데이터 생성 스크립트](../../../../scripts/data/build_metadata.py)는 [추출 코드](../../../../src/data/metadata.py)를 호출한다.
 - 쓰는 곳: [evaluation-protocol](../evaluation/evaluation-protocol.md), [eval-inference-architecture](../evaluation/eval-inference-architecture.md)
@@ -58,7 +67,7 @@ data/processed/metadata/<데이터셋>/
   혼합 val의 최대 ID는 30,110이다. 실제 이미지는 29,730장이다.
   ID를 행 번호로 쓰면 제외된 이미지부터 값이 어긋난다.
 
-`build.json`:
+`build.json`에서 생성 조건과 표의 행 수를 확인한다.
 
 | 키 | 내용 |
 |---|---|
@@ -191,7 +200,18 @@ data/processed/metadata/<데이터셋>/
 
 ## 6. 검사
 
-`build_metadata.py`는 쓰기 전에 다음을 확인한다. 하나라도 어기면 멈춘다.
+혼합 v2를 복원한 뒤 프로젝트 루트에서 다음 명령을 실행한다.
+[기본 설정](../../../../configs/prep/build_metadata.yaml)은 기존 표를 덮어쓰지 않는다.
+
+```bash
+docker compose run --rm lab python scripts/data/build_metadata.py
+```
+
+이미 표가 있으면 먼저 [생성 기록과 입력 해시](#비교할-메타데이터-고정)를 대조한다.
+표를 다시 만들면 같은 입력에서도 생성 시각이 바뀐다.
+
+`build_metadata.py`는 저장 전에 아래 조건을 검사한다.
+하나라도 어기면 생성을 중단한다.
 
 - 분할 COCO 파일의 모든 이미지가 `images.csv`에 1번씩 있다.
 - 모든 GT 상자가 `objects.csv`에 1번씩 있다.

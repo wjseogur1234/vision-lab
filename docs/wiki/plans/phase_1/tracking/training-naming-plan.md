@@ -1,18 +1,19 @@
 ---
 type: plan
-version: "0.0.0-draft.11"
+version: "0.0.0-draft.12"
 status: 완료
 tags: [training, mlflow, dvc, hydra]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-06
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 학습 이름 규칙 2차 구현과 검증
 
-이 페이지는 실행 기록의 현재 조회 방법을 먼저 설명한다.
-그 뒤에 2026-12-06의 2차 구현과 검증 기록을 둔다.
+기존 학습을 찾으려면 [실행 색인](../../../../../outputs/runs/detect/experiments.csv)에서 모델과 데이터셋을 고른다.
+같은 모델이 여러 번 나오면 `run_id`로 구분한다.
+번호로 폴더를 찾던 방식은 [2차 검증 이력](#2026-12-06-검증-기록)에 남겨 두었다.
 
 > [!note] 갱신됨 (2026-12-20)
 > 이관 전 [ADR-0011](../../../specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)의 번호와 현재 타임스탬프를 구분한다.
@@ -30,7 +31,9 @@ updated: 2026-12-20
 3. 학습은 `provenance.model`, 평가는 `model_id`를 확인한다.
    비교는 `source_models.run_a`와 `source_models.run_b`를 확인한다.
 
-아래 예시는 기존 YOLOX-S 학습의 마지막 에폭을 읽는다.
+다음 명령은 기존 YOLOX-S 실행의 상태와 마지막 에폭을 읽는다.
+프로젝트 루트에서 실행한다.
+로컬에 이 실행이 없으면 `R`에 색인에서 찾은 학습 폴더를 넣는다.
 
 ```bash
 R=outputs/runs/detect/2026-12-08-15-11-23-000000
@@ -38,8 +41,15 @@ docker compose run --rm lab cat "$R/run.json"
 docker compose run --rm lab tail -n 1 "$R/progress.json"
 ```
 
-최초 명령의 변경값은 `.hydra/overrides.yaml`에 있다.
-연장 후 설정은 `.hydra/config.yaml`에서 확인한다.
+예시의 [마지막 행](../../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/progress.json)에는 `epoch=100`과 `best_epoch=90`이 있다.
+학습은 100에폭에서 끝났고 검증 최고점은 90에폭이었다.
+
+| 확인할 값 | 실행 폴더 안의 파일 |
+|---|---|
+| 최초 명령에서 바꾼 값 | `.hydra/overrides.yaml` |
+| 연장 뒤의 목표 에폭 | `.hydra/config.yaml` |
+| 학습기가 실제 적용한 최초 설정과 최근 설정 | `train_config.initial.yaml`과 `train_config.yaml` |
+
 [평가용 최고점과 종료본](../baseline/baseline-spec.md#3-학습-조건과-평가용-가중치)을 구분한다.
 
 <details>

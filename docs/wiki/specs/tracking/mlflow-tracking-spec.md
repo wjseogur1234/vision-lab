@@ -1,21 +1,26 @@
 ---
 type: spec
-version: "0.5.0-draft.25"
+version: "0.5.0-draft.26"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-11-29
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # MLflow 실험 기록 규격
 
-모든 모델 학습과 평가의 MLflow 기록 기준을 정의한다.
-1~6절은 공통 규칙과 학습, 7절은 평가, 8절은 비교를 다룬다.
-[실험과 실행](../../GLOSSARY.md#학습과-실험-기록) · [모델 역할](../../GLOSSARY.md#모델-비교)
-학습 상태는 로컬의 `run.json`을 기준으로 본다.
-호환성 변경 사항은 학습 실행 기록 설계에 정리했다.
-[학습 실행 기록 설계](../training/training-logging-design.md#호환성-기준)
+학습 상태는 로컬 `run.json`에서 확인한다.
+여러 실행의 설정과 지표는 MLflow에서 비교한다.
+[실행 색인](../../plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인)에서 `mlflow_run_id`를 찾으면 같은 실행을 두 곳에서 대조할 수 있다.
+
+| 확인할 일 | 먼저 볼 기록 |
+|---|---|
+| 실행이 어느 실험에 속하는가? | [실험명 생성 규칙](#3-experiment-이름-규칙)과 [실행명·ID](#4-run-이름-규칙) |
+| 학습을 재개했는데 설정값이 그대로인가? | [변경 이력과 태그](#51-params와-metrics) · [재개 시 로거 동작](../training/training-logging-design.md#재개-시-로거-동작) |
+| 학습한 모델을 어떤 조건에서 평가했는가? | [평가 실행](#7-평가-run)과 [모델 역할](../../GLOSSARY.md#모델-비교) |
+| 두 모델의 차이를 어떻게 읽는가? | [비교 실행](#8-비교-run)의 두 입력과 변화량 |
+| 예전 기록의 파일명이 왜 다른가? | [학습 기록 호환성](../training/training-logging-design.md#호환성-기준) |
 
 ## 1. 적용 범위
 
@@ -163,19 +168,16 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ### 재개
 
-```bash
-docker compose run --rm lab python scripts/train/run_training.py \
-  resume="outputs/runs/detect/<timestamp>"
-```
+[재개 명령과 검사 조건](../training/training-logging-design.md#재개-설정-이력)을 먼저 확인한다.
+실행 폴더를 옮겼거나 기존 기록이 없으면 재개할 수 없다.
 
-재개할 때는 실행 폴더만 지정한다.
-중단된 학습은 저장된 설정과 실행 폴더의 `weights/last.pt`를 쓴다.
-완료한 학습을 연장하면 종료본을 고정한다.
-`resumes[].checkpoint`에는 그 파일의 경로와 SHA-256을 남긴다.
-`run.json`의 `mlflow.run_id`로 같은 MLflow Run을 연다.
-ID가 `null`이면 로컬에만 기록한다.
-기존 실행 기록이 없거나 이동한 폴더는 재개를 거부한다.
-[재개 설정 이력](../training/training-logging-design.md#재개-설정-이력)
+| 확인할 내용 | `run.json`에서 읽을 값 |
+|---|---|
+| 같은 MLflow 실행을 이어가는가? | `mlflow.run_id`가 있으면 해당 실행에 이어 쓴다. `null`이면 로컬에만 기록한다 |
+| 어떤 가중치에서 이어갔는가? | `resumes[].checkpoint`에서 경로와 SHA-256을 읽는다 |
+
+중단한 학습에는 `weights/last.pt`를 쓴다.
+완료한 학습의 목표를 늘리면 [연장 직전 종료본](../training/training-logging-design.md#학습-연장)을 보존한다.
 
 ## 5. 필수 기록 항목
 
@@ -190,6 +192,10 @@ Hydra 설정과 학습 파라미터, 학습 에폭을 MLflow에 기록한다. �
 | 학습률 | `learning_rate_group0` 등 | `lr/group0` 등 |
 | 검증 평균 정밀도 | `val_map50_95` | `val/mAP50-95` |
 | 검증 평균 재현율 | `val_ar100` | `val/AR100` |
+
+예를 들어 로컬 `val_map50_95`를 대조할 때는 MLflow에서 `val/mAP50-95`를 고른다.
+같은 실행의 같은 에폭을 비교한다.
+검증을 건너뛴 에폭에는 [검증값이 기록되지 않는다](../../records/libreyolo/libreyolo-metrics.md#1-기록-위치와-이름).
 
 학습용 COCO 호환 키는 같은 에폭의 기준값이 일치할 때만 제거한다.
 `AR_max_det`는 `max_det=100`이고 `AR100`과 같은 경우에만 생략한다.

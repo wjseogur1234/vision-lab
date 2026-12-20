@@ -1,20 +1,25 @@
 ---
 type: plan
-version: "0.0.0-draft.13"
+version: "0.0.0-draft.14"
 status: 진행
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 phase: [1, 2]
 sources: ["wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 기준선 정의
 
-보행자 검출의 기준선을 정의한다.
-기준선은 기준 모델과 학습·평가 조건을 묶은 비교 기준이다.
-현재는 기존 가중치로 평가 절차를 검증한다.
-모델별 강점과 약점은 같은 검증셋에서 비교한다.
+보행자 검출 모델을 고를 때는 검출 성능과 기기 속도를 함께 본다.
+기준 모델에 학습·평가 조건을 더한 것이 기준선이다.
+지금은 기존 가중치로 평가 절차를 검증한다.
+
+| 판단할 일 | 근거 | 남은 일 |
+|---|---|---|
+| 다시 평가할 가중치 선택 | [첫 50에폭 최고점](#3-학습-조건과-평가용-가중치) | 같은 v2 검증셋에서 5종을 평가한다 |
+| 기준 모델 선정 | [후보 2종](#21-후보-제안)의 기존 검증 결과 | v2 결과를 검토하고 `current_best`를 정한다 |
+| 배포 가능 여부 | [속도 목표](#42-속도-orin-nano)와 [합격 기준 초안](#5-합격-기준-제안) | 측정 조건을 정한 뒤 대상 기기에서 잰다 |
 
 > [!note] 갱신됨 (2026-12-20)
 > [학습 기록](../../../records/experiments/baseline-comparison-e50.md)은 기존 3분할의 검증 점수다.
@@ -114,9 +119,10 @@ updated: 2026-12-20
 ### 4.2 속도 (Orin Nano)
 
 목표는 Orin Nano에서 30 fps 이상이다.
-30 fps는 프레임당 33.3 ms다.
-Phase 2에서 지연 시간을 잰 장비는 RTX 5070 Ti다.
-Orin Nano의 속도는 별도로 측정해야 한다.
+프레임을 한 장씩 순서대로 처리한다면 한 장에 평균 1,000 ÷ 30 ≈ 33.3 ms를 쓸 수 있다.
+예를 들어 한 장에 40 ms가 걸리면 초당 25장만 처리한다.
+Phase 2의 지연 시간은 RTX 5070 Ti에서 쟀다.
+배포 목표 달성 여부는 Orin Nano에서 따로 확인한다.
 
 목표는 배포 조건에서 정했다(2026-12-11 사용자 확인).
 

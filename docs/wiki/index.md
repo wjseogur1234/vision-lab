@@ -1,24 +1,34 @@
 ---
 type: overview
-version: "0.8.0-draft.58"
+version: "0.8.0-draft.60"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Index
 
-처음 읽을 때는 [개요](overview.md)와 [용어집](GLOSSARY.md)을 본다.
-앞으로 할 일은 계획, 지금 코드가 따르는 구조와 규격은 스펙에서 찾는다.
-실험 결과와 조사 내용은 기록에서 찾는다.
-`outputs/`와 가공 데이터 링크는 로컬 자료가 필요하다.
-`127.0.0.1` 링크는 해당 서비스를 실행한 환경에서 연다.
-페이지의 Phase는 frontmatter의 `phase`에 적는다.
+vision-lab은 CCTV 영상에서 보행자를 검출한다.
+처음 참여한다면 [프로젝트 개요](overview.md)와 [환경 구성](../../README.md#환경-구성)부터 확인한다.
+
+| 할 일 | 시작할 곳 | 결과 확인 |
+|---|---|---|
+| 학습한 모델을 다시 평가한다 | [검증셋 준비](plans/phase_0/data/dataset-split-plan.md#현재-검증셋을-준비하는-방법) → [기존 가중치 평가](../../README.md#기존-가중치-평가) | [평가 지표](GLOSSARY.md#평가-지표) |
+| 새 모델을 학습한다 | [데이터 준비](overview.md#원자료에서-학습할-때) → [학습 명령](../../README.md#학습) | [실행 기록 조회](plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인) |
+| 두 모델의 차이를 분석한다 | [비교 조건](specs/evaluation/evaluation-protocol.md#10-비교-규칙) → [비교 명령](../../README.md#두-평가-실행-비교) | [수치 비교](specs/evaluation/quantitative-evaluation.md) · [이미지 검토](specs/evaluation/qualitative-evaluation.md) |
+
+계획은 앞으로 할 일과 완료 조건을 다룬다.
+스펙은 현재 구현을, 기록은 조사 시점의 결과를 설명한다.
+변경 이력은 [작업 기록](log.md)에서 찾는다.
+
+> [!note] 로컬 자료를 여는 방법
+> `outputs/`와 가공 데이터 링크는 해당 파일이 있는 환경에서 연다.
+> `127.0.0.1` 링크는 해당 서비스를 시작한 뒤 연다.
 
 ## 공통 — 개요, 용어
 - [overview](overview.md) — 프로젝트 목표와 진행 단계, 데이터 흐름, 실행 방법
-- [GLOSSARY](GLOSSARY.md) — 보행자 검출 용어 70개. 데이터, 실험 기록, 모델 비교, 추론, 정량·정성 평가
+- [GLOSSARY](GLOSSARY.md) — 보행자 검출 용어, 데이터와 모델 비교, 정밀도·재현율·F1 계산 예시
 
 ## 계획 — 요구사항, 작업 계획, 개선 전략
 상태는 `대기`, `진행`, `완료`, `보류`다. [plans 규칙](plans/AGENTS.md#상태)을 따른다.
@@ -56,7 +66,7 @@ updated: 2026-12-20
 - **진행** [inference-api-spec](plans/phase_2/inference/inference-api-spec.md) — 단일 이미지 검출 요청과 응답, 오류, 모델 수명 (설계 단계)
 
 ## 스펙 — 현재 구조, 코드, 규격, 결정
-중분류는 `specs/`의 주제 폴더와 같다: 데이터 `data/`, 학습 `training/`, 추론·평가 `evaluation/`, 실험 기록 `tracking/`, 결정 `adr/`. [specs 규칙](specs/AGENTS.md#주제-폴더)을 따른다.
+주제별 규격은 [코드와 설정](specs/AGENTS.md#코드와-문서)을 따른다. 설계 이유는 결정 기록에서 찾는다.
 
 ### 데이터
 - [raw-manifest](specs/data/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
@@ -98,7 +108,7 @@ ADR은 결정 당시의 근거를 보존한다.
 - [adr-0010-local-folder-matches-mlflow-run-name](specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md) — 로컬 실행 폴더명과 MLflow Run Name 1:1 일치. ADR-0011이 대체
 
 ## 기록 — 실험 결과, 데이터셋·라이브러리 조사
-중분류는 `records/`의 주제 폴더와 같다: 실험 결과 `experiments/`, 원본 데이터셋 `datasets/`, LibreYOLO `libreyolo/`. [records 규칙](records/AGENTS.md#주제-폴더)을 따른다.
+실험 결과를 인용할 때는 데이터 분할과 측정일을 함께 확인한다. 라이브러리 조사에는 확인 당시의 버전이 적혀 있다.
 
 ### 실험 결과
 - [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) — 학습 5건의 첫 50에폭과 전체 100에폭 비교, 에폭별 mAP와 실행 ID
@@ -113,6 +123,6 @@ ADR은 결정 당시의 근거를 보존한다.
 ### LibreYOLO
 - [libreyolo-models](records/libreyolo/libreyolo-models.md) — 학습 설정 모델 7개와 P2 초기 가중치 준비 방법
 - [libreyolo-dataset-formats](records/libreyolo/libreyolo-dataset-formats.md) — LibreYOLO 작업별 라벨 형식, 데이터셋 YAML과 폴더 구조
-- [libreyolo-metrics](records/libreyolo/libreyolo-metrics.md) — 학습 손실, COCO 지표, 신뢰도 기준값과 지표 별칭
+- [libreyolo-metrics](records/libreyolo/libreyolo-metrics.md) — 학습 기록 위치, 손실, COCO 지표, 신뢰도 기준값과 별칭
 - [libreyolo-mlflow](records/libreyolo/libreyolo-mlflow.md) — LibreYOLO의 MLflow 지원 범위와 도입 당시 검토 기록
 - [libreyolo-model-reference](records/libreyolo/libreyolo-model-reference.md) — LibreYOLO 모델 목록과 PyPI 배포 정보 (원자료)

@@ -1,17 +1,18 @@
 ---
 type: plan
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 status: 대기
 tags: [aihub-110, finetuning, person-detection]
 phase: [0, 1, 2]
 sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/training/training-logging-design.md", "wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-comparison-e50.md", "../configs/eval/models.yaml"]
 created: 2026-12-15
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # AI Hub 110 단계별 파인튜닝
 
-EXP-03은 혼합 학습 모델을 110에 맞춰 추가 학습한다.
+EXP-03은 혼합 학습 모델의 가중치만 가져와 새 학습을 시작한다.
+이전 학습의 옵티마이저와 학습률 일정을 이어받지 않는다.
 2단계는 [방법 A](aihub-110-only.md)와 같은 학습 목록을 쓴다.
 
 > [!question] 가설
@@ -25,7 +26,9 @@ EXP-03은 혼합 학습 모델을 110에 맞춰 추가 학습한다.
 > EXP-03의 110 추가 학습은 대기 중이다.
 
 첫 비교는 [현재 평가 레지스트리](../../../../../configs/eval/models.yaml)의 EXP-00과 시작점을 맞춘다.
-두 후보의 공통 파일명은 `weights/best-epoch-0050.pt`다.
+두 후보 모두 `weights/best-epoch-0050.pt`를 읽는다.
+파일명의 `0050`은 최고점을 고른 구간의 끝이다.
+두 모델이 실제로 최고점을 기록한 시점은 모두 30에폭이다.
 표의 시각 링크는 각 체크포인트의 DVC 포인터를 연다.
 
 | 모델 ID | 학습 실행 (KST) | 선택 에폭 | SHA-256 앞 12자 |
@@ -44,7 +47,9 @@ D-FINE-S의 두 최고점 파일은 해시가 같다. 같은 조건으로 중복
    P2 기본 설정은 빈 모델에 가중치를 옮긴다.
    학습된 P2 검출층까지 복원되는지 확인한다.
 3. 가중치를 갱신하기 전에 같은 검증 이미지로 추론한다.
-   1단계 모델과 예측이 다르면 로딩 경로부터 점검한다.
+   같은 추론 설정에서 1단계 모델과 예측을 대조한다.
+   결과가 다르면 추가 학습 전에 파일 해시와 P2 검출층 복원을 확인한다.
+   이 차이를 남겨 두면 초기화와 추가 학습의 영향을 구분하기 어렵다.
 4. 새 학습 실행을 만든다. 기존 실행은 보존한다.
    옵티마이저와 학습률 일정을 새로 시작한다.
    기존 실행의 에폭을 늘리는 `resume`은 쓰지 않는다.

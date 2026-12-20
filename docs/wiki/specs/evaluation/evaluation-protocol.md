@@ -1,22 +1,24 @@
 ---
 type: spec
-version: "0.0.0-draft.29"
+version: "0.0.0-draft.30"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
 sources: ["../src/eval/comparison.py", "../src/eval/pipeline.py", "../src/eval/detection_comparison.py", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 평가 프로토콜
 
-모델을 같은 조건으로 비교하는 규칙이다.
-모든 평가 Run은 이 규칙을 따른다.
-조건이 다른 두 결과는 비교하지 않는다.
+모델을 비교하기 전에 두 실행에서 같은 데이터와 판정 기준을 썼는지 확인한다.
+혼합 v2와 110 전용 v2는 각각 따로 비교한다.
 
-- 무엇을 만족해야 하는지: [evaluation-spec](../../plans/phase_2/evaluation/evaluation-spec.md)
-- 기준 모델과 합격 기준: [baseline-spec](../../plans/phase_1/baseline/baseline-spec.md)
-- 코드 구조: [eval-inference-architecture](eval-inference-architecture.md)
+1. [모델과 가중치](#3-평가-대상), [데이터 분할](#4-val과-test)을 고른다.
+2. [고정 조건](#5-고정-평가-조건)으로 평가하고 [짝짓기](#61-짝짓기) 결과를 확인한다.
+3. [비교 규칙](#10-비교-규칙)에서 자동 검사와 직접 대조할 항목을 구분한다.
+4. [정량 평가](quantitative-evaluation.md#6-결과를-기록한다)에 두 실행의 ID와 조건을 남긴다.
+
+[요구사항](../../plans/phase_2/evaluation/evaluation-spec.md) · [합격 기준 초안](../../plans/phase_1/baseline/baseline-spec.md) · [코드 구조](eval-inference-architecture.md)
 
 ## 1. 지표 이름
 
@@ -29,8 +31,10 @@ updated: 2026-12-20
 | `AP50-95` | IoU 0.50~0.95(0.05 간격) AP의 평균 | COCO 평가 |
 | `AP50` | IoU 0.50 AP | COCO 평가 |
 | `AP75` | IoU 0.75 AP | COCO 평가 |
-| `AP_small`, `AP_medium` | 크기 구간별 `AP50-95` | COCO 평가 |
-| `AR100` | 이미지당 예측 100개까지의 평균 재현율 | COCO 평가 |
+| `AP_small`, `AP_medium`, `AP_large` | 크기 구간별 `AP50-95` | COCO 평가 |
+| `AR1`, `AR10`, `AR100` | 이미지당 상위 예측을 각각 1·10·100개까지 쓸 때의 평균 재현율 | COCO 평가 |
+| `AR_small`, `AR_medium` | 해당 크기의 정답에 대해 IoU 0.50~0.95에서 구한 평균 재현율 | COCO 평가 |
+| `recall_small`, `recall_medium` | 고정 신뢰도와 짝짓기 IoU로 계산한 크기별 재현율 | 7절 |
 | `precision`, `recall`, `F1` | 고정 기준값에서 센 TP·FP·FN으로 계산 | 6절 |
 | `TP`, `FP`, `FN` | 고정 기준값의 짝짓기 결과 | 6절 |
 
@@ -171,6 +175,18 @@ LibreYOLO 1.8.0의 COCO 학습 검증 로그에서
 - 분모가 0이면 값은 `null`이다. 0으로 쓰지 않는다.
 - IoU는 COCO `bbox` `[x, y, w, h]`를 그대로 쓴다.
 
+예를 들어 정답이 하나이고 `conf_fixed=0.25`, `iou_match=0.50`이라고 하자.
+아래 세 예측의 IoU는 모두 같은 정답을 기준으로 잰 값이다.
+
+| 신뢰도 | IoU | 판정 | 이유 |
+|---:|---:|---|---|
+| 0.90 | 0.50 | TP | IoU가 기준값과 같아 짝이 된다 |
+| 0.80 | 0.85 | FP | 더 많이 겹치지만 이미 짝이 된 정답이다 |
+| 0.20 | 0.70 | 제외 | 신뢰도 기준에 못 미쳐 짝짓기 전에 빠진다 |
+
+결과는 TP 1개, FP 1개, FN 0개다.
+[정밀도와 재현율](../../GLOSSARY.md#평가-지표)은 각각 0.5와 1이다.
+
 ### 6.2 기준값
 
 | 항목 | 값 |
@@ -231,8 +247,15 @@ class가 1개라서 2×2 표로 적는다.
 | 범위 | 모델 호출 1회(전처리·추론·후처리 포함). 이미지 파일 읽기는 뺀다 |
 | 통계 | 평균, p50, p95 (ms) |
 
-- LibreYOLO 결과의 `speed`는 비어 있다. 지연 시간은 프로젝트 코드가 잰다.
-- GPU 시간은 CUDA 동기화 뒤에 잰다.
+[측정 코드](../../../../src/infer/pipeline.py)는 이미지 한 장의 모델 호출 전후에 CUDA를 동기화한다.
+이렇게 해야 GPU 연산이 끝나기 전에 측정을 마치는 일을 피할 수 있다.
+LibreYOLO 추론 결과의 `speed`는 비어 있어 프로젝트에서 직접 잰다.
+
+예를 들어 `p95_ms=25`라면 측정한 호출의 약 95%가 25 ms 안에 끝났다.
+나머지 호출은 더 오래 걸릴 수 있다.
+`p50_ms`는 중앙값, `mean_ms`는 산술 평균이다.
+세 값의 단위는 모두 ms/장이다.
+
 - [지연 측정](../../../../src/workflows/detection.py)을 켜면 지정한 분할 파일이 필요하다.
   파일이 없으면 모델을 불러오기 전에 멈춘다.
 - 정확도 추론(배치 16)의 지연 값은 참고만 한다. 비교에는 9절 값을 쓴다.
@@ -267,6 +290,8 @@ P2의 A는 학습한 YOLO9-S, B는 학습한 YOLO9-P2-S다.
    이 경우 AP 계산에 필요한 0.001 이상 0.25 미만 예측을 잃는다.
 3. 원본 예측을 만든 실행의 Git 커밋, 수정 여부와 라이브러리 버전을 확인한다.
    `protocol.implementation_sha256`의 대상은 `src/eval/metrics.py` 한 파일이다.
+   주석만 바꿔도 파일 해시가 달라져 두 실행의 비교가 중단된다.
+   이때 입력 조건이 맞으면 [기존 예측을 같은 평가 코드로 다시 집계](eval-inference-architecture.md#기존-예측-재사용)한다.
    추론·전처리·좌표 변환 코드의 차이는 따로 확인한다.
 4. DVC 포인터와 실제 이미지 파일의 일치 여부는 [DVC 검사](../data/dvc-tracking.md#2-명령)로 확인한다.
    포인터가 양쪽 모두 없으면 내용 해시 비교만으로 추적 여부를 보장할 수 없다.

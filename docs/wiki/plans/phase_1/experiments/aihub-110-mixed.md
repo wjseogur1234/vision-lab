@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 status: 대기
 tags: [aihub-110, sampling, person-detection]
 phase: [0, 1, 2]
 sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-12-15
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # AI Hub 110 중심 혼합 학습
@@ -27,14 +27,18 @@ EXP-02는 110과 101을 처음부터 함께 학습한다.
 [기존 혼합 학습](../../phase_0/data/dataset-split-plan.md)은 70,169장 중 110이 9,842장이다.
 나머지 60,327장은 101이다. 110의 비중은 약 14%다.
 [혼합 v2](../../../../../data/processed/detect-person-all-640-2split-v2.dvc)도 이 train을 유지한다.
-첫 실험은 110 비중을 70%로 제안한다.
-비율은 학습에 투입한 이미지 횟수를 기준으로 계산한다.
-같은 이미지를 두 번 쓰면 두 번 센다.
+첫 실험의 목표는 **이미지 투입 횟수 중 110의 비율 70%**다.
+같은 이미지를 두 번 쓰면 투입은 2회, 고유 이미지는 1장이다.
+따라서 원본 목록의 14%와 학습 중의 70%는 분모가 다르다.
 
 | 출처 | 목표 비율 | 10,000회 투입 예시 |
 |---|---:|---:|
 | 110 | 70% | 7,000회 |
 | 101 | 30% | 3,000회 |
+
+예를 들어 총 20,000회를 투입하면 110에 14,000회를 배정한다.
+9,842장을 한 번씩 쓰고 다시 섞어 4,158장을 더 뽑는다.
+중복을 제거하면 목표 비율과 총 학습량이 모두 달라진다.
 
 ## 2. 표본 추출 절차
 

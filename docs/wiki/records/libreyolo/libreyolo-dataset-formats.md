@@ -1,24 +1,27 @@
 ---
 type: record
-version: "0.2.5"
+version: "0.2.6"
 tags: [libreyolo, dataset, annotation]
 phase: [0]
 sources: ["wiki/records/libreyolo/libreyolo-model-reference.md", "wiki/GLOSSARY.md"]
 created: 2026-11-21
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
 # LibreYOLO 데이터셋 형식
 
-사용자가 제공한 공식 데이터셋 규격을 정리했다.
-[공식 데이터 형식 문서](https://www.libreyolo.com/docs/reference/dataset-formats)도 참고한다.
-제공 자료는 `dataset_schema.md`의 v1.6.0을 기준으로 밝힌다.
-프로젝트는 `libreyolo==1.8.0`을 지정한다.
-버전 차이는 실제 설치 환경에서 확인해야 한다.
-1.8.0에서 COCO JSON 검출 학습을 확인했다(2026-11-24, YOLOX).
+보행자 검출용 데이터를 준비할 때는 [공통 YAML](#공통-yaml)과
+[COCO 라벨 변환](../../plans/phase_0/data/dataset-split-plan.md#53-라벨-변환)을 먼저 확인한다.
+다른 작업은 [텍스트 라벨](#텍스트-라벨-공통-규칙), [픽셀 단위 작업](#픽셀-단위-작업), [이미지 쌍과 기타 작업](#이미지-쌍과-기타-작업)에서 찾는다.
+
+| 근거 | 확인 범위 |
+|---|---|
+| 사용자가 제공한 자료와 [공식 데이터 형식 문서](https://www.libreyolo.com/docs/reference/dataset-formats) | v1.6.0의 `dataset_schema.md`를 기준으로 한 형식 |
+| 프로젝트에 설치한 `libreyolo==1.8.0` | 2026-11-24에 YOLOX의 COCO JSON 검출 학습을 확인했다. 다른 형식은 설치 환경에서 별도 확인이 필요하다 |
+
 이 문서의 ‘데이터 분할’은 학습·검증·최종 평가용 구분이다.
 ‘인스턴스 분할’은 객체별 윤곽을 찾는 작업이다.
-[데이터 분할](../../GLOSSARY.md#데이터-분할) · [프로젝트 라벨 변환](../../plans/phase_0/data/dataset-split-plan.md#53-라벨-변환)
+[데이터 분할 용어](../../GLOSSARY.md#데이터-분할)
 
 > [!note] 갱신됨 (2026-11-24, 공식 문서 대조)
 > 2026-11-24 조사 당시 공식 사이트의 최신 버전은 1.8.0이었다.
@@ -69,6 +72,12 @@ annotations:
 names:
   0: person
 ```
+
+위 예시에서 검증 이미지와 정답 파일을 찾는 순서는 다음과 같다.
+
+1. `path`와 `annotations.val`을 이어 `dataset/annotations/val.json`을 연다.
+2. 이미지 항목의 `file_name`을 읽는다. 예를 들어 `street/001.jpg`다.
+3. `path`와 `val`에 이 값을 이어 `dataset/images/val/street/001.jpg`를 찾는다.
 
 `names`가 있으면 COCO의 클래스 이름과 일치해야 한다.
 `names`가 모델의 클래스 ID를 결정한다.

@@ -1,18 +1,20 @@
 ---
 type: plan
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.10"
 status: 진행
 tags: [api, inference, design]
 phase: [2]
 sources: ["wiki/specs/evaluation/eval-inference-architecture.md", "wiki/plans/phase_2/evaluation/evaluation-spec.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 추론 API 설계
 
-외부 시스템이 보행자 검출을 호출하는 인터페이스 설계다(TASK-09).
-Phase 2에서는 요청과 응답을 설계한다. 서버 구현과 배포는 범위 밖이다.
+외부 시스템은 이미지 한 장을 보내고 보행자 상자와 신뢰도를 받는다.
+이 문서는 **구현 전 API 설계안(TASK-09)**이다.
+현재 프로젝트에서 모델을 실행하려면 [기존 가중치 평가](../../../../../README.md#기존-가중치-평가)를 따른다.
+서버 구현과 배포는 Phase 2 범위 밖이다.
 
 > [!note] 갱신됨 (2026-12-20)
 > 현재 [모델 내보내기](../../../../../scripts/export/export_model.py)는 추론용 `.pt`를 만든다.
@@ -42,7 +44,8 @@ Phase 2에서는 요청과 응답을 설계한다. 서버 구현과 배포는 �
 
 ```mermaid
 flowchart LR
-    C[외부 시스템] -->|HTTP JSON| A[API 계층<br/>요청 검증, 오류 변환]
+    C[외부 시스템] -->|POST multipart/form-data| A[API 계층<br/>요청 검증, 오류 변환]
+    A -->|JSON 응답| C
     A --> E[추론 엔진<br/>infer.models, infer.pipeline]
     E --> L[(LibreYOLO)]
     R[configs/eval/models.yaml] --> A
@@ -54,7 +57,7 @@ flowchart LR
   둘 다 `lab` 이미지에 있다(2026-12-11 확인, MLflow 의존성). 구현할 때 `pyproject.toml`에 직접 의존성으로 적는다.
 - API 코드 위치 후보: `src/api/`(라우팅·검증), `scripts/api/serve.py`(설정 읽기·실행). 구현 Phase에서 정한다.
 
-엔진이 API 계층에 주는 인터페이스:
+API 계층은 다음 인터페이스로 엔진을 호출하도록 제안한다.
 
 | 함수 (제안) | 입력 | 출력 |
 |---|---|---|
@@ -75,7 +78,16 @@ flowchart LR
 
 ## 4. 검출 요청 `POST /v1/detect`
 
-`multipart/form-data`:
+검출 요청은 `multipart/form-data`로 보낸다.
+다음은 서버를 구현한 뒤 사용할 호출 예시다.
+제안한 주소에서 `GET /v1/health`가 `ready`를 반환하고,
+현재 폴더에 `frame.jpg`가 있다고 가정한다.
+
+```bash
+curl -sS -F 'image=@frame.jpg' -F 'conf=0.25' http://127.0.0.1:8000/v1/detect
+```
+
+`model_id`를 생략하면 서버에 적재한 모델을 쓴다.
 
 | 필드 | 형식 | 필수 | 기본값 | 검증 |
 |---|---|---|---|---|
@@ -91,7 +103,7 @@ flowchart LR
 
 ## 5. 검출 응답
 
-성공 (`200`):
+요청을 처리하면 HTTP 200과 다음 형식의 JSON을 반환한다.
 
 ```json
 {"schema_version": 1,
@@ -116,7 +128,8 @@ flowchart LR
 
 ## 6. 오류
 
-오류 응답 형식:
+모델이 아무것도 검출하지 않으면 HTTP 200과 빈 `detections` 목록을 받는다.
+이미지를 읽을 수 없을 때는 HTTP 400과 다음 응답을 받는다.
 
 ```json
 {"error": {"code": "invalid_image", "message": "이미지를 읽을 수 없습니다.", "request_id": "6f1c..."}}
@@ -133,7 +146,11 @@ flowchart LR
 | 500 | `inference_error` | 추론 중 예외가 났다 |
 | 503 | `model_unavailable` | 모델을 적재하는 중이거나 적재에 실패했다 |
 
-- 500 응답에 내부 경로나 스택을 넣지 않는다. 자세한 내용은 서버 로그에 쓴다.
+- 404를 받으면 `GET /v1/models`에서 모델 ID를 확인한다.
+- 409를 받으면 현재 적재한 모델을 확인한다. v1은 요청으로 모델을 교체할 수 없다.
+- 503을 받으면 `GET /v1/health`로 적재 중인지 실패했는지 확인한다.
+- 500을 조사할 때는 `request_id`로 서버 로그를 찾는다.
+  응답에는 내부 경로나 스택을 넣지 않는다.
 
 ## 7. 모델 수명
 

@@ -1,19 +1,26 @@
 ---
 type: spec
-version: "0.3.0-draft.21"
+version: "0.3.0-draft.22"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-04
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 학습 실행 기록 설계
 
-각 학습 실행의 로그와 설정을 한 폴더에서 확인한다.
-데이터 검사에서 실패해도 오류와 설정을 찾을 수 있어야 한다.
-실행 상태의 기준 기록은 로컬의 `run.json`이다.
-실행 간 지표와 설정은 MLflow에서 비교한다.
+학습이 멈추면 먼저 로컬 `run.json`의 상태를 읽는다.
+실패한 단계와 오류를 확인한 뒤 같은 폴더의 `log.txt`를 대조한다.
+
+| 상황 | 확인할 내용 |
+|---|---|
+| 새 실행 폴더가 생기지 않았다 | MLflow를 켰다면 [시작 전 서버 확인](#신규-학습의-서버-확인)과 콘솔 메시지를 본다 |
+| 데이터 검사에서 멈췄다 | `.hydra/config.yaml`의 데이터셋 이름과 [검사 대상](../../../../src/train/checks.py)을 대조한다 |
+| 학습이 중단됐다 | [재개 조건](#재개-설정-이력)을 확인하고 기존 폴더를 지정한다 |
+| 목표 에폭을 채웠고 더 학습하려 한다 | [학습 연장](#학습-연장)에서 새 목표와 보존할 가중치를 확인한다 |
+| MLflow 지표가 중간에 비었다 | `progress.json`의 같은 에폭과 [서버 연결 기록](#mlflow-연결)을 확인한다 |
+
 1차 구현은 사용자 1명과 GPU 1대를 기준으로 한다.
 MLflow는 현재 SQLite 구성을 사용한다.
 전처리 기록 경로는 별도 설계 항목으로 둔다.
@@ -40,24 +47,13 @@ MLflow는 현재 SQLite 구성을 사용한다.
 
 ## 학습 결과 폴더 이름
 
-모든 실행을 `outputs/runs/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
-`Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
-과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
-기본 실험명은 `<데이터셋>_<연구 목적>`이다. `experiment_name`으로 직접 지정할 수 있다.
-실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
+학습과 스모크 결과는 `outputs/runs/detect/<시각>/`에 남긴다.
+[실행 색인](../../plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인)의 `record`를 따라가면 `run.json`을 찾을 수 있다.
+같은 이름의 모델을 여러 번 학습했다면 `run_id`를 대조한다.
 
-| 실행 종류 | 저장 내용 |
-|---|---|
-| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `weights/`에 둔다. |
-| `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
-| `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
-| `compare` | 두 평가를 참조한다. `metrics.json`과 `comparison.csv`에 변화량을 남긴다. |
-| `smoke` | 검증용 학습 실행으로 분류한다. MLflow에 등록하지 않는다. |
-
-설정은 `.hydra/`, 상태·출처는 `run.json`, 실행 로그는 `log.txt`에서 읽는다.
-`kind`는 실행의 목적이고 `splits`는 실제 데이터 분할이다. 학습 중 검증을 위한 별도 실행은 없다.
-학습 재개는 원래 실행과 ID를 유지한다. 실행 목록 `experiments.csv`는 자동 갱신하고
-`EXPERIMENTS.md`는 연구자가 직접 편집한다.
+폴더의 시각 형식과 실행 종류별 파일은 [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)을 따른다.
+학습 에폭과 검증 결과는 같은 폴더에 쓴다.
+스모크는 로컬에만 기록한다.
 
 ## 실행 식별
 
@@ -120,8 +116,10 @@ MLflow의 학습 아티팩트 경로는 `checkpoints/best.pt`다.
 ### 재개 설정 이력
 
 신규 학습은 설정에 지정한 초기 가중치를 사용한다.
-재개 입력은 기존 실행 폴더 경로 하나다.
 `resume`의 기본값은 `null`이다.
+중단된 학습은 `<timestamp>`를 기존 실행 폴더 이름으로 바꿔 재개한다.
+[재개 검사](../../../../src/train/resume.py)는 이 폴더에서 설정과 체크포인트를 함께 찾는다.
+`resume`에 `.pt` 파일을 직접 지정하면 필요한 파일을 찾을 수 없다.
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
@@ -132,7 +130,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 시도를 시작하기 전에 다음을 검사한다.
 하나라도 맞지 않으면 재개를 거부한다.
 
-1. 재개 호출에 `resume` 외의 오버라이드가 없다. 예외는 학습 연장 값 2개다(아래).
+1. 재개할 때는 `resume`만 지정한다. [학습 연장](#학습-연장)에는 `train.epochs`와 `train.patience`도 허용한다.
 2. 선택한 폴더에 `run.json`, `.hydra/config.yaml`, `weights/last.pt`가 있다.
 3. 선택한 폴더의 저장소 루트 기준 상대 경로가 `run.json`의 `run_dir`과 같다.
 4. 폴더 잠금을 확보할 수 있다.
@@ -251,8 +249,8 @@ docker compose run --rm lab python scripts/train/run_training.py \
   model.weights="outputs/runs/detect/<timestamp>/weights/last.pt"
 ```
 
-두 번째 명령은 이전 가중치로 새 실행을 시작한다.
-이전 실행과 같은 모델 구조를 선택한다.
+위 명령은 기본 모델 `yolox-s`의 이전 가중치로 새 실행을 시작하는 예시다.
+다른 모델의 가중치를 쓸 때는 해당 구조와 호환되는 [모델 설정](training-architecture.md#9-configuration-관리-구조)을 먼저 확인한다.
 `provenance`에 시작 가중치의 경로와 SHA-256을 기록한다.
 `run.json`이 없는 기존 형식 폴더의 가중치도 이 방법으로 쓴다.
 LibreYOLO는 학습 체크포인트를 모델 가중치로 읽을 수 있다.

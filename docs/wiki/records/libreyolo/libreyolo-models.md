@@ -1,17 +1,25 @@
 ---
 type: record
-version: "0.2.0-draft.18"
+version: "0.2.0-draft.19"
 tags: [libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo/libreyolo-model-reference.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation/evaluation-protocol.md"]
 created: 2026-11-19
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # LibreYOLO 모델
 
-이 프로젝트의 첫 과제는 CCTV 보행자 검출이다.
-[101 단독 데이터셋과 혼합 데이터셋](../../GLOSSARY.md#가공-데이터셋)을 쓴다.
+CCTV 보행자 검출 모델을 새로 학습하려면 [설정 모델 7종](#phase-1-설정-모델)에서 ID를 고른다.
+이미 학습한 모델을 평가하려면 [평가 모델 ID](../experiments/baseline-evaluation-report.md#평가에-사용할-체크포인트)를 쓴다.
+
+| P2로 할 일 | 지정할 값 | 가중치 출처 |
+|---|---|---|
+| 새 학습 시작 | `model=yolo9_p2-s` | YOLO9-S에서 옮긴다. 새 P2 검출층은 학습해야 한다 |
+| 기존 모델 평가 | `model_id=yolo9_p2-s.04c4875f.best` | [레지스트리](../../../../configs/eval/models.yaml)가 가리키는 첫 50에폭 최고점 |
+| 중단한 학습 재개 | `resume=<실행 폴더>` | [해당 실행의 마지막 상태](../../specs/training/training-logging-design.md#재개-설정-이력) |
+
+학습에는 [101 단독 또는 혼합 데이터셋](../../GLOSSARY.md#가공-데이터셋)을 쓴다.
 50에폭 비교에는 혼합 데이터셋의 해상도 축소본을 썼다.
 
 ## 프로젝트 환경
@@ -38,7 +46,16 @@ updated: 2026-12-20
 
 ## Phase 1 설정 모델
 
-`configs/train/model/`에 등록한 모델 설정 7개다. `model=<ID>`로 고른다.
+[모델 설정 폴더](../../../../configs/train/model/)에 있는 파일명에서 `.yaml`을 뺀 값이 학습 모델 ID다.
+다음 예시는 프로젝트 루트에서 P2 설정만 출력한다.
+
+```bash
+docker compose run --rm lab python scripts/train/run_training.py model=yolo9_p2-s --cfg job --resolve
+```
+
+출력에서 `model.id`와 `model.model_class`를 확인한다.
+두 값은 각각 `yolo9_p2-s`와 `LibreYOLO9P2`다.
+가중치 파일명이 YOLO9-S인 이유는 [가중치 옮겨 받기](#yolo9_p2-s-가중치-옮겨-받기)에 있다.
 
 | 모델 ID | 계열 | 가중치 경로 | 가중치 준비 | 용도 |
 |---|---|---|---|---|

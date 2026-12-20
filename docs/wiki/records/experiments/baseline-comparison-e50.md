@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.12"
+version: "0.0.0-draft.13"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/data/dvc-tracking.md", "../configs/eval/models.yaml"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 기준선 모델 5종의 첫 50에폭과 100에폭 연장 결과
@@ -18,9 +18,12 @@ updated: 2026-12-20
 
 ## 1. 요약
 
-모델별로 첫 50에폭 중 검증 mAP50–95가 가장 높았던 가중치를 평가에 등록했다.
-이 구간에서 YOLO9-P2-S의 mAP50–95가 0.3450으로 가장 높았다.
-연장 후에도 동일한 검증셋에서 매 10에폭마다 측정했다.
+첫 50에폭에서 가장 높은 검증 mAP50–95는 YOLO9-P2-S의 0.3450이었다.
+100에폭까지 연장하자 5종 중 3종이 최고값을 갱신했다.
+평가 레지스트리에는 첫 50에폭 안에서 고른 가중치를 유지했다.
+
+표의 값은 모두 같은 검증셋에서 10에폭 간격으로 측정한 mAP50–95다.
+괄호는 해당 최고값을 기록한 에폭이다.
 
 | 모델 | 1~50에폭 최고값 (에폭) | 50에폭 값 | 1~100에폭 최고값 (에폭) | 100에폭 값 | 최고점 차이 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -31,7 +34,13 @@ updated: 2026-12-20
 | `yolox-s` | 0.2797 (40) | 0.2673 | 0.2888 (90) | 0.2620 | +0.0091 |
 
 최고점 차이는 전체 100에폭의 최고값에서 첫 50에폭의 최고값을 뺀 값이다.
-반올림 전에 계산했다. 두 구간은 첫 50에폭을 공유한다.
+반올림 전에 계산했으므로 표시된 값의 차이와 끝자리가 다를 수 있다.
+두 구간은 첫 50에폭을 공유한다.
+따라서 연장 후 성능이 떨어져도 두 구간의 최고점 차이는 음수가 될 수 없다.
+
+예를 들어 D-FINE-S의 최고점 차이는 0이다.
+30에폭의 0.3241을 넘지 못했다는 뜻이다.
+50에폭과 100에폭의 종료값은 각각 0.3019와 0.2872다.
 
 - YOLOX-S는 90에폭, YOLO9-S와 P2는 80에폭에서 최고값을 갱신했다.
 - D-FINE-S와 RF-DETR-S는 30에폭의 최고값을 유지했다.
@@ -43,6 +52,25 @@ updated: 2026-12-20
 [MLflow 실험 9](http://127.0.0.1:5000/#/experiments/9)의 이름은 `detect-person-all-640_baseline`이다.
 Run Name과 폴더명은 한국 시각이다. 시각 링크는 로컬 `progress.json`을 연다.
 구 학습 번호는 [이전 평가표](baseline-evaluation-report.md#기존-3분할-실험) 대조용이다.
+
+다음 예시는 로컬에 보존된 P2의 두 구간 최고점을 찾는다.
+프로젝트 루트에서 실행하면 `50 30 0.3450`과 `100 80 0.3546`을 출력한다.
+첫 열은 구간의 끝, 둘째 열은 최고 에폭, 셋째 열은 검증 mAP50–95다.
+
+```bash
+docker compose run --rm -T lab python - <<'PY'
+import json
+from pathlib import Path
+
+run = Path("outputs/runs/detect/2026-12-08-21-29-38-000000")
+with (run / "progress.json").open(encoding="utf-8") as stream:
+    rows = [json.loads(line) for line in stream]
+for limit in (50, 100):
+    valid = [r for r in rows if r["epoch"] <= limit and "val_map50_95" in r]
+    best = max(valid, key=lambda r: r["val_map50_95"])
+    print(limit, best["epoch"], format(best["val_map50_95"], ".4f"))
+PY
+```
 
 | 모델 | 실행 시각 (KST) | 평가 모델 ID | Registry 버전 | 구 학습 번호 |
 |---|---|---|---:|---|

@@ -1,17 +1,18 @@
 ---
 type: record
-version: "0.2.5"
+version: "0.2.6"
 tags: [dataset, aihub, cctv, bbox, tracking, segmentation]
 phase: [0]
 sources: ["wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
 # AI Hub 101 — 교통문제 해결을 위한 CCTV 교통 데이터(시내도로)
 
-이 프로젝트의 주 데이터셋이다. 첫 과제(보행자 검출)에는 `교통안전(Bbox)`를 쓴다.
-분할 방법은 [dataset-split-plan](../../plans/phase_0/data/dataset-split-plan.md)에 적는다.
+보행자 검출에는 시내도로 CCTV의 `교통안전(Bbox)`를 쓴다.
+원본 Validation 카메라 45대는 모두 Training에도 있다.
+같은 장소가 학습과 검증에 걸치지 않도록 [장소별로 다시 나눈다](../../plans/phase_0/data/dataset-split-plan.md#3-분할-방법-비교).
 
 > [!note] 근거
 > 2026-11-20에 `data/raw/`의 파일을 확인했다.
@@ -52,7 +53,10 @@ Bbox의 JPG와 라벨 대응은 [원본 manifest](../../specs/data/raw-manifest.
 
 ### 3.1 규모
 
-기준: 라벨 JSON에 등록된 수. 실제 파일 수는 2.1절에 있다.
+아래 표는 라벨 JSON에 등록된 수다.
+등록된 이미지 163,913장과 [실제 JPG](#21-실제-파일-수) 163,905장은 집계 기준이 다르다.
+[대응표](../../specs/data/raw-manifest.md#2026-11-24-생성-결과)에서 양쪽이 1대1로 맞는 수는 163,901장이다.
+누락된 원본과 후보가 여러 개인 항목을 따로 확인한다.
 
 | | Training | Validation |
 |---|---|---|
@@ -108,7 +112,12 @@ COCO와 비슷하지만 표준과 다르다. 최상위 키는 `info`, `images`, 
 }
 ```
 
-표준 COCO와 다른 점:
+예시의 `category_id`는 `[1, 7]`이다.
+`bbox`에서 같은 순서로 두 번째 상자를 고르면 보행자 좌표를 얻는다.
+[라벨 변환](../../plans/phase_0/data/dataset-split-plan.md#53-라벨-변환) 후에는 `[626.2, 533.1, 34.6, 91.9]`가 된다.
+마지막 두 값은 너비와 높이(px)다.
+
+아래 표는 원본 필드와 표준 COCO의 차이를 보여 준다.
 
 | 항목 | 이 데이터 | 표준 COCO |
 |---|---|---|

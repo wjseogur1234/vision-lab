@@ -1,17 +1,25 @@
 ---
 type: record
-version: "0.2.0-draft.10"
+version: "0.2.0-draft.11"
 tags: [dataset, aihub, cctv, bbox, video]
 phase: [0, 2]
 sources: ["wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/data/raw-manifest.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # AI Hub 110 — 어린이 보호구역 내 어린이 도로보행 위험행동 영상 데이터
 
-어린이 보호구역 CCTV 영상이다. 프레임별 XML에 객체의 경계 상자가 있다.
-첫 과제의 보행자 검출에 쓴다.
+어린이 보호구역 CCTV의 프레임별 XML에서 `person` 상자를 읽는다.
+원본 이미지가 JPG인지 MP4인지에 따라 라벨을 연결하는 방법이 다르다.
+
+| 보유 자료 | 연결 방법 | 연결한 프레임 |
+|---|---|---:|
+| JPG와 XML | [영상 폴더와 파일 이름](#3-파일-대응)을 대조한다 | 84,600장 |
+| XML과 MP4만 있는 영상 | [XML 번호를 MP4 프레임 번호로 변환](#7-mp4-프레임-대응)한다 | 26,700장 |
+
+합계 111,300장은 라벨과 연결한 전체 프레임 수다.
+[혼합 학습용 표본](#6-이-프로젝트에서의-쓰임)은 이 중 영상마다 38장을 골랐다.
 
 > [!note] 근거
 > 2026-11-20에 `data/raw/`의 파일을 확인했다.
@@ -111,8 +119,15 @@ Pascal VOC 형식이다. 프레임마다 XML 1개다.
 - 같은 이름의 MP4가 `원천데이터*/1.(CCTV|cctv)/clip/fall_down_N/` 아래에 있다.
 - MP4는 3840×2160, 15 fps, 450프레임이다. 30초다.
 - XML은 영상마다 `_00001`~`_00300`의 300개다. 30초에 300개라서 10 Hz다.
-- XML 번호 n은 MP4 프레임 `floor((n-1) × 1.5)`에 대응한다.
-  MP4 프레임 번호는 0부터 센다. 예: XML 163번은 MP4 243번이다.
+- XML 번호는 1부터, MP4 프레임 번호는 0부터 센다.
+  XML 한 칸은 MP4의 15 ÷ 10 = 1.5프레임에 해당한다.
+  XML 번호 n을 `floor((n-1) × 1.5)`로 변환한다. 소수점 아래는 버린다.
+
+| XML 번호 | 계산 | MP4 프레임 번호 |
+|---|---|---:|
+| 1 | 0 × 1.5 | 0 |
+| 2 | 1 × 1.5 | 1 |
+| 163 | 162 × 1.5 | 243 |
 
 확인 방법은 다음과 같다.
 

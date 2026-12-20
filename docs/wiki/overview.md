@@ -1,22 +1,26 @@
 ---
 type: overview
-version: "0.6.0-draft.42"
+version: "0.6.0-draft.43"
 tags: [overview]
 sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-11-16
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Overview — vision-lab
+
+vision-lab은 CCTV 영상에서 보행자의 위치를 찾는다.
+AI Hub 101과 110의 사람 상자를 한 클래스로 합친다.
+같은 검증 이미지에서 모델별 미검출과 오검출을 비교한다.
 
 > [!note] 갱신됨 (2026-12-20)
 > 모델 5종은 100에폭까지 학습했다. 혼합·110 전용 v2는 데이터 검사를 마쳤다.
 > 다음 단계는 [평가 지표 검증](specs/evaluation/evaluation-protocol.md#101-회귀-확인)이다.
 > [평가 보고서](records/experiments/baseline-evaluation-report.md)의 기존 점수는 3분할 결과다.
 
-이 페이지는 프로젝트 전체를 한 번에 설명한다.
-자세한 내용은 각 절의 링크를 따라 읽는다.
-처음 읽을 때는 [용어집](GLOSSARY.md)에서 같은 이름의 뜻을 구분한다.
+기존 모델을 검증하려면 [가중치 평가 순서](#기존-가중치로-평가할-때)를 따른다.
+새로 학습하려면 [원본부터 학습까지](#원자료에서-학습할-때)를 본다.
+`person`은 문맥에 따라 [클래스](GLOSSARY.md#검출-대상과-라벨) 또는 [데이터셋](GLOSSARY.md#가공-데이터셋)을 뜻한다.
 
 ## 1. 한눈에 보기
 
@@ -44,7 +48,11 @@ updated: 2026-12-20
 | Phase 2 | 추론, 평가 검증, 체크포인트 비교, API 설계 | 3분할 비교를 기록했다. 새 2분할 v2의 데이터 검사를 마쳤다. 모델 재평가는 대기 중이다. [평가 보고서](records/experiments/baseline-evaluation-report.md) · [API 설계](plans/phase_2/inference/inference-api-spec.md) |
 | Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
-지금까지 확인한 것은 다음과 같다.
+<details>
+<summary>이전 실험을 재현할 때 확인할 이력과 당시 경로</summary>
+
+아래 스크립트 이름과 데이터셋 이름은 실행 당시 기준이다.
+새 실행에는 [현재 명령](../../README.md#학습)을 쓴다.
 
 - 전체 `aihub101-ped-v2` 데이터셋을 만들었다.
 - `person-v3`의 분할별 집계가 v2와 일치했다. 기준 데이터와 학습용 YAML을 DVC에 등록했다. [2차 구현과 검증](plans/phase_1/tracking/training-naming-plan.md)
@@ -66,6 +74,8 @@ updated: 2026-12-20
   [P2 비교](records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교)는 학습한 YOLO9-S를 기준으로 삼았다.
   [모델별 파인튜닝 전후 비교](records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
+</details>
+
 ## 3. 전체 흐름
 
 ### 기존 가중치로 평가할 때
@@ -83,8 +93,10 @@ updated: 2026-12-20
 
 ### 원자료에서 학습할 때
 
-원본에서 학습 결과까지 일곱 단계를 거친다. 4번과 6번은 필요할 때만 실행한다.
-각 단계는 별도 스크립트로 실행한다. 이유: [ADR-0002](specs/adr/adr-0002-scripts-by-output-stage.md)
+[환경 구성](../../README.md#환경-구성)을 마친 뒤 프로젝트 루트에서 시작한다.
+[실행 명령](../../README.md#원본에서-새로-만들기)은 단계별로 나뉜다.
+[ADR-0002](specs/adr/adr-0002-scripts-by-output-stage.md)에 분리한 이유가 있다.
+4단계는 MP4만 있을 때, 6단계는 해상도를 줄일 때 실행한다.
 
 ```mermaid
 flowchart LR
@@ -112,9 +124,9 @@ flowchart LR
     TR --> MF[(MLflow)]
 ```
 
-| 순서 | 명령 | 만드는 것 | 자세한 문서 |
+| 순서 | 작업 또는 스크립트 | 만드는 것 | 자세한 문서 |
 |---|---|---|---|
-| 1 | 원본 연결 (README) | `data/raw/<데이터셋>` 심볼릭 링크 | [aihub-101-cctv](records/datasets/aihub-101-cctv.md) |
+| 1 | [원본 연결](../../README.md#환경-구성) | `data/raw/<데이터셋>` 심볼릭 링크 | [aihub-101-cctv](records/datasets/aihub-101-cctv.md) |
 | 2 | `scripts/data/build_raw_manifest.py` | 원본과 라벨의 대응표 | [raw-manifest](specs/data/raw-manifest.md) |
 | 3 | `scripts/data/propose_splits.py` | 장소별 분할 안 | [dataset-split-plan 4절](plans/phase_0/data/dataset-split-plan.md#4-분할-절차) |
 | 4 | `scripts/data/extract_child_frames.py` | 110 MP4에서 뽑은 JPG. MP4만 있는 영상에 쓴다 | [ADR-0007](specs/adr/adr-0007-video-frames-image-root.md) |
@@ -232,12 +244,17 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 | 기준선 학습 | `experiment=baseline` | `person-2split`, 기본 100에폭 | `outputs/runs/detect/` | `mlflow` |
 | [P2 기준 가중치 생성](../../configs/train/experiment/p2_baseline.yaml) | `experiment=p2_baseline` | `detect-person-all-640-2split`, 0에폭 | `outputs/runs/detect/` | `none` |
 
+처음에는 `person-mini-2split`과 초기 가중치를 준비한다.
+아래 명령은 MLflow 없이 한 에폭을 학습한다.
+
 ```bash
-docker compose run --rm lab python scripts/train/run_training.py experiment=smoke                             # 서버 없이 실행
-docker compose up -d mlflow                                                                             # MLflow 서버
-docker compose run --rm lab python scripts/train/run_training.py experiment=baseline                          # person-2split 기준선
-docker compose run --rm lab python scripts/train/run_training.py experiment=baseline data=detect-person-all-640  # 이전 3분할 학습 조건을 지정할 때
+docker compose run --rm lab python scripts/train/run_training.py experiment=smoke
 ```
+
+종료 로그의 저장 경로에서 `run.json`과 `progress.json`을 확인한다.
+기준선 학습은 [학습 명령](../../README.md#학습)을 따른다.
+기존 3분할 학습을 재현할 때만 해당 데이터셋을 지정한다.
+예를 들어 혼합 축소본은 `data=detect-person-all-640`이다.
 
 - `p2_baseline`은 가중치를 옮긴 직후의 상태를 저장한다. 50에폭 학습과 구분한다.
 - 스모크 학습은 실험명에 `smoke`를 포함한다.
@@ -347,19 +364,12 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 ## 9. 읽는 순서
 
-처음 읽는 사람은 다음 순서를 따른다.
-
-1. 이 페이지
-2. [aihub-101-cctv](records/datasets/aihub-101-cctv.md) — 데이터 구조
-3. [dataset-split-plan](plans/phase_0/data/dataset-split-plan.md) — 분할과 데이터셋 생성
-4. [training-architecture](specs/training/training-architecture.md) — 학습 코드 구조
-5. [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 기록 규격
-6. [training-logging-design](specs/training/training-logging-design.md) — 실행 폴더, 로그, 재개 설계
-7. [phase2-plan](plans/phase_2/roadmap/phase2-plan.md) — 추론·평가 작업과 완료 조건
-8. [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개와 비교 조건
-9. [정량 평가 방법](specs/evaluation/quantitative-evaluation.md) — 전체와 환경별 성능 비교
-10. [정성 평가 방법](specs/evaluation/qualitative-evaluation.md) — 검토할 장면 선별과 실패 원인 분석
-11. [학습 비교](records/experiments/baseline-comparison-e50.md) · [평가 보고서](records/experiments/baseline-evaluation-report.md) — 학습 이력, v2 검증 기준과 과거 성능
-12. [error-analysis-strategy](plans/phase_2/evaluation/error-analysis-strategy.md) — 실패 사례와 후속 실험
+| 알고 싶은 내용 | 먼저 읽을 문서 | 이어서 볼 문서 |
+|---|---|---|
+| 어떤 이미지와 라벨을 쓰는가? | [101 시내도로](records/datasets/aihub-101-cctv.md) · [110 보호구역](records/datasets/aihub-110-child-zone.md) | [분할과 데이터셋 생성](plans/phase_0/data/dataset-split-plan.md) |
+| 학습은 어떻게 실행하고 재개하는가? | [학습 구조](specs/training/training-architecture.md) | [실행 폴더와 재개](specs/training/training-logging-design.md) · [MLflow 기록](specs/tracking/mlflow-tracking-spec.md) |
+| 평가 조건과 남은 작업은 무엇인가? | [Phase 2 작업 순서](plans/phase_2/roadmap/phase2-plan.md#3-실행-순서) | [비교 조건](specs/evaluation/evaluation-protocol.md) |
+| 어떤 성능을 측정했는가? | [학습 중 검증](records/experiments/baseline-comparison-e50.md) | [검증 현황과 과거 평가](records/experiments/baseline-evaluation-report.md) |
+| 모델이 놓친 보행자를 어떻게 찾는가? | [정량 평가](specs/evaluation/quantitative-evaluation.md) · [정성 평가](specs/evaluation/qualitative-evaluation.md) | [실패 사례와 후속 실험](plans/phase_2/evaluation/error-analysis-strategy.md) |
 
 전체 목록은 [index](index.md)에 있다.

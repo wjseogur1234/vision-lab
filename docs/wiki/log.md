@@ -1,15 +1,33 @@
 ---
 type: overview
-version: "0.15.0-draft.103"
+version: "0.15.0-draft.105"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Log
 
-최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+최근 변경부터 기록한다.
+현재 절차는 [목차](index.md)에서 찾는다.
+이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
+[기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-21] query | 위키 전반의 작업 안내와 검증 예시 정리
+
+- [기술 문서 작성 입문](https://datawhalechina.github.io/easy-vibe/ko-kr/appendix/9-engineering-excellence/technical-writing.html)을 참고했다.
+  [목차](index.md)와 [개요](overview.md)에서 작업별 시작점과 확인할 결과를 연결했다.
+- 계획은 [실험별 대조군](plans/phase_1/experiments/aihub-110-comparison.md)과 [평가 완료 조건](plans/phase_2/evaluation/evaluation-spec.md#4-완료-조건)을 구분했다.
+  [API 설계](plans/phase_2/inference/inference-api-spec.md)에 제안 요청과 오류별 확인 절차를 추가했다.
+- 스펙은 [데이터 복원](specs/data/dvc-tracking.md#2분할-v2), [학습 재개](specs/training/training-logging-design.md#재개-설정-이력), [설정 차이](specs/tracking/experiment-classification-log-design.md#92-비교-규칙과-무시-키), [평가 비교](specs/evaluation/evaluation-protocol.md#10-비교-규칙)의 확인 방법을 보완했다.
+- 기록은 [원본 라벨 대응](records/datasets/aihub-110-child-zone.md#3-파일-대응), [학습 최고점 계산](records/experiments/baseline-comparison-e50.md#실행과-가중치-찾기), [학습용·평가용 모델 ID](records/libreyolo/libreyolo-models.md)를 예시로 설명했다.
+- [설계 템플릿](.templates/design-spec-template.md)과 [결정 기록 템플릿](.templates/adr-template.md)에 독자, 제약, 예외와 검증 근거를 작성하는 방법을 추가했다.
+
+## [2026-12-21] query | 학습 기록과 평가 지표 읽기
+
+- [LibreYOLO 학습 지표](records/libreyolo/libreyolo-metrics.md)에서 변환 전후의 파일과 지표 이름을 구분했다.
+- [용어집](GLOSSARY.md#평가-지표)에 정밀도·재현율·F1 계산 예시와 `null` 조건을 추가했다.
 
 ## [2026-12-20] lint | 검증셋 공통 표본과 평가 재현 조건 확인
 

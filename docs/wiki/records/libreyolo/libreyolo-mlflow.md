@@ -1,18 +1,22 @@
 ---
 type: record
-version: "0.2.5"
+version: "0.2.6"
 tags: [libreyolo, mlflow, experiment-tracking]
 phase: [1]
 sources: ["wiki/records/libreyolo/libreyolo-model-reference.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-11-24
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
 # LibreYOLO MLflow 연동
 
-LibreYOLO의 MLflow 지원 여부와 도입 방법을 조사했다.
-이 페이지에는 도입 당시의 조사 결과를 남긴다.
-[실험과 실행](../../GLOSSARY.md#학습과-실험-기록)의 현행 규칙은 [MLflow 기록 규격](../../specs/tracking/mlflow-tracking-spec.md)을 따른다.
+LibreYOLO 1.8.0은 Python API로 `MLflowLogger`를 연결할 수 있다.
+아래 예시는 도입 당시 로거의 동작을 조사한 기록이다.
+
+> [!note] 갱신됨 (2026-12-20)
+> MLflow 추적을 켠 실행은 [프로젝트 서버](../../specs/tracking/mlflow-tracking-spec.md#프로젝트-서버-설정)에 기록한다.
+> [실험과 실행](../../GLOSSARY.md#학습과-실험-기록)을 찾을 때는 [현재 실험명](../../specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)을 쓴다.
+> 에폭별 지표는 [현재 기록 형식](../../specs/training/training-architecture.md#현재-학습-실행의-기록-형식)의 `progress.json`에서 확인한다.
 
 > [!note] 근거 (2026-11-24)
 > 설치된 `libreyolo==1.8.0` 코드와 [Experiment loggers 문서](https://www.libreyolo.com/docs/train/loggers)를 확인했다.
@@ -30,7 +34,9 @@ LibreYOLO의 MLflow 지원 여부와 도입 방법을 조사했다.
 CLI에는 logger 옵션이 없다. `libreyolo train --help`에는 `--log-interval`만 있다.
 그래서 Python API로 학습한다.
 
-아래는 조사 당시의 예시다. 프로젝트의 값은 [mlflow-tracking-spec](../../specs/tracking/mlflow-tracking-spec.md)을 따른다.
+아래는 모델 객체 `model`을 준비했다고 가정한 당시의 코드 예시다.
+`sqlite:///mlflow.db`는 명령을 실행한 작업 폴더에 로컬 DB를 만든다.
+프로젝트 서버에 기록할 때는 [학습 명령](../../../../README.md#학습)을 쓴다.
 
 ```python
 from libreyolo.training import MLflowLogger
@@ -65,7 +71,7 @@ model.train(
 > [!note] 갱신됨 (2026-11-26 시험)
 > 1.8.0은 `results.csv`, `summary.json`을 만들지 않는다. `metrics.jsonl`을 쓴다.
 > 그래서 기본 logger는 `train_config.yaml`만 올린다.
-> 프로젝트는 상속한 logger로 `metrics.jsonl`을 올린다. ([training-architecture 10.1절](../../specs/training/training-architecture.md#101-mlflow-시험-결과-2026-11-26))
+> 당시 프로젝트는 기본 로거를 상속해 `metrics.jsonl`을 올렸다. ([training-architecture 10.1절](../../specs/training/training-architecture.md#101-mlflow-시험-결과-2026-11-26))
 
 - 검증 결과 그림은 올리지 않는다.
 - 학습 중에 logger가 실패하면 그 logger만 꺼진다. 학습은 계속된다.
@@ -105,8 +111,8 @@ model.train(
 ## 6. 결정 이력
 
 > [!note] 갱신됨 (2026-12-12)
-> 학습은 `person-detection/train`에 기록한다.
-> 평가는 `person-detection/eval`에 기록한다.
+> 당시 학습은 `person-detection/train`에 기록했다.
+> 평가는 `person-detection/eval`에 기록했다.
 > 실행 폴더 이름을 MLflow 표시 이름으로 쓴다.
 > 스모크 학습은 로컬에만 기록한다. [ADR-0011](../../specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)
 

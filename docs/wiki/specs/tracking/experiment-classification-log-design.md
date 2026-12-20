@@ -1,19 +1,19 @@
 ---
 type: spec
-version: "0.6.7"
+version: "0.6.8"
 tags: [mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [2]
 sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
 
-보행자 검출 실험의 분류, 로컬 파일과 MLflow 기록을 정의한다.
-[실험과 실행](../../GLOSSARY.md#학습과-실험-기록)의 관계는 3절, 폴더와 표시 이름은 4절에서 다룬다.
-MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model Registry`) 연동 기준도 함께 정의한다.
-사용자는 2026-12-11에 실험 분류와 로그 분리 규칙을 승인했다. [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md)
+평가 결과에서 원본 학습과 가중치를 찾으려면 [실행 연결 예시](#8-experiment-lineage-structure)를 본다.
+두 실행의 조건이 달라졌다면 [설정 차이](#9-configuration-diff-specification)를 확인한다.
+[실험과 실행](../../GLOSSARY.md#학습과-실험-기록)의 구분은 3절, 실행명은 4절에서 다룬다.
+6절은 MLflow 3.18.0의 Datasets와 Models(`LoggedModel`, `Model Registry`) 연동을 설명한다.
 
 > [!note] 갱신됨 (2026-12-20)
 > 1절과 10절의 초기 설계는 당시의 진단과 도입 이력이다.
@@ -139,10 +139,12 @@ MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 이름은 실�
 
 ### 3.2 Run 생성 및 상태 수명주기
 
-- **독립 실행 = 개별 Run**:
-  - 신규 학습 1회 = `train` Run 1개. 학습 재개(`resume`)만 기존 `mlflow.run_id`에 이어서 기록한다.
-  - 모델 1개 × 분할 1개 × 추론·평가·후처리 조건 1세트 = `eval` Run 1개.
-  - 두 평가 실행의 변화량을 계산할 때마다 `compare` 실행을 새로 만든다.
+| 작업 | 실행을 구분하는 기준 |
+|---|---|
+| 새 학습 | 학습 한 번에 `train` 실행 한 건을 만든다 |
+| 기존 학습 재개 | 원래 실행에 시도를 추가한다. MLflow를 썼다면 기존 `mlflow.run_id`를 유지한다 |
+| 독립 평가 | 모델 하나, 분할 하나, 추론·평가·후처리 조건 한 조합마다 `eval` 실행을 만든다 |
+| 평가 비교 | 두 평가의 변화량을 계산할 때마다 `compare` 실행을 새로 만든다 |
 
 로컬 스키마 2의 최상위 `status`는 실행 전체 상태다.
 학습은 최초 시도 `execution`과 재개 이력 `resumes`를 보존한다.
@@ -371,8 +373,14 @@ flowchart LR
   `name`, `resume`, `run_dir`, `output_root`, `project`, `log_level`, `log_levels`, `tracking.uri`, `tracking.description`, `tracking.baseline_run_id`, `tracking.current_best_run_id`.
 - 학습 Run은 `config.yaml` 전체(무시 키 제외)를 비교한다.
 - 평가는 해당 평가 설정을 비교한다. 학습 조건은 원본 학습 기록을 열어 확인한다.
-- 기준 실행이 없거나 설정을 읽지 못해도 `change_count`는 0일 수 있다.
-  [설정 차이 계산](../../../../src/tracking/config_diff.py)의 `status`를 먼저 확인한다.
+
+`change_count=0`일 때는 [설정 차이 계산](../../../../src/tracking/config_diff.py)의 `status`부터 확인한다.
+
+| `status` | 0의 의미 | 확인할 일 |
+|---|---|---|
+| `ok` | 비교한 키에서 차이가 없다 | 제외한 키와 모델의 가중치 출처를 따로 본다 |
+| `no_baseline` | 비교 대상을 지정하지 않았다 | `tracking.baseline_run_id`를 확인한다 |
+| `baseline_config_unavailable` | 기준 설정을 읽지 못했다 | 기준 실행의 로컬 설정과 MLflow 아티팩트를 확인한다 |
 
 ### 9.3 파일 형식 (`<run_dir>/.hydra/config_diff.json`)
 

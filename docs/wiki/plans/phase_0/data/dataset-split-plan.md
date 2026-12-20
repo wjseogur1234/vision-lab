@@ -1,26 +1,29 @@
 ---
 type: plan
-version: "0.3.0-draft.18"
+version: "0.3.0-draft.19"
 status: 진행
 tags: [dataset, split, preprocessing, coco]
 phase: [0]
 sources: ["wiki/specs/data/raw-manifest.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
 
+기존 모델을 비교할 때는 학습에 쓴 `train`을 그대로 둔다.
+101은 같은 장소를, 110은 같은 촬영 묶음을 한 분할에 둔다.
+그래야 같은 장면이 학습과 검증 양쪽에 들어가는 일을 줄일 수 있다.
+
 > [!note] 2026-12-20 변경
-> [2분할](../../../overview.md#42-분할)의 최초 목표는 train 70%, val 30%다.
-> 아래 3분할 배정은 기존 실험을 재현할 때 쓴다.
-> 새 배정은 기존 train을 유지한다.
-> 기존 val과 test의 장소와 촬영 묶음을 합쳤다.
-> 평가용 v2에서는 학습 영상과 연결된 촬영 묶음을 val에서 제외했다.
+> [2분할](../../../overview.md#42-분할)의 최초 목표는 양성 이미지 기준 train 70%, val 30%다.
+> 평가용 v2는 기존 val과 test를 합쳤다.
+> 이 중 학습 영상과 연결된 촬영 묶음을 제외했다.
 > 제외 뒤 비율을 다시 맞추지 않았다.
+> 아래 3분할 배정은 기존 실험을 재현할 때 쓴다.
 > [검증 결과](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)
 
-### 현재 검증셋을 준비하는 방법
+## 현재 검증셋을 준비하는 방법
 
 | 시작점 | 절차 | 보존할 항목 |
 |---|---|---|
@@ -28,14 +31,16 @@ updated: 2026-12-20
 | 학습 때 쓴 기존 3분할이 있다 | [val과 test 통합](../../../../../scripts/data/merge_validation.py) 후 [검증 촬영 묶음 제외](../../../../../scripts/data/filter_validation.py)를 적용한다 | train 라벨과 이미지, 원본 3분할 |
 | 원자료로 새 실험을 만든다 | 4~6절을 참조해 [새로 생성](../../../../../README.md#원본에서-새로-만들기)한다 | 기존 평가용 버전과 실행 기록 |
 
-`aihub101-ped-v2`는 101의 장소 배정안 이름이다.
-`-2split-v2`는 검증 촬영 묶음을 제외한 가공본이다.
+| 이름에 `v2`가 있는 경우 | 확인할 내용 |
+|---|---|
+| `aihub101-ped-v2` | 101 장소 배정안이다. [장소별 수](#42-장소별-수)를 검토한다 |
+| `detect-person-all-640-2split-v2` | 혼합 평가용 가공본이다. train 70,169장과 val 29,730장을 [검사 결과](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)와 대조한다 |
+
 원본에서 표본을 다시 추출하면 기존 학습 때의 표본과 달라질 수 있다.
 [제외 정책](../../../../../configs/prep/exclusions/aihub110-duplicates-v1.yaml)과
 [결과 확인 절차](../../../../../README.md#기존-학습을-유지한-평가용-v2)를 참조한다.
 
-101은 장소별로, 110은 촬영 묶음별로 분할한다.
-101 단독 배정은 4절, 혼합 데이터셋 배정은 6절에 있다.
+101 단독 배정은 [4절](#4-분할-절차), 혼합 배정은 [6절](#6-ai-hub-110-사용-계획)에 있다.
 [데이터 분할](../../../GLOSSARY.md#데이터-분할) · [가공 데이터셋](../../../GLOSSARY.md#가공-데이터셋)
 
 > [!note] 상태 (2026-11-29)
@@ -241,9 +246,14 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 5.3 라벨 변환
 
-라벨 형식은 COCO JSON으로 정한다(2026-11-21). YOLO TXT는 쓰지 않는다. 이유: [ADR-0001](../../../specs/adr/adr-0001-coco-json-labels.md).
-YOLO TXT는 이미지 옆 `labels/` 폴더가 필요하다. 원본은 읽기 전용이라 쓸 수 없다.
+원본은 읽기 전용이라 이미지 옆에 라벨을 쓸 수 없다.
+그래서 [ADR-0001](../../../specs/adr/adr-0001-coco-json-labels.md)에서 COCO JSON을 선택했다(2026-11-21).
 LibreYOLO 규격은 [데이터셋 형식](../../../records/libreyolo/libreyolo-dataset-formats.md#공통-yaml)을 참고한다.
+
+예를 들어 이미지 안에 있는 보행자 상자 `[10, 20, 30, 80]`을 변환한다.
+왼쪽 위 좌표는 `(10, 20)`이다.
+너비는 30 − 10 = 20 px, 높이는 80 − 20 = 60 px이다.
+COCO에는 `bbox: [10, 20, 20, 60]`과 `area: 1200`을 적는다.
 
 - 분할마다 JSON 파일 1개를 만든다.
 - `images`에 이미지마다 `id`, `file_name`, `width`, `height`를 적는다.

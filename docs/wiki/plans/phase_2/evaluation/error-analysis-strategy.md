@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.10"
+version: "0.0.0-draft.11"
 status: 대기
 tags: [error-analysis, qualitative, improvement-strategy, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Phase 2 오류 분석 및 성능 개선 전략
@@ -17,13 +17,13 @@ updated: 2026-12-20
 > [혼합 v2 검증셋](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)의 성능은 아직 측정하지 않았다.
 > 제안한 개선 폭은 목표값이다. 실행 전 v2에서 현상을 다시 확인한다.
 
-관찰된 오류에서 다음 단계(Phase 3 이전 개선 실험)의 가설과 실험 설계를 도출한다.
-오류 분석은 `val` 예측과 데이터 검사·메타데이터를 사용한다.
-이 단계에서 새 학습이나 재라벨링은 하지 않는다.
+Phase 3 전에 어떤 개선 실험을 할지 정한다.
+이 단계에서는 새로 학습하거나 라벨을 고치지 않는다.
 
-- 평가 결과 종합: [baseline-evaluation-report](../../../records/experiments/baseline-evaluation-report.md)
-- 평가 기준: [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md)
-- 메타데이터 기준: [metadata-schema](../../../specs/data/metadata-schema.md)
+1. [평가 보고서](../../../records/experiments/baseline-evaluation-report.md)에서 기존 관찰의 분할과 가중치를 찾는다.
+2. 같은 [평가 조건](../../../specs/evaluation/evaluation-protocol.md)에서 v2의 오류 수와 표본 수를 확인한다.
+3. [메타데이터](../../../specs/data/metadata-schema.md)로 장면을 좁힌 뒤 이미지와 정답을 대조한다.
+4. 반복해서 확인한 문제만 후속 실험의 가설로 삼는다.
 
 ## 1. 정성 분석 요약 (val 육안 검증 사례)
 
@@ -49,6 +49,13 @@ updated: 2026-12-20
 | `run-001__run-002` `improved_01_id4900.jpg` | `4900` | `pre9` TP=3/FN=64 → `p2` TP=35/FN=32 | 야간 역곡남부역사거리에서 미검출이 32개 줄었다. 두 모델은 구조와 학습 조건이 모두 다르다 | `small_object`, `occlusion`, `low_illumination` |
 | `run-010__run-002` `degraded_01_id8245.jpg` | `8245` | `dfine-s` TP=3/FP=0/FN=0 vs `p2` TP=1/FP=3/FN=2 | AI Hub 110 우천 야간 횡단보도다. `p2`가 우산·택시 뒤 가려진 보행자의 상반신만 좁게 잡아 IoU 0.50을 못 넘겼다 | `occlusion`, `localization_error`, `low_illumination` |
 | `run-002` `tp_sample/02_id14931.jpg` | `14931` | 정검출 | AI Hub 110 MP4 추출 프레임이다. 쓰러진 자세와 화면 경계 잘림을 잘 잡았다 | 정상(`tp_sample`) |
+
+**사례를 해석하는 예**
+
+이미지 `5114`에서 평가기는 정답 0개와 오검출 17개를 기록했다.
+검토자는 횡단보도와 인도에서 실제 보행자를 확인했다.
+이 장면에서는 라벨 누락을 먼저 점검한다.
+17개 상자 중 몇 개가 실제 사람과 일치하는지는 별도 검수가 필요하다.
 
 ### 1.2 정성·정량 교차 관찰
 
@@ -290,8 +297,8 @@ updated: 2026-12-20
 |---|---|---|---|---|
 | 1 | 전략 3 (후처리·보정) | `postprocess` | v2 평가 지표 검증 | `dfine-s`와 `rfdetr-s`의 F1 변화와 군중 이미지의 NMS 영향 확인 |
 | 2 | 전략 1 (중복 제거·누락 후보 점검) | `dataset` | 사람 검수 1회 | 분할 간 중복 0건과 라벨 누락 감소 여부 확인 |
-| 3 | 전략 2 (고해상도 `960`/`1280` · 타일) | `preprocessing` / `postprocess` | Orin Nano 속도 예산 확인 | `AP_small`·`crowd` Recall 최대 폭 개선 |
-| 4 | 전략 5 + 6 (저조도·소형 증강 + LR/과적합) | `augmentation` / `hyperparameter` / `finetuning` / `dataset` | 전략 1 완료 | `dawn` Precision 회복, epoch 후반 하락 제거 |
+| 3 | 전략 2 (고해상도 `960`/`1280` · 타일) | `preprocessing` / `postprocess` | Orin Nano 속도 예산 확인 | `AP_small`과 군중 장면 재현율의 개선 폭 측정 |
+| 4 | 전략 5 + 6 (저조도·소형 증강 + LR/과적합) | `augmentation` / `hyperparameter` / `finetuning` / `dataset` | 전략 1 완료 | 새벽 장면의 정밀도와 학습 후반 성능 하락 여부 확인 |
 | 5 | 전략 4 + 7 + 8 (분할 보완·모델 확장·도메인) | `dataset` / `architecture` / `preprocessing` | 1~4 결과 반영 | 전체 조건 강건성 및 배포 속도·정확도 최종 확정 |
 
 > [!note] 결과 해석

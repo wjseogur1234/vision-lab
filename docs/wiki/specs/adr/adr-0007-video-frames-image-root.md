@@ -1,13 +1,13 @@
 ---
 type: adr
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 status: 제안
 superseded_by:
 tags: [dataset, aihub-110, video-frame, image-root, coco]
 phase: [0]
 sources: ["wiki/specs/adr/adr-0001-coco-json-labels.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/data/raw-manifest.md"]
 created: 2026-12-07
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
 # ADR-0007 110 영상 프레임 추출과 데이터셋 이미지 루트
@@ -15,6 +15,9 @@ updated: 2026-12-15
 ## 상태
 
 제안 (2026-12-07)
+
+영상에서 프레임을 복구하고 영상당 38장을 쓰는 조건은 사용자가 정했다.
+검토할 부분은 원본과 추출 프레임을 한 이미지 루트에서 읽는 링크 구조다.
 
 ## 맥락
 
@@ -32,9 +35,14 @@ updated: 2026-12-15
   분할마다 루트는 1개다.
 - LibreYOLO는 이미지 파일만 읽는다. MP4를 바로 읽는 입구가 없다.
 - `data/raw/` 아래 항목은 링크여야 한다.
-  학습 전 검사(`src/training/checks.py`)가 확인한다.
+  [학습 전 검사](../../../../src/train/checks.py)에서 링크 여부를 확인한다.
 - XML 번호와 MP4 프레임의 대응:
   [aihub-110-child-zone 7절](../../records/datasets/aihub-110-child-zone.md#7-mp4-프레임-대응)
+
+[원본 대응표](../data/raw-manifest.md#2026-12-07-110-재생성-결과)에서 라벨 폴더 91개 중 89개를 MP4와 연결했다.
+두 폴더는 같은 영상의 라벨 판본이 달라 제외했다.
+아래 용량은 연결한 영상 89개를 기준으로 비교한다.
+K는 영상 한 편에서 고를 프레임 수다.
 
 ## 선택지
 
@@ -50,8 +58,10 @@ updated: 2026-12-15
 
 ## 결정
 
-- 선택지 C를 쓴다.
-- 영상마다 K장만 추출한다. K는 `frames_per_video`이고 지금 38이다.
+- 선택지 C를 구현했다. 링크 구조는 사용자 검토 전이다.
+  원본을 바꾸지 않고 목표 100,000장을 채울 수 있다.
+- `frames_per_video`를 38로 두면 89개 영상에서 3,382장을 추출한다.
+  기존 96,897장에 더하면 100,279장이다.
 - 추출 위치는 `data/processed/aihub110-frames/`다.
   - 경로는 `<행동>/<영상>/<영상>_<XML 번호>.jpg`다.
   - 파일 이름은 XML 이름과 같은 규칙이다.
@@ -66,7 +76,6 @@ updated: 2026-12-15
 - `person`, `person-mini`, `aihub101-ped*`는 바꾸지 않는다.
   계속 `/app/data/raw`를 루트로 쓴다.
 - 프레임 복구와 K=38은 사용자가 정했다(2026-12-07).
-- 링크 구조는 구현에서 정했다. 사용자 검토 전이다.
 
 ## 결과
 

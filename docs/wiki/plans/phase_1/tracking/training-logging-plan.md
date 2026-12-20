@@ -1,22 +1,23 @@
 ---
 type: plan
-version: "0.0.0-draft.20"
+version: "0.0.0-draft.21"
 status: 완료
 tags: [training, logging, implementation-plan, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/plans/phase_1/tracking/training-naming-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
 # 학습 실행 기록 1차 구현 계획 (초안)
 
-이 문서는 학습 기록 1차 구현의 작업 순서와 검증 결과를 보존한다.
-구현은 설계의 `0.1.0-draft.12`를 기준으로 진행했다.
-이 문서의 실행명과 경로는 1차 검증 당시 값이다.
-현재 [실행과 시도](../../../GLOSSARY.md#학습과-실험-기록)의 기록 방식은 [학습 실행 기록 설계](../../../specs/training/training-logging-design.md)를 따른다.
-새 실행의 조회 방법은 [실행 기록 확인](training-naming-plan.md#실제-실행-기록-확인)에 있다.
-완료 상태는 [진행 현황](#9-진행-현황)에서 확인한다.
+설계 `0.1.0-draft.12`를 기준으로 [W1~W10](#9-진행-현황)을 마쳤다.
+[스모크 검증](#54-실행-결과-2026-12-05) 뒤 1차 규격 `0.1.0`을 발행했다.
+
+> [!note] 실행명과 경로는 1차 검증 당시 값이다.
+> 기존 실행을 찾으려면 [실행 기록 확인](training-naming-plan.md#실제-실행-기록-확인)을 따른다.
+> 새 학습을 시작하거나 중단한 학습을 재개할 때는 [현재 학습 명령](../../../../../README.md#학습)을 쓴다.
+> [실행과 시도](../../../GLOSSARY.md#학습과-실험-기록)의 기록 방식은 [학습 실행 기록 설계](../../../specs/training/training-logging-design.md)를 따른다.
 
 > [!note] 갱신됨 (2026-12-06)
 > 실행 폴더와 데이터셋 이름 규칙이 [ADR-0004](../../../specs/adr/adr-0004-short-run-dataset-names.md)로 바뀌었다.
@@ -406,10 +407,14 @@ RTX 5070 Ti에서 YOLOX-s로 1차 스모크를 실행했다.
 | 스윕 | 두 작업 성공 시 코드 `0`이다. 첫 작업 실패 시 두 번째 작업이 완료된 뒤 코드 `1`이다. 파일과 스윕 ID가 작업별로 맞았다. |
 | 동일 에폭 중복 | 이번 재개에서는 관찰하지 못했다. |
 
-처음에는 중단된 실행의 MLflow에 유효 설정 파일이 없었다.
-학습 시작 시 업로드하도록 수정한 뒤 다시 확인했다.
-부모 프로세스에만 SIGINT를 보낸 첫 시험은 45초 안에 끝나지 않았다.
-실행 상태는 `interrupted`로 기록됐다. 재검증은 워커 없이 진행했다.
+**검증 중 발견한 문제와 재검증 범위**
+
+| 관찰 | 조치와 결과 |
+|---|---|
+| 학습을 중단하자 MLflow에 유효 설정 파일이 남지 않았다 | 업로드 시점을 학습 시작으로 옮긴 뒤 파일을 다시 확인했다 |
+| 부모 프로세스에만 SIGINT를 보내자 45초 안에 끝나지 않았다 | 상태는 `interrupted`로 기록됐다. 재검증은 `train.workers=0`으로 진행했다 |
+
+두 번째 결과로는 워커를 켠 상태의 종료 시간을 보장할 수 없다.
 
 ## 6. 문서 반영 (W10)
 
@@ -429,7 +434,7 @@ W9 검증과 사용자 승인에 따라 1차 규격을 발행했다.
 |---|---|
 | `flock`이 마운트된 폴더에서 동작하지 않는다 | `outputs/`는 로컬 디스크의 바인드 마운트다. W2 단위 테스트를 `lab`에서 돌려 확인한다. |
 | 학습 체크포인트를 `model.weights`로 읽을 때 모델 계열마다 동작이 다르다 | 1차 검증은 YOLOX로 한다. 다른 계열은 쓸 때 확인한다. |
-| 재개 모드 로거가 상위 클래스 내부 상태(`_run_active`)에 기대 | LibreYOLO 버전을 올릴 때 다시 확인한다. [학습 구조 10.1절](../../../specs/training/training-architecture.md#101-mlflow-시험-결과-2026-11-26)의 점검 목록에 넣는다. |
+| 재개 모드 로거가 상위 클래스의 내부 상태(`_run_active`)에 의존한다 | LibreYOLO 버전을 올릴 때 다시 확인한다. [학습 구조 10.1절](../../../specs/training/training-architecture.md#101-mlflow-시험-결과-2026-11-26)의 점검 목록에 넣는다. |
 | `scripts/training/train.py`가 길어진다 | 신규 학습과 재개를 함수로 나눈다. 계산과 파일 쓰기는 `src/training/`에 둔다. |
 
 ## 8. 미결 사항

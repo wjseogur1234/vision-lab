@@ -1,32 +1,44 @@
 ---
 type: spec
-version: "0.2.0-draft.7"
+version: "0.2.0-draft.8"
 tags: [dataset, manifest, preprocessing]
 phase: [0]
 sources: ["wiki/records/datasets/aihub-095-accident.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/GLOSSARY.md"]
 created: 2026-11-24
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
 # 원본 대응표 (raw manifest) — AI Hub 095·101·110
 
-[원본 대응표](../../GLOSSARY.md#데이터-분할)는 원본과 라벨의 연결 상태를 담는다.
-AI Hub의 원본 분할을 `source_split`에 기록한다.
-`matched`는 원본과 라벨이 1대1로 연결됐다는 뜻이다.
-사람 상자의 유무는 별도로 확인한다.
-`missing_label`인 이미지는 [배경 이미지](../../GLOSSARY.md#검출-대상과-라벨)로 세지 않는다.
-가공 후의 분할과 상자 수는 [분할 계획 5.4절](../../plans/phase_0/data/dataset-split-plan.md#54-결과-구조)을 본다.
+[원본 대응표](../../GLOSSARY.md#데이터-분할)로 이미지나 영상에 맞는 라벨을 찾는다.
+먼저 `match_status`를 읽고, 짝이 맞는 행에서 사람 상자 수를 확인한다.
+
+| 행의 값 | 해석 |
+|---|---|
+| 101 Bbox의 `matched`, `num_persons=0` | 연결된 라벨에 보행자 상자가 없다. [배경 이미지](../../GLOSSARY.md#검출-대상과-라벨) 후보다 |
+| `missing_label` | 라벨이 없어 사람 수를 모른다. 배경 이미지로 세지 않는다 |
+| 095의 `matched`, `num_persons` 빈칸 | 사고 영상과 JSON이 연결됐다. 이 형식에는 사람 상자가 없다 |
+
+`source_split`은 AI Hub의 원본 분할이다.
+가공한 학습·검증 분할과 상자 수는 [분할 계획 5.4절](../../plans/phase_0/data/dataset-split-plan.md#54-결과-구조)에서 확인한다.
 
 ## 생성
 
-프로젝트 루트에서 실행한다.
+[원본 링크](../../../../README.md#환경-구성)를 준비하고 프로젝트 루트에서 실행한다.
+[기본 설정](../../../../configs/prep/build_raw_manifest.yaml)은 095·101·110을 모두 읽는다.
 
 ```bash
 docker compose run --rm lab python scripts/data/build_raw_manifest.py
 ```
 
 결과는 `data/interim/raw-manifests/<번호>/manifest.csv`에 저장한다.
-`dataset=[101]`을 붙이면 101만 처리한다.
+101만 준비했다면 위 명령 대신 다음 명령을 쓴다.
+
+```bash
+docker compose run --rm lab python scripts/data/build_raw_manifest.py 'dataset=[101]'
+```
+
+결과 파일은 `data/interim/raw-manifests/101/manifest.csv`다.
 입력 경로와 매칭 규칙은 [생성 코드](../../../../src/data/raw_manifest.py)와 [실행 스크립트](../../../../scripts/data/build_raw_manifest.py)에 있다.
 
 | 데이터셋 | 대상 | 매칭 기준 |
@@ -69,7 +81,8 @@ docker compose run --rm lab python scripts/data/build_raw_manifest.py
 | 110 | 84,600 | 45,973 | 30,301 | 0 |
 
 101 Bbox의 후보 중복 12행은 JPG 4개와 라벨 항목 8개다.
-다음 JPG 4개는 라벨에 적힌 이름이다.
+아래 4행은 `missing_media`다.
+라벨에 적힌 JPG 이름과 이미지 ID로 누락된 원본을 찾는다.
 
 | 원본 분할 | JPG 이름 | 라벨 이미지 ID |
 |---|---|---:|

@@ -1,23 +1,26 @@
 ---
 type: spec
-version: "0.0.0-draft.45"
+version: "0.0.0-draft.46"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Phase 2 추론·평가 구조 설계
 
-데이터 검증, 메타데이터, 추론, 평가, 실험 기록의 코드 구조다.
-모듈의 책임, 입력, 출력, 의존 관계를 정한다.
-[추론과 짝짓기](../../GLOSSARY.md#추론과-짝짓기)의 용어를 따른다.
-5절은 모듈 사이에 주고받는 파일 형식을 정의한다.
+[추론](../../GLOSSARY.md#추론과-짝짓기)은 이미지에서 예측을 만든다.
+평가는 저장한 예측을 정답과 대조한다.
+모델을 다시 실행할지는 바꾸려는 조건에 따라 정한다.
 
-- 계획: [phase2-plan](../../plans/phase_2/roadmap/phase2-plan.md)
-- 요구사항: [evaluation-spec](../../plans/phase_2/evaluation/evaluation-spec.md)
-- 학습 쪽 구조: [training-architecture](../training/training-architecture.md)
+| 바꾸려는 조건 | 실행 방법 | 결과 확인 |
+|---|---|---|
+| 모델, 입력 크기, 예측 수집 하한, 추론 IoU | [추론부터 다시 실행](../../../../README.md#기존-가중치-평가) | [이미지별 예측](#52-추론-결과-predictionsjson) |
+| 평가 신뢰도, 짝짓기 IoU, 메타데이터 | [기존 예측 재사용](#기존-예측-재사용) | [평가 실행 폴더](#53-평가-실행-폴더) |
+| 같은 조건에서 비교할 두 평가 | [비교 실행](../../../../README.md#두-평가-실행-비교) | [변화량과 이미지별 판정](#56-비교-폴더) |
+
+[계획](../../plans/phase_2/roadmap/phase2-plan.md) · [요구사항](../../plans/phase_2/evaluation/evaluation-spec.md) · [학습 구조](../training/training-architecture.md)
 
 > [!note] 갱신됨 (2026-12-20)
 > 아래는 현재 구현한 배치 추론·평가·비교와 모델 내보내기 구조다.
@@ -294,10 +297,12 @@ flowchart TD
 재집계할 때는 `run_dir`에 완료된 `infer` 또는 `eval` 폴더를 지정한다.
 아래 예시는 혼합 v2에서 만든 전체 분할 예측을 로컬에서 다시 평가한다.
 `RUN_DIR`에는 프로젝트 루트 기준의 상대 경로를 넣는다.
+예를 들어 `outputs/runs/detect/` 아래에서 원본 실행 폴더를 찾는다.
+아래 명령은 경로를 지정하지 않으면 중단한다.
 
 ```bash
 docker compose run --rm lab python scripts/eval/evaluate.py \
-  run_dir="$RUN_DIR" dataset=detect-person-all-640-2split-v2 tracking.kind=none
+  run_dir="${RUN_DIR:?기존 추론 또는 평가 폴더를 지정하세요}" dataset=detect-person-all-640-2split-v2 tracking.kind=none
 ```
 
 | 구분 | 적용 기준 |
@@ -415,17 +420,18 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 | `fiftyone` | 검수 데이터셋 이름, 예측 필드, 평가 키 |
 | `created_at`, `finished_at` | 한국 시각 및 시차 |
 
-`metrics.json`의 최상위 키:
+`metrics.json`에서 평가 조건과 결과를 다음 순서로 확인한다.
 
 | 키 | 내용 |
 |---|---|
+| `schema_version` | [평가 결과 형식](../../../../src/eval/metrics.py)의 버전. 현재 `1` |
 | `conditions` | 데이터셋·분할과 두 해시, `imgsz`, `conf`, `iou`, `max_det`, `conf_fixed`, `iou_match`. 배치와 장비는 [별도로 확인한다](evaluation-protocol.md#10-비교-규칙) |
-| `counts` | 이미지 수, 배경 이미지 수, GT 수, 예측 수 |
+| `counts` | `images`·`negative_images`는 이미지 수(장), `gt_boxes`는 정답 상자 수(개). `predictions_raw`는 저장된 예측 수, `predictions_fixed`는 고정 신뢰도 기준을 통과한 예측 수다 |
 | `coco` | `AP50-95`, `AP50`, `AP75`, `AP_small`, `AP_medium`, `AP_large`, `AR1`, `AR10`, `AR100`, `AR_small`, `AR_medium` |
 | `fixed` | `conf`, `iou`, `tp`, `fp`, `fn`, `precision`, `recall`, `f1`, `recall_small`, `recall_medium` |
-| `best_conf` | `conf`와 그 값의 `tp`, `fp`, `fn`, `precision`, `recall`, `f1` |
+| `best_conf` | `conf`와 그 값의 `tp`, `fp`, `fn`, `precision`, `recall`, `f1`. `source`는 스윕으로 선택하면 `sweep_max_f1`, 검증값을 지정하면 `val_fixed`다 |
 | `negatives` | 배경 이미지 수, FP가 있는 배경 이미지 수, 배경 이미지의 FP 수 |
-| `subsets` | test Run만. `test-101`, `test-110`마다 `coco`, `fixed` |
+| `subsets` | 기존 test에 출처별 라벨이 있을 때만 기록한다. `test-101`, `test-110`마다 `images`, `gt_boxes`, `coco`, `fixed`, `negatives`를 확인한다 |
 
 `matches.jsonl` 1행:
 
@@ -447,7 +453,7 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 | `tp`, `fp`, `fn`, `precision`, `recall`, `f1` | 고정 기준값 |
 | `AP50`, `AP50-95` | 그 이미지만으로 COCO 평가 |
 | `low_sample` | `images` < 50 또는 `gt` < 50이면 `true` (제안 값) |
-| `missing_share` | `slice_value`가 `missing`·`unknown`인 행이면 그 비율 |
+| `missing_share` | [결측값이 포함된 행](quantitative-evaluation.md#4-환경별-성능을-측정한다)의 이미지 수를 전체 평가 이미지 수로 나눈 비율 |
 
 - 기준 대비 변화(Δ)는 비교 폴더(5.6절)에 쓴다. `slices.csv`는 Run 1개의 값만 담는다.
 

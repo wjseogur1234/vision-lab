@@ -1,18 +1,25 @@
 ---
 type: spec
-version: "0.3.0-draft.51"
+version: "0.3.0-draft.52"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
 created: 2026-11-26
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Phase 1 학습 구조 설계
 
-학습 설정, 실행 기록, LibreYOLO 연동 구조를 설명한다.
-[실험과 실행](../../GLOSSARY.md#학습과-실험-기록) · [체크포인트와 기준 모델](../../GLOSSARY.md#모델-비교)
-[학습 실행 기록 설계](training-logging-design.md) · [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
+[학습 진입점](../../../../scripts/train/run_training.py)은 Hydra로 설정을 조합한다.
+[학습 파이프라인](../../../../src/train/pipeline.py)은 실행 폴더를 정하고 데이터를 검사한다.
+이후 LibreYOLO가 모델을 학습한다.
+
+| 할 일 | 이 문서에서 확인할 내용 | 함께 볼 자료 |
+|---|---|---|
+| 학습 전 모델·데이터·에폭 확인 | [설정만 출력](#9-configuration-관리-구조) | [학습 명령](../../../../README.md#학습) |
+| 학습 호출 경로 추적 | [함수 호출 순서](#7-함수-호출-관계) · [데이터 흐름](#8-데이터-흐름) | [LibreYOLO 연동](#10-libreyolo-연동-지점) |
+| 중단된 학습 재개 | [실행 폴더의 파일](#현재-학습-실행의-기록-형식) | [재개 검사](training-logging-design.md#재개-설정-이력) |
+| 결과 비교 | [실험과 실행](../../GLOSSARY.md#학습과-실험-기록) · [체크포인트](../../GLOSSARY.md#모델-비교) | [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md) |
 
 ## 1. 요구사항
 
@@ -325,12 +332,17 @@ flowchart TB
 
 ## 9. Configuration 관리 구조
 
-[학습 기본 설정](../../../../configs/train/train.yaml)을 확인한다.
-아래 명령은 설정만 출력한다. 학습을 시작하지 않는다.
+프로젝트 루트에서 [학습 기본 설정](../../../../configs/train/train.yaml)에 [기준선 설정](../../../../configs/train/experiment/baseline.yaml)을 적용한다.
+아래 명령은 최종 설정만 출력한다. 학습을 시작하지 않는다.
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py experiment=baseline --cfg job --resolve
 ```
+
+출력에서 `model.id=yolox-s`, `data=person-2split`, `train.epochs=100`을 확인한다.
+예를 들어 `experiment=baseline` 뒤에 `train.epochs=1`을 넣으면 목표 에폭이 1로 바뀐다.
+설정 출력으로는 데이터 파일이 실제로 있는지 알 수 없다.
+[데이터 검사](../../../../src/train/checks.py)는 학습 실행 시에 한다.
 
 | 설정 | 기본값 |
 |---|---|

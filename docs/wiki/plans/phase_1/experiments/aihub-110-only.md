@@ -1,18 +1,19 @@
 ---
 type: plan
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 status: 대기
 tags: [aihub-110, training, person-detection]
 phase: [0, 1, 2]
 sources: ["wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_1/experiments/aihub-110-mixed.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md"]
 created: 2026-12-15
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # AI Hub 110 단독 학습
 
-EXP-01은 110 학습 이미지만 사용한다.
-[공통 비교 기준](aihub-110-comparison.md)의 EXP-04와 비교한다.
+EXP-01은 혼합 학습셋에서 110 이미지만 골라 학습한다.
+대조군 [EXP-04](aihub-110-comparison.md#1-비교할-실험)는 같은 학습셋에서 101만 고른다.
+학습 출처의 영향을 보려면 [총 갱신 횟수](aihub-110-comparison.md#2-데이터와-학습량)를 맞춘다.
 
 > [!question] 가설
 > 같은 학습량에서 110 단독 학습이 101 단독 학습보다
@@ -38,6 +39,24 @@ EXP-01은 110 학습 이미지만 사용한다.
 기존 val 2,128장과 test 2,128장을 합쳐 4,256장이 됐다.
 이 중 380장을 제외해 혼합 v2의 110 검증 이미지 3,876장을 확정했다.
 [촬영 묶음 제외 기준](../../../records/experiments/baseline-evaluation-report.md#제외-기준과-한계)을 따른다.
+
+아래 명령은 복원한 혼합 v2의 학습 후보를 센다.
+프로젝트 루트에서 실행한다. 학습 목록을 변경하지 않는다.
+
+```bash
+docker compose run --rm -T lab python - <<'PY'
+import csv
+
+path = "data/processed/detect-person-all-640-2split-v2/manifest.csv"
+with open(path, encoding="utf-8", newline="") as stream:
+    rows = [row for row in csv.DictReader(stream)
+            if row["split"] == "train" and row["source"] == "110"]
+print(len(rows), sum(int(row["num_persons"]) == 0 for row in rows))
+PY
+```
+
+예상 출력은 `9842 354`다. 두 번째 수는 첫 번째 수에 포함된 배경 이미지 수다.
+다르면 가공본 버전과 `split`, `source` 값을 확인한다.
 
 1. 혼합 train의 110 행을 골라 원본 파일명과 COCO 이미지 ID를 대조한다.
 2. 해당 사람 상자와 배경 이미지를 유지한다. 원본 혼합 데이터는 변경하지 않는다.

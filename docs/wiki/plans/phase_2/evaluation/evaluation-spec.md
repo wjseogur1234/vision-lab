@@ -1,18 +1,20 @@
 ---
 type: plan
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 status: 진행
 tags: [requirements, evaluation, inference, metadata, api]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 추론·평가 요구사항
 
-Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이다.
-용어는 [용어집](../../../GLOSSARY.md)을 따른다. 구현과 지표 정의는 아래 문서에서 확인한다.
+Phase 2의 목표는 같은 검증 이미지에서 모델별 검출 결과를 비교하는 것이다.
+구현을 검토할 때는 [기능 요구사항](#2-기능-요구사항)의 ID와 결과 파일을 대조한다.
+마지막으로 [완료 조건](#4-완료-조건)을 확인한다.
+용어는 [용어집](../../../GLOSSARY.md)을 따른다.
 
 | 문서 | 다루는 것 |
 |---|---|
@@ -91,7 +93,18 @@ Phase 2의 추론, 평가, 메타데이터, API가 만족해야 하는 조건이
 | EV-10 | recall과 FN을 AP와 함께 보고한다 |
 | EV-11 | v2 점수는 검증 결과로 보고한다. 기존 val·test의 AP를 평균하지 않는다 |
 
-조건과 정의: [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md)
+**EV-2·EV-5·EV-6 확인 예시**
+
+[평가 결과 폴더](../../../specs/evaluation/eval-inference-architecture.md#53-평가-실행-폴더)에서 같은 실행의 두 파일을 연다.
+
+| `per_image.csv`에서 계산할 값 | `metrics.json`에서 대조할 값 |
+|---|---|
+| 전체 행의 `tp`, `fp`, `fn` 합계 | `fixed.tp`, `fixed.fp`, `fixed.fn` |
+| `gt=0`이면서 `fp>0`인 행 수 | `negatives.fp_images` |
+| `gt=0`인 행의 `fp` 합계 | `negatives.fp` |
+
+배경 이미지 한 장에 오검출이 3개면 이미지 수는 1장, 상자 수는 3개 늘어난다.
+[고정 기준값](../../../specs/evaluation/evaluation-protocol.md#6-고정-기준값-지표)으로 계산한 값끼리 대조한다.
 
 ### 2.5 슬라이스 평가 (TASK-06)
 

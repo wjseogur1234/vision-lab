@@ -1,19 +1,27 @@
 ---
 type: plan
-version: "0.0.0-draft.3"
+version: "0.0.0-draft.4"
 status: 대기
 tags: [aihub-110, comparison, person-detection]
 phase: [0, 1, 2]
 sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/plans/phase_1/experiments/aihub-110-mixed.md", "wiki/plans/phase_1/experiments/aihub-110-finetuning.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/tracking/mlflow-tracking-spec.md"]
 created: 2026-12-15
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # AI Hub 110 비교 기준
 
 어린이 보호구역 CCTV에서 보행자 미검출을 줄이는 실험이다.
 검출 대상은 연령을 구분하지 않는 `person` 한 클래스다.
-아래 실험 번호는 이 비교에서만 쓴다.
+실험 번호는 이 비교에서만 쓴다.
+각 행에서는 같은 모델로 진행한 두 실험을 비교한다.
+
+| 확인할 효과 | 비교할 실행 | 맞춰야 할 조건 |
+|---|---|---|
+| 학습 출처를 101에서 110으로 바꾼 효과 | EXP-04 → EXP-01 | 모델 초기값과 총 갱신 횟수 |
+| 110 일부를 101로 바꾼 효과 | EXP-01 → EXP-02 | 총 이미지 투입 횟수와 검증 목록 |
+| 기존 혼합 모델에 110을 추가 학습한 뒤의 변화 | EXP-00 → EXP-03 | 1단계 가중치와 평가 조건. 추가 학습량은 따로 기록한다 |
+
 프로젝트 기준 모델과 주 데이터는 아직 확정하지 않았다.
 
 > [!note] 갱신됨 (2026-12-20)
@@ -28,7 +36,7 @@ updated: 2026-12-20
 | EXP-00 | 기존 101·110 혼합 | 모델별 초기값 | 첫 50에폭 최고점을 고정한 v2 검증 성능 |
 | EXP-01 [방법 A](aihub-110-only.md) | 110 | 모델별 초기값 | 110만 사용한 성능 |
 | EXP-02 [방법 B](aihub-110-mixed.md) | 110과 101을 70대 30으로 혼합 | 모델별 초기값 | A에 101을 섞은 효과 |
-| EXP-03 [방법 C](aihub-110-finetuning.md) | 기존 혼합 학습 후 110 | EXP-00의 최고 가중치 | 110 추가 학습 전후 변화 |
+| EXP-03 [방법 C](aihub-110-finetuning.md) | 기존 혼합 학습 후 110 | EXP-00의 첫 50에폭 최고점 | 110 추가 학습 전후 변화 |
 | EXP-04 | 101 | 모델별 초기값 | 110을 쓰지 않은 대조군 |
 
 EXP-00은 [학습 5건](../../../records/experiments/baseline-comparison-e50.md#실행과-가중치-찾기)을 재사용한다.
@@ -77,7 +85,9 @@ v2는 train과 val로 구성한다. 독립 test가 없어 검증 결과로 보�
 | 혼합 v2의 101 | 25,854 | 101 성능 하락 확인 |
 | 110 전용 v2 | 27,389 | 110 재현율·미검출 추가 확인. 배경 이미지 없음 |
 
-두 검증셋은 110 영상이 겹친다. 표본 수와 결과를 합산하지 않는다.
+혼합 v2의 출처별 이미지 수는 3,876 + 25,854 = 29,730장이다.
+110 전용 v2와는 [공통 이미지](../../../records/experiments/baseline-evaluation-report.md#두-검증셋의-110-표본-중복)가 있다.
+두 검증셋의 표본 수와 결과를 합산하지 않는다.
 [출처별 정답과 배경 분포](../../../records/experiments/baseline-evaluation-report.md#메타데이터와-배경-오검출)를 함께 확인한다.
 
 - 110에서 재현율과 미검출 수를 먼저 본다.

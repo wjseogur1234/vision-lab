@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.27"
+version: "0.0.0-draft.28"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml"]
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # 보행자 검출 모델 비교 기준과 검증 현황
@@ -25,10 +25,17 @@ updated: 2026-12-20
 
 ## 비교 기준
 
-1. **설정**은 [모델 목록](../../../../configs/eval/models.yaml)과 학습 실행별 `.hydra/config.yaml`을 따른다. 학습은 혼합 데이터 70,169장으로 진행했다. 이전 val 15,055장으로 학습 중 최고 에폭을 골랐다.
-2. **가중치**는 첫 50에폭 중 최고 AP를 기록한 시점으로 고정한다. `weights/`의 외부 사전학습 모델 4개와 같은 구조의 파인튜닝 모델을 짝짓는다. P2는 학습한 YOLO9-S와 비교한다.
-3. **데이터**는 아래 표의 v2 분할별로 고정하고 DVC 포인터와 라벨 해시를 함께 확인한다. 110 전용 검증과 혼합 검증은 별도 결과로 보고한다.
-4. **평가**는 [평가 설정](../../../../configs/eval/evaluate.yaml)과 [공통 추론 설정](../../../../configs/detection.yaml)을 따른다. 입력 640, 배치 16, 예측 수집 conf 0.001, 추론 IoU 0.60, max_det 300을 기록한다. COCO AP는 IoU 0.50~0.95, 고정 TP·FP·FN은 conf 0.25와 매칭 IoU 0.50으로 산출한다.
+혼합 데이터 70,169장으로 학습했다.
+이전 val 15,055장에서 첫 50에폭 중 검증 mAP50–95가 가장 높은 시점을 골랐다.
+v2에서 비교할 때는 아래 조건을 고정한다.
+
+| 대조할 항목 | 조건 | 확인할 곳 |
+|---|---|---|
+| 모델과 설정 | 같은 구조의 사전 학습·파인튜닝 모델 4쌍을 비교한다. P2의 기준은 학습한 YOLO9-S다 | [모델 목록](../../../../configs/eval/models.yaml)과 학습 실행별 `.hydra/config.yaml` |
+| 가중치 | 외부 원본 4개와 첫 50에폭 최고점 5개 | [체크포인트와 해시](#평가에-사용할-체크포인트) |
+| 데이터 | 혼합 v2와 110 전용 v2의 DVC 포인터와 라벨 해시를 각각 대조한다 | [검증셋 집계](#2분할-v2-검증-결과) |
+| 추론 | 입력 640, 배치 16, 수집 신뢰도 0.001, 추론 IoU 0.60, 이미지당 최대 300개 | [추론 설정](../../../../configs/detection.yaml) |
+| 평가 | COCO AP는 IoU 0.50~0.95를 쓴다. 고정 TP·FP·FN은 신뢰도 0.25와 짝짓기 IoU 0.50으로 센다 | [평가 설정](../../../../configs/eval/evaluate.yaml) |
 
 ### 학습 실행 조회
 
@@ -100,10 +107,13 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 
 ## 2분할 v2 검증 결과
 
-실제 학습에 사용한 `detect-person-all-640`의 train은 70,169장이다.
-두 v2 검증셋을 모두 이 train과 대조했다.
-110 전용 데이터의 train 70,000장은 110 학습셋 검수에 쓴다.
+이 절의 검사는 **학습 이미지가 검증셋에도 들어갔는지** 확인한다.
+두 v2 검증셋 각각을 실제 학습에 쓴 `detect-person-all-640`의 train 70,169장과 대조했다.
+110 전용 train 70,000장은 검수에만 썼다.
 110 전용 추가 학습은 없었다.
+
+두 검증셋끼리 대조하면 [공통 이미지 2,661장](#두-검증셋의-110-표본-중복)이 있다.
+아래 표에서 학습셋과 같은 파일이 0개인 결과와 구분한다.
 
 | 항목 | 혼합 640 | 110 전용 640 |
 |---|---:|---:|
@@ -122,7 +132,14 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 | 학습셋 대조 | [혼합](../../../../outputs/data/val/detect-person-all-640-2split-v2/leakage-check.json) | [110](../../../../outputs/data/val/detect-person-110-100k-640-2split-v2/leakage-check.json) |
 | 제외 근거 | [혼합](../../../../data/processed/detect-person-all-640-2split-v2/exclusions.csv) | [110](../../../../data/processed/detect-person-110-100k-640-2split-v2/exclusions.csv) |
 
-`dataset_hash`는 DVC 디렉터리 MD5 앞 12자리다. 등록 전의 라벨·manifest 요약 해시는 혼합 `cb0e6361edd7`, 110 `377a087a7e8e`였다. 등록 과정에서 데이터는 바뀌지 않았다.
+혼합 val은 30,110 − 304 − 76 = 29,730장이다.
+110 전용 val은 30,000 − 2,048 − 563 = 27,389장이다.
+두 열은 각각의 분할에서 제외한 이미지 수로 검산한다.
+
+`dataset_hash`는 DVC 디렉터리 MD5 앞 12자리다.
+등록 전에는 라벨과 manifest의 요약 해시를 썼다.
+혼합은 `cb0e6361edd7`, 110은 `377a087a7e8e`였다.
+해시를 구한 대상이 바뀌었고 등록 과정에서 데이터는 그대로였다.
 
 ### 제외 기준과 한계
 
