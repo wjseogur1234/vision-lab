@@ -68,14 +68,17 @@ def test_structured_run_names_and_logged_model_name():
 
 def test_run_time_seed_and_parallel_collision(tmp_path):
     start = datetime(2026, 11, 30, 8, 27, tzinfo=timezone.utc)
-    assert format_run_name(start) == "2026-11-30_17-27"
+    assert format_run_name(start) == "2026-11-30-17-27-00-000000"
     with patch("tracking.layout.datetime") as clock:
         clock.now.return_value = start
         first, _ = allocate(tmp_path, "model_data_baseline", "train", seed=42)
         second, fields = allocate(tmp_path, "model_data_baseline", "train", seed=42)
-    assert first.name == "2026-11-30_17-27_seed42"
-    assert second.name == f"{first.name}_{fields['run_id'][:8]}"
-    assert (first / "metadata").is_dir()
+    assert first.name == "2026-11-30-17-27-00-000000"
+    assert second.name == "2026-11-30-17-27-00-000001"
+    assert first.parent == second.parent == tmp_path
+    assert fields["seed"] == 42
+    assert (first / ".hydra").is_dir()
+    assert experiment_name({"experiment_name": "P2 / baseline"}, "train", model="m", dataset="d") == "P2 / baseline"
 
 
 def test_registry_alias_mapping():

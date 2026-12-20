@@ -18,7 +18,7 @@ from train import weights as weight_files
     ],
 )
 def test_missing_baseline_download_uses_published_filename(tmp_path, monkeypatch, name, published):
-    weights = tmp_path / "weights" / "baseline" / "v1" / f"{name}.pt"
+    weights = tmp_path / "weights" / "pretrained" / f"{name}.pt"
     downloads = []
 
     def download(url, path, *, verify):

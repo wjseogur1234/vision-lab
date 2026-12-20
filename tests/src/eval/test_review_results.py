@@ -260,3 +260,21 @@ def test_review_selection_checks_version_split_and_counts(tmp_path):
     assert selected == {"dfine-s": second}
     with pytest.raises(ValueError, match="No matching"):
         find_review_runs(tmp_path, dataset, "abc", 2, ["run-022"])
+
+
+def test_two_evaluations_of_one_model_use_different_fields(tmp_path):
+    for kind, uid in (("train", "m0"), ("eval", "m1"), ("eval", "m2"), ("infer", "m3")):
+        run = tmp_path / uid
+        run.mkdir()
+        record = {
+            "run_id": uid, "schema_version": 2, "kind": kind, "role": "finetuned",
+            "dataset": {"name": "people"}, "model": "m", "split": "val",
+            "status": "completed", "annotation_sha256": "abc",
+        }
+        (run / "run.json").write_text(json.dumps(record))
+        if kind == "eval":
+            (run / "metrics.json").write_text(json.dumps({
+                "counts": {"images": 1}, "fixed": {"conf": 0.25, "iou": 0.5},
+                "conditions": {"dataset": "people", "split": "val"},
+            }))
+    assert set(find_review_runs(tmp_path, "people", "abc", 1)) == {"m1", "m2"}

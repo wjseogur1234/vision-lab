@@ -52,14 +52,14 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
     def make_loggers(**kwargs):
         nonlocal run_dir
         run_dir = tmp_path / kwargs["tags"]["run_dir"]
-        assert run_dir.parent == experiment
+        assert run_dir.parent == root
         assert kwargs["run_name"] == run_dir.name
         assert kwargs["experiment"] == experiment.name
         return [FakeLogger(kwargs["on_run_start"])]
 
     def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
         assert model_class is None
-        assert options["project"] == str(experiment)
+        assert options["project"] == str(root)
         assert options["name"] == run_dir.name
         assert options["exist_ok"] is True
         assert rundir.read_record(run_dir)["execution"]["status"] == "running"
@@ -106,7 +106,7 @@ def test_data_check_failure_preserves_log_and_execution_record(config, tmp_path,
     with pytest.raises(FileNotFoundError, match="데이터셋 YAML"):
         pipeline.run_new(config, ["data=mini"], tmp_path)
 
-    run_dir = next(Path(config["project"]).glob("*/*/metadata")).parent
+    run_dir = next(Path(config["project"]).glob("*/run.json")).parent
     record = rundir.read_record(run_dir)
     assert record["execution"]["status"] == "failed"
     assert record["execution"]["failed_stage"] == "data_check"
@@ -114,7 +114,7 @@ def test_data_check_failure_preserves_log_and_execution_record(config, tmp_path,
     assert record["mlflow_run_id"] is None
     assert record["sweep_id"] is None
     assert record["hydra_job_num"] is None
-    assert "FileNotFoundError" in (run_dir / "logs/execution.log").read_text()
+    assert "FileNotFoundError" in (run_dir / "log.txt").read_text()
     assert (run_dir / ".hydra/config.yaml").is_file()
     with rundir.lock(run_dir):
         assert run_dir.is_dir()
@@ -129,7 +129,7 @@ def test_failure_before_data_check_is_recorded_as_setup(config, tmp_path, monkey
     with pytest.raises(OSError, match="로그 파일"):
         pipeline.run_new(config, [], tmp_path)
 
-    record = rundir.read_record(next(Path(config["project"]).glob("*/*/metadata")).parent)
+    record = rundir.read_record(next(Path(config["project"]).glob("*/run.json")).parent)
     assert record["execution"]["status"] == "failed"
     assert record["execution"]["failed_stage"] == "setup"
 
@@ -489,7 +489,7 @@ def test_local_training_ignores_extended_tracking_options(config, tmp_path, monk
     monkeypatch.setattr(runner, "train", train)
     pipeline.run_new(config, [], tmp_path)
 
-    run_dir = next(Path(config["project"]).glob("*/*/metadata")).parent
+    run_dir = next(Path(config["project"]).glob("*/run.json")).parent
     assert rundir.read_record(run_dir)["execution"]["status"] == "completed"
     assert not (run_dir / "config_diff.json").exists()
 
@@ -510,7 +510,7 @@ def test_new_training_without_name_records_distinct_run_ids(config, tmp_path, mo
     root = Path(config["project"])
     for _ in range(3):
         pipeline.run_new(config, [], tmp_path)
-    for folder in (root / "yolox-s_mini_smoke_bs8_1ep").iterdir():
+    for folder in (p for p in root.iterdir() if p.is_dir()):
         record = rundir.read_record(folder)
         assert record["run_name"] == folder.name
         run_ids.add(record["run_id"])
@@ -518,7 +518,7 @@ def test_new_training_without_name_records_distinct_run_ids(config, tmp_path, mo
 
     config["purpose"] = "baseline"
     pipeline.run_new(config, [], tmp_path)
-    folder = next((root / "yolox-s_mini_baseline_bs8_1ep").iterdir())
+    folder = next(p.parent for p in root.glob("*/run.json") if rundir.read_record(p.parent)["kind"] == "train")
     tr_record = rundir.read_record(folder)
     assert tr_record["run_name"] == folder.name
     assert tr_record["mlflow_run_name"] == folder.name
@@ -534,7 +534,7 @@ def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monk
     def train(weights, data_yaml, options, loggers, *, on_start, model_class, size, baseline_path):
         calls.append((weights, options["resume"], model_class, size))
         if model_class:
-            baseline_path.parent.mkdir(parents=True)
+            baseline_path.parent.mkdir(parents=True, exist_ok=True)
             baseline_path.write_bytes(b"transferred model")
             on_start(1)
         else:
@@ -546,7 +546,7 @@ def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monk
     monkeypatch.setattr(runner, "train", train)
     pipeline.run_new(config, [], tmp_path)
 
-    run_dir = next(Path(config["project"]).glob("*/*/metadata")).parent
+    run_dir = next(Path(config["project"]).glob("*/run.json")).parent
     assert calls == [(Path(config["model"]["weights"]), False, "LibreYOLO9P2", "s")]
     saved = yaml.safe_load((run_dir / ".hydra/config.yaml").read_text())
     assert saved["model"]["model_class"] == "LibreYOLO9P2"
@@ -559,9 +559,7 @@ def test_model_class_transfers_weights_only_for_a_new_run(config, tmp_path, monk
 
     assert calls[1] == (checkpoint, str(checkpoint), None, "s")
     record = rundir.read_record(run_dir)
-    baseline_dir = tmp_path / "weights/baseline/v1" / record["run_id"]
-    assert not (baseline_dir.parent / "yolo9_p2-s.pt").exists()
-    baseline_path = baseline_dir / "yolo9_p2-s.pt"
+    baseline_path = run_dir / "checkpoints/initial.pt"
     assert record["provenance"]["baseline_weights"] == {
         "path": str(baseline_path.relative_to(tmp_path)),
         "sha256": provenance.file_sha256(baseline_path),

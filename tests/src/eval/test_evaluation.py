@@ -308,7 +308,7 @@ def test_project_model_registry_valid():
         if model.role == "finetuned":
             assert model.train_run_dir is not None
             assert not model.train_run_dir.is_symlink()
-            record = json.loads((model.train_run_dir / "metadata/run.json").read_text())
+            record = json.loads((model.train_run_dir / "run.json").read_text())
             assert model.model_id == f"{model.model}.{record['run_id'][:8]}.best"
             if model.model_id == "yolo9_p2-s.04c4875f.best":
                 assert model.initial_baseline is None
