@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.6.0-draft.30"
+version: "0.6.0-draft.32"
 tags: [overview]
 sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Overview — vision-lab
@@ -24,7 +24,7 @@ updated: 2026-12-18
 | 학습 데이터 | AI Hub 101 단독 또는 101·110 혼합. 모델 5종 비교에는 혼합 데이터셋을 썼다 |
 | 클래스 | 사람(`person`) 1개. `person` 데이터셋은 101만 포함한다 |
 | 라벨 형식 | COCO JSON. 해상도 축소본은 이미지와 상자를 함께 줄인다 |
-| 분할 기준 | 101은 장소, 110은 촬영 묶음. 양성 이미지 수 기준 목표는 train 70%, val 15%, test 15% |
+| 분할 기준 | 101은 장소, 110은 촬영 묶음. 양성 이미지 수 기준 목표는 train 70%, val 30% |
 | 기준 모델 | 미정. 후보 `yolo9_p2-s`, `dfine-s` ([baseline-spec](plans/phase_1/baseline/baseline-spec.md)). 기본 학습 설정은 `yolox-s` |
 | 실험 기록 | MLflow 서버 (`compose.yaml`의 `mlflow`) |
 | 데이터 버전 | DVC로 가공 데이터와 가중치를 추적한다 |
@@ -124,6 +124,22 @@ Hydra 스크립트(2, 3, 5, 7번)는 `docker compose run --rm lab python <스크
 
 ### 4.2 분할
 
+2026-12-20부터 기본값은 train과 val이다.
+기존 train을 유지하고 val과 test를 합쳤다.
+[전환 방법](../../README.md#기존-3분할에서-전환) · [평가 규칙](specs/evaluation/evaluation-protocol.md#4-val과-test)
+
+| 데이터셋 | train | 통합 val |
+|---|---:|---:|
+| `person-2split` | 60,326장 | 25,855장 |
+| `detect-person-all-640-2split` | 70,169장 | 30,110장 |
+| `detect-person-110-100k-640-2split` | 70,000장 | 30,000장 |
+
+혼합 640에는 분할 간 동일 이미지가 27개 그룹 있다.
+[검사 결과](../../outputs/runs/detect/eval/data/detect-person-all-640-2split/report.json)에서 중복을 확인한다.
+모델 선정 전에 중복 처리 방침을 정한다.
+
+#### 기존 3분할 기록
+
 AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 같은 배경이 반복되면 검증 점수가 부풀려질 수 있다.
 그래서 101은 장소 단위로 다시 나눈다.
@@ -139,7 +155,7 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 | test | 6곳 | 12,927장 | 1,293장 |
 
 - 101의 각 분할에서 [배경 이미지](GLOSSARY.md#검출-대상과-라벨)의 목표 비율은 10%다.
-- test는 Phase 2의 최종 평가에만 쓴다.
+- 기존 test는 최종 평가에 사용했다.
 - 자세한 배정 표: [dataset-split-plan 4.1절](plans/phase_0/data/dataset-split-plan.md#41-배정-안-v2-검토-전)
 
 `detect-person-all`은 101과 110을 합친 데이터셋이다. 전체 100,279장이다.

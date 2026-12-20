@@ -1,15 +1,26 @@
 ---
 type: overview
-version: "0.15.0-draft.85"
+version: "0.15.0-draft.87"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | 2분할 데이터셋 이름 정리
+
+- [개요](overview.md#42-분할)와 [평가 규칙](specs/evaluation/evaluation-protocol.md#4-val과-test)에 `-2split` 접미사를 적용했다.
+- 데이터셋 이름과 COCO 클래스 이름을 구분한다. 클래스는 `person`이다.
+
+## [2026-12-20] schema | train 유지와 val·test 통합
+
+- [분할 계획](plans/phase_0/data/dataset-split-plan.md)과 [개요](overview.md#42-분할)에 2분할을 반영했다.
+- [평가 규칙](specs/evaluation/evaluation-protocol.md#4-val과-test)에 통합 검증과 학습 지표의 의미를 적었다.
+- 기존 데이터셋 10개의 train JSON은 각각 변환본과 SHA-256이 같다.
 
 ## [2026-12-19] schema | 최종 평가 기준값 검사와 지연 측정 조건 비교
 - 갱신: [evaluation-protocol](specs/evaluation/evaluation-protocol.md), [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md), [evaluation-code-review](records/experiments/evaluation-code-review.md)

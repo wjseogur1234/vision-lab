@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.8.0-draft.42"
+version: "0.8.0-draft.43"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Index
@@ -24,7 +24,7 @@ updated: 2026-12-19
 ### Phase 0 — 데이터셋
 
 #### 데이터셋 (`data`)
-- **진행** [dataset-split-plan](plans/phase_0/data/dataset-split-plan.md) — 101 장소 단위 분할, 110 촬영 묶음 분할, 혼합 데이터셋 구성
+- **진행** [dataset-split-plan](plans/phase_0/data/dataset-split-plan.md) — train 70%, val 30% 전환과 이전 3분할 배정 기록
 
 ### Phase 1 — 학습, 실험 관리
 

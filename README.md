@@ -53,6 +53,31 @@ git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 �
 
 ## 데이터셋 만들기
 
+기본 분할은 train 70%, val 30%다. 데이터셋 이름에 `-2split`을 붙여 train과 val 두 분할을 표시한다. 클래스 이름은 `person`으로 유지한다.
+기존 학습을 재현할 때는 해당 실행에 기록한 원래 데이터셋을 쓴다.
+
+### 기존 3분할에서 전환
+
+원본 데이터셋을 준비한 뒤 필요한 이름만 전달한다. 이미 만든 버전은 덮어쓰지 않는다.
+
+```bash
+docker compose run --rm lab python scripts/data/merge_validation.py person person-mini detect-person-all-640
+docker compose run --rm lab python scripts/data/build_metadata.py dataset=detect-person-all-640-2split
+docker compose run --rm lab python scripts/data/validate_dataset.py dataset=detect-person-all-640-2split
+```
+
+`train.json`은 그대로 복사한다. val 뒤에 test를 붙이고 test의 이미지 ID와 라벨 참조를 함께 바꾼다.
+이미지는 원본 경로를 공유한다. 원본 폴더를 보존한다.
+새 데이터와 학습 YAML은 로컬 생성물이다. DVC 포인터가 없는 `-2split` 버전의 실행 기록에는
+train과 val의 COCO JSON, manifest의 SHA-256을 순서대로 이어 다시 해시한 앞 12자리를 쓴다.
+이 값은 이미지 내용을 포함하지 않는다.
+
+통합 val에는 독립 test가 없다. 이전 15% 검증 지표와 구분한다.
+기존 학습 기록과 가중치는 유지한다. 새 검증 결과에 따라 최고 에폭은 달라질 수 있다.
+[평가 프로토콜](docs/wiki/specs/evaluation/evaluation-protocol.md#4-val과-test)을 따른다.
+
+### 원본에서 새로 만들기
+
 ```bash
 docker compose run --rm lab python scripts/data/<파일명>.py [키=값 ...]
 ```
@@ -67,13 +92,17 @@ docker compose run --rm lab python scripts/data/<파일명>.py [키=값 ...]
 # 예
 docker compose run --rm lab python scripts/data/build_raw_manifest.py dataset=[101]
 docker compose run --rm lab python scripts/data/propose_splits.py
-docker compose run --rm lab python scripts/data/build_coco.py name=person splits@split_plan=aihub101-ped-v2.splits
-docker compose run --rm lab python scripts/data/build_coco.py name=person-mini fraction=0.065
+docker compose run --rm lab python scripts/data/build_coco.py name=person-2split splits@split_plan=aihub101-ped-v2-2split.splits
+docker compose run --rm lab python scripts/data/build_coco.py name=person-mini-2split fraction=0.065
 ```
+
+`propose_splits`는 `*-2split-proposal.splits.yaml`에 새 배정안을 쓴다. 기본 생성은 기존 train을 유지한 `*-2split.splits.yaml`을 읽는다.
+새 배정안을 적용하려면 검토 후 `splits@split_plan=aihub101-ped-v2-2split-proposal.splits`를 지정한다.
+원본에서 다시 표본을 뽑으면 기존 val과 test를 합친 결과와 달라질 수 있다.
 
 설정은 `configs/prep/<파일명>.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
 첫 생성에는 요청한 이름을 쓴다. 같은 폴더나 학습용 YAML이 있으면 `-v2`, `-v3` 순으로 붙인다.
-예를 들어 `person-mini`가 있으면 다음 축소본은 `person-mini-v2`다.
+예를 들어 `person-mini-2split`가 있으면 다음 축소본은 `person-mini-2split-v2`다.
 원본 출처는 `metadata.yaml`에 남는다. [이름 규칙](docs/wiki/specs/adr/adr-0005-processed-dataset-names.md)
 
 | 경로 | 내용 |
@@ -98,7 +127,7 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini f
 
 ## AI Hub 110 검수 화면
 
-`data/processed/detect-person-110-100k-640/`에 COCO 3개 분할과 이미지가 필요하다.
+`detect-person-110-100k-640`의 이미지와 `detect-person-110-100k-640-2split`의 train·val 라벨을 연결한다.
 검수 기록은 `outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1/`의
 `groups.csv`, `reviewed.csv`, `delta.csv`를 사용한다.
 
@@ -109,8 +138,8 @@ docker compose logs -f fiftyone
 
 서비스는 `scripts/review/fiftyone/app.py`를 실행한다. 이 폴더의 스크립트만 `lab`이 아니라 `fiftyone` 컨테이너에서 실행한다.
 
-첫 등록이 끝나면 [FiftyOne](http://127.0.0.1:5151/datasets/aihub-110-100k-640)을 연다.
-저장된 보기에서 `train`, `val`, `test`로 분할을 선택한다.
+첫 등록이 끝나면 [FiftyOne](http://127.0.0.1:5151/datasets/aihub-110-100k-640-2split)을 연다.
+저장된 보기에서 `train`, `val`로 분할을 선택한다.
 `pending-4`는 검수 번호 477, 494, 535, 550의 미보정 사례를 모은다.
 `added-v1`은 1차 보정 12장, `votes-4plus`는 4개 이상 모델이 동의한 후보를 보여준다.
 
@@ -122,7 +151,7 @@ docker compose logs -f fiftyone
 가져온 라벨은 Docker 볼륨 `fiftyone-state`에 남는다. 재시작하면 저장된 데이터를 다시 연다.
 입력 폴더가 없으면 서비스가 시작되지 않는다. Docker가 빈 폴더를 대신 만들지 않는다.
 
-저장할 때 COCO 3개 분할, 검수 CSV 3개, 예상 건수의 해시를 함께 기록한다.
+저장할 때 COCO 분할 파일, 검수 CSV 3개, 예상 건수의 해시를 함께 기록한다.
 재시작할 때 해시나 건수가 다르면 App을 띄우지 않고 멈춘다. 검수 태그와 수정이 지워지므로 자동으로 다시 만들지 않는다.
 새 입력으로 다시 만들려면 서비스를 멈추고 아래 명령을 한 번 실행한다.
 다시 만든 뒤 App이 뜬다. `Ctrl+C`로 끝내고 평소처럼 서비스를 띄운다.
@@ -134,7 +163,11 @@ docker compose --profile review run --rm --service-ports fiftyone python /review
 
 새 버전을 가져올 때는 `scripts/review/fiftyone/common.py`의 데이터셋 이름과 입력 경로, 예상 건수를 함께 확인한다.
 
-### 검증 세트의 모델별 판정
+### 기존 3분할 검증 세트의 모델별 판정
+
+통합 val 30,000장에는 이전 15,000장의 판정을 연결하지 않는다. 새 검수 화면에서는 정답과 학습 검수 후보를 본다.
+이전 판정과 검수 태그는 `REVIEW_DATASET=detect-person-110-100k-640 docker compose up -d fiftyone`으로 연다.
+아래 설명은 기존 3분할에만 적용한다.
 
 [YOLO9-P2-S 전체 보기](http://127.0.0.1:5151/datasets/aihub-110-100k-640?view=yolo9-p2-s)에서
 검증 이미지 15,000장을 열 수 있다. 저장된 보기에서 모델 이름을 선택하면 세 가지 판정을 함께 표시한다.
@@ -180,7 +213,7 @@ docker compose run --rm lab python scripts/train/run_training.py [키=값 ...]
 # 예: mini 데이터셋 1 epoch 확인 학습
 docker compose run --rm lab python scripts/train/run_training.py experiment=smoke
 
-# 예: person 기준 모델 학습 (yolox-s, 100 epoch)
+# 예: person-2split 기준 모델 학습 (yolox-s, 100 epoch)
 docker compose run --rm lab python scripts/train/run_training.py experiment=baseline
 
 # 예: 후보 모델로 학습 (yolox-m, yolo9-t, yolo9-s, yolo9_p2-s, dfine-s)

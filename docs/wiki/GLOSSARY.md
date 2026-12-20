@@ -1,6 +1,6 @@
 ---
 type: glossary
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.10"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
@@ -20,7 +20,7 @@ sources:
   - wiki/specs/data/metadata-schema.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # vision-lab 용어집
@@ -78,7 +78,8 @@ AI Hub가 배포할 때 정한 구분이다.
 
 **분할 (split)**\
 프로젝트에서 용도별로 나눈 이미지 집합이다.
-학습은 `train`, 검증은 `val`, 최종 평가는 `test`를 쓴다.
+학습은 `train`, 검증은 `val`을 쓴다.
+기존 3분할에만 별도 `test`가 있다.
 
 **분할 안 (split plan)**\
 장소나 촬영 묶음을 분할별로 배정한 목록이다.

@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.18"
+version: "0.0.0-draft.20"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
 sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # 평가 프로토콜
@@ -101,6 +101,22 @@ updated: 2026-12-19
 
 ## 4. val과 test
 
+2026-12-20부터 [2분할](../../overview.md#42-분할)을 쓴다.
+기존 val과 test의 합집합을 검증한다.
+모델마다 같은 이미지와 정답을 쓴다.
+기존 15% 결과와 새 30% 결과를 구분한다.
+기존 두 AP를 평균하지 않는다.
+통합 val 전체에서 지표를 다시 계산한다.
+별도 test가 없으므로 검증 결과로 보고한다.
+
+LibreYOLO 1.8.0의 COCO 학습 검증 로그에서
+`metrics/precision`은 mAP50–95의 별칭이다.
+`metrics/recall`은 AR100의 별칭이다.
+고정 기준값의 P와 R은 6절을 따른다.
+기존 최고 에폭은 이전 val 기준으로 유지한다.
+
+### 이전 3분할 실행에만 적용하는 규칙
+
 | 분할 | 쓰는 곳 | 횟수 |
 |---|---|---|
 | val | 파이프라인 개발, 기준값 분석, 슬라이스 평가, 정성 분석, 개선 전략 | 제한 없음 |
@@ -117,8 +133,8 @@ updated: 2026-12-19
 
 | 항목 | 값 | 비고 |
 |---|---|---|
-| 데이터셋 | `detect-person-all-640` | `dataset_hash`를 함께 기록한다 |
-| 분할 | val(개발), test(최종) | 4절 |
+| 데이터셋 | `detect-person-all-640-2split` | `dataset_hash`를 함께 기록한다 |
+| 분할 | 통합 val | 4절 |
 | 이미지 | 640×360 축소본 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
 | 입력 크기 (`imgsz`) | 640 | `rfdetr-s` 기본값 512를 쓰지 않는다 |
 | 예측 신뢰도 하한 (`conf`) | 0.001 | AP 계산용. 고정 기준값 지표는 이 예측을 다시 거른다 |
@@ -132,7 +148,7 @@ updated: 2026-12-19
 - D-FINE과 RF-DETR은 NMS를 쓰지 않는다. `iou` 값의 영향이 없는지 구현에서 확인한다.
 - LibreYOLO `predict`의 기본 `iou`는 0.45, `val`의 기본 `iou`는 0.6이다. 평가는 0.6으로 고정한다.
 - val에서 GT가 100개를 넘는 이미지가 2장 있다(최대 112개). COCO `maxDets` 100에서 일부를 놓칠 수 있다. 영향은 작다고 보고 학습 중 val과 같게 둔다.
-- large 상자는 val 5개, test 2개다. `AP_large`는 기록만 하고 비교에 쓰지 않는다.
+- 통합 val의 large 상자는 7개다. `AP_large`는 기록만 하고 비교에 쓰지 않는다.
 
 ## 6. 고정 기준값 지표
 
