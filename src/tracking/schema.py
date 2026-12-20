@@ -169,26 +169,21 @@ def format_train_run_name(
     return _truncate_name("__".join(parts))
 
 
-def format_eval_run_name(
-    seq: str,
-    split: str,
-    model_id: str,
-    role: str,
-    change_method: str,
-) -> str:
-    """평가 실행 폴더 및 MLflow Run Name을 만든다.
+def _prediction_name(seq: str, model_id: str, dataset: str, split: str, kind: str) -> str:
+    """분할과 실행 종류는 긴 모델·데이터셋 이름에도 남긴다."""
+    suffix = f"__{sanitize_token(split)}__{kind}"
+    if len(suffix) + len(seq) + 6 > MAX_RUN_NAME_LEN:
+        raise ValueError("분할 또는 실행 종류가 너무 깁니다.")
+    prefix = f"{sanitize_token(seq)}__{shorten_model_id(model_id)}__{shorten_dataset_name(dataset)}"
+    return _truncate_name(prefix, MAX_RUN_NAME_LEN - len(suffix)) + suffix
 
-    형식: <seq>__<model_short>__<split>__<role_short>__<change.method>
-    """
+
+def format_eval_run_name(
+    seq: str, split: str, model_id: str, role: str, dataset: str
+) -> str:
+    """평가 폴더와 MLflow에 같은 이름을 쓴다. 변경 방법은 설정과 태그에 남긴다."""
     role_short = ROLE_SHORT.get(role, sanitize_token(role))
-    parts = [
-        sanitize_token(seq),
-        shorten_model_id(model_id),
-        sanitize_token(split),
-        role_short,
-        sanitize_token(change_method),
-    ]
-    return _truncate_name("__".join(parts))
+    return _prediction_name(seq, model_id, dataset, split, f"eval-{role_short}")
 
 
 def format_smoke_run_name(seq: str, model: str) -> str:
@@ -196,9 +191,9 @@ def format_smoke_run_name(seq: str, model: str) -> str:
     return _truncate_name(f"{sanitize_token(seq)}__{sanitize_token(model)}__smoke")
 
 
-def format_infer_run_name(seq: str, split: str, model_id: str) -> str:
-    """단독 추론 실행 폴더 이름을 만든다. 형식: <seq>__<model_short>__<split>"""
-    return _truncate_name(f"{sanitize_token(seq)}__{shorten_model_id(model_id)}__{sanitize_token(split)}")
+def format_infer_run_name(seq: str, split: str, model_id: str, dataset: str) -> str:
+    """단독 추론으로 시작한 실행을 표시한다."""
+    return _prediction_name(seq, model_id, dataset, split, "infer")
 
 
 def format_logged_model_name(model_family: str, suffix: str) -> str:

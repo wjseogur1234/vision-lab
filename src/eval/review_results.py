@@ -5,6 +5,49 @@ import json
 from pathlib import Path
 
 
+def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selected=()):
+    """Find complete fixed-threshold validation results for the mounted labels."""
+    runs = {}
+    selected = set(selected)
+    for path in sorted(root.glob("*/run.json")):
+        if path.parent.is_symlink():
+            continue
+        number = path.parent.name.split("__", 1)[0]
+        if selected and number not in selected:
+            continue
+        record = json.loads(path.read_bytes())
+        if (
+            record.get("dataset") != dataset
+            or record.get("split") != "val"
+            or record.get("role") != "finetuned"
+            or record.get("status") != "completed"
+            or record.get("experiment_status") == "invalid"
+            or record.get("annotation_sha256") != val_hash
+        ):
+            continue
+        metrics = json.loads((path.parent / "metrics.json").read_bytes())
+        fixed = metrics["fixed"]
+        if (fixed["conf"], fixed["iou"]) != (0.25, 0.5):
+            continue
+        if metrics["counts"]["images"] != size or any(
+            metrics["conditions"].get(key) != record.get(key)
+            for key in ("dataset", "split", "dataset_hash", "split_hash")
+        ):
+            raise ValueError(f"Inconsistent validation metrics: {path.parent}")
+        model = record["model"]
+        if model in runs:
+            raise ValueError(
+                f"Multiple validations for {model}: {runs[model]}, {path.parent}. "
+                "Select one per model with REVIEW_RUNS=run-027,run-028"
+            )
+        runs[model] = path.parent
+
+    missing = selected - {p.name.split("__", 1)[0] for p in runs.values()}
+    if missing:
+        raise ValueError(f"No matching validation results for {sorted(missing)}")
+    return runs
+
+
 def read_records(run: Path, key: str, checksum: str):
     """Yield JSONL rows, then check the file checksum.
 

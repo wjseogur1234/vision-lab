@@ -1,0 +1,9 @@
+# python scripts/data/filter_validation.py dataset=detect-person-110-100k-640-2split
+defaults:
+  - /../common@_here_
+  - _self_
+
+dataset: detect-person-all-640-2split
+source: data/processed/${dataset}
+config_dir: configs/data
+policy: configs/prep/exclusions/aihub110-duplicates-v1.yaml

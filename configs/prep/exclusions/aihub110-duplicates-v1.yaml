@@ -1,0 +1,13 @@
+# AI Hub 110 원본 MP4 대조 결과 9쌍. 앞 8쌍은 train과 통합 val, 마지막은 val 내부다.
+# 2026-12-20 기준. 근거는 baseline-evaluation-report와 similarity-audit/videos.csv에 있다.
+parent_split_sha256: 814eabb39520e21b46ff0c3900be0d1b195cc6ef459c8dacdb33151a612032c0
+pairs:
+  - [2020_11_16_14_15_driveway_walk_sun_a_1, 2020_11_16_13_50_driveway_walk_sun_a_7]
+  - [2020_11_16_13_40_driveway_walk_sun_b_11, 2020_11_16_14_10_driveway_walk_sun_b_3]
+  - [2020_11_16_13_30_driveway_walk_sun_b_1, 2020_11_16_12_59_driveway_walk_sun_b_7]
+  - [2020_11_16_15_20_driveway_walk_sun_b_9, 2020_11_16_15_05_driveway_walk_sun_b_18]
+  - [2020_11_16_14_55_driveway_walk_sun_b_16, 2020_11_16_15_10_driveway_walk_sun_b_7]
+  - [2020_11_16_15_15_driveway_walk_sun_a_9, 2020_11_16_15_30_driveway_walk_sun_a_3]
+  - [2020_11_16_13_35_driveway_walk_sun_b_2, 2020_11_16_13_05_driveway_walk_sun_b_8]
+  - [2020_11_16_14_40_driveway_walk_sun_b_5, 2020_11_16_14_20_driveway_walk_sun_b_13]
+  - [2020_11_16_14_00_driveway_walk_sun_b_12, 2020_11_16_14_20_driveway_walk_sun_b_4]

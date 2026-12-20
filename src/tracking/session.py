@@ -16,9 +16,15 @@ logger = logging.getLogger(__name__)
 
 
 @contextmanager
-def execution_log(run_dir: Path) -> Iterator[None]:
-    """실행 중에만 execution.log를 연다. LibreYOLO는 자체 로그에 기록한다."""
-    handler = attach_file_handler(run_dir / "execution.log", exclude=("libreyolo",))
+def execution_log(run_dir: Path, *, named: bool = False) -> Iterator[None]:
+    """새 추론·평가는 실행명을 붙인다. 기존 execution.log 경로도 유지한다."""
+    path = run_dir / "execution.log"
+    if named and not path.exists() and not path.is_symlink():
+        # 사용자 지정 이름은 파일 시스템의 한 구성요소 길이를 넘을 수 있다.
+        filename = f"{run_dir.name}__execution.log"
+        if len(filename.encode()) <= 255:
+            path.symlink_to(filename)
+    handler = attach_file_handler(path, exclude=("libreyolo",))
     try:
         yield
     finally:
@@ -173,6 +179,7 @@ def new_prediction_record(
         "split": split,
         "split_hash": prov["split_hash"],
         "annotation_file": rundir.relative_path(annotation_file, repo_dir),
+        "annotation_sha256": provenance.short_sha256(annotation_file),
         "inference": inference,
         "git_commit": prov["git_commit"],
         "git_branch": prov["git_branch"],
@@ -205,7 +212,7 @@ def start_evaluation(run_dir: Path, record: dict, config: dict) -> None:
                 str(record["split"]),
                 str(record["model_id"]),
                 str(record.get("role") or "candidate"),
-                str(config["tracking"].get("change_method") or "eval"),
+                str(record.get("dataset") or "unknown"),
             )
         )
     rundir.write_record(run_dir, record)

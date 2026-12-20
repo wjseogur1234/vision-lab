@@ -2,7 +2,7 @@
 # 단독 추론과 평가에서 같은 모델과 추론 조건을 쓴다.
 registry: configs/eval/models.yaml
 model_id: yolo9_p2-s.run-003.best
-dataset: detect-person-all-640-2split
+dataset: detect-person-all-640-2split-v2
 dataset_dir: data/processed/${dataset}
 split: val
 name: null

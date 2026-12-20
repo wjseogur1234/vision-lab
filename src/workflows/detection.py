@@ -3,7 +3,7 @@
 import logging
 from pathlib import Path
 
-from data.dataset_input import resolve_image_root
+from data.dataset_input import read_dataset_metadata, resolve_image_root
 from eval import pipeline
 from eval.registry import get_model_spec, prediction_model_fields
 from infer.schema import ModelSpec, prediction_options
@@ -102,21 +102,22 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
     if not annotation_file.is_file():
         raise FileNotFoundError(f"분할 COCO JSON이 없습니다: {annotation_file}")
     lat_ann = _latency_annotation(config)
-    image_root = resolve_image_root(dataset_dir)
+    meta = read_dataset_metadata(dataset_dir)
+    dataset = meta.get("name") or dataset_dir.name
+    image_root = resolve_image_root(dataset_dir, meta)
 
     inf_cfg = config["inference"]
     run_kind = str(config.get("run_kind") or "infer")
     if run_kind == "eval":
         _check_full_split(annotation_file, inf_cfg.get("limit"))
-    change_method = str(config.get("change_method") or "eval")
 
     def build_name(seq: str) -> str:
         if run_kind == "eval":
-            return format_eval_run_name(seq, split, spec.model_id, spec.role, change_method)
-        return format_infer_run_name(seq, split, spec.model_id)
+            return format_eval_run_name(seq, split, spec.model_id, spec.role, dataset)
+        return format_infer_run_name(seq, split, spec.model_id, dataset)
 
     run_dir = rundir.claim(Path(config["output_root"]), config.get("name"), name_builder=build_name)
-    with rundir.lock(run_dir), session.execution_log(run_dir):
+    with rundir.lock(run_dir), session.execution_log(run_dir, named=True):
         record: dict | None = None
         try:
             write_yaml(run_dir / "config.yaml", config)

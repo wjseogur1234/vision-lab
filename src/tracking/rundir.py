@@ -55,7 +55,10 @@ def claim(
             for entry in root.iterdir()
             if entry.is_dir() and (num := _sequence_number(entry.name, prefix)) is not None
         )
-        number = max(numbers, default=0) + 1
+        # 정리한 로컬 실행과 MLflow의 과거 실행 번호가 겹치지 않게 한다.
+        offset = root / f".{prefix}-offset"
+        reserved = int(offset.read_text(encoding="utf-8")) if offset.is_file() else 0
+        number = max(reserved, max(numbers, default=0)) + 1
     while True:
         if name is None:
             seq = f"{prefix}-{number:03d}"

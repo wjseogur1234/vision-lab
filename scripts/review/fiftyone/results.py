@@ -1,6 +1,7 @@
 """
 Attaches per-model TP/FP/FN validation results to the review dataset.
 """
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -10,65 +11,36 @@ from common import (
     DATASET_DIR,
     EVAL_DATASET,
     EVAL_DIR,
-    EVAL_RUNS,
     RESULT_COLORS,
     SPLIT_SIZES,
+    VAL_HASH,
     logger,
     make_detection,
     read_json,
 )
 from fiftyone import ViewField as F
-from review_results import review_rows
+from review_results import find_review_runs, review_rows
 
 
 def import_results(dataset):
-    """Imports per-model TP/FP/FN validation results into the dataset.
-
-    For each run in ``EVAL_RUNS`` with a local evaluation, adds one
-    :class:`fiftyone.core.labels.Detections` field per result type, saves
-    review views, and updates the App color scheme. Runs whose version
-    matches ``dataset.info["val_results"]`` and whose result fields all
-    exist are skipped.
-
-    Args:
-        dataset: a :class:`fiftyone.core.dataset.Dataset`
-
-    A model without a local run keeps its saved results, with a warning.
-
-    Raises:
-        FileNotFoundError: if no evaluation runs are mounted
-        ValueError: if the validation split or an evaluation run does not
-            match the expected data, or no model has any results
-    """
-    if not EVAL_DIR.is_dir() or not any(EVAL_DIR.iterdir()):
-        raise FileNotFoundError(
-            f"No evaluation runs are mounted at {EVAL_DIR}; check compose.yaml"
-        )
+    """Attach only matching results, keeping saved fields when local runs are removed."""
+    if not EVAL_DIR.is_dir():
+        raise FileNotFoundError(f"Missing evaluation mount: {EVAL_DIR}")
+    selected = [s.strip() for s in os.getenv("REVIEW_RUNS", "").split(",") if s.strip()]
+    runs = find_review_runs(
+        EVAL_DIR, EVAL_DATASET, VAL_HASH, SPLIT_SIZES["val"], selected
+    )
+    saved = dataset.info.get("val_results", {})
+    for model in sorted(set(saved) - set(runs)):
+        logger.warning("No local validation for %s, keeping saved results", model)
+    if not runs:
+        logger.info("No matching local validation results for %s", EVAL_DATASET)
+        return
 
     images, annotations = _load_val_annotations()
     val_view = dataset.match(F("split") == "val")
     sample_ids = _get_val_sample_ids(val_view, images)
-
-    missing = []
-    for number, model in EVAL_RUNS.items():
-        run_dir = _find_eval_run(number)
-        if run_dir is None:
-            if model in dataset.info.get("val_results", {}):
-                logger.warning(
-                    "No local evaluation run-%03d for %s, keeping saved results",
-                    number,
-                    model,
-                )
-            else:
-                logger.warning(
-                    "No local evaluation run-%03d for %s and no saved results; "
-                    "its fields and views are missing",
-                    number,
-                    model,
-                )
-                missing.append(model)
-            continue
-
+    for model, run_dir in runs.items():
         record, expected_counts = _load_eval_run(run_dir, model)
         prefix = model.replace("-", "_") + "_"
         fields = {key: prefix + key for key in RESULT_COLORS}
@@ -131,12 +103,6 @@ def import_results(dataset):
         dataset.info["val_results"] = {**versions, model: version}
         dataset.save()
 
-    if len(missing) == len(EVAL_RUNS):
-        raise ValueError(
-            f"No validation results for any model in {EVAL_DIR}; check "
-            "EVAL_RUNS in common.py and the folder pattern in _find_eval_run()"
-        )
-
 
 def _load_val_annotations():
     """Loads the validation COCO images and boxes.
@@ -185,31 +151,6 @@ def _get_val_sample_ids(val_view, images):
             )
 
     return sample_ids
-
-
-def _find_eval_run(number):
-    """Finds the local validation run directory with the given number.
-
-    Args:
-        number: the run number
-
-    Returns:
-        the run directory, or None if no local evaluation exists
-
-    Raises:
-        ValueError: if multiple matching runs exist
-    """
-    pattern = f"run-{number:03d}__*__val__ft__110_100k"
-    run_dirs = list(EVAL_DIR.glob(pattern))
-    if not run_dirs:
-        return None
-
-    if len(run_dirs) > 1:
-        raise ValueError(
-            f"Found multiple evaluation runs matching '{pattern}'"
-        )
-
-    return run_dirs[0]
 
 
 def _load_eval_run(run_dir, model):

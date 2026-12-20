@@ -4,4 +4,4 @@ defaults:
   - /../detection@_here_
   - _self_
 
-output_root: outputs/runs/detect/infer
+output_root: outputs/runs/detect/eval

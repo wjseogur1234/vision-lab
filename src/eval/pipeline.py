@@ -77,11 +77,7 @@ def _evaluation_directory(
     if run_inference is None:
         raise ValueError("run_dir이 없으면 run_inference 함수를 넘겨야 합니다.")
     inference = {key: config[key] for key in SHARED_INFERENCE_KEYS}
-    inference.update(
-        name=config.get("name"),
-        run_kind="eval",
-        change_method=str(config["tracking"].get("change_method") or "eval"),
-    )
+    inference.update(name=config.get("name"), run_kind="eval")
     return run_inference(inference, repo_dir)
 
 
@@ -207,6 +203,15 @@ def run_evaluation_job(
     with rundir.lock(run_dir):
         record = rundir.read_record(run_dir)
         eval_metrics.validate_best_conf(record["split"], override_best)
+        if config.get("run_dir"):
+            # 잘못된 버전의 예측을 재사용할 때 기존 로그와 상태를 변경하지 않는다.
+            expected = dataset_dir / "annotations" / f"{record['split']}.json"
+            stored = repo_dir / record["annotation_file"]
+            if stored.resolve() != expected.resolve():
+                raise ValueError(f"추론과 평가 데이터셋이 다릅니다: {stored} / {expected}")
+            digest = record.get("annotation_sha256")
+            if digest and digest != provenance.short_sha256(expected):
+                raise ValueError(f"추론 후 정답 파일이 바뀌었습니다: {expected}")
         metadata_build_hash = None
         metrics_out = None
         latency_data = None
@@ -230,7 +235,7 @@ def run_evaluation_job(
                 diff_tags_map=diff_tags_map,
             )
 
-        with session.execution_log(run_dir):
+        with session.execution_log(run_dir, named=True):
             try:
                 session.start_evaluation(run_dir, record, config)
                 inputs = load_evaluation_inputs(run_dir, repo_dir, dataset_dir, record)

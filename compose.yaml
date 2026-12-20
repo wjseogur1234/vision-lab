@@ -51,6 +51,8 @@ services:
       context: ./docker
       dockerfile: Dockerfile.fiftyone
     init: true
+    environment:
+      REVIEW_RUNS: ${REVIEW_RUNS:-}
     # 입력이 없으면 Docker가 root 소유의 빈 폴더를 만들지 않고 시작을 멈춘다.
     volumes:
       - type: bind

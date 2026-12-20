@@ -19,26 +19,30 @@ DATASET_DIR = Path("/dataset")
 AUDIT_DIR = Path("/audit")
 EVAL_DIR = Path("/eval")
 
-LEGACY = (DATASET_DIR / "annotations/test.json").is_file()
-SUFFIX = "" if LEGACY else "-2split"
-DATASET_NAME = "aihub-110-100k-640" + SUFFIX
-SPLIT_SIZES = (
-    {"train": 70000, "val": 15000, "test": 15000}
-    if LEGACY else {"train": 70000, "val": 30000}
-)
-LABEL_COUNTS = {"ground_truth": 384035, "candidates": 117827, "added_v1": 12}
-PENDING_CASES = (477, 494, 535, 550)
 
-EVAL_DATASET = "detect-person-110-100k-640" + SUFFIX
-LEGACY_RUNS = {
-    22: "yolo9_p2-s",
-    23: "dfine-s",
-    24: "yolo9-s",
-    25: "yolox-s",
-    26: "rfdetr-s",
+# 검수표의 image_id는 이 110 train에만 대응한다.
+def _annotation_hash(split):
+    path = DATASET_DIR / "annotations" / f"{split}.json"
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+
+
+if _annotation_hash("train") != "59ebc8dcd7ca":
+    raise ValueError("The training labels do not match the 110 review tables")
+
+# The mounted annotations determine the saved dataset, including on an old Compose mount.
+VAL_HASH = _annotation_hash("val")
+VERSIONS = {
+    "98c2356d2ee3": ("", {"train": 70000, "val": 15000, "test": 15000}, 384035),
+    "08c348e62996": ("-2split", {"train": 70000, "val": 30000}, 384035),
+    "748a563912a4": ("-2split-v2", {"train": 70000, "val": 27389}, 375775),
 }
-# 기존 15,000장 결과는 통합 val에 연결하지 않는다.
-EVAL_RUNS = LEGACY_RUNS if LEGACY else {}
+if VAL_HASH not in VERSIONS:
+    raise ValueError(f"Unknown 110 validation labels: {VAL_HASH}")
+SUFFIX, SPLIT_SIZES, GT_COUNT = VERSIONS[VAL_HASH]
+DATASET_NAME = "aihub-110-100k-640" + SUFFIX
+EVAL_DATASET = "detect-person-110-100k-640" + SUFFIX
+LABEL_COUNTS = {"ground_truth": GT_COUNT, "candidates": 117827, "added_v1": 12}
+PENDING_CASES = (477, 494, 535, 550)
 RESULT_COLORS = {"tp": "#00cc66", "fp": "#ff3344", "fn": "#ffbf00"}
 
 # The inputs the review dataset is built from. ``source_fingerprint()``
