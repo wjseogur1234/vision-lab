@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.4.0"
+version: "0.6.0"
 tags: [mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [2]
 sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
@@ -62,11 +62,11 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 | 값 | 실행 스크립트 | MLflow 기록 | 설명 |
 |---|---|---|---|
-| `training` | `scripts/train/run_training.py` | 예 (`<problem>/train`) | 정식 모델 학습·재개 |
-| `evaluation` | `scripts/eval/evaluate.py` | 예 (`<problem>/eval`) | 고정 프로토콜 정량·slice·정성 평가 |
+| `training` | `scripts/train/run_training.py` | 예 (학습 실험명) | 정식 모델 학습·재개 |
+| `evaluation` | `scripts/eval/evaluate.py` | 예 (평가 실험명) | 고정 프로토콜 정량·slice·정성 평가 |
 | `smoke` | `scripts/train/run_training.py experiment=smoke` | 아니오 (로컬 전용, MLflow 금지) | 1 epoch 동작 점검 |
 | `inference` | `scripts/infer/run_inference.py` | 아니오 (로컬 전용) | 단독 추론·지연 측정 |
-| `data` | `scripts/data/*.py` | 아니오 (로컬·DVC 전용) | 전처리, 품질 검증(`outputs/runs/detect/eval/data/`), 메타데이터 |
+| `data` | `scripts/data/*.py` | 아니오 (로컬·DVC 전용) | 전처리, 품질 검증(`outputs/runs/detect/data/valid/`), 메타데이터 |
 
 ### 2.3 축 3: 목적(`experiment.objective`) × 변경 대상(`change.target`) × 기법(`change.method`)
 
@@ -106,23 +106,15 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 ### 3.1 Experiment 생성·분리 기준
 
-**"연구 문제 × 실행 성격으로만 Experiment를 나눈다. 같은 연구 목적의 개선 실험을 변경 대상이나 가설마다 별도 Experiment로 쪼개지 않는다."**
+> [!note] 갱신됨 (2026-12-20)
+> 새 실험은 [모델, 데이터셋, 변형과 주요 조건](mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 구분한다.
+> 시드와 시각은 개별 실행에 기록한다.
+> 기존 통합 실험과 구 평가 실행은 백업 후 운영 DB에서 제거했다.
+> 2026-12-11의 분류 표와 아래의 과거 검증 예시에는 이전 이름이 남아 있다.
 
-| MLflow Experiment | 포함 Run | 상태 |
-|---|---|---|
-| `person-detection/train` | `person-detection`의 모든 정식 학습 Run | 확정 (`1B`), `mlflow.experimentKind=custom_model_development` |
-| `person-detection/eval` | `person-detection`의 모든 정식 평가 Run (`val`, `test`) | 확정 (`1B`), `mlflow.experimentKind=custom_model_development` |
-| `person-detection` | Phase 1·2 기존 26개 Run | Legacy 읽기 전용 보존 |
-
-- 스모크 학습은 `outputs/runs/detect/smoke/<실행명>/`에만 기록한다. MLflow에는 기록하지 않는다(`1B`).
-- 모든 신규 Experiment에는 MLflow 3 공식 Experiment 태그 `mlflow.experimentKind = "custom_model_development"`를 설정해 UI가 전통 ML·딥러닝 화면으로 동작하게 한다.
-
-- **새 Experiment 생성 허용 조건**:
-  1. 새로운 연구 문제 시작(예: `person-tracking/train`, `person-tracking/eval`).
-  2. 지표·아티팩트 스키마가 본질적으로 다른 실행 성격 추가(예: 향후 Orin Nano 배포 벤치마크 `person-detection/benchmark`).
-- **새 Experiment 생성 금지 조건**:
-  - 데이터셋 버전 변경(`v2`→`v3`), 모델 계열 변경, 증강·HP·후처리 변경, `val`과 `test` 분할 분리.
-  - 위 차이는 모두 같은 Experiment 안에서 개별 Run + Tag·Param으로 구분한다.
+학습과 평가에서 추적을 켜면 실험 폴더명을 MLflow Experiment로 쓴다.
+실험을 검색할 때는 `experiment.type`, `experiment.objective`, `model.role`을 함께 확인한다.
+스모크와 단독 추론은 로컬에만 기록한다.
 
 ### 3.2 Run 생성 및 상태 수명주기
 
@@ -148,46 +140,17 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 ## 4. Run Naming Convention
 
-> [!note] 갱신됨 (2026-12-11, [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md))
-> `outputs/mlflow/`를 제외한 모든 `detect` 산출물을 `outputs/runs/detect/` 아래로 통합했다.
-> 접두사는 `run-NNN`으로 통일하고, 모든 실행에서 모델 식별자를 두 번째 구간에 둔다. 로컬 폴더명과 MLflow Run Name은 1:1 동일하다.
-
-> [!note] 갱신됨 (2026-12-20)
-> 새 추론과 평가는 `eval/`에 함께 쓴다.
-> 실행 폴더에 데이터 버전과 최초 작업 종류를 표시한다.
-> 단독 추론 뒤 평가해도 이름은 유지한다. `run.json`에서 현재 상태를 확인한다.
-
 ### 4.1 로컬 실행 폴더 및 MLflow Run Name (1:1 일치)
 
-허용 문자는 영문 소문자, 숫자, `-`, `_`다. 구간 구분자는 `__`이고 최대 길이는 80자다.
-번호는 각 결과 루트에서 `run-<N>`, `run-<N>__*` 최댓값 다음부터 이어 붙인다.
+학습과 스모크는 `outputs/runs/detect/train/<실험명>/<실행명>/`에 저장한다.
+추론과 평가는 `outputs/runs/detect/valid/<실험명>/<실행명>/`에 저장한다.
+학습셋 검수표와 데이터 검사 결과는 각각 `data/train/`과 `data/valid/`에 둔다.
+[실험명과 실행명 예시](mlflow-tracking-spec.md#4-run-이름-규칙) · [코드](../../../../src/tracking/layout.py)
 
-| 실행 유형 | 로컬 경로 | 이름 또는 경로 예시 |
-|---|---|---|
-| **Train** | `outputs/runs/detect/train/run-<NNN>__<model>__<change.target>-<change.method>__<ds_short>/` | `run-003__yolo9_p2-s__architecture-p2_head__all640` |
-| **Eval** | `outputs/runs/detect/eval/run-<NNN>__<model_short>__<ds_short>__<split>__eval-<role_short>/` | `run-027__yolo9_p2-s-run003__all640-2split-v2__val__eval-ft` |
-| **Infer** | `outputs/runs/detect/eval/run-<NNN>__<model_short>__<ds_short>__<split>__infer/` | `run-028__yolo9-s-pre__all640-2split-v2__val__infer` |
-| **Smoke** | `outputs/runs/detect/smoke/run-<NNN>__<model>__smoke/` (로컬 전용) | `run-001__yolox-s__smoke` |
-| 데이터 검증 | `outputs/runs/detect/eval/data/<dataset>/` | `outputs/runs/detect/eval/data/detect-person-all-640/` |
-| 모델 비교 | `outputs/runs/detect/eval/compare/<A>__<B>/` | `A`와 `B`는 두 평가 실행의 전체 폴더 이름 |
-
-#### 구간별 의미와 축약 규칙
-
-| 구간 | 의미 | 값 규칙·예시 |
-|---|---|---|
-| `run-<NNN>` | 실행 고유 순번 (결과 루트별 자동 증가) | `run-001`, `run-002`, …, `run-1000` |
-| `<model>` | 학습 모델 설정 이름(`configs/train/model/`) | `yolox-s`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s` |
-| `<model_short>` | 레지스트리 `model_id` 축약 (`<계열>-<출처>`) | `dfine-s.pretrained` → `dfine-s-pre`, `dfine-s.run-005.best` → `dfine-s-run005` |
-| `<split>` | 평가·추론 데이터 분할 | `train`, `val`, 기존 `test` |
-| `<role_short>` | 비교 기준 대비 모델 역할(`model.role`) 축약 | `initial_baseline` → `init`, `finetuned` → `ft`, `current_best` → `best`, `candidate` → `cand` |
-| `<change.target>` | 주 변경 축 (2.3절 9종) | `none`, `dataset`, `preprocessing`, `augmentation`, `architecture`, `finetuning`, `hyperparameter`, `postprocess`, `evaluation` |
-| `<change.method>` | 구체적 변경 기법(`snake_case`) | `pretrained`, `vanilla_finetune`, `p2_head`, `imgsz_960` |
-| `<ds_short>` | 데이터셋 짧은 이름 | `detect-person-all-640` → `all640`, `detect-person-all-960` → `all960`, `person-mini` → `mini` |
-
-- MLflow 실행은 `mlflow_run_id`로 식별한다. 로컬 실행은 `local.run_id`로 식별한다.
-- 검증 결과 경로는 [검증 설정과 ADR의 차이](../evaluation/eval-inference-architecture.md#55-데이터-검증-폴더)를 확인한다.
-
----
+- 기존 [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)의 실행 번호는 이력 조회에 쓴다.
+- 학습 Run ID는 `run_id`, 추론과 평가의 ID는 `id`다.
+- MLflow Run ID는 `mlflow_run_id`에 기록한다.
+- 재개와 예측 재사용은 같은 실행 경로를 쓴다.
 
 ## 5. Tagging Schema와 MLflow 기록 책임
 
@@ -271,7 +234,7 @@ MLflow 3.18.0의 네이티브 **Datasets**와 **Models**(`LoggedModel` · `Model
 
 기준 가중치는 `weights/baseline/v1/`에서 읽는다.
 학습 가중치는 [모델 레지스트리](../../../../configs/eval/models.yaml)의 `weights` 경로에서 읽는다.
-기준선 학습 5개는 `outputs/runs/detect/train/<실행명>/weights/checkpoint/best_e50.pt`다.
+기준선 학습 5개는 `outputs/runs/detect/train/<실험명>/<실행명>/checkpoints/best-epoch-0050.pt`다.
 학습을 연장하면 `weights/best.pt`가 바뀌므로, 연장 전에 복사한 사본을 쓴다.
 `mlflow.create_external_model`은 가중치 파일을 복사하지 않고 모델과 지표를 연결한다.
 [학습 추적 설정](../../../../configs/train/tracking/mlflow.yaml)의 `register_model` 기본값은 `false`다.
@@ -307,12 +270,12 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 
 ```mermaid
 flowchart TD
-    DATA["Dataset Layer\ndata/processed/ + DVC\noutputs/runs/detect/eval/data/ + metadata/"]
-    INF["Inference Layer\noutputs/runs/detect/eval/실행명/\n(Local Only)"]
-    TR["Training Layer\noutputs/runs/detect/train/실행명/\nexecution.log, train.log, weights/"]
-    EV["Evaluation Layer\noutputs/runs/detect/eval/실행명/\npredictions.jsonl, matches.jsonl, qualitative/"]
-    ML_TR["MLflow: person-detection/train\nMetrics, Params, Tags, Datasets, LoggedModel, config_diff"]
-    ML_EV["MLflow: person-detection/eval\nMetrics, Params, Tags, Datasets, LoggedModel, slices, curves"]
+    DATA["Dataset Layer\ndata/processed/ + DVC\noutputs/runs/detect/data/valid/ + metadata/"]
+    INF["Inference Layer\noutputs/runs/detect/valid/실험명/실행명/\n(Local Only)"]
+    TR["Training Layer\noutputs/runs/detect/train/실험명/실행명/\nlogs/, metrics/, checkpoints/"]
+    EV["Evaluation Layer\noutputs/runs/detect/valid/실험명/실행명/\nevaluation/predictions.json, matches.jsonl, qualitative/"]
+    ML_TR["MLflow 학습 실험\nMetrics, Params, Tags, Datasets, LoggedModel, config_diff"]
+    ML_EV["MLflow 평가 실험\nMetrics, Params, Tags, Datasets, LoggedModel, slices, curves"]
     REG["MLflow Model Registry\nperson-detector (@champion, @challenger)"]
 
     DATA -. "MetaDataset + log_input" .-> ML_TR & ML_EV
@@ -326,20 +289,18 @@ flowchart TD
 
 ### 7.2 6종 로그별 Source of Truth 및 중복 방지 정책
 
-새 평가·추론 폴더의 `execution.log`는 `<실행명>__execution.log`를 가리킨다.
-[색인 생성](../../../../scripts/eval/index_runs.py)은 `EXPERIMENTS.md`와 `experiments.csv`를 갱신한다.
-`logs/`는 작업 번호, 모델, 데이터 버전과 분할을 붙인 상대 링크다.
+[실험 색인](../../../../scripts/eval/index_runs.py)은 실제 파일 경로를 기록한다.
 
-| 로그 유형 | 생성 모듈 | Source of Truth (1차 원본) | MLflow 저장 여부 | 중복 방지·보존 규칙 |
-|---|---|---|---|---|
-| **1. Execution Log** | `tracking.session`, `tracking.rundir`, `utils.logger` | `<run_dir>/execution.log`, `<run_dir>/run.json` | 아니오 (상태·오류 요약 tag만) | 원문 로그는 로컬에만 둔다. 실패 원인 확인은 로컬 `execution.log`에서 한다 |
-| **2. Training Log** | `train.pipeline`, `tracking.train` | 가중치·세부 로그: `<run_dir>/{weights/,train.log,metrics.jsonl}` / 실험 비교: `person-detection/train` | Metrics + `Datasets` + `LoggedModel` + `config.yaml`, `config_diff.json`, `train_config.yaml`, `metrics.jsonl`, `best.pt`(설정 제어) | `last.pt`·`train.log`·중간 `val/` 이미지는 업로드 금지. `log_checkpoints=false`로 `best.pt` 중복 복사 차단 가능 |
-| **3. Evaluation Log** | `workflows.detection`(예측), `eval.pipeline`(평가), `tracking.eval` | 원시 예측·이미지별 결과: `<run_dir>/{predictions.jsonl,matches.jsonl,per_image.csv,qualitative/*.jpg}` / 실험 비교: `person-detection/eval` | Metrics + `Datasets` + `LoggedModel` 입력 + `config.yaml`, `config_diff.json`, `run.json`, `metrics.json`, `latency.json`, `slices.csv`, `curves/`, `qualitative/cases.csv` | 대용량 파일(`predictions.jsonl` ~90 MB, `matches.jsonl` ~9 MB, `per_image.csv` ~4 MB, 그린 이미지)은 로컬 SoT 경로와 SHA-256만 `run.json`에 남긴다(제안 4A) |
-| **4. Inference Log** | `workflows.detection`, `infer.pipeline`, `scripts/infer/run_inference.py` | `outputs/runs/detect/eval/<실행명>/{predictions.jsonl,latency.json,run.json,execution.log}` | **기록 안 함** | 단독 추론은 실험 비교 단위가 아니다. 평가 시 `run_dir`로 참조하거나 평가 폴더 안에서 생성한다 |
-| **5. Dataset Log** | `data.{build_coco,validate,metadata}` | `data/processed/<ds>/` + `.dvc`, `outputs/runs/detect/eval/data/<ds>/report.json`, `data/processed/metadata/<ds>/build.json` | **Run 생성 안 함** (`MetaDataset` 메타 참조만 `log_input`) | 데이터셋 파일 중복 저장 금지 |
-| **6. System Log** | MLflow System Metrics, `infer.pipeline`(지연 측정), `workflows.detection`(`latency.json` 저장) | 학습: MLflow `system/*` / 지연: `<run_dir>/latency.json` | 학습 `system/*`, 평가 `eval/latency/*` + `env.device` | 별도 시스템 모니터링 스택은 두지 않는다 |
-
----
+| 경로 | 내용 |
+|---|---|
+| `.hydra/` | 최종 설정과 덮어쓴 인자 |
+| `metadata/` | 실행 정보, 코드 환경과 데이터 출처 |
+| `logs/` | 학습기, 추론, 평가, 실행 제어 로그 |
+| `metrics/` | 학습과 분할별 지표 |
+| `checkpoints/` | 최고, 마지막, 에폭별 가중치 |
+| `evaluation/` | 예측, 판정과 정량 평가 결과 |
+| `artifacts/figures/` | 학습·검증 곡선 또는 평가 그림 |
+| `profiling/` | 지연 시간 또는 이관한 자원 측정값 |
 
 ## 8. Experiment Lineage Structure
 
@@ -439,7 +400,7 @@ flowchart LR
 
 ### 10.1 기존 기록 호환성
 
-- **MLflow `person-detection`(ID `1`)의 기존 26개 Run**: 수정·이동·삭제하지 않는다. 읽기 전용 Legacy Experiment로 남긴다.
+- 아래 내용은 2026-12-11 이관 작업의 기록이다. 2026-12-20에 구 통합 실험 26건은 백업 후 운영 DB에서 제거했다.
 - [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)에 따라 학습 5건과 평가 19건을 새 경로로 옮겼다.
   비교 폴더와 데이터 검증 결과 1건도 옮겼다.
 - 로컬 `run.json`과 모델 레지스트리의 경로를 맞췄다.
@@ -457,7 +418,7 @@ flowchart LR
 
 ### 10.3 검증 기준 (Definition of Done)
 
-- 학습은 `person-detection/train`, 평가는 `person-detection/eval`에 기록된다.
+- 이관 당시에는 학습과 평가용 실험을 구분했다. 현재는 4절을 따른다.
 - 스모크 학습과 단독 추론은 로컬에만 기록된다.
 - MLflow에서 데이터셋과 LoggedModel 연결을 확인한다. 버전을 등록한 경우에는 `person-detector`도 확인한다.
 - 9종 `change.target`과 `experiment.objective`, `experiment.status=valid` 조합으로 MLflow 필터링이 동작한다.

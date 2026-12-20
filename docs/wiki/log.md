@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.88"
+version: "0.15.0-draft.90"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,18 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | 학습 실행, 검증 실행, 데이터 검수 경로 분리
+- 갱신: [개요](overview.md), [목차](index.md), [학습 기록](specs/training/training-logging-design.md), [학습 구조](specs/training/training-architecture.md), [MLflow 규격](specs/tracking/mlflow-tracking-spec.md), [실험 분류](specs/tracking/experiment-classification-log-design.md)
+- 갱신: [2단계 계획](plans/phase_2/roadmap/phase2-plan.md), [추론·평가 구조](specs/evaluation/eval-inference-architecture.md), [평가 프로토콜](specs/evaluation/evaluation-protocol.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [평가 보고서](records/experiments/baseline-evaluation-report.md)
+- 학습 실행 6개를 `train/`에 옮기고 MLflow 학습 5건과 가중치 참조를 맞췄다. 추론과 평가의 기본 경로는 `valid/`다.
+- FiftyOne 검수표는 `data/train/`, v2 데이터 검사 및 누출 검증 보고서는 `data/valid/`에 보존했다.
+
+## [2026-12-20] schema | 조건별 실험과 한국 시간 실행명으로 이관
+- 갱신: [MLflow 규격](specs/tracking/mlflow-tracking-spec.md), [실험 분류](specs/tracking/experiment-classification-log-design.md), [학습 기록](specs/training/training-logging-design.md), [학습 구조](specs/training/training-architecture.md), [평가 구조](specs/evaluation/eval-inference-architecture.md)
+- 갱신: [평가 보고서](records/experiments/baseline-evaluation-report.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [정성 평가](specs/evaluation/qualitative-evaluation.md), [목차](index.md), [용어집](GLOSSARY.md)
+- 기존 실행 6개와 MLflow 학습 5건을 이관했다. 검수 DB에는 110 v2를 등록했다.
+- 구 실행·검수 DB는 복구본에 보관한다. 기존 체크포인트는 경로와 내용을 대조했다.
 
 ## [2026-12-20] schema | 중복 촬영 묶음을 제외한 2분할 v2와 실행 기록 정리
 - 갱신: [개요](overview.md), [분할 계획](plans/phase_0/data/dataset-split-plan.md), [평가 보고서](records/experiments/baseline-evaluation-report.md), [평가 프로토콜](specs/evaluation/evaluation-protocol.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [정성 평가](specs/evaluation/qualitative-evaluation.md)

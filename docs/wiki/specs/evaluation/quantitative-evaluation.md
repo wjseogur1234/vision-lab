@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.11"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -56,10 +56,10 @@ B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best_e50.pt`다.
 
 | 자료 | 확인할 내용 |
 |---|---|
-| `outputs/runs/detect/eval/data/<데이터셋>/report.json`과 `issues.csv` | 파일 손상, 상자 범위, 클래스, 분할 간 중복을 확인한다. 표본 이미지에서 정답 상자를 확인한다. |
+| `outputs/runs/detect/data/valid/<데이터셋>/report.json`과 `issues.csv` | 파일 손상, 상자 범위, 클래스, 분할 간 중복을 확인한다. 표본 이미지에서 정답 상자를 확인한다. |
 | `data/processed/<데이터셋>/annotations/<분할>.json` | 평가할 이미지 목록과 보행자 정답 상자 수를 확인한다. |
 | `data/processed/metadata/<데이터셋>/` | `build.json`의 입력 해시를 확인한다. `images.csv`와 `objects.csv`는 모델 간에 재사용한다. |
-| `outputs/runs/detect/eval/<평가 실행>/` | `run.json`에서 실행 상태, 가중치 해시, 분할을 확인한다. `predictions.jsonl`을 이미지 목록과 대조한다. |
+| `outputs/runs/detect/valid/<실험명>/<실행명>/` | `metadata/run.json`에서 실행 상태, 가중치 해시, 분할을 확인한다. `evaluation/predictions.json`을 이미지 목록과 대조한다. |
 
 이미지마다 예측 기록이 한 줄씩 있어야 한다.
 검출 결과가 없으면 `"detections": []`로 기록한다.
@@ -69,7 +69,7 @@ B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best_e50.pt`다.
 일부 이미지만 추론한 결과는 전체 평가에 사용할 수 없다.
 전체 성능이 예상보다 낮으면 입력과 라벨부터 확인한다.
 클래스 대응, 가중치 로딩, 상자 좌표 복원을 차례로 점검한다.
-[검증 항목](../../plans/phase_2/evaluation/evaluation-spec.md#21-데이터-품질-검증-task-01) · [예측 파일 형식](eval-inference-architecture.md#52-추론-결과-predictionsjsonl)
+[검증 항목](../../plans/phase_2/evaluation/evaluation-spec.md#21-데이터-품질-검증-task-01) · [예측 파일 형식](eval-inference-architecture.md#52-추론-결과-predictionsjson)
 
 기존 혼합 데이터의 분할 간 동일 파일은 27그룹이었다.
 v2에서는 중복 영상과 연결된 촬영 묶음을 제외했다.
@@ -122,7 +122,7 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 완료된 유효 실행 두 건의 `metrics.json`에서 `conditions`를 대조한다.
 데이터셋·분할 해시, 입력 크기, 추론과 짝짓기 기준이 같아야 한다.
 [비교 스크립트](../../../../scripts/eval/compare_models.py)에 A를 `run_a`, B를 `run_b`로 지정한다.
-기본 저장 위치는 `outputs/runs/detect/eval/compare/<A 실행명>__<B 실행명>/`이다.
+기본 저장 위치는 `outputs/runs/detect/valid/compare/<A 실행명>__<B 실행명>/`이다.
 `comparison.json`은 전체 변화량을 담는다.
 `slices_delta.csv`는 조건별 변화량을 담는다.
 변화량은 B에서 A를 뺀 값이다. 미검출이 줄면 ΔFN은 음수다.

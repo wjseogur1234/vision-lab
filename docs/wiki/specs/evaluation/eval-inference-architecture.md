@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.34"
+version: "0.0.0-draft.36"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -53,9 +53,9 @@ updated: 2026-12-20
 | `data.metadata` | 이미지·객체 메타데이터 추출, 검사, 저장 | `manifest.csv`, COCO JSON, 101 원본 `meta` | [metadata-schema](../data/metadata-schema.md)의 파일 | 05 |
 | `infer.schema` | 추론 결과 형식. 쓰기와 읽기. 추론 조건 변환 | 추론 설정 | `Detection`, `ImagePrediction`, 추론 조건 4개 | 03 |
 | `infer.models` | 레지스트리 항목으로 모델 로딩. class 대응. 가중치 해시 확인 | `ModelSpec` | `Detector` | 03 |
-| `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSONL 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.jsonl`, `latency.json` | 03 |
+| `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSONL 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.json`, `latency.json` | 03 |
 | `eval.schema` | 평가 CSV의 열과 순서 정의 | 공통 지표 이름 | 이미지별 결과, 곡선, 슬라이스의 열 목록 | 공용 |
-| `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.jsonl`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/*.csv` | 04 |
+| `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.json`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/*.csv` | 04 |
 | [eval.plots](../../../../src/eval/plots.py) | PR, F1-신뢰도, IoU 스윕 곡선 그리기. `matplotlib`은 이 모듈만 쓴다 | 곡선 표 | `curves/*.png` | 04 |
 | `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
 | `eval.qualitative` | 사례 자동 선별, 그리기, 두 모델 나란히 그리기 | 짝짓기 결과, 메타데이터, 이미지 | `qualitative/`, 비교 폴더 | 07 |
@@ -234,27 +234,27 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    DS[(data/processed/detect-person-all-640-2split-v2/)] --> VAL[validate_dataset] --> VO[outputs/runs/detect/eval/data/데이터셋/]
+    DS[(data/processed/detect-person-all-640-2split-v2/)] --> VAL[validate_dataset] --> VO[outputs/runs/detect/data/valid/데이터셋/]
     DS --> MB[build_metadata] --> MD[(data/processed/metadata/데이터셋/)]
     RAW[(data/raw/ 101 원본 meta)] -.보강.-> MB
     REG[configs/eval/models.yaml] --> RI[run_inference]
     W[(weights/baseline/v1/ 또는 outputs/runs/detect/train/)] --> RI
     DS --> RI
-    RI --> P[outputs/runs/detect/eval/실행명/predictions.jsonl]
+    RI --> P[outputs/runs/detect/valid/실험명/실행명/evaluation/predictions.json]
     P -. run_dir 지정 .-> EV[evaluate]
     DS --> EV
     REG --> EV
     W --> EV
     MD --> EV
     EV --> R[평가 실행 폴더의 예측, 지표, 슬라이스, 사례]
-    EV --> ML[(MLflow person-detection/eval)]
-    R --> CMP[compare_models] --> C[outputs/runs/detect/eval/compare/]
+    EV --> ML[(MLflow 실험명과 실행명)]
+    R --> CMP[compare_models] --> C[outputs/runs/detect/valid/compare/]
 ```
 
 - 평가 실행 1건은 가중치 1개와 분할 1개를 다룬다.
 - `run_dir=null`이면 평가 스크립트가 추론부터 시작한다.
   추론은 `workflows.detection.run_inference_job`이 맡는다. 단독 추론과 같은 함수다.
-  기본 결과 경로는 `outputs/runs/detect/eval/<실행명>/`이다.
+  기본 결과 경로는 `outputs/runs/detect/valid/<실험명>/<실행명>/`이다.
 - `run_dir`을 지정하면 그 폴더의 예측을 읽는다. 평가 결과도 같은 폴더에 쓴다.
 - 단독 추론과 평가는 같은 결과 루트에서 번호를 배정한다.
   `run_dir` 재사용 시 기존 라벨 경로와 `annotation_sha256`을 확인한다.
@@ -272,10 +272,10 @@ models:
   yolo9_p2-s.run-003.best:
     model: yolo9_p2-s
     role: finetuned
-    weights: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640/weights/checkpoint/best_e50.pt
+    weights: outputs/runs/detect/train/yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep/2026-12-08_21-29_seed0/checkpoints/best-epoch-0050.pt
     weights_sha256: <앞 12자리>
     class_map: {0: 1}
-    train_run_dir: outputs/runs/detect/train/run-003__yolo9_p2-s__architecture-p2_head__all640
+    train_run_dir: outputs/runs/detect/train/yolo9-p2-s_detect-person-all-640_with-p2-head_bs16_100ep/2026-12-08_21-29_seed0
     initial_baseline: null  # P2 전용 사전 학습 가중치 없음
 ```
 
@@ -284,9 +284,9 @@ models:
 - `initial_baseline` 역할 항목은 고치지 않는다.
 - 학습 Run의 MLflow ID는 `train_run_dir`의 `run.json`(`mlflow_run_id`)에서 읽는다.
 
-### 5.2 추론 결과 `predictions.jsonl`
+### 5.2 추론 결과 `predictions.json`
 
-이미지별 예측 1건을 한 줄에 쓴다.
+JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 원소 하나를 쓴다.
 검출 결과가 없으면 `detections`에 빈 배열을 쓴다.
 전체 평가에서 `inference.limit`으로 이미지가 제외되면 모델을 불러오기 전에 중단한다.
 예측을 재사용할 때는 `run.json`에 저장된 해시가 있으면 먼저 대조한다.
@@ -323,36 +323,30 @@ models:
 
 ### 5.3 평가 실행 폴더
 
-새 평가를 시작할 때의 기본 경로 예시다.
+`outputs/runs/detect/valid/<실험명>/<실행명>/`을 쓴다.
+[실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 이름이 겹치면 UUID 앞 8자를 붙인다.
 
 ```text
-outputs/runs/detect/eval/run-027__yolo9-s-pre__all640-2split-v2__val__eval-init/
-├── run.json             실행 정보와 상태
-├── config.yaml          해석한 Hydra 설정
-├── config_diff.json     기준 설정과의 차이 (비교할 설정이 있을 때)
-├── <실행명>__execution.log  실행 로그
-├── execution.log        같은 로그를 가리키는 상대 링크
-├── predictions.jsonl    5.2절
-├── latency.json         지연 측정 결과 (배치 1)
-├── metrics.json         전체 지표
-├── per_image.csv        이미지별 GT 수, 예측 수, TP, FP, FN (고정 기준값)
-├── matches.jsonl        이미지별 짝짓기 결과
-├── confusion_matrix.csv
-├── curves/              pr.csv, f1_conf.csv, iou_sweep.csv, 그림 PNG
-├── slices.csv           메타데이터가 있을 때
-└── qualitative/         cases.csv
+├── .hydra/            config.yaml, inference.yaml, overrides.yaml
+├── metadata/          run.json, dataset.json, environment.json
+├── logs/              inference.log, eval.log
+├── metrics/           val.jsonl 또는 test.jsonl
+├── evaluation/        predictions.json, metrics.json, matches.jsonl
+│   ├── curves/        곡선 CSV
+│   └── qualitative/   cases.csv
+├── artifacts/figures/ confusion_matrix.png, pr_curve.png 등
+└── profiling/         latency.json (측정할 때)
 ```
 
-- 새 실행의 번호는 해당 결과 루트의 최대 번호 다음부터 시작한다.
-- [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 학습은 따로 매긴다. 단독 추론과 평가는 번호를 공유한다.
-- 평가 `run-003`과 학습 `run-003`은 다른 실행이다. `run_dir` tag와 `experiment.type` tag로 구분한다.
+`evaluation/`에는 이미지별 집계, 혼동 행렬, 조건별 집계 CSV도 들어간다.
+단독 추론의 결과를 평가할 때는 기존 폴더에 이어 쓴다.
 
 `run.json`의 키:
 
 | 키 | 내용 |
 |---|---|
 | `id` | 평가 Run UUID |
-| `name` | `run-027__yolo9-s-pre__all640-2split-v2__val__eval-init` 같은 전체 실행 폴더 이름 |
+| `name` | `2026-12-20_17-27` 같은 전체 실행 폴더 이름 |
 | `type` | `evaluation` |
 | `status` | `predicting`, `predicted`, `evaluating`, `completed`, `failed` |
 | `model_id`, `model`, `role` | 레지스트리 값 |
@@ -440,11 +434,12 @@ outputs/runs/detect/eval/run-027__yolo9-s-pre__all640-2split-v2__val__eval-init/
 
 > [!warning] 모순
 > [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)은 `outputs/runs/detect/valid/<dataset>/`을 지정한다.
-> [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/runs/detect/eval/data/<dataset>/`에 쓴다.
+> [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/runs/detect/data/valid/<dataset>/`에 쓴다.
+> 학습셋 검수표는 `outputs/runs/detect/data/train/<dataset>/`에 둔다. 모델의 추론·평가는 `valid/`에서 관리한다.
 > 아래 예시는 검증 설정과 [평가 보고서](../../records/experiments/baseline-evaluation-report.md)의 경로를 따른다.
 
 ```text
-outputs/runs/detect/eval/data/detect-person-all-640/
+outputs/runs/detect/data/valid/detect-person-all-640-2split-v2/
 ├── report.json     검사 항목별 결과, 수치, 생성 시각, 입력 해시
 ├── issues.csv      문제 행. 열: check, split, file_name, ann_id, detail
 └── stats/          분할별 분포 CSV (양성/배경, 이미지당 객체 수, 크기)
@@ -468,12 +463,12 @@ outputs/runs/detect/eval/data/detect-person-all-640/
 ### 5.6 비교 폴더
 
 ```text
-outputs/runs/detect/eval/compare/<A>__<B>/
+outputs/runs/detect/valid/compare/<A>__<B>/
 ├── comparison.json    두 Run의 조건 검사 결과, 지표와 Δ, 개선·저하 사례(`side_by_side` 키)
 └── slices_delta.csv   슬라이스별 두 값과 Δ
 ```
 
-- `A`는 기준 실행, `B`는 비교할 실행이다. 각각 번호를 포함한 전체 폴더 이름을 쓴다.
+- `A`는 기준 실행, `B`는 비교할 실행이다. 새 결과에는 시각과 UUID 앞 8자를 함께 쓴다.
 - 이전 비교 결과에는 `run-001__run-002/`처럼 번호만 있는 폴더도 있다.
 - 두 Run의 `metrics.json` `conditions`가 다르거나 `experiment.status`가 `valid`가 아니면 멈춘다.
 - 최종 평가에서는 `eval.override_best_conf`로 검증 분할에서 정한 기준값을 고정한다.
@@ -511,7 +506,7 @@ outputs/runs/detect/eval/compare/<A>__<B>/
 |---|---|---|
 | 단위 | 짝짓기, P/R/F1, 스윕, `best_conf`, 좌표 변환, class 대응, 메타데이터 규칙 | 작은 가짜 COCO |
 | 지표 정확성 | 손으로 계산한 TP·FP·FN과 비교. COCO AP는 `faster_coco_eval` 결과와 비교 | 가짜 예측 |
-| 스키마 | `predictions.jsonl`, `metrics.json`, 메타데이터 CSV의 열과 값 | 가짜 출력 |
+| 스키마 | `predictions.json`, `metrics.json`, 메타데이터 CSV의 열과 값 | 가짜 출력 |
 | 스모크 | 실제 가중치 1개로 val 이미지 몇 장 추론 | `detect-person-all-640` |
 | 회귀 | 학습 val `AP50-95`가 학습 기록과 맞는지 | [evaluation-protocol 10.1절](evaluation-protocol.md#101-회귀-확인) |
 | MLflow | 평가 Run의 tag·Description·지표가 규격대로 남는지 | 로컬 또는 임시 MLflow |

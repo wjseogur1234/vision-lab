@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.33"
+version: "0.6.0-draft.34"
 tags: [overview]
 sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -89,7 +89,7 @@ flowchart LR
     PD --> TR[train]
     PR --> TR
     DR --> TR
-    TR --> OUT[outputs/runs/detect/train/&lt;실행명&gt;/]
+    TR --> OUT[outputs/runs/detect/train/&lt;실험명&gt;/&lt;실행명&gt;/]
     TR --> MF[(MLflow)]
 ```
 
@@ -204,9 +204,9 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 
 | 실행 목적 | 설정 | 데이터, 에폭 | 로컬 결과 루트 | 기본 추적 |
 |---|---|---|---|---|
-| 스모크 학습 | `experiment=smoke` | `person-mini`, 1에폭 | `outputs/runs/detect/smoke/` | `none`. 서버가 필요 없다 |
-| 기준선 학습 | `experiment=baseline` | `person`, 기본 100에폭 | `outputs/runs/detect/train/` | `mlflow` |
-| [P2 기준 가중치 생성](../../configs/train/experiment/p2_baseline.yaml) | `experiment=p2_baseline` | `detect-person-all-640`, 0에폭 | `outputs/runs/detect/train/` | `none` |
+| 스모크 학습 | `experiment=smoke` | `person-mini-2split`, 1에폭 | `outputs/runs/detect/train/` | `none`. 서버가 필요 없다 |
+| 기준선 학습 | `experiment=baseline` | `person-2split`, 기본 100에폭 | `outputs/runs/detect/train/` | `mlflow` |
+| [P2 기준 가중치 생성](../../configs/train/experiment/p2_baseline.yaml) | `experiment=p2_baseline` | `detect-person-all-640-2split`, 0에폭 | `outputs/runs/detect/train/` | `none` |
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py experiment=smoke                             # 서버 없이 실행
@@ -216,7 +216,7 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=base
 ```
 
 - `p2_baseline`은 가중치를 옮긴 직후의 상태를 저장한다. 50에폭 학습과 구분한다.
-- 학습과 스모크 학습의 실행 번호는 각각 `run-001`부터 시작한다.
+- 스모크 학습은 실험명에 `smoke`를 포함한다.
 - 스모크는 로컬에서 `tracking=none`으로 실행한다. `tracking=mlflow`를 지정하면 실행이 중단된다. [스모크 설정](../../configs/train/experiment/smoke.yaml)
 - 과거에 로컬에만 기록한 실행은 MLflow에 자동 등록되지 않는다.
 - MLflow 추적 시 시스템 지표도 수집한다. 에폭별 학습 지표와 별개다.
@@ -227,7 +227,7 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=base
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
-  resume="outputs/runs/detect/train/<중단된 실행의 폴더명>"
+  resume="outputs/runs/detect/train/<실험명>/<실행명>"
 ```
 
 재개는 저장한 설정과 `weights/last.pt`를 쓴다.
@@ -247,20 +247,19 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 | 기록 | 위치 | 내용 |
 |---|---|---|
-| 학습 폴더 | `outputs/runs/detect/train/<실행명>/` | 상태와 출처, 최초 설정, 로그, 지표, 체크포인트 |
-| 스모크 폴더 | `outputs/runs/detect/smoke/<실행명>/` | 1에폭 동작 확인용 실행 기록과 체크포인트 |
-| 스윕 폴더 | `outputs/runs/detect/sweeps/<스윕 ID>/` | `multirun.yaml`. 작업별 결과는 각 학습 폴더에 저장 |
-| MLflow | `outputs/mlflow/` | 학습 설정, 에폭별 지표, 시스템 지표, 출처 태그, 설정과 가중치 파일 |
+| 학습·스모크 | `outputs/runs/detect/train/<실험명>/<실행명>/` | 학습 로그, 학습 중 검증 지표, 체크포인트 |
+| 추론·평가 | `outputs/runs/detect/valid/<실험명>/<실행명>/` | 예측, 판정과 별도 평가 지표 |
+| 학습 데이터 검수 | `outputs/runs/detect/data/train/<데이터셋>/` | FiftyOne 검수표 |
+| 데이터 검증 | `outputs/runs/detect/data/valid/<데이터셋>/` | 데이터 품질과 분할 간 누출 검사 |
+| 학습 스윕 | `outputs/runs/detect/train/sweeps/<스윕 ID>/` | `multirun.yaml` |
+| MLflow | `outputs/mlflow/` | 학습·평가 설정, 지표, 태그와 아티팩트 |
 
-- 기본 학습 실행명에는 번호, 모델, 변경 내용, 데이터셋이 들어간다.
-  스모크 실행명은 `run-<번호>__<모델>__smoke`다.
-- 실행 ID와 상태는 `run.json`에서 확인한다.
-- 검사와 예외는 `execution.log`에 남는다.
-  학습 진행은 `train.log`에 남는다.
+- 실험명에는 모델, 데이터셋, 변형과 주요 조건을 넣는다. 실행명은 한국 시간 기준으로 분까지 쓴다.
+- 실행 ID와 상태는 `metadata/run.json`에서 확인한다. 로그는 `logs/`에 둔다.
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.
-- MLflow에서 학습 Run은 `person-detection/train`, 평가 Run은 `person-detection/eval`에서 조회한다.
+- MLflow에서 로컬 실험명과 실행명으로 조회한다.
 - 태그에는 Git 커밋, 데이터셋과 출처, 데이터·분할 해시, 모델과 목적을 남긴다.
-- 로컬 실행 폴더와 MLflow Run은 같은 이름을 쓴다. [ADR-0011](specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)
+- 로컬 폴더는 [실험 색인](../../outputs/runs/detect/EXPERIMENTS.md)에서 찾는다.
 - 기록 규격: [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md)
 - 학습 실행 기록: [training-logging-design](specs/training/training-logging-design.md)
 

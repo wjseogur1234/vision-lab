@@ -141,25 +141,54 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini-2
 데이터 검증, 추론, 평가, 모델 비교에서는 검수용 JPG를 생성하지 않는다.
 `sample_count`, `seed`(데이터 검증), `visualize.*`(추론) 옵션은 없다.
 이미지 디코딩, 중복 검사, 평가 지표와 성능 곡선은 유지한다.
-평가 사례는 `qualitative/cases.csv`에, 모델 간 개선·저하 사례는 `comparison.json`에 기록한다.
+평가 사례는 `evaluation/qualitative/cases.csv`에, 모델 간 개선·저하 사례는 `comparison.json`에 기록한다.
 이전 파일 형식과의 호환을 위해 `image_path`는 빈 값으로, 검증 보고서의 `samples`는 빈 목록으로 둔다.
 데이터 검증에서 `overwrite=true`를 쓰면 이번에 생성한 결과 파일만 교체한다.
 
 ### 실행 폴더와 로그
 
-단독 추론과 평가는 `outputs/runs/detect/eval/`을 공유한다.
-평가에서 `run_dir=null`이면 추론부터 지표 계산까지 한 폴더에 기록한다.
-단독 추론 후 같은 데이터셋으로 `run_dir`을 지정하면 기존 예측을 읽는다.
-실행 이름은 그대로 둔다. 진행 상태는 `run.json`에서 확인한다.
+학습은 `train/`, 추론과 평가는 `valid/` 아래에 `<실험명>/<실행명>/`으로 저장한다.
+모델·데이터·변형과 주요 조건이 같으면 같은 실험에 모인다.
+[명명 규칙](docs/wiki/specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙) · [실험 색인](outputs/runs/detect/EXPERIMENTS.md)
 
-| 작업 | 자동 생성 이름 예시 |
-|---|---|
-| 평가 | `run-027__yolo9_p2-s-run003__all640-2split-v2__val__eval-ft` |
-| 단독 추론 | `run-028__yolo9-s-pre__110-100k-640-2split-v2__val__infer` |
+```text
+outputs/runs/detect/
+├── train/
+│   └── yolox-s_detect-person-all-640_baseline_bs16_100ep/
+│       └── 2026-12-08_15-11_seed0/
+│           ├── .hydra/          설정과 CLI 인자
+│           ├── metadata/        run.json, environment.json, dataset.json
+│           ├── logs/            execution.log, train.log
+│           ├── metrics/         train.jsonl, val.jsonl
+│           ├── checkpoints/     epoch-0010.pt, best.pt, last.pt
+│           ├── artifacts/figures/
+│           └── profiling/       이관한 자원 사용 이력
+├── valid/
+│   ├── <실험명>/<실행명>/        추론·평가 실행 시 생성
+│   └── compare/                 모델 비교 시 생성
+├── data/
+│   ├── valid/<데이터셋>/         데이터 검사, 분포, 누출 검증
+│   └── train/<데이터셋>/         학습 라벨 검수표
+├── EXPERIMENTS.md
+└── experiments.csv
+```
 
-새 실행 로그는 `<실행명>__execution.log`다. `execution.log`는 같은 파일로 연결한다.
-기존 학습 폴더는 유지한다. `eval/.run-offset`은 이전 평가 번호 001~026을 예약한다.
-새 실행 뒤에 다음 명령으로 [실험 색인](outputs/runs/detect/EXPERIMENTS.md)과 `experiments.csv`, `logs/` 바로가기를 갱신한다.
+학습 중 검증한 에폭별 지표는 해당 학습 실행의 `metrics/val.jsonl`에 유지한다.
+`valid/`는 기존 가중치로 따로 실행한 추론과 평가를 담는다. 데이터 분할명은 `val`을 쓴다.
+
+모델 식별자 `yolo9_p2-s`는 실험명에서 `yolo9-p2-s`로 표기한다.
+`experiment=baseline`은 학습 설정을 선택한다. `naming.variant=aug-mixup`처럼 변형을 표시할 수 있다.
+이름을 바꾸는 옵션은 실제 증강이나 모델 구조를 바꾸지 않는다.
+`train.batch=32 train.epochs=50`이면 실험명 끝은 `bs32_50ep`다.
+같은 실험을 같은 분에 같은 시드로 다시 시작하면 UUID 앞 8자가 붙는다.
+
+평가의 예시는 `valid/yolo9-p2-s_detect-person-all-640-2split-v2_eval-finetuned-val_bs16/2026-12-20_17-27/`이다.
+평가를 시작하면 같은 실행에 `logs/inference.log`와 `logs/eval.log`를 쓴다.
+`evaluation/predictions.json`은 이미지별 예측의 JSON 배열이다.
+`evaluation/metrics.json`은 전체 지표, `evaluation/matches.jsonl`은 이미지별 판정이다.
+단독 추론 후 `run_dir`에 실행 폴더를 지정하면 그 폴더에 평가를 이어 쓴다.
+MLflow에서 실험명과 실행명은 각각 상위 폴더명과 하위 폴더명이다.
+새 실행 뒤 아래 명령으로 색인과 CSV를 갱신한다.
 
 ```bash
 docker compose run --rm lab python scripts/eval/index_runs.py
@@ -167,8 +196,8 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 
 ## AI Hub 110 검수 화면
 
-`detect-person-110-100k-640`의 이미지와 `detect-person-110-100k-640-2split`의 train·val 라벨을 연결한다.
-검수 기록은 `outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1/`의
+`detect-person-110-100k-640`의 이미지와 `detect-person-110-100k-640-2split-v2`의 train·val 라벨을 연결한다.
+검수 기록은 `outputs/runs/detect/data/train/detect-person-110-100k-640/train-review-v1/`의
 `groups.csv`, `reviewed.csv`, `delta.csv`를 사용한다.
 
 ```bash
@@ -178,7 +207,7 @@ docker compose logs -f fiftyone
 
 서비스는 `scripts/review/fiftyone/app.py`를 실행한다. 이 폴더의 스크립트만 `lab`이 아니라 `fiftyone` 컨테이너에서 실행한다.
 
-첫 등록이 끝나면 [FiftyOne](http://127.0.0.1:5151/datasets/aihub-110-100k-640-2split)을 연다.
+첫 등록이 끝나면 [FiftyOne](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v2)을 연다.
 저장된 보기에서 `train`, `val`로 분할을 선택한다.
 `pending-4`는 검수 번호 477, 494, 535, 550의 미보정 사례를 모은다.
 `added-v1`은 1차 보정 12장, `votes-4plus`는 4개 이상 모델이 동의한 후보를 보여준다.
@@ -203,28 +232,17 @@ docker compose --profile review run --rm --service-ports fiftyone python /review
 
 ### 데이터 버전과 모델 판정
 
-`REVIEW_DATASET`으로 버전을 선택한다. 각 버전은 별도 FiftyOne 데이터셋이다.
-기존 학습 검수표는 train 라벨 해시가 일치할 때만 연결한다.
+기본 `REVIEW_DATASET`은 `detect-person-110-100k-640-2split-v2`다.
+train 70,000장과 val 27,389장을 표시한다.
+2026-12-20에 구 3분할 DB를 백업하고 활성 목록에서 제거했다.
+기존 검수표는 train 라벨 해시가 일치할 때만 연결한다.
+해당 버전의 로컬 평가가 없어도 정답과 학습 검수 후보를 열 수 있다.
 
-| `REVIEW_DATASET` | val | 용도 |
-|---|---:|---|
-| `detect-person-110-100k-640` | 15,000 | 기존 3분할. 저장된 태그와 판정 확인 |
-| `detect-person-110-100k-640-2split` | 30,000 | Compose 기본값. val·test 통합본 |
-| `detect-person-110-100k-640-2split-v2` | 27,389 | 중복 촬영 묶음 제외 후 검수 |
-
-```bash
-REVIEW_DATASET=detect-person-110-100k-640-2split-v2 docker compose up -d --no-deps fiftyone
-```
-
-구 평가 022~026의 로컬 파일은 정리했다. 기존 검수 상태는 `fiftyone-state`에 남는다.
-**구 3분할에서 `--rebuild`를 쓰면 저장된 판정과 태그를 잃는다.**
-로컬에 맞는 평가가 없어도 정답과 학습 검수 후보를 열 수 있다.
-
-`/eval`은 `outputs/runs/detect/eval`에 읽기 전용으로 연결한다.
-새 평가는 `run.json`의 데이터셋, val 라벨 해시, 모델 역할과 완료 상태를 확인한다.
-`metrics.json`의 이미지 수와 조건을 대조한다. 고정 신뢰도 0.25, IoU 0.50을 쓴다.
-같은 모델에 해당하는 실행이 여러 개면 `REVIEW_RUNS=run-027,run-028`처럼 모델당 하나씩 지정한다.
-`matches.jsonl`의 예측 인덱스로 `predictions.jsonl`의 상자를 찾는다.
+`/eval`은 `outputs/runs/detect/valid`에 읽기 전용으로 연결한다.
+앱은 `metadata/run.json`의 데이터셋, val 라벨 해시, 모델 역할과 완료 상태를 확인한다.
+`evaluation/metrics.json`의 이미지 수와 조건을 대조한다. 고정 신뢰도 0.25, IoU 0.50을 쓴다.
+같은 모델의 실행이 여러 개면 `REVIEW_RUNS`에 실행 UUID 또는 `<실험명>/<실행명>`을 쉼표로 구분해 지정한다.
+`evaluation/matches.jsonl`의 예측 인덱스로 `evaluation/predictions.json`의 상자를 찾는다.
 미검출은 정답 ID로 연결한다. 판정은 TP 초록, FP 빨강, FN 노랑으로 표시한다.
 실행 ID와 두 파일의 해시가 같으면 저장된 판정을 재사용한다.
 
@@ -253,15 +271,13 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=base
 # 예: 후보 모델로 학습 (yolox-m, yolo9-t, yolo9-s, yolo9_p2-s, dfine-s)
 docker compose run --rm lab python scripts/train/run_training.py experiment=baseline model=yolo9_p2-s
 
-# 스모크 학습에서 MLflow 연동도 확인
-docker compose run --rm lab python scripts/train/run_training.py experiment=smoke tracking=mlflow
 ```
 
 설정은 `configs/train/train.yaml`에 있다. `--cfg job`을 붙이면 최종 설정을 보여 준다.
 공식 사전 학습 가중치는 `weights/baseline/v1/<모델 ID>.pt`에 둔다.
 새 P2 학습은 가중치 전이 후 첫 epoch 직전에 기준 가중치를 저장한다.
 경로는 `weights/baseline/v1/<run_id>/yolo9_p2-s.pt`다.
-실행의 `run.json`에 기준 가중치 경로와 SHA-256을 기록한다.
+실행의 `metadata/run.json`에 기준 가중치 경로와 SHA-256을 기록한다.
 
 P2 초기화만 확인할 때는 다음 명령을 쓴다.
 0에폭 결과도 위의 실행별 경로에 저장한다.
@@ -274,9 +290,9 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=p2_b
 
 | 실행 폴더 안의 파일 | 용도 |
 |---|---|
-| `weights/best.pt` | 최고 검증 성능 평가 |
-| `weights/last.pt` | 마지막 epoch부터 학습 재개 |
-| `weights/checkpoint/epoch_<N>.pt` | 지정한 epoch의 중간 가중치 |
+| `checkpoints/best.pt` | 최고 검증 성능 평가 |
+| `checkpoints/last.pt` | 마지막 epoch부터 학습 재개 |
+| `checkpoints/epoch-<NNNN>.pt` | 지정한 epoch의 중간 가중치 |
 
 `cache`는 `false`로 고정한다. 원본이 읽기 전용이라 디스크 캐시를 쓰지 않는다.
 MLflow UI는 호스트의 `http://127.0.0.1:5000`에서 본다.
@@ -287,20 +303,23 @@ MLflow를 쓰는 새 학습은 기본으로 시스템 지표를 수집한다.
 
 | 실행 목적 | 설정 | 로컬 결과 경로 | 기본 추적 |
 |---|---|---|---|
-| 학습·로그·체크포인트 동작 확인 | `experiment=smoke` | `outputs/smoke/` | `none` (로컬만 기록) |
-| 기준선 모델 성능 평가 | `experiment=baseline` | `outputs/runs/detect/` | `mlflow` |
+| 학습·로그·체크포인트 동작 확인 | `experiment=smoke` | `outputs/runs/detect/train/<실험명>/<실행명>/` | `none` |
+| 기준선 모델 학습 | `experiment=baseline` | `outputs/runs/detect/train/<실험명>/<실행명>/` | `mlflow` |
 
-각 경로에서 실행 번호는 `run-001`부터 시작한다.
-같은 이름을 직접 지정하면 `_2`, `_3`을 붙인다.
-MLflow UI에서 보행자 탐지 실험 `person-detection`을 선택한다.
-추적을 켠 스모크는 `tags.purpose = 'smoke'`, 기준선은 `tags.purpose = 'baseline'`으로 찾는다.
-스모크에 `tracking=mlflow`를 붙여도 로컬 경로는 `outputs/smoke/`다.
-MLflow는 실행 중 받은 지표와 파일을 기록한다. 과거에 로컬에만 저장한 실행은 자동 등록되지 않는다.
-모델과 데이터셋은 `model`, `dataset` 태그로 구분한다.
-예를 들어 `run-002`는 실행 이름이고 `person`은 데이터셋 이름이다.
-이전 `person` 실험에서 시작한 실행은 재개해도 그 실험에 기록된다. [명명 규칙](docs/wiki/specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)
-같은 이름의 실행은 `run_dir` 태그로 찾는다.
-실행 하나의 설정, 체크포인트, MLflow 지표를 찾는 순서는 [실제 실행 기록 확인](docs/wiki/plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인)을 따른다.
+재개하면 처음 정한 실행 폴더와 MLflow Run ID를 유지한다.
+연장 이력은 `metadata/run.json`의 `resumes`에 남긴다.
+이관한 5개 모델의 50에폭 구간 최고 가중치는 `checkpoints/best-epoch-0050.pt`다.
+[모델 레지스트리](configs/eval/models.yaml)에서 경로와 해시를 확인한다.
+
+## 이전 기록 복구
+
+2026-12-20 이관 직전의 [복구본](outputs/backups/2026-12-20_14-02/)은 Git에서 제외한다.
+`mlflow.db`와 `artifacts/`는 한 쌍이다. `fiftyone-state.tar`는 중지한 MongoDB 볼륨의 사본이다.
+`migration.json`의 `relative`는 실험명과 실행명이다. 현재 경로는 `outputs/runs/detect/train/<relative>`다.
+[경로 분리 직전의 백업](outputs/backups/2026-12-20_14-29/)에는 MLflow DB, 변경 전 설정과 실행 기록, 경로 대응표 `plan.json`이 있다.
+이 사본은 경로 변경분만 복원하는 용도다. 처음 백업한 `train/`의 가중치는 사용 중인 가중치와 하드 링크로 연결되어 있다.
+`backup-sha256.json`은 최초 복구본의 해시를 담는다.
+복구 확인은 별도 디렉터리와 빈 Docker 볼륨에서 한다. 운영 볼륨에 덮어쓰지 않는다.
 
 ## DVC 데이터 관리
 

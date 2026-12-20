@@ -1,6 +1,6 @@
 ---
 type: glossary
-version: "0.0.0-draft.10"
+version: "0.0.0-draft.11"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
@@ -136,8 +136,8 @@ _피할 표현_ `-mini`와 `-640`을 통틀어 ‘축소본’
 정식 성능 비교에서 제외하며 로컬에만 기록한다.
 
 **실험 (MLflow Experiment)**\
-같은 연구 문제와 실행 유형을 공유하는 실행의 묶음이다.
-보행자 검출의 학습과 평가는 서로 다른 실험에 속한다.
+모델, 데이터셋, 변형, 주요 조건이 같은 실행의 묶음이다.
+같은 조건에서 시드만 바꾼 학습은 한 실험에 모인다.
 
 **실행 (Run)**\
 독립된 학습이나 평가 한 건을 기록하는 단위다.
@@ -239,7 +239,7 @@ P2는 전용 기준 가중치가 없다. 학습한 YOLO9-S와 성능을 비교�
 같은 사람을 여러 상자로 예측한 경우다.
 정답 1개에 예측 2개가 기준을 넘으면 정검출 1개, 오검출 1개다.
 
-[추론 결과](specs/evaluation/eval-inference-architecture.md#52-추론-결과-predictionsjsonl) · [고정 평가 조건](specs/evaluation/evaluation-protocol.md#5-고정-평가-조건) · [짝짓기](specs/evaluation/evaluation-protocol.md#61-짝짓기)
+[추론 결과](specs/evaluation/eval-inference-architecture.md#52-추론-결과-predictionsjson) · [고정 평가 조건](specs/evaluation/evaluation-protocol.md#5-고정-평가-조건) · [짝짓기](specs/evaluation/evaluation-protocol.md#61-짝짓기)
 
 ## 평가 방법
 

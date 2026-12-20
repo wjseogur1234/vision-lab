@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.15"
+version: "0.0.0-draft.17"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
@@ -34,8 +34,8 @@ updated: 2026-12-20
 | val 배경 이미지 | 2,744 | 0 |
 | 학습셋과 같은 파일 / 같은 픽셀 / 엄격한 유사 쌍 | 0 / 0 / 0 | 0 / 0 / 0 |
 | `dataset_hash` / `split_hash` | `cb0e6361edd7` / `c3272ee7bbd5` | `377a087a7e8e` / `a1a87d245417` |
-| 데이터 검사 | [혼합](../../../../outputs/runs/detect/eval/data/detect-person-all-640-2split-v2/report.json) | [110](../../../../outputs/runs/detect/eval/data/detect-person-110-100k-640-2split-v2/report.json) |
-| 학습셋 대조 | [혼합](../../../../outputs/runs/detect/eval/data/detect-person-all-640-2split-v2/leakage-check.json) | [110](../../../../outputs/runs/detect/eval/data/detect-person-110-100k-640-2split-v2/leakage-check.json) |
+| 데이터 검사 | [혼합](../../../../outputs/runs/detect/data/valid/detect-person-all-640-2split-v2/report.json) | [110](../../../../outputs/runs/detect/data/valid/detect-person-110-100k-640-2split-v2/report.json) |
+| 학습셋 대조 | [혼합](../../../../outputs/runs/detect/data/valid/detect-person-all-640-2split-v2/leakage-check.json) | [110](../../../../outputs/runs/detect/data/valid/detect-person-110-100k-640-2split-v2/leakage-check.json) |
 | 제외 근거 | [혼합](../../../../data/processed/detect-person-all-640-2split-v2/exclusions.csv) | [110](../../../../data/processed/detect-person-110-100k-640-2split-v2/exclusions.csv) |
 
 ### 제외 기준과 한계
@@ -73,7 +73,8 @@ updated: 2026-12-20
 2026-12-20에 로컬 추론 5건과 평가 26건을 정리했다.
 기존 비교 결과와 구 데이터 검사도 제거했다.
 [정리 목록](../../../../outputs/inventory/eval-removed-20261220.csv)에 파일 경로와 해시를 기록했다.
-학습 원본, 가중치, MLflow와 FiftyOne 검수표 3개는 유지했다.
+학습 중 기록한 지표와 가중치는 `train/`에, [FiftyOne 검수표 3개](../../../../outputs/runs/detect/data/train/detect-person-110-100k-640/train-review-v1/)는 `data/train/`에 유지했다.
+위 표의 v2 검사 자료는 `data/valid/`에 있다. 별도 모델 평가 결과는 `valid/`에 저장한다.
 [로컬 색인](../../../../outputs/runs/detect/EXPERIMENTS.md)은 현재 남은 실행만 보여 준다.
 
 기존 110 검증 15,000장의 정답은 45,187개다.
@@ -89,8 +90,14 @@ updated: 2026-12-20
 | 025 | YOLOX-S | 0.478624 | 0.815613 | 35,785 | 6,778 | 9,402 |
 | 026 | RF-DETR-S | 0.511160 | 0.801994 | 37,008 | 10,095 | 8,179 |
 
-FiftyOne의 기존 데이터셋에 저장한 판정은 남는다.
-로컬 예측 파일을 지웠으므로 기존 판정을 다시 가져올 수 없다.
+> [!note] 갱신됨 (2026-12-20)
+> 기존 통합 실험과 3분할 평가 26건은 백업 후 MLflow에서 제거했다.
+> 정식 학습 5건은 각각 실험명과 한국 시간 실행명으로 이관했다.
+> 학습 손실 500개와 검증 AP 50개가 로컬 기록과 일치했다.
+> FiftyOne에는 110 v2 97,389장과 검수표를 등록했다.
+> 구 판정은 [복구본](../../../../README.md#이전-기록-복구)에서만 확인할 수 있다.
+
+
 [검수 화면](../../../../README.md#ai-hub-110-검수-화면)은 버전별로 분리한다.
 
 ## 기존 3분할 실험
