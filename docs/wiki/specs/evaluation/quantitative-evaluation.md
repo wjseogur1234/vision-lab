@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -13,7 +13,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # 정량적 평가 방법
@@ -40,7 +40,7 @@ flowchart LR
 
 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 학습 가중치의 `initial_baseline`을 찾는다.
 기준 가중치를 A, 학습 가중치를 B로 둔다.
-B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best.pt`다.
+B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best_e50.pt`다.
 
 | 대상 | A의 출처 | 비교할 때 확인할 점 |
 |---|---|---|
@@ -49,7 +49,7 @@ B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best.pt`다.
 
 모든 가중치에서 모델 클래스 0을 정답 범주 1로 연결한다.
 개발, 조건 선택, 오류 분석에는 `val`을 쓴다.
-조건을 확정한 뒤 `test`에서 모델마다 한 번 평가한다.
+현재 v2는 검증 결과로 보고한다. 별도 test는 없다.
 [가중치와 클래스 대응](evaluation-protocol.md#3-평가-대상) · [분할 사용 규칙](evaluation-protocol.md#4-val과-test)
 
 ## 2. 평가 자료를 확인한다
@@ -71,9 +71,9 @@ B는 50에폭 학습 중 검증 AP50-95가 가장 높았던 `best.pt`다.
 클래스 대응, 가중치 로딩, 상자 좌표 복원을 차례로 점검한다.
 [검증 항목](../../plans/phase_2/evaluation/evaluation-spec.md#21-데이터-품질-검증-task-01) · [예측 파일 형식](eval-inference-architecture.md#52-추론-결과-predictionsjsonl)
 
-현재 혼합 데이터에서 분할 간 중복 27그룹이 발견됐다.
-모두 AI Hub 110에 속한다. 해당 출처의 성능이 높게 측정됐을 수 있다.
-[데이터 품질 검증 결과](../../records/experiments/baseline-evaluation-report.md#2-데이터-품질-검증과-메타데이터)
+기존 혼합 데이터의 분할 간 동일 파일은 27그룹이었다.
+v2에서는 중복 영상과 연결된 촬영 묶음을 제외했다.
+[데이터 검사와 한계](../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)
 
 ## 3. 전체 성능을 측정한다
 
@@ -145,14 +145,13 @@ P2의 군중 장면 미검출이 1,270개 적었다.
 이제 군중 장면에서 놓친 보행자의 크기와 겹침을 확인한다.
 [두 모델의 실측값](../../records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교) · [군중 장면 집계](../../plans/phase_2/evaluation/error-analysis-strategy.md#12-정성정량-교차-관찰)
 
-아래 명령으로 저장된 두 검증 실행의 비교표를 다시 만들 수 있다.
-프로젝트 루트에서 실행한다. 새 비교표는 기본 저장 위치에 생긴다.
+위 수치는 이전 3분할에서 측정했다.
+새 비교에는 v2의 평가 실행 두 개가 필요하다.
+두 폴더 경로를 `RUN_A`와 `RUN_B`로 지정한다.
 
 ```bash
 docker compose run --rm lab python scripts/eval/compare_models.py \
-  run_a=outputs/runs/detect/eval/run-007__yolo9-s-run004__val__ft__vanilla_finetune \
-  run_b=outputs/runs/detect/eval/run-002__yolo9_p2-s-run003__val__ft__p2_head \
-  max_improved=0 max_degraded=0
+  run_a="$RUN_A" run_b="$RUN_B" max_improved=0 max_degraded=0
 ```
 
 ## 6. 결과를 기록한다
@@ -160,7 +159,7 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 보고서에 두 실행 ID와 조건, 표본 수, 변화량을 남긴다.
 `density=crowd`와 `fn > 0`을 [정성 평가의 선별 조건](qualitative-evaluation.md#2-검토할-이미지를-고른다)으로 넘긴다.
 
-최종 평가에서는 검증에서 고른 신뢰도 기준값을 `eval.override_best_conf`에 넣는다.
+기존 3분할 test를 재현할 때만 검증에서 고른 신뢰도 기준값을 `eval.override_best_conf`에 넣는다.
 `metrics.json`에서 `best_conf.source`가 `val_fixed`인지 확인한다.
 MLflow 추적을 켜면 실행별 지표와 요약 파일을 조회할 수 있다.
 이미지별 예측과 짝짓기 결과는 로컬 실행 폴더에서 확인한다.

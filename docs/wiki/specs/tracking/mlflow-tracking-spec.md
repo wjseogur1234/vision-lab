@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.5.0-draft.14"
+version: "0.5.0-draft.15"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-11-29
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # MLflow 실험 기록 규격
@@ -108,17 +108,21 @@ MLflow 실험 이름은 `tracking.experiment`에서 읽는다.
 
 자동 실행명은 실행 번호와 모델 이름으로 시작한다.
 학습은 변경 내용과 데이터셋을 덧붙인다.
-평가는 분할, 모델 역할과 변경 기법을 덧붙인다.
+추론과 평가는 데이터 버전, 분할, 작업 종류를 붙인다.
+평가는 모델 역할도 표시한다. 변경 기법은 설정과 태그에 남긴다.
 MLflow에 기록할 때는 실행 폴더 이름을 표시 이름으로 쓴다.
 
 | 유형 | `outputs/runs/detect/` 아래 경로 예시 |
 |---|---|
 | 학습 | `train/run-002__yolox-s__finetuning-vanilla_finetune__all640/` |
 | 스모크 학습 | `smoke/run-001__yolox-s__smoke/` |
-| 단독 추론 | `infer/run-001__yolo9_p2-s-run003__val/` |
-| 평가 | `eval/run-001__yolo9-s-pre__val__init__pretrained/` |
+| 단독 추론 | `eval/run-028__yolo9_p2-s-run003__all640-2split-v2__val__infer/` |
+| 평가 | `eval/run-027__yolo9-s-pre__all640-2split-v2__val__eval-init/` |
 
-- 각 유형에서 가장 큰 번호 다음부터 시작한다. 999 다음은 `run-1000`이다.
+- 단독 추론과 평가는 `eval/`의 번호를 공유한다.
+- `.run-offset`이 있으면 그 값과 폴더 번호 중 큰 값의 다음부터 시작한다.
+  이전 로컬 평가 26건은 정리했다. MLflow는 기존 기록을 보존한다.
+- 999 다음은 `run-1000`이다.
 - 학습에서 `name`을 지정하면 그 이름을 쓴다. 중복되면 `_2`, `_3`을 붙인다.
 - 학습의 결과 루트는 `project`로 지정한다.
 - 데이터셋 버전(`person-v2` 등)과 실행 번호는 별개다.

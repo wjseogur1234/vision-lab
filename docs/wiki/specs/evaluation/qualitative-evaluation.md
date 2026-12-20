@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.10"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -14,7 +14,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # 정성적 평가 방법
@@ -48,17 +48,21 @@ updated: 2026-12-18
 같은 분할의 정답과 예측은 `image_id`로 찾는다.
 [메타데이터 저장 방식](../data/metadata-schema.md#2-저장-위치와-파일)
 
-아래 예시는 YOLO9-P2-S의 검증 결과를 읽는다.
+새 평가 폴더를 `RUN_DIR`로 지정한다. 같은 버전의 메타데이터를 쓴다.
 프로젝트 루트에서 실행한다.
 미검출이 많은 군중 장면 5장의 ID와 검출 수를 출력한다.
 
 ```bash
-docker compose run --rm -T lab python - <<'PY'
+docker compose run --rm -T lab python - "$RUN_DIR" <<'PY'
+import json
+import sys
 from pathlib import Path
 import pandas as pd
 
-run = Path("outputs/runs/detect/eval/run-002__yolo9_p2-s-run003__val__ft__p2_head")
-images = pd.read_csv("data/processed/metadata/detect-person-all-640/images.csv")
+run = Path(sys.argv[1])
+record = json.loads((run / "run.json").read_text())
+assert record["split"] == "val" and record["status"] == "completed"
+images = pd.read_csv(Path("data/processed/metadata") / record["dataset"] / "images.csv")
 metrics = pd.read_csv(run / "per_image.csv")
 val = images.loc[images["split"] == "val", ["file_name", "density"]]
 rows = metrics.merge(val, on="file_name", how="left", validate="one_to_one")
@@ -69,9 +73,9 @@ print(ranked[["image_id", "gt", "tp", "fp", "fn"]].head(5).to_string(index=False
 PY
 ```
 
-첫 행은 이미지 `5748`이다. 정답 108개 중 85개를 놓쳤다.
+이전 3분할 P2 실행의 첫 행은 이미지 `5748`이었다. 정답 108개 중 85개를 놓쳤다.
 `qualitative/cases.csv`에서 `image_id`로 검색한다.
-`image_path`는 해당 실행의 `qualitative/`를 기준으로 읽는다.
+새 실행의 `image_path`는 비어 있다. `file_name`으로 데이터셋 이미지를 찾는다.
 
 ### 자동 선별 기준
 

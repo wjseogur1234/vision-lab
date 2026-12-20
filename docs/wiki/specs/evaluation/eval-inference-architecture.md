@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.33"
+version: "0.0.0-draft.34"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Phase 2 추론·평가 구조 설계
@@ -234,13 +234,13 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    DS[(data/processed/detect-person-all-640/)] --> VAL[validate_dataset] --> VO[outputs/runs/detect/eval/data/데이터셋/]
+    DS[(data/processed/detect-person-all-640-2split-v2/)] --> VAL[validate_dataset] --> VO[outputs/runs/detect/eval/data/데이터셋/]
     DS --> MB[build_metadata] --> MD[(data/processed/metadata/데이터셋/)]
     RAW[(data/raw/ 101 원본 meta)] -.보강.-> MB
     REG[configs/eval/models.yaml] --> RI[run_inference]
     W[(weights/baseline/v1/ 또는 outputs/runs/detect/train/)] --> RI
     DS --> RI
-    RI --> P[outputs/runs/detect/infer/실행명/predictions.jsonl]
+    RI --> P[outputs/runs/detect/eval/실행명/predictions.jsonl]
     P -. run_dir 지정 .-> EV[evaluate]
     DS --> EV
     REG --> EV
@@ -256,7 +256,10 @@ flowchart TD
   추론은 `workflows.detection.run_inference_job`이 맡는다. 단독 추론과 같은 함수다.
   기본 결과 경로는 `outputs/runs/detect/eval/<실행명>/`이다.
 - `run_dir`을 지정하면 그 폴더의 예측을 읽는다. 평가 결과도 같은 폴더에 쓴다.
-- test 평가 Run은 `test.json`으로 추론한다. `test-101`, `test-110` 지표는 같은 Run 안에서 함께 계산한다.
+- 단독 추론과 평가는 같은 결과 루트에서 번호를 배정한다.
+  `run_dir` 재사용 시 기존 라벨 경로와 `annotation_sha256`을 확인한다.
+  불일치는 상태와 로그를 바꾸기 전에 거부한다.
+- 기존 3분할의 test 평가 Run은 `test.json`으로 추론한다. `test-101`, `test-110` 지표는 같은 Run 안에서 함께 계산한다.
 - MLflow Run은 `evaluate`가 연다. `run_inference`만 돌리면 MLflow 기록은 없다.
 
 ## 5. 파일 형식
@@ -323,11 +326,12 @@ models:
 새 평가를 시작할 때의 기본 경로 예시다.
 
 ```text
-outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
+outputs/runs/detect/eval/run-027__yolo9-s-pre__all640-2split-v2__val__eval-init/
 ├── run.json             실행 정보와 상태
 ├── config.yaml          해석한 Hydra 설정
 ├── config_diff.json     기준 설정과의 차이 (비교할 설정이 있을 때)
-├── execution.log        실행 로그
+├── <실행명>__execution.log  실행 로그
+├── execution.log        같은 로그를 가리키는 상대 링크
 ├── predictions.jsonl    5.2절
 ├── latency.json         지연 측정 결과 (배치 1)
 ├── metrics.json         전체 지표
@@ -340,7 +344,7 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 ```
 
 - 새 실행의 번호는 해당 결과 루트의 최대 번호 다음부터 시작한다.
-- [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 학습·평가·단독 추론 번호를 따로 매긴다.
+- [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 학습은 따로 매긴다. 단독 추론과 평가는 번호를 공유한다.
 - 평가 `run-003`과 학습 `run-003`은 다른 실행이다. `run_dir` tag와 `experiment.type` tag로 구분한다.
 
 `run.json`의 키:
@@ -348,13 +352,13 @@ outputs/runs/detect/eval/run-001__yolo9-s-pre__val__init__pretrained/
 | 키 | 내용 |
 |---|---|
 | `id` | 평가 Run UUID |
-| `name` | `run-001__yolo9-s-pre__val__init__pretrained` 같은 전체 실행 폴더 이름 |
+| `name` | `run-027__yolo9-s-pre__all640-2split-v2__val__eval-init` 같은 전체 실행 폴더 이름 |
 | `type` | `evaluation` |
 | `status` | `predicting`, `predicted`, `evaluating`, `completed`, `failed` |
 | `model_id`, `model`, `role` | 레지스트리 값 |
 | `weights`, `weights_sha256` | 가중치 경로와 해시 |
 | `train_run_dir`, `train_mlflow_run_id` | 학습 Run. 사전 학습 모델은 `null` |
-| `dataset`, `dataset_hash`, `split`, `split_hash`, `annotation_file` | 평가 데이터 |
+| `dataset`, `dataset_hash`, `split`, `split_hash`, `annotation_file`, `annotation_sha256` | 평가 데이터와 해당 분할 COCO SHA-256 앞 12자리 |
 | `inference` | `imgsz`, `conf`, `iou`, `max_det`, `batch`, `device` |
 | `git_commit`, `git_dirty` | 코드 상태 |
 | `libreyolo_version`, `torch_version` | 추론 때 설치된 패키지 버전. 평가 Run의 `env.libreyolo`, `env.torch`가 된다. `torch_version`이 없는 기존 기록은 `unknown`으로 기록한다 |

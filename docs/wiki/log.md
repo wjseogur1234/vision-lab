@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.87"
+version: "0.15.0-draft.88"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -10,6 +10,12 @@ updated: 2026-12-20
 # Log
 
 최신 기록부터 표시한다. 규칙은 `docs/wiki/AGENTS.md`의 "index.md / log.md".
+
+## [2026-12-20] schema | 중복 촬영 묶음을 제외한 2분할 v2와 실행 기록 정리
+- 갱신: [개요](overview.md), [분할 계획](plans/phase_0/data/dataset-split-plan.md), [평가 보고서](records/experiments/baseline-evaluation-report.md), [평가 프로토콜](specs/evaluation/evaluation-protocol.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [정성 평가](specs/evaluation/qualitative-evaluation.md)
+- 갱신: [추론·평가 구조](specs/evaluation/eval-inference-architecture.md), [실행명](specs/tracking/experiment-classification-log-design.md), [MLflow 규격](specs/tracking/mlflow-tracking-spec.md), [목차](index.md)
+- 학습 원본과 체크포인트를 유지했다. 혼합 val에서 380장, 110 전용 val에서 2,611장을 제외했다.
+- 새 추론과 평가의 결과 루트를 `eval/`로 통일했다. 이전 실행을 정리하고 FiftyOne 검수표를 보존했다.
 
 ## [2026-12-20] schema | 2분할 데이터셋 이름 정리
 

@@ -53,7 +53,7 @@ git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 �
 
 ## 데이터셋 만들기
 
-기본 분할은 train 70%, val 30%다. 데이터셋 이름에 `-2split`을 붙여 train과 val 두 분할을 표시한다. 클래스 이름은 `person`으로 유지한다.
+초기 분할 목표는 train 70%, val 30%다. 평가용 v2는 val에서 중복 촬영 묶음을 제외한다. 데이터셋 이름에 `-2split`을 붙여 train과 val 두 분할을 표시한다. 클래스 이름은 `person`으로 유지한다.
 기존 학습을 재현할 때는 해당 실행에 기록한 원래 데이터셋을 쓴다.
 
 ### 기존 3분할에서 전환
@@ -61,7 +61,7 @@ git config --local core.hooksPath .githooks   # 커밋 전 pytest·Ruff 검사 �
 원본 데이터셋을 준비한 뒤 필요한 이름만 전달한다. 이미 만든 버전은 덮어쓰지 않는다.
 
 ```bash
-docker compose run --rm lab python scripts/data/merge_validation.py person person-mini detect-person-all-640
+docker compose run --rm lab python scripts/data/merge_validation.py person person-mini detect-person-all-640 detect-person-110-100k-640
 docker compose run --rm lab python scripts/data/build_metadata.py dataset=detect-person-all-640-2split
 docker compose run --rm lab python scripts/data/validate_dataset.py dataset=detect-person-all-640-2split
 ```
@@ -75,6 +75,26 @@ train과 val의 COCO JSON, manifest의 SHA-256을 순서대로 이어 다시 해
 통합 val에는 독립 test가 없다. 이전 15% 검증 지표와 구분한다.
 기존 학습 기록과 가중치는 유지한다. 새 검증 결과에 따라 최고 에폭은 달라질 수 있다.
 [평가 프로토콜](docs/wiki/specs/evaluation/evaluation-protocol.md#4-val과-test)을 따른다.
+
+### 기존 학습을 유지한 평가용 v2
+
+기본 평가는 `detect-person-all-640-2split-v2`를 쓴다.
+110 검수용 평가는 `detect-person-110-100k-640-2split-v2`를 지정한다.
+기존 3분할과 `-2split` 원본을 모두 준비한다. 이미 만든 v2는 덮어쓰지 않는다.
+
+```bash
+for base in detect-person-all-640-2split detect-person-110-100k-640-2split; do
+  docker compose run --rm lab python scripts/data/filter_validation.py dataset="$base"
+  docker compose run --rm lab python scripts/data/build_metadata.py dataset="$base-v2"
+  docker compose run --rm lab python scripts/data/validate_dataset.py dataset="$base-v2"
+done
+```
+
+[중복 영상 9쌍](configs/prep/exclusions/aihub110-duplicates-v1.yaml)과 분 단위 촬영 묶음을 따라 학습 영상에 연결된 검증 영상 10개를 제외한다.
+`train.json`과 남은 val의 이미지·라벨 ID는 유지한다. 이미지는 원래 폴더를 공유한다.
+`exclusions.csv`는 제외한 이미지와 원래 분할, `splits.yaml`은 적용된 배정과 제외 기준 해시를 담는다.
+`validate_dataset.py`는 각 데이터셋의 분할 간 중복을 검사한다.
+실제 혼합 학습셋과 두 val을 대조한 별도 검사 결과는 [평가 보고서](docs/wiki/records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)에 있다.
 
 ### 원본에서 새로 만들기
 
@@ -125,6 +145,26 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-mini-2
 이전 파일 형식과의 호환을 위해 `image_path`는 빈 값으로, 검증 보고서의 `samples`는 빈 목록으로 둔다.
 데이터 검증에서 `overwrite=true`를 쓰면 이번에 생성한 결과 파일만 교체한다.
 
+### 실행 폴더와 로그
+
+단독 추론과 평가는 `outputs/runs/detect/eval/`을 공유한다.
+평가에서 `run_dir=null`이면 추론부터 지표 계산까지 한 폴더에 기록한다.
+단독 추론 후 같은 데이터셋으로 `run_dir`을 지정하면 기존 예측을 읽는다.
+실행 이름은 그대로 둔다. 진행 상태는 `run.json`에서 확인한다.
+
+| 작업 | 자동 생성 이름 예시 |
+|---|---|
+| 평가 | `run-027__yolo9_p2-s-run003__all640-2split-v2__val__eval-ft` |
+| 단독 추론 | `run-028__yolo9-s-pre__110-100k-640-2split-v2__val__infer` |
+
+새 실행 로그는 `<실행명>__execution.log`다. `execution.log`는 같은 파일로 연결한다.
+기존 학습 폴더는 유지한다. `eval/.run-offset`은 이전 평가 번호 001~026을 예약한다.
+새 실행 뒤에 다음 명령으로 [실험 색인](outputs/runs/detect/EXPERIMENTS.md)과 `experiments.csv`, `logs/` 바로가기를 갱신한다.
+
+```bash
+docker compose run --rm lab python scripts/eval/index_runs.py
+```
+
 ## AI Hub 110 검수 화면
 
 `detect-person-110-100k-640`의 이미지와 `detect-person-110-100k-640-2split`의 train·val 라벨을 연결한다.
@@ -161,38 +201,32 @@ docker compose stop fiftyone
 docker compose --profile review run --rm --service-ports fiftyone python /review/app.py --rebuild
 ```
 
-새 버전을 가져올 때는 `scripts/review/fiftyone/common.py`의 데이터셋 이름과 입력 경로, 예상 건수를 함께 확인한다.
+### 데이터 버전과 모델 판정
 
-### 기존 3분할 검증 세트의 모델별 판정
+`REVIEW_DATASET`으로 버전을 선택한다. 각 버전은 별도 FiftyOne 데이터셋이다.
+기존 학습 검수표는 train 라벨 해시가 일치할 때만 연결한다.
 
-통합 val 30,000장에는 이전 15,000장의 판정을 연결하지 않는다. 새 검수 화면에서는 정답과 학습 검수 후보를 본다.
-이전 판정과 검수 태그는 `REVIEW_DATASET=detect-person-110-100k-640 docker compose up -d fiftyone`으로 연다.
-아래 설명은 기존 3분할에만 적용한다.
+| `REVIEW_DATASET` | val | 용도 |
+|---|---:|---|
+| `detect-person-110-100k-640` | 15,000 | 기존 3분할. 저장된 태그와 판정 확인 |
+| `detect-person-110-100k-640-2split` | 30,000 | Compose 기본값. val·test 통합본 |
+| `detect-person-110-100k-640-2split-v2` | 27,389 | 중복 촬영 묶음 제외 후 검수 |
 
-[YOLO9-P2-S 전체 보기](http://127.0.0.1:5151/datasets/aihub-110-100k-640?view=yolo9-p2-s)에서
-검증 이미지 15,000장을 열 수 있다. 저장된 보기에서 모델 이름을 선택하면 세 가지 판정을 함께 표시한다.
-이름 끝에 `-tp`, `-fp`, `-fn`이 붙은 보기는 해당 박스가 있는 이미지와 그 판정의 박스만 표시한다.
-한 이미지에 여러 판정이 있을 수 있다. 왼쪽에서 표시할 필드를 선택하거나 해제한다.
+```bash
+REVIEW_DATASET=detect-person-110-100k-640-2split-v2 docker compose up -d --no-deps fiftyone
+```
 
-| 평가 실행 | 전체 보기 | 오검출 보기 | 미검출 보기 |
-|---|---|---|---|
-| 022 | `yolo9-p2-s` | `yolo9-p2-s-fp` | `yolo9-p2-s-fn` |
-| 023 | `dfine-s` | `dfine-s-fp` | `dfine-s-fn` |
-| 024 | `yolo9-s` | `yolo9-s-fp` | `yolo9-s-fn` |
-| 025 | `yolox-s` | `yolox-s-fp` | `yolox-s-fn` |
-| 026 | `rfdetr-s` | `rfdetr-s-fp` | `rfdetr-s-fn` |
+구 평가 022~026의 로컬 파일은 정리했다. 기존 검수 상태는 `fiftyone-state`에 남는다.
+**구 3분할에서 `--rebuild`를 쓰면 저장된 판정과 태그를 잃는다.**
+로컬에 맞는 평가가 없어도 정답과 학습 검수 후보를 열 수 있다.
 
-- 초록색 TP와 빨간색 FP는 모델의 예측 박스다. 신뢰도 0.25 이상인 예측을 신뢰도 순으로 평가하고 IoU 0.50 이상인 정답과 일대일로 연결한다.
-- 노란색 FN은 연결되지 않은 COCO 정답 박스다. 라벨 누락이 있으면 실제 사람도 FP로 집계될 수 있다.
-- 원본 정답과 여러 모델을 함께 보려면 `val`에서 `ground_truth`와 필요한 모델 필드만 켠다.
-
-서비스는 `outputs/runs/detect/eval/`을 읽기 전용으로 연결한다.
-`run.json`과 `metrics.json`으로 실행 조건을 확인하고 `matches.jsonl`의 예측 인덱스를
-`predictions.jsonl`에, 미검출 정답 ID를 `annotations/val.json`에 연결한다.
-재시작 시 실행 ID와 두 JSONL의 기록된 해시가 같으면 기존 필드를 재사용한다.
-실행 폴더가 없으면 경고를 남기고 기존 결과를 유지한다. 저장된 결과도 없으면 그 모델의 필드와 보기가 빠진다.
-`outputs/runs/detect/eval/`이 비었거나 어느 모델의 결과도 없으면 App을 띄우지 않고 멈춘다. 다른 실행으로 교체하려면
-`scripts/review/fiftyone/common.py`의 `EVAL_RUNS`와 `results.py`의 폴더 패턴을 확인하고 `docker compose restart fiftyone`을 실행한다.
+`/eval`은 `outputs/runs/detect/eval`에 읽기 전용으로 연결한다.
+새 평가는 `run.json`의 데이터셋, val 라벨 해시, 모델 역할과 완료 상태를 확인한다.
+`metrics.json`의 이미지 수와 조건을 대조한다. 고정 신뢰도 0.25, IoU 0.50을 쓴다.
+같은 모델에 해당하는 실행이 여러 개면 `REVIEW_RUNS=run-027,run-028`처럼 모델당 하나씩 지정한다.
+`matches.jsonl`의 예측 인덱스로 `predictions.jsonl`의 상자를 찾는다.
+미검출은 정답 ID로 연결한다. 판정은 TP 초록, FP 빨강, FN 노랑으로 표시한다.
+실행 ID와 두 파일의 해시가 같으면 저장된 판정을 재사용한다.
 
 ## 학습
 

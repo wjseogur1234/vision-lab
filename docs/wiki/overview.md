@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.32"
+version: "0.6.0-draft.33"
 tags: [overview]
 sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -37,7 +37,7 @@ updated: 2026-12-20
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
 | Phase 1 | 학습, 실험 관리 | 진행 중. 기준선 50 epoch 5개 모델 학습을 마쳤다. 기준선 정의 초안을 썼다. 확정이 남았다 |
-| Phase 2 | 추론, test 평가, 체크포인트 비교, API 설계 | val·test에서 4개 모델의 파인튜닝 전후와 학습한 YOLO9-S·P2를 비교했다. 추론 API는 설계 단계다. [평가 보고서](records/experiments/baseline-evaluation-report.md) · [API 설계](plans/phase_2/inference/inference-api-spec.md) |
+| Phase 2 | 추론, 평가 검증, 체크포인트 비교, API 설계 | 3분할 비교를 기록했다. 새 2분할 v2의 데이터 검사를 마쳤다. 모델 재평가는 대기 중이다. [평가 보고서](records/experiments/baseline-evaluation-report.md) · [API 설계](plans/phase_2/inference/inference-api-spec.md) |
 | Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
 지금까지 확인한 것은 다음과 같다.
@@ -133,10 +133,13 @@ Hydra 스크립트(2, 3, 5, 7번)는 `docker compose run --rm lab python <스크
 | `person-2split` | 60,326장 | 25,855장 |
 | `detect-person-all-640-2split` | 70,169장 | 30,110장 |
 | `detect-person-110-100k-640-2split` | 70,000장 | 30,000장 |
+| `detect-person-all-640-2split-v2` | 70,169장 | 29,730장 |
+| `detect-person-110-100k-640-2split-v2` | 70,000장 | 27,389장 |
 
-혼합 640에는 분할 간 동일 이미지가 27개 그룹 있다.
-[검사 결과](../../outputs/runs/detect/eval/data/detect-person-all-640-2split/report.json)에서 중복을 확인한다.
-모델 선정 전에 중복 처리 방침을 정한다.
+기존 혼합 640에는 분할 간 중복 27그룹이 있었다.
+평가용 v2에서는 중복 영상과 연결된 검증 촬영 묶음을 제외했다.
+학습 설정은 유지했다. 평가 기본값은 혼합 640 v2다.
+[검증 결과와 한계](records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)
 
 #### 기존 3분할 기록
 

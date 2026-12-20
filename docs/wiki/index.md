@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.43"
+version: "0.8.0-draft.44"
 tags: [wiki, index]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -24,7 +24,7 @@ updated: 2026-12-20
 ### Phase 0 — 데이터셋
 
 #### 데이터셋 (`data`)
-- **진행** [dataset-split-plan](plans/phase_0/data/dataset-split-plan.md) — train 70%, val 30% 전환과 이전 3분할 배정 기록
+- **진행** [dataset-split-plan](plans/phase_0/data/dataset-split-plan.md) — 기존 train 유지, 통합 val과 중복 촬영 묶음 제외
 
 ### Phase 1 — 학습, 실험 관리
 
@@ -67,7 +67,7 @@ updated: 2026-12-20
 
 ### 추론·평가
 - [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md) — 추론·평가 공통 실행 절차와 예측, 지표, 비교 결과의 파일 형식
-- [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개, 검증·최종 평가 분리, 짝짓기와 지표 계산
+- [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개, 2분할 v2 검증과 기존 test 구분, 짝짓기와 지표 계산
 - [quantitative-evaluation](specs/evaluation/quantitative-evaluation.md) — 정량 평가 방법. 전체·환경별 성능 비교와 검토 대상 선정
 - [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — 정성 평가 방법. 사례 선별, 상자 대조, 실패 원인 가설과 검증
 
@@ -95,7 +95,7 @@ updated: 2026-12-20
 
 ### 실험 결과
 - [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) — 모델 5개의 50에폭 학습 결과, 검증 mAP와 연산량
-- [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 파인튜닝 전후 4쌍과 학습한 YOLO9-S·P2 비교, 검증·최종 평가와 기준 모델 후보
+- [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 2분할 v2 데이터 검사, 이전 3분할의 파인튜닝 전후와 P2 비교
 - [evaluation-code-review](records/experiments/evaluation-code-review.md) — LibreYOLO 추론·평가 코드 리뷰, 멘토 지적과 추가 발견 사항, 개선 순서와 검증 방법
 
 ### 원본 데이터셋

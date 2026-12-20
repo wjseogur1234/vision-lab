@@ -1,14 +1,99 @@
 ---
 type: record
-version: "0.0.0-draft.14"
+version: "0.0.0-draft.15"
 tags: [evaluation, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
-# Phase 2 기준 평가 보고서 (val · 최종 1회 test)
+# Phase 2 기준 평가 보고서
+
+> [!note] 갱신됨 (2026-12-20)
+> **두 검증셋의 데이터 검사를 마쳤다. v2 모델 성능은 아직 측정하지 않았다.**
+> 1~7절의 AP·F1과 모델 후보는 이전 3분할 기록이다.
+> 학습 지표와 최고 에폭은 그대로 유지한다.
+> v2의 정량 지표를 검증한 뒤 모델을 선정한다.
+
+## 2분할 v2 검증 결과
+
+실제 학습에 사용한 `detect-person-all-640`의 train은 70,169장이다.
+두 v2 검증셋을 모두 이 train과 대조했다.
+110 전용 데이터의 train 70,000장은 110 학습셋 검수에 쓴다.
+110 전용 추가 학습은 없었다.
+
+| 항목 | 혼합 640 | 110 전용 640 |
+|---|---:|---:|
+| train 이미지 / 정답 상자 | 70,169 / 240,079 | 70,000 / 275,374 |
+| 기존 val과 test를 합친 이미지 / 정답 상자 | 30,110 / 90,507 | 30,000 / 108,661 |
+| 학습 영상과 직접 대응한 검증 영상 8개의 이미지 | 304 | 2,048 |
+| 같은 촬영 묶음과 연결된 추가 영상 2개의 이미지 | 76 | 563 |
+| 제외한 이미지 / 정답 상자 | 380 / 1,123 | 2,611 / 8,260 |
+| **v2 val 이미지 / 정답 상자** | **29,730 / 89,384** | **27,389 / 100,401** |
+| val 배경 이미지 | 2,744 | 0 |
+| 학습셋과 같은 파일 / 같은 픽셀 / 엄격한 유사 쌍 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `dataset_hash` / `split_hash` | `cb0e6361edd7` / `c3272ee7bbd5` | `377a087a7e8e` / `a1a87d245417` |
+| 데이터 검사 | [혼합](../../../../outputs/runs/detect/eval/data/detect-person-all-640-2split-v2/report.json) | [110](../../../../outputs/runs/detect/eval/data/detect-person-110-100k-640-2split-v2/report.json) |
+| 학습셋 대조 | [혼합](../../../../outputs/runs/detect/eval/data/detect-person-all-640-2split-v2/leakage-check.json) | [110](../../../../outputs/runs/detect/eval/data/detect-person-110-100k-640-2split-v2/leakage-check.json) |
+| 제외 근거 | [혼합](../../../../data/processed/detect-person-all-640-2split-v2/exclusions.csv) | [110](../../../../data/processed/detect-person-110-100k-640-2split-v2/exclusions.csv) |
+
+### 제외 기준과 한계
+
+- [영상 대조표](../../../../configs/prep/exclusions/aihub110-duplicates-v1.yaml) 9쌍을 썼다.
+  학습 영상과 직접 대응한 쌍은 8개다.
+  검증셋 내부 쌍은 1개다.
+  2020-11-16의 `14_20` B13과 B4는 같은 묶음이다.
+  B4는 `14_00` B12와 같은 장면을 담고 있다.
+  [변환 코드](../../../../src/data/filter_validation.py)는 연결된 9개 묶음의 검증 영상 10개를 제외했다.
+- 혼합 val에서 101은 25,854장으로 유지했다.
+  110은 4,256장에서 3,876장으로 줄었다.
+  두 검증셋은 110 영상을 공유한다. 성능을 합산하지 않는다.
+  110 전용 val에는 배경 이미지가 없다.
+- 파일 경로, 영상 ID, 촬영 묶음이 학습셋과 겹치지 않았다.
+  JPEG 바이트와 디코딩한 픽셀을 각각 SHA-256으로 대조했다.
+  엄격한 유사 쌍은 640×360 채널 평균 절대 오차가 0.05 미만이고,
+  한 채널이라도 차이가 10을 넘는 픽셀이 231개 미만인 경우다.
+  혼합 train 내부 중복 8그룹은 유지했다.
+- pHash가 같은 검증 이미지는 혼합 966장, 110 전용 6,926장이다.
+  고정된 배경의 영향이 있어 추가 검토 대상으로 둔다.
+  110의 실제 장소나 카메라의 독립성은 확인하지 못했다.
+  파일명 시각은 촬영 묶음을 정할 때만 썼다.
+  110의 `time_of_day`는 `missing`으로 유지했다.
+
+### 평가와 검수 기록
+
+기존 val은 체크포인트 선택에 쓰였다.
+기존 test의 결과도 이미 확인했다.
+따라서 v2의 평가는 검증 결과로만 보고한다.
+기존 AP 두 개를 평균하지 않는다.
+[평가 프로토콜](../../specs/evaluation/evaluation-protocol.md#4-val과-test)에 따라
+동일한 v2 val 전체에서 정량 지표를 다시 산출한다.
+
+2026-12-20에 로컬 추론 5건과 평가 26건을 정리했다.
+기존 비교 결과와 구 데이터 검사도 제거했다.
+[정리 목록](../../../../outputs/inventory/eval-removed-20261220.csv)에 파일 경로와 해시를 기록했다.
+학습 원본, 가중치, MLflow와 FiftyOne 검수표 3개는 유지했다.
+[로컬 색인](../../../../outputs/runs/detect/EXPERIMENTS.md)은 현재 남은 실행만 보여 준다.
+
+기존 110 검증 15,000장의 정답은 45,187개다.
+정리 전에 5개 실행의 예측·매칭 파일 해시를 확인했다.
+정답 ID별 판정 합계는 `metrics.json`과 일치했다.
+고정 신뢰도 0.25와 IoU 0.50을 적용한 과거 기록이다.
+
+| 과거 평가 | 모델 | AP50–95 | F1 | TP | FP | FN |
+|---|---|---:|---:|---:|---:|---:|
+| 022 | YOLO9-P2-S | 0.499115 | 0.804048 | 35,516 | 7,640 | 9,671 |
+| 023 | D-FINE-S | 0.528949 | 0.678902 | 38,453 | 29,640 | 6,734 |
+| 024 | YOLO9-S | 0.497869 | 0.805163 | 35,275 | 7,160 | 9,912 |
+| 025 | YOLOX-S | 0.478624 | 0.815613 | 35,785 | 6,778 | 9,402 |
+| 026 | RF-DETR-S | 0.511160 | 0.801994 | 37,008 | 10,095 | 8,179 |
+
+FiftyOne의 기존 데이터셋에 저장한 판정은 남는다.
+로컬 예측 파일을 지웠으므로 기존 판정을 다시 가져올 수 없다.
+[검수 화면](../../../../README.md#ai-hub-110-검수-화면)은 버전별로 분리한다.
+
+## 기존 3분할 실험
 
 [모델 구조 5개](../../specs/evaluation/evaluation-protocol.md#3-평가-대상)를 `detect-person-all-640`에서 평가했다.
 [6절](#6-모델별-파인튜닝-전후-비교)은 COCO 사전 학습 모델 4종의 파인튜닝 전후를 비교한다.
@@ -46,9 +131,12 @@ TASK-01은 데이터 품질을 검증한다. TASK-05는 메타데이터를 만�
 | `manifest.csv` 불일치 | 0건 | 행 수·파일명·분할 일치 |
 | 분할 간 장소(101)·촬영 묶음(110)·파일명 누출 | 0건 | `v2` 분할 규칙 유지 |
 | 동일 바이트 중복 이미지 (분할 내) | 8그룹 | 모두 AI Hub 110 `train` 내부 정지 프레임 |
-| 동일 바이트 중복 이미지 (분할 간) | 27그룹 | 모두 AI Hub 110 (`train,val` 13쌍, `test,train` 14쌍) |
+| 동일 바이트 중복 이미지 (분할 간) | 27그룹 | 모두 AI Hub 110 (`train,val` 14쌍, `test,train` 13쌍) |
 
-- 정책(DV-9)에 따라 가공 데이터셋은 수정하지 않았다. 중복 정리는 Phase 2 이후 개선 전략에 포함했다([error-analysis-strategy 2절](../../plans/phase_2/evaluation/error-analysis-strategy.md#전략-1-p0--데이터-품질-누락-라벨-정제-및-110-중복-제거)).
+> [!note] 갱신됨 (2026-12-20)
+> 구 `issues.csv`를 재집계해 두 분할의 쌍 수를 바로잡았다.
+> 기존 표는 두 수가 뒤바뀌어 있었다. 총 27쌍은 같다.
+> 원본 3분할은 유지하고 [별도 검증셋](#2분할-v2-검증-결과)을 만들었다.
 
 ### 2.2 메타데이터 분포 (`data/processed/metadata/detect-person-all-640/`)
 
@@ -174,7 +262,7 @@ AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`
 ## 5. `current_best` 후보 제안
 
 [baseline-spec](../../plans/phase_1/baseline/baseline-spec.md)의 Orin Nano 30 fps 측정은 Phase 2 범위 밖이므로 `configs/eval/models.yaml`의 `current_best`는 아직 `null`로 둔다.
-사용자 확정 시 아래 2개 모델을 최우선 후보로 제안한다.
+아래 우선순위는 당시의 제안이다. v2 모델 선정은 보류했다.
 
 | 후보 | 강점 | 유의점 | 권장 용도 |
 |---|---|---|---|
@@ -310,7 +398,7 @@ P2의 저장된 예측을 분할별 정답과 다시 대조했다.
 
 테스트 기준 AP50-95는 반올림 전에도 0이다. 예측 8,259개 모두 IoU 0.50 미만이었다.
 
-기존 `outputs/runs/detect/eval/compare/baseline-v1/finetuning-gains.csv`의 P2 행은 0에폭 비교 기록이다.
+정리한 `baseline-v1/finetuning-gains.csv`의 P2 행은 0에폭 비교 기록이었다.
 7절에서는 이 행의 변화량을 사용하지 않았다.
 
 관련 페이지: [error-analysis-strategy](../../plans/phase_2/evaluation/error-analysis-strategy.md), [phase2-plan](../../plans/phase_2/roadmap/phase2-plan.md), [baseline-spec](../../plans/phase_1/baseline/baseline-spec.md), [evaluation-protocol](../../specs/evaluation/evaluation-protocol.md)

@@ -1,6 +1,6 @@
 ---
 type: plan
-version: "0.3.0-draft.16"
+version: "0.3.0-draft.17"
 status: 진행
 tags: [dataset, split, preprocessing, coco]
 phase: [0]
@@ -12,10 +12,13 @@ updated: 2026-12-20
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
 
 > [!note] 2026-12-20 변경
-> 현재는 [train 70%, val 30%](../../../overview.md#42-분할)를 쓴다.
+> [2분할](../../../overview.md#42-분할)의 최초 목표는 train 70%, val 30%다.
 > 아래 3분할 배정은 기존 실험을 재현할 때 쓴다.
 > 새 배정은 기존 train을 유지한다.
 > 기존 val과 test의 장소와 촬영 묶음을 합쳤다.
+> 평가용 v2에서는 학습 영상과 연결된 촬영 묶음을 val에서 제외했다.
+> 제외 뒤 비율을 다시 맞추지 않았다.
+> [검증 결과](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)
 
 101은 장소별로, 110은 촬영 묶음별로 분할한다.
 101 단독 배정은 4절, 혼합 데이터셋 배정은 6절에 있다.
