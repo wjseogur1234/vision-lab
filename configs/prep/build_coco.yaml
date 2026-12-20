@@ -1,11 +1,11 @@
 # python scripts/data/build_coco.py
 defaults:
   - /../common@_here_
-  # 바꾸기: splits@split_plan=aihub101-ped-v1.splits
-  - splits@split_plan: aihub101-ped-v2.splits
+  # 바꾸기: splits@split_plan=aihub101-ped-v1-2split.splits
+  - splits@split_plan: aihub101-ped-v2-2split.splits
   - _self_
 
-name: person
+name: person-2split
 manifest: data/interim/raw-manifests/101/manifest.csv
 raw_dir: data/raw
 dataset_folder: 101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)

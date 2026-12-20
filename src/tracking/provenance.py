@@ -1,5 +1,6 @@
 """데이터, 가중치와 코드의 출처를 수집한다."""
 
+import hashlib
 import logging
 import re
 import subprocess
@@ -73,6 +74,15 @@ def source_run_id(weights: Path) -> str | None:
 
 def _dataset_hash(dataset_dir: Path) -> str:
     pointer = dataset_dir.parent / f"{dataset_dir.name}.dvc"
+    if not pointer.exists() and re.search(r"-2split(?:-v[0-9]+)?$", dataset_dir.name):
+        # 원본 이미지 폴더를 공유하는 2분할 버전은 라벨과 manifest로 구분한다.
+        digest = hashlib.sha256()
+        for name in ("annotations/train.json", "annotations/val.json", "manifest.csv"):
+            value = file_sha256(dataset_dir / name)
+            if value is None:
+                return "unknown"
+            digest.update(value.encode())
+        return digest.hexdigest()[:12]
     try:
         document = read_yaml(pointer)
     except (OSError, UnicodeError, yaml.YAMLError):

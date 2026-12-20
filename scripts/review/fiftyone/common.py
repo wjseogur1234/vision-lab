@@ -19,19 +19,26 @@ DATASET_DIR = Path("/dataset")
 AUDIT_DIR = Path("/audit")
 EVAL_DIR = Path("/eval")
 
-DATASET_NAME = "aihub-110-100k-640"
-SPLIT_SIZES = {"train": 70000, "val": 15000, "test": 15000}
+LEGACY = (DATASET_DIR / "annotations/test.json").is_file()
+SUFFIX = "" if LEGACY else "-2split"
+DATASET_NAME = "aihub-110-100k-640" + SUFFIX
+SPLIT_SIZES = (
+    {"train": 70000, "val": 15000, "test": 15000}
+    if LEGACY else {"train": 70000, "val": 30000}
+)
 LABEL_COUNTS = {"ground_truth": 384035, "candidates": 117827, "added_v1": 12}
 PENDING_CASES = (477, 494, 535, 550)
 
-EVAL_DATASET = "detect-person-110-100k-640"
-EVAL_RUNS = {
+EVAL_DATASET = "detect-person-110-100k-640" + SUFFIX
+LEGACY_RUNS = {
     22: "yolo9_p2-s",
     23: "dfine-s",
     24: "yolo9-s",
     25: "yolox-s",
     26: "rfdetr-s",
 }
+# 기존 15,000장 결과는 통합 val에 연결하지 않는다.
+EVAL_RUNS = LEGACY_RUNS if LEGACY else {}
 RESULT_COLORS = {"tp": "#00cc66", "fp": "#ff3344", "fn": "#ffbf00"}
 
 # The inputs the review dataset is built from. ``source_fingerprint()``

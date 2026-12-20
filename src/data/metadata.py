@@ -457,7 +457,7 @@ def build_metadata(
     output_dir: Path,
     *,
     raw_dir: Path = Path("data/raw"),
-    splits: Sequence[str] = ("train", "val", "test"),
+    splits: Sequence[str] = ("train", "val"),
     enrich_raw_meta: bool = True,
     overwrite: bool = False,
     command: str = "",

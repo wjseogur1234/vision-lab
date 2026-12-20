@@ -456,7 +456,7 @@ def validate_dataset(
     dataset_dir: Path,
     output_dir: Path,
     *,
-    splits: Sequence[str] = ("train", "val", "test"),
+    splits: Sequence[str] = ("train", "val"),
     overwrite: bool = False,
     check_image_decode: bool = True,
     check_content_duplicates: bool = True,

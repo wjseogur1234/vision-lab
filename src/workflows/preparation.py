@@ -231,7 +231,8 @@ def resize_dataset(
         config_path,
         destination,
         destination / "images",
-        ["train", "val", "test"],
+        [s for s in ("train", "val", "test")
+         if (destination / "annotations" / f"{s}.json").is_file()],
         "person",
         generator="scripts/data/resize_dataset.py",
     )

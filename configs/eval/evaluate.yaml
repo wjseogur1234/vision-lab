@@ -18,7 +18,7 @@ eval:
   iou_sweep_start: 0.50
   iou_sweep_end: 0.95
   iou_sweep_step: 0.05
-  # test 평가는 val에서 고른 best_conf가 필수다. val은 null이면 최대 F1을 고른다.
+  # 기존 3분할의 test 평가는 val에서 고른 best_conf가 필수다. val은 null이면 최대 F1을 고른다.
   override_best_conf: null
   low_sample_threshold: 50
   qualitative_cases_per_type: 20

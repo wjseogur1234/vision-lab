@@ -1,6 +1,6 @@
 # 모델 레지스트리 (eval-inference-architecture 5.1절, evaluation-protocol 3절, ADR-0009/0010)
 # 등록한 initial_baseline 항목의 가중치와 해시는 바꾸지 않는다. 비교 기준에서 뺄 때는 결정을 문서에 남긴다.
-# current_best는 test 최종 비교 후 사용자가 확정한다.
+# current_best는 통합 val 비교 후 사용자가 확정한다.
 current_best: null
 
 models:

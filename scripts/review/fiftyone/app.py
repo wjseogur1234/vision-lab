@@ -1,7 +1,7 @@
 """
 Review App over read-only inputs for the AI Hub 110 person detection dataset.
 
-Builds the persistent ``aihub-110-100k-640`` dataset from the mounted COCO
+Builds the persistent ``aihub-110-100k-640-2split`` dataset from the mounted COCO
 export and audit CSVs, attaches per-model TP/FP/FN validation results, and
 launches the FiftyOne App.
 
@@ -18,7 +18,7 @@ import logging
 import sys
 
 import fiftyone as fo
-from common import DATASET_NAME, logger
+from common import DATASET_NAME, EVAL_RUNS, logger
 from ground_truth import check_dataset, import_dataset
 from results import import_results
 
@@ -59,7 +59,8 @@ def main():
         )
         dataset.save()
 
-    import_results(dataset)
+    if EVAL_RUNS:
+        import_results(dataset)
     logger.info("Ready %d %s", len(dataset), dataset.list_saved_views())
 
     session = fo.launch_app(

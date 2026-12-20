@@ -59,6 +59,11 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - type: bind
+        source: ./data/processed/${REVIEW_DATASET:-detect-person-110-100k-640-2split}/annotations
+        target: /dataset/annotations
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
         source: ./outputs/runs/detect/eval/data/detect-person-110-100k-640/train-review-v1
         target: /audit
         read_only: true

@@ -1,7 +1,7 @@
 """가공 데이터셋의 이미지를 줄여 새 데이터셋과 학습용 YAML을 만든다.
 
 원본 데이터셋과 HDD의 원본 이미지는 바꾸지 않는다.
-예: python scripts/data/resize_dataset.py --source detect-person-all --name detect-person-all-640
+예: python scripts/data/resize_dataset.py --source detect-person-all-2split --name detect-person-all-640-2split
 """
 
 import argparse

@@ -5,15 +5,14 @@ defaults:
   - optional sources: null
 
 manifest: data/interim/raw-manifests/101/manifest.csv
-output: configs/prep/splits/aihub101-ped-v2.splits.yaml
+output: configs/prep/splits/aihub101-ped-v2-2split-proposal.splits.yaml
 # 분할별 목표 비율. 키 순서가 분할 순서다. 첫 분할이 train이다.
 ratios:
   train: 0.7
-  val: 0.15
-  test: 0.15
+  val: 0.3
 seed: 0
 trials: 200
-# val, test에 둘 큰 장소의 최소 수
+# val에 둘 큰 장소의 최소 수
 min_locations: 6
 # 큰 장소로 셀 보행자 이미지 수의 하한
 min_person_images: 500

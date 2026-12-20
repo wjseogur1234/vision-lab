@@ -2,7 +2,7 @@
 defaults:
   - override /tracking: none
 
-data: person-mini
+data: person-mini-2split
 purpose: smoke
 project: outputs/runs/${task}/smoke
 train:
