@@ -8,9 +8,10 @@ from pathlib import Path
 import pytest
 
 from eval.metrics import evaluate_predictions
-from eval.review_results import find_review_runs, review_boxes, review_rows
+from eval.review_results import comparison_selections, find_review_runs, review_boxes, review_rows
 from infer.schema import Detection, ImagePrediction, read_predictions_jsonl, write_predictions_jsonl
 from tracking.provenance import short_sha256
+from utils.file_io import sha256_file, write_json
 
 MODULE = Path(__file__).resolve().parents[3] / "src" / "eval" / "review_results.py"
 
@@ -278,3 +279,28 @@ def test_two_evaluations_of_one_model_use_different_fields(tmp_path):
                 "conditions": {"dataset": "people", "split": "val"},
             }))
     assert set(find_review_runs(tmp_path, "people", "abc", 1)) == {"m1", "m2"}
+
+
+def test_review_comparison_requires_both_imported_sources_and_valid_checksum(tmp_path):
+    run = tmp_path / "compare"
+    run.mkdir()
+    csv = run / "comparison.csv"
+    csv.write_text("category,rank,image_id\nimproved,2,3\nimproved,1,8\ndegraded,,9\n")
+    versions, sources = {}, {}
+    for side, uid in (("run_a", "abcdefgh-1"), ("run_b", "ijklmnop-2")):
+        common = {"matches_sha256": "abc", "predictions_sha256": "123"}
+        sources[side] = {"evaluation_run_id": uid, **common}
+        versions["eval_" + uid[:8]] = {
+            **common, "run_id": uid, "prediction_field": uid + "_pred", "missed_field": uid + "_fn",
+        }
+    write_json(run / "run.json", {
+        "kind": "compare", "run_name": "test", "source_models": sources, "status": "completed",
+        "dataset": {"name": "people"}, "split": "val", "annotation_sha256": "aaa",
+        "comparison_sha256": sha256_file(csv),
+    })
+    assert not list(comparison_selections(tmp_path, "people", "aaa", {}))
+    [view] = comparison_selections(tmp_path, "people", "aaa", versions)
+    assert view[1] == "improved" and view[3] == [8, 3] and len(view[2]) == 4
+    csv.write_text("changed")
+    with pytest.raises(ValueError, match="checksum"):
+        list(comparison_selections(tmp_path, "people", "aaa", versions))

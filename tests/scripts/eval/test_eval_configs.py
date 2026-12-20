@@ -13,7 +13,7 @@ from eval import qualitative
 from eval.comparison import compare_runs
 from infer import models
 from infer.schema import Detection, ImagePrediction
-from utils.file_io import read_yaml, sha256_file, write_yaml
+from utils.file_io import read_csv, read_yaml, sha256_file, write_yaml
 from workflows.detection import run_evaluation_job, run_inference_job
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -45,7 +45,11 @@ def test_hydra_configs_compose():
         assert e_cfg.dataset == v_cfg.dataset == m_cfg.dataset
         assert e_cfg.tracking.experiment is None
         c_cfg = compose(config_name="compare")
-        assert c_cfg.output_root == "outputs/data/val/compare"
+        assert c_cfg.output_root == "outputs/runs/detect"
+        assert c_cfg.task == "detect" and c_cfg.kind == "compare"
+        assert c_cfg.dataset.split == "val" and c_cfg.evaluation.confidence_threshold == 0.25
+        assert c_cfg.comparison.aggregate_metric == "map50_95"
+        assert c_cfg.comparison.sample_metric == "f1"
 
 
 @pytest.mark.parametrize("split", ["val", "test"])
@@ -186,7 +190,17 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
         reused, fresh, dataset_dir=tmp_path, output_root=tmp_path / "compare",
         max_improved=0, max_degraded=0,
     )
-    comparison = json.loads((out / "comparison.json").read_text())
+    comparison = json.loads((out / "metrics.json").read_text())
+    rec = json.loads((out / "run.json").read_text())
+    assert rec["kind"] == "compare" and rec["status"] == "completed"
+    assert rec["splits"] == [split] and rec["run_name"] == out.name
+    assert rec["source_models"]["run_a"]["evaluation_run_id"] == evaluation["run_id"]
+    assert rec["source_models"]["run_b"]["sha256"] == sha256_file(weights)
+    assert (out / "log.txt").is_file() and (out / ".hydra/config.yaml").is_file()
+    assert (out / ".hydra/overrides.yaml").is_file()
+    assert read_csv(out / "comparison.csv")[0]["category"] == "unchanged"
+    assert not (out / "predictions.json").exists()
+    assert detector.predict.call_count == 2
     assert comparison["conditions_matched"] is True
     assert "latency" not in comparison
     assert comparison["latency_skip_reason"]
@@ -199,6 +213,31 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
             max_improved=1, max_degraded=0,
         )
     assert not (tmp_path / "compare2").exists()
+    kwargs = {"dataset_dir": tmp_path, "output_root": tmp_path / "compare"}
+    with pytest.raises(ValueError, match="서로 다른"):
+        compare_runs(fresh, fresh, **kwargs)
+    with pytest.raises(ValueError, match="평가 Run"):
+        compare_runs(predicted, fresh, **kwargs)
+    with pytest.raises(ValueError, match="설정 불일치"):
+        compare_runs(reused, fresh, conf_fixed=0.5, **kwargs)
+    with pytest.raises(ValueError, match="분할"):
+        compare_runs(reused, fresh, split="test" if split == "val" else "val", **kwargs)
+    source = reused / "run.json"
+    for key, changed in (("class_map", {"1": 1}), ("protocol", {"evaluator": "other"})):
+        source.write_text(json.dumps({**evaluation, key: changed}))
+        with pytest.raises(ValueError, match=key):
+            compare_runs(reused, fresh, **kwargs)
+    source.write_text(json.dumps(evaluation))
+    for path, message in (
+        (weights, "체크포인트"), (tmp_path / "annotations" / f"{split}.json", "정답 파일"),
+        (fresh / "metrics.json", "평가 지표"), (fresh / "per_image.csv", "per_image"),
+    ):
+        saved = path.read_bytes()
+        path.write_bytes(saved + b" ")
+        with pytest.raises(ValueError, match=message):
+            compare_runs(reused, fresh, **kwargs)
+        path.write_bytes(saved)
+    assert len(list((tmp_path / "compare").glob("*/run.json"))) == 1
 
 
 def test_partial_inference_is_refused_before_evaluation_loads_model(tmp_path, monkeypatch):

@@ -9,6 +9,7 @@ import pytest
 
 from data.dataset_input import annotations_by_image
 from eval.comparison import check_comparable, compare_metrics
+from eval.detection_comparison import compare_images
 from eval.inputs import index_predictions, read_run_predictions
 from eval.metrics import (
     compute_coco_metrics,
@@ -19,7 +20,7 @@ from eval.metrics import (
     safe_prf1,
 )
 from eval.pipeline import parse_sweep, run_evaluation_job
-from eval.qualitative import select_cases, select_comparisons, write_cases
+from eval.qualitative import select_cases, write_cases
 from eval.registry import load_registry, prediction_model_fields
 from eval.slices import compute_slices_delta, evaluate_slices
 from infer.schema import Detection, ImagePrediction, ModelSpec, write_predictions_jsonl
@@ -247,9 +248,9 @@ def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
     delta_rows = compute_slices_delta(run_a / "slices.csv", run_b / "slices.csv", tmp_path / "slices_delta.csv")
     assert len(delta_rows) > 0
 
-    sbs = select_comparisons(per_a, per_b)
-    assert len(sbs) >= 1
-    assert all(not row["image_path"] for row in sbs)
+    table = compare_images(per_a, per_b, max_improved=10, max_degraded=10)
+    sbs = [row for row in table if row["rank"]]
+    assert all(row["category"] == "improved" for row in sbs)
     assert not (tmp_path / "sbs").exists()
     assert {row["image_id"] for row in sbs} == {2, 3}
 
@@ -491,3 +492,24 @@ def test_select_cases_filters_rows_by_metadata_value():
 
     selected = {r["file_name"] for _, items in selections for r, _ in items}
     assert selected == {"a.jpg"}
+
+
+def test_f1_ranking_separates_background_and_changed_objects():
+    def item(idx, tp, fp, fn, matched=()):
+        return {
+            "image_id": idx, "file_name": f"{idx}.jpg", "gt": tp + fn, "tp": tp,
+            "fp": fp, "fn": fn, "matched": set(matched),
+        }
+
+    a = [item(1, 3, 2, 2), item(2, 4, 0, 0), item(3, 1, 1, 1, [4]), item(4, 0, 1, 0)]
+    b = [item(1, 5, 0, 0), item(2, 3, 1, 1), item(3, 1, 1, 1, [5]), item(4, 0, 0, 0)]
+    rows = compare_images(a, b[::-1], max_improved=1, max_degraded=1)
+    assert rows[0]["delta_f1"] == pytest.approx(0.4)
+    assert rows[1]["delta_f1"] == pytest.approx(-0.25)
+    assert rows[0]["rank"] == rows[1]["rank"] == 1
+    assert rows[2]["category"] == "unchanged"
+    assert rows[2]["lost_ids"] == [4] and rows[2]["gained_ids"] == [5]
+    assert rows[3]["category"] == "improved" and rows[3]["rank"] is None
+    assert rows[3]["delta_f1"] is None and rows[3]["delta_fp"] == -1
+    with pytest.raises(ValueError, match="ID"):
+        compare_images(a, b + [b[0]], max_improved=1, max_degraded=1)
