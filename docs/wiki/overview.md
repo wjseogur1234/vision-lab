@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.6.0-draft.44"
+version: "0.6.0-draft.45"
 tags: [overview]
-sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
+sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-11-16
 updated: 2026-12-21
 ---
@@ -287,6 +287,13 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 ### 5.2 결과와 기록
 
+[outputs·MLflow·FiftyOne 연결 방식](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)에서 같은 실행을 찾는다.
+[재평가 전 저장 현황](records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)은 2026-12-21에 확인한 기록이다.
+
+> [!important] 기본 평가 대상은 혼합 v2다.
+> FiftyOne 검수 앱은 110 전용 v2를 읽는다.
+> 혼합 v2의 정량 지표는 MLflow에서, 이미지별 판정은 로컬 평가 폴더에서 확인한다.
+
 | 기록 | 위치 | 내용 |
 |---|---|---|
 | 학습·스모크 | `outputs/runs/detect/<timestamp>/` | 학습 로그, 학습 중 검증 지표, 체크포인트 |
@@ -295,8 +302,10 @@ docker compose run --rm lab python scripts/train/run_training.py \
 | 비교 | `outputs/runs/detect/<timestamp>/` | 두 평가의 출처, `metrics.json`과 `comparison.csv` |
 | 학습 데이터 검수 | `outputs/data/train/<데이터셋>/` | FiftyOne 검수표 |
 | 데이터 검증 | `outputs/data/val/<데이터셋>/` | 데이터 품질과 분할 간 누출 검사 |
-| 학습 스윕 | `outputs/inventory/sweeps/detect/<스윕 ID>/` | `multirun.yaml` |
-| MLflow | `outputs/mlflow/` | 학습·평가·비교 설정, 지표, 태그와 아티팩트 |
+| 학습·평가·추론 스윕 | `outputs/inventory/sweeps/detect/<스윕 ID>/` | `multirun.yaml` |
+| [MLflow](http://127.0.0.1:5000) | `outputs/mlflow/` | 학습·평가·비교 설정, 지표, 태그와 아티팩트 |
+| [FiftyOne](http://127.0.0.1:5151) | Docker 볼륨 `fiftyone-state` | 110 전용 데이터셋, 검수 태그와 저장 뷰 |
+| 모델 내보내기 | `outputs/models/` | `dry_run=false`로 검증을 통과한 추론용 가중치 |
 
 - MLflow는 데이터셋과 연구 목적으로 실행을 묶는다. 혼합 학습 5건은 `detect-person-all-640_baseline`에 있다.
 - Run Name과 실행 폴더명은 동일하다. 한국 시각을 마이크로초까지 기록한다.

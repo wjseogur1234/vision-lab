@@ -344,6 +344,11 @@ MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epo
 
 ### 실행 폴더와 로그
 
+[outputs·MLflow·FiftyOne에서 같은 실행 찾기](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) · [재평가 전 저장 현황](docs/wiki/records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)
+
+기본 평가는 혼합 v2를 사용한다. FiftyOne의 기본 검수 대상은 110 전용 v2다.
+혼합 v2 결과는 MLflow와 로컬 실행 폴더에서 확인한다.
+
 모든 실행을 `outputs/runs/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
 과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.

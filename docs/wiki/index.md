@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.61"
+version: "0.8.0-draft.62"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -15,6 +15,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 | 할 일 | 시작할 곳 | 결과 확인 |
 |---|---|---|
 | 학습한 모델을 다시 평가한다 | [검증셋 준비](plans/phase_0/data/dataset-split-plan.md#현재-검증셋을-준비하는-방법) → [기존 가중치 평가](../../README.md#기존-가중치-평가) | [평가 지표](GLOSSARY.md#평가-지표) |
+| 같은 실행의 지표와 이미지 판정을 찾는다 | [outputs·MLflow·FiftyOne 연결 방식](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) | [재평가 전 저장 현황](records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황) |
 | 새 모델을 학습한다 | [데이터 준비](overview.md#원자료에서-학습할-때) → [학습 명령](../../README.md#학습) | [실행 기록 조회](plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인) |
 | 두 모델의 차이를 분석한다 | [비교 조건](specs/evaluation/evaluation-protocol.md#10-비교-규칙) → [비교 명령](../../README.md#두-평가-실행-비교) | [수치 비교](specs/evaluation/quantitative-evaluation.md) · [이미지 검토](specs/evaluation/qualitative-evaluation.md) |
 
@@ -85,7 +86,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 
 ### 실험 기록
 - [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 실험 그룹과 실행명, 이관한 학습 5건과 신규 기록의 차이
-- [experiment-classification-log-design](specs/tracking/experiment-classification-log-design.md) — 실험 분류, 로컬 기록과 MLflow 연결, 설정 차이와 실행 이력
+- [experiment-classification-log-design](specs/tracking/experiment-classification-log-design.md) — outputs·MLflow·FiftyOne 조회, 실험 분류와 설정 차이
 
 ### 결정
 
@@ -113,7 +114,7 @@ ADR은 결정 당시의 근거를 보존한다.
 
 ### 실험 결과
 - [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) — 학습 5건의 첫 50에폭과 전체 100에폭 비교, 에폭별 mAP와 실행 ID
-- [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 평가용 모델 ID, 혼합·110 전용 v2 공통 표본과 메타데이터, 과거 3분할 결과
+- [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 재평가 전 저장 현황, 모델 ID, v2 공통 표본과 과거 3분할 결과
 - [evaluation-code-review](records/experiments/evaluation-code-review.md) — 추론·평가 코드의 임계값·지연 측정 수정 결과와 미검증 항목
 
 ### 원본 데이터셋

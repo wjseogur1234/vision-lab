@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.0.0-draft.28"
-tags: [evaluation, baseline, benchmark, val, test, person-detection]
+version: "0.0.0-draft.29"
+tags: [evaluation, mlflow, fiftyone, outputs, baseline, benchmark, val, test, person-detection]
 phase: [2]
-sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml"]
+sources: ["../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml"]
 created: 2026-12-11
 updated: 2026-12-21
 ---
@@ -18,10 +18,86 @@ updated: 2026-12-21
 | 지금 확인할 내용 | 확인 결과 | 근거 |
 |---|---|---|
 | 학습 중 검증 | 기존 val 15,055장으로 모델마다 10회 측정 | [50·100에폭 비교](baseline-comparison-e50.md#1-요약) |
-| 현재 남은 실행 | `train` 5건, `eval`·`infer`·`compare` 각각 0건 | [실행 목록](../../../../outputs/runs/detect/experiments.csv) |
+| 현재 남은 실행 | `train` 5건, `eval`·`infer`·`compare`·`smoke` 각각 0건 | [재평가 전 저장 현황](#재평가-전-저장-현황) |
 | 검증 데이터 | 혼합 29,730장, 110 전용 27,389장 | [v2 데이터 검사](#2분할-v2-검증-결과) |
 | 평가 코드 | 기존 test 임계값과 지연 표본 검사 적용 | [코드 검토](evaluation-code-review.md#1-개선-우선순위) |
 | 모델 선정 | `current_best: null`, `champion` 미지정 | [모델 설정](../../../../configs/eval/models.yaml) · [MLflow](http://127.0.0.1:5000/) |
+
+## 재평가 전 저장 현황
+
+2026-12-21 한국 시각에 [실행 색인](../../../../outputs/runs/detect/experiments.csv),
+[MLflow](http://127.0.0.1:5000/#/experiments/9)와 [FiftyOne](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v2)을 대조했다.
+두 서비스 모두 실행 중이었다. 아래 표와 용량은 점검 당시의 값이다.
+새 실행을 확인하려면 [세 곳에서 실행 찾기](../../specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)를 따른다.
+
+### outputs 폴더와 가중치
+
+`outputs/`의 일반 파일은 216개다. 디스크 사용량은 약 13.70 GiB다.
+FiftyOne의 Docker 볼륨과 프로젝트 루트의 `weights/`는 집계에서 제외했다.
+
+```text
+outputs/
+├── runs/detect/                      12.63 GiB
+│   ├── <학습 실행 시각>/              5개 폴더
+│   ├── experiments.csv               자동 실행 색인
+│   └── EXPERIMENTS.md                수동 실험 기록
+├── mlflow/                            1.04 GiB
+│   ├── mlflow.db                      실행·지표·모델 정보
+│   └── artifacts/9/                   실험 9의 아티팩트
+├── data/                             30.10 MiB
+│   ├── train/                         110 학습 라벨 검수표 3개
+│   └── val/                           혼합·110 전용 v2 검사 결과
+├── inventory/                         0.57 MiB, 파일 목록과 이관·삭제 이력
+└── backups/                           비어 있음
+```
+
+[학습 실행 5건](#평가에-사용할-체크포인트)에 모델마다 `.pt` 파일이 14개씩 있다.
+10에폭 간격의 중간 파일 10개, 전체 최고점과 마지막 상태 각 1개,
+첫 50에폭의 최고점과 종료본 각 1개다. 합계는 70개다.
+[DVC 포인터 28개](../../specs/data/dvc-tracking.md#3-현재-상태) 중 가중치 포인터는 14개다.
+이 중 10개가 학습 보관본이고 4개가 외부 원본이다.
+[내보내기](../../../../README.md#추론용-모델-내보내기)는 기본값이 미리보기다. `outputs/models/`에 저장한 배포본은 없었다.
+
+### MLflow 실험과 등록 모델
+
+| 확인 항목 | 확인 결과 |
+|---|---|
+| 실험 | `Default`(ID 0)는 0건. `detect-person-all-640_baseline`(ID 9)은 학습 5건 |
+| 학습 상태 | 5건 모두 `FINISHED`이고 `experiment.status=valid` |
+| 데이터 연결 | 기존 혼합 데이터의 train과 val 참조 2개. 학습 실행마다 2개씩 총 10건 연결 |
+| 학습·검증 지표 | `train/loss` 500건, `val/mAP50-95`와 `val/AR100` 각 50건 |
+| 모델 등록 | `person-detector` 버전 1~9 모두 `READY`. `champion`과 `challenger`는 미지정 |
+
+[평가 모델 목록](../../../../configs/eval/models.yaml)의 버전 1~5는 첫 50에폭의 최고점이다.
+버전 6~9는 외부 사전학습본이다.
+
+| 버전 | 모델 ID | MLflow 별칭 |
+|---:|---|---|
+| 6 | `yolo9-s.pretrained` | `baseline-yolo9s` |
+| 7 | `yolox-s.pretrained` | `baseline-yoloxs` |
+| 8 | `dfine-s.pretrained` | `baseline-dfines` |
+| 9 | `rfdetr-s.pretrained` | `baseline-rfdetrs` |
+
+신규 [학습](../../../../configs/train/tracking/mlflow.yaml)과 [평가](../../../../configs/eval/evaluate.yaml)는 기본적으로 `register_model=false`다.
+실행을 기록해도 모델 버전은 자동으로 늘지 않는다. 모델 서빙은 보류했다.
+
+### FiftyOne 데이터와 저장 뷰
+
+[110 전용 v2](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v2) 한 개를 확인했다.
+train 70,000장과 val 27,389장으로 총 97,389장이다.
+[기존 검수표](../../../../README.md#ai-hub-110-검수-화면)의 후보와 보정 기록을 아래 뷰에서 확인할 수 있다.
+
+| 저장 뷰 | 표시 대상 |
+|---|---|
+| `train`, `val` | 학습 이미지와 검증 이미지 |
+| `pending-4` | 미보정 검수 사례 4건 |
+| `added-v1` | 1차 라벨 보정 이미지 12장 |
+| `votes-4plus` | 모델 4개 이상이 동의한 후보 |
+
+`ground_truth`는 원래 정답, `candidates`는 누락 라벨 후보, `added_v1`은 추가한 상자다.
+연결된 모델 평가와 비교는 각각 0건이었다.
+따라서 위 5개 뷰는 재평가 전의 데이터 검수용이다.
+[재평가 후 생기는 기록](#평가와-검수-기록)은 실행 시각으로 찾는다.
 
 ## 비교 기준
 
@@ -219,11 +295,11 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 [평가 프로토콜](../../specs/evaluation/evaluation-protocol.md#4-val과-test)에 따라
 동일한 v2 val 전체에서 정량 지표를 다시 산출한다.
 
-[FiftyOne](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v2)은 110 전용 97,389장을 표시한다.
-현재 뷰는 `train`, `val`, `pending-4`, `added-v1`, `votes-4plus` 5개다.
-이 중 학습 검수 후보는 평가 판정과 구분한다. 등록된 평가·비교 뷰는 아직 없다.
-향후 평가 전체는 실행 시각으로, 판정은 `-tp`, `-fp`, `-fn`으로 찾는다.
-개선·악화 사례는 비교 실행 시각 뒤에 `-improved` 또는 `-degraded`를 붙인다.
+재평가하면 [개별 평가와 비교 그룹](#비교-실행의-입력)에 새 실행이 기록된다.
+MLflow에서 학습 중 `val/mAP50-95`와 독립 평가의 `eval/val/AP50-95`를 구분한다.
+[기존 검수 뷰](#fiftyone-데이터와-저장-뷰)는 그대로 유지한다.
+110 전용 v2의 판정은 [검수 앱](../../specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 다시 시작한 뒤 확인한다.
+혼합 v2의 판정은 [로컬 평가 실행](../../specs/evaluation/eval-inference-architecture.md#53-평가-실행-폴더)에서 확인한다.
 
 ## 과거 평가 이력
 

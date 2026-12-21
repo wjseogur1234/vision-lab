@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.107"
+version: "0.15.0-draft.108"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,12 @@ updated: 2026-12-21
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-21] query | outputs·MLflow·FiftyOne의 기록 위치와 재평가 전 현황
+
+- [실험 기록 규격](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)에 세 시스템의 역할과 저장 위치, 실행 ID 대조 절차, 검수 뷰가 보이지 않을 때의 확인 순서를 정리했다.
+- [평가 보고서](records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)에 저장 용량, 기존 학습 5건, 모델 버전 9개와 110 전용 검수 뷰 5개를 기록했다. v2 모델 평가와 비교는 대기 중이다.
+- [개요](overview.md#52-결과와-기록), [목차](index.md), [README](../../README.md#실행-폴더와-로그)에 조회 경로를 연결했다.
 
 ## [2026-12-21] lint | 외부 가중치 참조 정리
 
