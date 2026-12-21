@@ -1,20 +1,22 @@
 ---
 type: adr
-version: "0.1.2"
-status: 승인
-superseded_by:
+version: "0.1.3"
+status: 대체됨
+superseded_by: adr-0012-experiment-and-run-identity.md
 tags: [mlflow, logging, run-naming, outputs]
 phase: [2]
 sources: ["wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/tracking/experiment-classification-log-design.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
 # ADR-0011 detect 실행 결과 폴더 통합 및 run 접두사·모델 우선 명명
 
 ## 상태
 
-승인 (2026-12-11, 사용자 확정). [ADR-0010](adr-0010-local-folder-matches-mlflow-run-name.md)의 폴더 위치·접두사·평가 구간 순서를 대체한다. 로컬 폴더명과 MLflow Run Name의 1:1 일치 원칙은 유지한다.
+대체됨 (2026-12-21). [ADR-0012](adr-0012-experiment-and-run-identity.md)의 실행 경로와 명명 규칙을 따른다.
+
+최초 승인 (2026-12-11, 사용자 확정). [ADR-0010](adr-0010-local-folder-matches-mlflow-run-name.md)의 폴더 위치·접두사·평가 구간 순서를 대체한다. 로컬 폴더명과 MLflow Run Name의 1:1 일치 원칙은 유지한다.
 
 ## 맥락
 

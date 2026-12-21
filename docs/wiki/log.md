@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.105"
+version: "0.15.0-draft.107"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,17 @@ updated: 2026-12-21
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-21] lint | 외부 가중치 참조 정리
+
+- [DVC 추적 문서](specs/data/dvc-tracking.md#1-추적-대상)에서 삭제된 지침 링크를 걷어내고 학습 설정과 평가 레지스트리를 연결했다.
+- [가중치 등록 절차](specs/data/dvc-tracking.md#2-명령)에 외부 원본과 학습 가중치의 출처 기록을 구분했다.
+
+## [2026-12-21] schema | 실험 그룹과 개별 실행의 식별 기준 승인
+
+- [ADR-0012](specs/adr/adr-0012-experiment-and-run-identity.md)에 2026-12-20부터 적용한 실험 그룹과 실행명, MLflow·FiftyOne 연결 기준을 기록했다.
+- [ADR-0009](specs/adr/adr-0009-experiment-classification-and-log-separation.md)와 [ADR-0011](specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)의 상태를 `대체됨`으로 변경했다. 당시 맥락·선택지·결정·결과는 보존했다.
+- [목차](index.md), [개요](overview.md#6-주요-결정), [실험 분류](specs/tracking/experiment-classification-log-design.md#31-experiment-생성분리-기준), [MLflow 기록 규격](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)에 새 결정 기록을 연결했다.
 
 ## [2026-12-21] query | 위키 전반의 작업 안내와 검증 예시 정리
 

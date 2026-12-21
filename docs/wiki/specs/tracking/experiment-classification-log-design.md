@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.6.8"
+version: "0.6.9"
 tags: [mlflow, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [2]
-sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
 updated: 2026-12-21
 ---
@@ -124,6 +124,8 @@ MLflow의 `experiment.type`은 학습·평가 분류 태그다.
 > 시드와 시각은 개별 실행에 기록한다.
 > 기존 통합 실험과 구 평가 실행을 운영 DB에서 제거했다. [이관용 백업도 정리했다](../../../../README.md#이전-기록-복구).
 > 2026-12-11의 분류 표와 아래의 과거 검증 예시에는 이전 이름이 남아 있다.
+
+현재 식별 기준은 [ADR-0012](../adr/adr-0012-experiment-and-run-identity.md)에 기록했다.
 
 | 항목 | 2026-12-11의 결정 기록 | 현재 구현 |
 |---|---|---|
@@ -450,6 +452,7 @@ flowchart LR
 > [!note] 갱신됨
 > 아래 표에는 최초 승인 내용을 남긴다.
 > 2A와 3A의 경로·이름 규칙은 [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md)로 바뀌었다.
+> 2026-12-21에 [ADR-0012](../adr/adr-0012-experiment-and-run-identity.md)가 ADR-0009와 ADR-0011을 대체했다.
 > 현재 동작과 당시 결정의 차이는 [3.1절](#31-experiment-생성분리-기준)을 참조한다.
 
 | # | 항목 | 확정 선택 | 요약 |

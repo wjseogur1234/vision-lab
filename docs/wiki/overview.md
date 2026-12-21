@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.6.0-draft.43"
+version: "0.6.0-draft.44"
 tags: [overview]
-sources: ["wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
+sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-11-16
 updated: 2026-12-21
 ---
@@ -341,8 +341,8 @@ docker compose run --rm lab python scripts/train/run_training.py \
 | 학습용 해상도 축소본(640×360)은 SSD에 둔다 | [ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md) |
 | 장소 배정은 지역 탐색 유지. sklearn 분할은 쓰지 않음 | [dataset-split-plan 4.4절](plans/phase_0/data/dataset-split-plan.md#44-배정-도구-비교-2026-12-07) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](specs/adr/adr-0002-scripts-by-output-stage.md) |
-| 한국 시각으로 실행명과 폴더명 통일 | [실행명 규칙](specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙) · [폴더 배정 코드](../../src/tracking/layout.py) |
-| 데이터셋·연구 목적별 Experiment와 로컬 스모크 | [실험명 규칙](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙) · [과거 규칙과의 차이](specs/tracking/experiment-classification-log-design.md#31-experiment-생성분리-기준) |
+| 한국 시각으로 실행명과 폴더명 통일 | [실행명 규칙](specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙) · [ADR-0012](specs/adr/adr-0012-experiment-and-run-identity.md#결정) |
+| 데이터셋·연구 목적별 Experiment와 로컬 스모크 | [실험명 규칙](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙) · [ADR-0012](specs/adr/adr-0012-experiment-and-run-identity.md#맥락) |
 | 데이터셋은 같은 이름으로 다시 생성할 때 버전을 붙인다 | [ADR-0005](specs/adr/adr-0005-processed-dataset-names.md) |
 | MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](specs/training/training-architecture.md#10-libreyolo-연동-지점) |
 | git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](specs/tracking/mlflow-tracking-spec.md#52-필수-tags) |

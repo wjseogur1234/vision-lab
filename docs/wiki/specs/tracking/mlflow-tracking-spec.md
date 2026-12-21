@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.5.0-draft.26"
+version: "0.5.0-draft.27"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
-sources: ["../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-11-29
 updated: 2026-12-21
 ---
@@ -86,6 +86,7 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ## 3. Experiment 이름 규칙
 
+[ADR-0012](../adr/adr-0012-experiment-and-run-identity.md)에서 실험 그룹과 실행명을 구분한 이유를 확인한다.
 [공통 생성 함수](../../../../src/tracking/layout.py)는 `<dataset>_<purpose>` 형식으로 실험명을 만든다.
 모델, 배치, 에폭, 시드, 입력 크기와 분할은 개별 실행에서 확인한다.
 구성 요소 안의 밑줄과 공백은 하이픈으로 바꾸고 소문자로 통일한다.

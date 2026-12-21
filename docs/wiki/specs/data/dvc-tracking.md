@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.30"
+version: "0.0.0-draft.31"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
-sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
+sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
 updated: 2026-12-21
 ---
@@ -35,6 +35,9 @@ Git에는 `.dvc` 포인터를 올린다.
 
 외부 사전학습 가중치는 프로젝트 루트의 `weights/`에서 관리한다.
 배포자가 정한 파일명을 유지한다. `meta.source.sha256`은 파일 전체의 SHA-256이다.
+[학습 설정](../../../../configs/train/model/)에서 초기 가중치 경로를 확인한다.
+[평가 레지스트리](../../../../configs/eval/models.yaml)의 사전학습 항목에서 같은 파일의 경로와 해시를 확인한다.
+[P2 학습](../../records/libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기)은 YOLO9-S의 외부 원본에서 시작한다.
 등록한 사전학습 원본 4개와 이전 사본 4개의 SHA-256을 대조했다. 모델별로 두 값이 일치했다.
 파일 크기는 각 포인터의 `outs.size`에서 확인한다. 단위는 바이트다.
 
@@ -82,7 +85,6 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 학습 모델 평가에는 해당 실행의 `run.json`도 필요하다.
 이 파일과 현재 재개용 `last.pt`는 위 포인터에 포함되지 않는다.
 학습 실행 기록은 로컬 실행 폴더와 현재 MLflow 아티팩트에서 확인한다.
-[외부 가중치 관리](../../../../weights/AGENTS.md)도 참고한다.
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
@@ -195,8 +197,9 @@ docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/run
 
 - [학습 연장](../training/training-logging-design.md#학습-연장) 전에 고정한 최고점과 종료본을 각각 등록한다.
 - `dvc add --no-relink <가중치 경로>`로 파일 옆에 포인터를 만든다.
-- `meta.source`에 학습 UUID와 실행 폴더, 보관 경로, 실제 에폭과 SHA-256을 적는다.
-- `meta.initial_weights`에는 실제 학습 입력의 경로와 해시를 적는다.
+- 외부 원본은 [포인터 예시](../../../../weights/LibreYOLO9s.pt.dvc)처럼 `meta.source`에 배포처, 파일명, 데이터셋과 전체 SHA-256을 적는다.
+- 학습 가중치는 `meta.source`에 학습 UUID와 실행 폴더, 보관 경로, 실제 에폭과 SHA-256을 적는다.
+  `meta.initial_weights`에는 실제 학습 입력의 경로와 해시를 적는다.
 - `dvc status <포인터 경로>`로 확인한다. 등록한 파일은 덮어쓰지 않는다.
 - 그다음 바뀐 `.dvc` 파일을 git에 커밋한다.
 - 원격 저장소를 정하면 `dvc push`로 올리고 `dvc pull`로 복원한다.

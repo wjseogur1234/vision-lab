@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.8.0-draft.60"
+version: "0.8.0-draft.61"
 tags: [wiki, index]
-sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
 updated: 2026-12-21
 ---
@@ -90,22 +90,23 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 ### 결정
 
 ADR은 결정 당시의 근거를 보존한다.
-[ADR-0009·0011과 현재 구현의 차이](specs/tracking/experiment-classification-log-design.md#31-experiment-생성분리-기준)를 확인한다.
+실험과 실행의 식별 기준은 ADR-0012에 기록했다.
 현재 실행명과 실험 그룹은 [MLflow 기록 규격](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)을 따른다.
 
 - [adr-0001-coco-json-labels](specs/adr/adr-0001-coco-json-labels.md) — 라벨 형식 COCO JSON, 이미지 복사 없음 (승인)
 - [adr-0002-scripts-by-output-stage](specs/adr/adr-0002-scripts-by-output-stage.md) — 실행 스크립트 산출물 단계 분리, Hydra는 scripts만 (승인)
 - [adr-0007-video-frames-image-root](specs/adr/adr-0007-video-frames-image-root.md) — 110 MP4 프레임 추출, 합친 데이터셋의 이미지 루트 링크 (제안)
 - [adr-0008-resized-ssd-training-copy](specs/adr/adr-0008-resized-ssd-training-copy.md) — 640×360 해상도 축소본과 SSD 저장 방식 (승인)
-- [adr-0009-experiment-classification-and-log-separation](specs/adr/adr-0009-experiment-classification-and-log-separation.md) — 도입 당시 학습·평가 실험 분리와 스모크 로컬 기록 (승인)
-- [adr-0011-detect-output-hierarchy-and-run-naming](specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md) — 타임스탬프 전환 전 검출 실행 폴더와 모델 식별자 순서 (승인)
+- [adr-0012-experiment-and-run-identity](specs/adr/adr-0012-experiment-and-run-identity.md) — 데이터셋·연구 목적별 실험 그룹, 시각별 실행과 ID 연결 (승인)
 
 ### 이전 결정
 - [adr-0003-training-run-naming](specs/adr/adr-0003-training-run-naming.md) — 최초 학습 실행 폴더 이름. ADR-0004가 대체
 - [adr-0004-short-run-dataset-names](specs/adr/adr-0004-short-run-dataset-names.md) — 실행명, MLflow experiment, 출처 태그. ADR-0005가 승계
 - [adr-0005-processed-dataset-names](specs/adr/adr-0005-processed-dataset-names.md) — 가공 데이터셋 이름과 버전. ADR-0006이 승계
 - [adr-0006-mlflow-experiment-names](specs/adr/adr-0006-mlflow-experiment-names.md) — 보행자 검출 실험 이름과 이전 실행 조회. ADR-0009가 대체
+- [adr-0009-experiment-classification-and-log-separation](specs/adr/adr-0009-experiment-classification-and-log-separation.md) — 학습·평가 실험 분리와 로그 분류. ADR-0012가 대체
 - [adr-0010-local-folder-matches-mlflow-run-name](specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md) — 로컬 실행 폴더명과 MLflow Run Name 1:1 일치. ADR-0011이 대체
+- [adr-0011-detect-output-hierarchy-and-run-naming](specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md) — 실행 유형별 폴더와 번호 규칙. ADR-0012가 대체
 
 ## 기록 — 실험 결과, 데이터셋·라이브러리 조사
 실험 결과를 인용할 때는 데이터 분할과 측정일을 함께 확인한다. 라이브러리 조사에는 확인 당시의 버전이 적혀 있다.

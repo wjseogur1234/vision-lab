@@ -1,20 +1,22 @@
 ---
 type: adr
-version: "0.1.2"
-status: 승인
-superseded_by:
+version: "0.1.3"
+status: 대체됨
+superseded_by: adr-0012-experiment-and-run-identity.md
 tags: [mlflow, logging, run-naming, experiment-tracking]
 phase: [2]
 sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md"]
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
 # ADR-0009 실험 분류 기준과 학습·평가 로그 계층 분리
 
 ## 상태
 
-승인 (2026-12-11, 사용자 확정: `1B, 2A, 3A, 4A, 5A, 6A`). [ADR-0006](adr-0006-mlflow-experiment-names.md)과 [ADR-0004](adr-0004-short-run-dataset-names.md)·[ADR-0005](adr-0005-processed-dataset-names.md)의 실행명·MLflow Experiment 규칙을 대체한다.
+대체됨 (2026-12-21). [ADR-0012](adr-0012-experiment-and-run-identity.md)의 실험 그룹과 실행 식별 기준을 따른다.
+
+최초 승인 (2026-12-11, 사용자 확정: `1B, 2A, 3A, 4A, 5A, 6A`). [ADR-0006](adr-0006-mlflow-experiment-names.md)과 [ADR-0004](adr-0004-short-run-dataset-names.md)·[ADR-0005](adr-0005-processed-dataset-names.md)의 실행명·MLflow Experiment 규칙을 대체한다.
 
 ## 맥락
 
