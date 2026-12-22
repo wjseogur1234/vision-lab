@@ -18,7 +18,7 @@ import logging
 import sys
 
 import fiftyone as fo
-from common import DATASET_NAME, logger
+from common import DATASET_NAME, LABEL_COUNTS, logger
 from ground_truth import check_dataset, import_dataset
 from results import import_results
 
@@ -52,9 +52,13 @@ def main():
         dataset.app_config.color_scheme = fo.ColorScheme(
             color_by="field",
             fields=[
-                {"path": "ground_truth", "fieldColor": "#33ee55"},
-                {"path": "candidates", "fieldColor": "#ffdc00"},
-                {"path": "added_v1", "fieldColor": "#ff3333"},
+                {"path": field, "fieldColor": color}
+                for field, color in (
+                    ("ground_truth", "#33ee55"),
+                    ("candidates", "#ffdc00"),
+                    ("added_v1", "#ff3333"),
+                )
+                if field in LABEL_COUNTS
             ],
         )
         dataset.save()

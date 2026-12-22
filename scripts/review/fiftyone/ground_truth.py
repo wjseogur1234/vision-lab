@@ -14,6 +14,7 @@ from common import (
     LABEL_COUNTS,
     PENDING_CASES,
     REBUILD_COMMAND,
+    REVIEWED,
     SPLIT_SIZES,
     logger,
     make_detection,
@@ -53,7 +54,9 @@ def import_dataset():
 
     _check_counts(dataset)
 
-    for tag in [*SPLIT_SIZES, "pending-4", "added-v1", "votes-4plus"]:
+    tags = list(SPLIT_SIZES)
+    tags.extend(["corrected"] if REVIEWED else ["pending-4", "added-v1", "votes-4plus"])
+    for tag in tags:
         view = dataset.match_tags(tag)
         if tag == "votes-4plus":
             view = view.filter_labels("candidates", F("votes") >= 4)
@@ -142,11 +145,25 @@ def _iter_samples(split):
             f"Expected {SPLIT_SIZES[split]} {split} images, found {num_images}"
         )
 
+    removed = set()
+    if not REVIEWED and split == "train" and (AUDIT_DIR / "removed.csv").is_file():
+        removed = {
+            (int(row["image_id"]), int(row["annotation_id"]))
+            for row in _read_audit_rows("removed.csv")
+        }
+
     boxes = defaultdict(list)
     for ann in coco["annotations"]:
+        key = (ann["image_id"], ann["id"])
+        if key in removed:
+            removed.remove(key)
+            continue
         boxes[ann["image_id"]].append(ann)
 
-    if split == "train":
+    if removed:
+        raise ValueError(f"Unknown training annotations in removed.csv: {removed}")
+
+    if not REVIEWED and split == "train":
         candidates, fixes = _load_train_audit()
     else:
         candidates, fixes = {}, {}
@@ -158,12 +175,26 @@ def _iter_samples(split):
         if not filepath.is_file():
             raise FileNotFoundError(filepath)
 
+        image_boxes = boxes.pop(image_id, [])
         ground_truth = [
             make_detection(ann["bbox"], width, height, coco_id=ann["id"])
-            for ann in boxes.pop(image_id, [])
+            for ann in image_boxes
         ]
 
         tags = [split]
+        if REVIEWED:
+            if split == "train" and any(275375 <= a["id"] <= 275386 for a in image_boxes):
+                tags.append("corrected")
+            yield fo.Sample(
+                filepath=str(filepath),
+                tags=tags,
+                split=split,
+                image_id=image_id,
+                video=filepath.parent.name,
+                metadata=fo.ImageMetadata(width=width, height=height),
+                ground_truth=fol.Detections(detections=ground_truth),
+            )
+            continue
         predictions = []
         for box, votes, case in candidates.get(image_id, []):
             predictions.append(

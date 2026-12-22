@@ -4,6 +4,7 @@ Shared settings and helpers of the FiftyOne review App.
 The other review modules import from this module, never from
 ``app``, so imports only point one way.
 """
+import csv
 import hashlib
 import json
 import logging
@@ -26,7 +27,9 @@ def _annotation_hash(split):
     return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
 
 
-if _annotation_hash("train") != "59ebc8dcd7ca":
+TRAIN_HASH = _annotation_hash("train")
+REVIEWED = TRAIN_HASH == "171222ca2287"
+if not REVIEWED and TRAIN_HASH != "59ebc8dcd7ca":
     raise ValueError("The training labels do not match the 110 review tables")
 
 # The mounted annotations determine the saved dataset, including on an old Compose mount.
@@ -39,9 +42,15 @@ VERSIONS = {
 if VAL_HASH not in VERSIONS:
     raise ValueError(f"Unknown 110 validation labels: {VAL_HASH}")
 SUFFIX, SPLIT_SIZES, GT_COUNT = VERSIONS[VAL_HASH]
+if REVIEWED:
+    if SUFFIX != "-2split-v2":
+        raise ValueError("Reviewed train requires the v2 validation split")
+    SUFFIX, GT_COUNT = "-2split-v3", 375786
 EVAL_DATASET = "detect-person-110-100k-640" + SUFFIX
-DATASET_NAME = EVAL_DATASET if SUFFIX == "-2split-v2" else "aihub-110-100k-640" + SUFFIX
-LABEL_COUNTS = {"ground_truth": GT_COUNT, "candidates": 117827, "added_v1": 12}
+DATASET_NAME = EVAL_DATASET if SUFFIX in ("-2split-v2", "-2split-v3") else "aihub-110-100k-640" + SUFFIX
+LABEL_COUNTS = {"ground_truth": GT_COUNT}
+if not REVIEWED:
+    LABEL_COUNTS.update(candidates=117827, added_v1=12)
 PENDING_CASES = (477, 494, 535, 550)
 RESULT_COLORS = {"tp": "#00cc66", "fp": "#ff3344", "fn": "#ffbf00"}
 
@@ -49,8 +58,16 @@ RESULT_COLORS = {"tp": "#00cc66", "fp": "#ff3344", "fn": "#ffbf00"}
 # hashes them so a saved dataset can be checked against them.
 SOURCE_FILES = [
     *(DATASET_DIR / "annotations" / f"{split}.json" for split in SPLIT_SIZES),
-    *(AUDIT_DIR / name for name in ("groups.csv", "reviewed.csv", "delta.csv")),
 ]
+if not REVIEWED:
+    SOURCE_FILES.extend(AUDIT_DIR / name for name in ("groups.csv", "reviewed.csv", "delta.csv"))
+
+# Optional training corrections leave the original COCO files untouched.
+removed_path = AUDIT_DIR / "removed.csv"
+if not REVIEWED and removed_path.is_file():
+    SOURCE_FILES.append(removed_path)
+    with removed_path.open(encoding="utf-8", newline="") as stream:
+        LABEL_COUNTS["ground_truth"] -= sum(1 for _ in csv.DictReader(stream))
 
 REBUILD_COMMAND = (
     "docker compose stop fiftyone && docker compose --profile review run --rm "
