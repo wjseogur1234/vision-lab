@@ -34,7 +34,7 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
     (qual_dir / "cases.csv").write_text("case_type,image_id\nfn_heavy,1\n", encoding="utf-8")
     (qual_dir / "sample.jpg").write_bytes(b"fake-jpg")
 
-    ds_dir = tmp_path / "data" / "processed" / "detect-person-all-640"
+    ds_dir = tmp_path / "data" / "processed" / "full" / "detect-person-all-640"
     ds_dir.mkdir(parents=True)
 
     record = {
@@ -56,7 +56,7 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
         "dataset_hash": "8ed478d6be04",
         "split": "val",
         "split_hash": "12ea96177138",
-        "annotation_file": "data/processed/detect-person-all-640/annotations/val.json",
+        "annotation_file": "data/processed/full/detect-person-all-640/annotations/val.json",
         "inference": {"imgsz": 640, "conf": 0.001, "iou": 0.6, "max_det": 300, "batch": 16, "device": "cpu"},
         "git_commit": "abc123",
         "git_branch": "feat/training",

@@ -78,6 +78,8 @@ def test_bind_mounts_are_read_only_and_never_created():
 
 def test_review_reads_training_tables_and_validation_runs_separately():
     sources = {mount["target"]: mount["source"] for mount in _bind_mounts()}
+    assert sources["/dataset"] == "./data/processed/full/detect-person-110-100k-640"
+    assert sources["/dataset/annotations"].startswith("./data/processed/full/")
     assert sources["/eval"] == "./outputs/runs/detect"
     assert sources["/audit"] == (
         "./outputs/data/train/detect-person-110-100k-640/train-review-v1"
