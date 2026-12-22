@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.5.0-draft.27"
+version: "0.5.0-draft.28"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-11-29
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # MLflow 실험 기록 규격
@@ -127,9 +127,9 @@ MLflow에서 experiment는 관련 run을 묶는다.
 |---|---|---|
 | MLflow `epochs` | 모두 100. 최초 학습 목표는 50 | 시작 시 기록한 값. 재개 시 변경값은 태그에 기록 |
 | MLflow `train_config.yaml` | 100에폭 설정 | 기본 로깅 시 최초 시도의 설정 유지 |
-| MLflow의 Hydra 설정 | `.hydra/config.yaml`, `.hydra/overrides.yaml`, `.hydra/config.pre-grouping.yaml` | `log_config`가 켜져 있으면 최상위 `config.yaml` |
-| 실행 정보와 곡선 | MLflow에도 `run.json`과 `artifacts/figures/`가 있다 | [로컬 실행 폴더](../training/training-architecture.md#현재-학습-실행의-기록-형식)에서 확인 |
-| 학습 최고점 | `checkpoints/best.pt`는 전체 100에폭 범위의 최고점 | [5.3절](#53-artifacts)의 저장 조건 적용 |
+| MLflow의 Hydra 설정 (2026-12-21 정리 후) | 최상위 `config.yaml`, `overrides.yaml`, `config.pre-grouping.yaml` | `log_config`가 켜져 있으면 최상위 `config.yaml` |
+| 실행 정보와 곡선 | `run.json`과 `figures/` | 정상 종료 후 `run.json`과 생성된 학습 곡선을 올린다 |
+| 학습 최고점 | [DVC 복원 확인](../data/dvc-tracking.md#12-100에폭-최고점-복원) 후 MLflow 사본 제거 | 기본 업로드 해제. [5.3절](#53-artifacts) 참조 |
 
 5건 모두 로컬 `train_config.initial.yaml`의 `epochs`는 50이다.
 `train_config.yaml`에는 100이 기록됐다.
@@ -229,7 +229,19 @@ Hydra 설정과 학습 파라미터, 학습 에폭을 MLflow에 기록한다. �
 아래 표는 [현재 학습 로거](../../../../src/tracking/train.py#L95)의 업로드 경로다.
 [이관한 학습 5건](#기존-학습-이관-2026-12-20)의 경로는 3절에서 확인한다.
 `tracking.log_artifacts=true`일 때 아래 규칙을 적용한다.
-`log_artifacts`, `log_config`, `log_checkpoints`의 기본값은 `true`다.
+[학습 설정](../../../../configs/train/tracking/mlflow.yaml)에서 `log_artifacts`와 `log_config`는 기본 `true`다.
+`log_checkpoints`는 기본 `false`다. 신규 학습과 재개 모두 해당 호출에서
+`tracking.log_checkpoints=true`를 지정한 경우에만 `best.pt`를 추가로 올린다.
+이전 설정에 저장된 `true`는 재개할 때 자동으로 적용하지 않는다.
+
+| MLflow에서 할 일 | 적용 범위 |
+|---|---|
+| 실행 비교 | 실험·태그 검색, 학습·검증 지표, 시스템 사용량, 평가와 두 모델의 지표 차이를 조회한다 |
+| 아티팩트 조회·다운로드 | 업로드한 설정, 실행 정보, 진행 이력, 곡선과 평가 요약을 조회한다 |
+| 모델 버전과 별칭 조회 | `person-detector`의 버전과 원본 경로·해시를 확인한다. [모델 내보내기](../evaluation/eval-inference-architecture.md#추론용-모델-내보내기)에는 로컬 파일과 학습 기록이 필요하다 |
+| 가중치 다운로드 | 기존 학습 5건의 Artifacts 탭에는 `.pt` 사본이 없다. [전체 최고점](../data/dvc-tracking.md#12-100에폭-최고점-복원)은 DVC에서 복원한다 |
+
+자동 모델 버전 등록은 `register_model=false`로 유지한다. 서빙은 보류했다.
 
 | MLflow 파일 | 내용 | 신규 학습 | 재개 | 추가 조건 |
 |---|---|---|---|---|
@@ -237,6 +249,8 @@ Hydra 설정과 학습 파라미터, 학습 에폭을 MLflow에 기록한다. �
 | `config_diff.json` | 기준 실행과의 설정 차이 | 파일이 있을 때 | 최초 값 보존 | 확장 태그 사용 |
 | `train_config.yaml` | LibreYOLO에 적용한 최초 설정 | Run 시작과 정상 종료 | 최초 값 보존 | 로컬 파일 존재 |
 | `progress.json` | 종료 시점의 LibreYOLO 로컬 지표 | 정상 종료 | 정상 종료 | 로컬 파일 존재 |
+| `run.json` | 최종 실행 상태와 출처 | 정상 종료 | 정상 종료 | 스키마 2 |
+| `figures/loss_curve.png`, `figures/val_ap_curve.png` | 학습 손실과 검증 AP | 정상 종료 | 정상 종료 | 해당 곡선이 생성된 경우 |
 | `checkpoints/best.pt` | 실행 폴더의 `weights/best.pt` | 정상 종료 | 정상 종료 | 파일 존재, `tracking.log_checkpoints=true` |
 
 재개 후 업로드한 `progress.json`에는 이전 시도의 지표도 포함된다.
@@ -321,7 +335,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 - 이관한 학습 실행은 3절에 따라 조회한다. 비교에는 8절의 전용 태그를 사용한다.
 
 [평가 설정](../../../../configs/eval/evaluate.yaml)의 기본값은 `change_target=none`과 `change_method=pretrained`다.
-[평가 로거](../../../../src/tracking/eval.py#L392)는 이 두 값을 설정에서 읽는다.
+[평가 로거](../../../../src/tracking/eval.py#L395)는 이 두 값을 설정에서 읽는다.
 모델 ID만 바꾸면 학습 가중치에도 `pretrained`가 남을 수 있다.
 아래는 기존 혼합 학습의 변경 내용을 평가 태그로 남기는 예다.
 
@@ -359,7 +373,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 등록한 학습 모델 5개는 각 실행의 `weights/best-epoch-0050.pt`를 가리킨다.
 Logged Model과 Model Version의 경로 및 전체 SHA-256을 대조한다.
 [50에폭 종료본](../data/dvc-tracking.md#1-추적-대상)은 재개 기록에서 찾는다.
-학습 아티팩트 `checkpoints/best.pt`는 전체 학습의 최고점이다. 등록된 50에폭 구간 최고점과 다를 수 있다.
+선택적으로 업로드하는 `checkpoints/best.pt`는 전체 학습의 최고점이다. 등록된 50에폭 구간 최고점과 다를 수 있다.
 [추론용 모델 내보내기](../evaluation/eval-inference-architecture.md#추론용-모델-내보내기)는 버전 또는 별칭에 기록한 경로와 SHA-256을 확인한다.
 모델과 버전은 읽기만 한다. 서빙은 보류했다.
 
@@ -402,7 +416,7 @@ Logged Model과 Model Version의 경로 및 전체 SHA-256을 대조한다.
 |---|---|
 | `config.yaml`, `config_diff.json`, `run.json`, `metrics.json`, `latency.json` | 예 |
 | `confusion_matrix.csv`, `curves/`, `slices.csv`, `qualitative/cases.csv` | 예 |
-| `confusion_matrix.png`, `pr_curve.png`, `f1_conf_curve.png`, `iou_sweep.png` | 예 |
+| `figures/`의 `confusion_matrix.png`, `pr_curve.png`, `f1_conf_curve.png`, `iou_sweep.png` | 예 |
 | `per_image.csv`, `predictions.json`, `matches.jsonl` | 로컬에만 저장 |
 
 - 파일 형식: [eval-inference-architecture 5.3절](../evaluation/eval-inference-architecture.md#53-평가-실행-폴더)

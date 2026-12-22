@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.30"
+version: "0.0.0-draft.31"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
 sources: ["../src/eval/comparison.py", "../src/eval/pipeline.py", "../src/eval/detection_comparison.py", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # 평가 프로토콜
@@ -306,7 +306,7 @@ v2는 다음 순서로 검증한다.
 
 1. 평가한 분할의 이미지 수와 `predictions.json` 원소 수를 대조한다.
 2. `per_image.csv`에서 각 행의 `gt = tp + fn`, `pred = tp + fp`를 확인한다.
-3. 각 열을 합산한다. `metrics.json`의 `fixed`와 `confusion_matrix.csv`를 대조한다.
+3. 각 열을 합산한다. `metrics.json`의 `fixed`와 `artifacts/confusion_matrix.csv`를 대조한다.
 4. [같은 예측을 다시 집계](eval-inference-architecture.md#기존-예측-재사용)한다.
    조건을 고정하고 `coco`와 `fixed`의 각 값이 일치하는지 확인한다.
 5. 추론 재현성을 확인하려면 `run_dir=null`로 별도 평가를 실행한다.

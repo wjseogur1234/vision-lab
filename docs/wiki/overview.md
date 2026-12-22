@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.6.0-draft.45"
+version: "0.6.0-draft.46"
 tags: [overview]
 sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-11-16
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Overview — vision-lab
@@ -232,7 +232,7 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
 - 혼합 데이터셋은 `images/` 아래의 링크를 따라 읽는다. 해상도 축소본은 같은 구조의 복사본을 읽는다.
 - MP4만 있는 110 영상은 필요한 프레임만 `data/processed/aihub110-frames/`에 추출한다. ([ADR-0007](specs/adr/adr-0007-video-frames-image-root.md), 제안)
-- DVC는 가공 데이터셋과 YAML, `weights/`의 외부 원본 4개와 학습 실행별 최고점 5개 및 50에폭 종료본 5개를 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/data/dvc-tracking.md))
+- DVC는 가공 데이터셋과 YAML, `weights/`의 외부 원본 4개와 첫 50에폭 최고점 5개, 종료본 5개와 [연장 후 최고점 3개](specs/data/dvc-tracking.md#12-100에폭-최고점-복원)를 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/data/dvc-tracking.md))
 
 ## 5. 학습
 
@@ -296,14 +296,14 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 | 기록 | 위치 | 내용 |
 |---|---|---|
-| 학습·스모크 | `outputs/runs/detect/<timestamp>/` | 학습 로그, 학습 중 검증 지표, 체크포인트 |
+| 학습·스모크 | `outputs/runs/detect/<timestamp>/` | 학습 로그, 검증 지표, `weights/`와 `artifacts/figures/` |
 | 단독 추론 | `outputs/runs/detect/<timestamp>/` | `predictions.json`과 추론 출처 |
 | 평가 | `outputs/runs/detect/<timestamp>/` | 예측, 판정, 지표와 사례 표 |
 | 비교 | `outputs/runs/detect/<timestamp>/` | 두 평가의 출처, `metrics.json`과 `comparison.csv` |
 | 학습 데이터 검수 | `outputs/data/train/<데이터셋>/` | FiftyOne 검수표 |
 | 데이터 검증 | `outputs/data/val/<데이터셋>/` | 데이터 품질과 분할 간 누출 검사 |
 | 학습·평가·추론 스윕 | `outputs/inventory/sweeps/detect/<스윕 ID>/` | `multirun.yaml` |
-| [MLflow](http://127.0.0.1:5000) | `outputs/mlflow/` | 학습·평가·비교 설정, 지표, 태그와 아티팩트 |
+| [MLflow](http://127.0.0.1:5000) | `outputs/mlflow/` | 학습·평가·비교 설정, 지표, 태그와 경량 아티팩트. 가중치 업로드는 선택 사항 |
 | [FiftyOne](http://127.0.0.1:5151) | Docker 볼륨 `fiftyone-state` | 110 전용 데이터셋, 검수 태그와 저장 뷰 |
 | 모델 내보내기 | `outputs/models/` | `dry_run=false`로 검증을 통과한 추론용 가중치 |
 

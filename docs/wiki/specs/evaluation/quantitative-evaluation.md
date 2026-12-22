@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.15"
+version: "0.0.0-draft.16"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -13,7 +13,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # 정량적 평가 방법
@@ -92,7 +92,7 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 | 사람의 위치를 얼마나 정확히 찾는가? | `coco` | 신뢰도 0.001 이상인 예측을 쓴다. IoU 0.50부터 0.95까지 0.05 간격으로 AP를 구한다. 이 10개 값의 평균이 AP50-95다. AP50, AP75, 크기별 AP도 본다. |
 | 몇 명을 놓쳤는가? | `fixed` | 신뢰도 0.25 이상인 예측을 점수가 높은 순서로 처리한다. IoU 0.50 이상인 정답과 1대1로 짝짓는다. 재현율과 미검출 수를 함께 본다. |
 | 검출이 늘면서 오검출도 늘었는가? | `fixed`, `negatives` | 정밀도, F1, 오검출 수를 비교한다. 배경 이미지에서는 오검출이 발생한 이미지 수도 센다. |
-| 운영 신뢰도는 얼마가 적절한가? | `best_conf`, `curves/f1_conf.csv` | 검증 F1이 가장 높은 신뢰도를 고른다. 동점이면 낮은 값을 쓴다. 공통 기준 결과와 별도로 보고한다. |
+| 운영 신뢰도는 얼마가 적절한가? | `best_conf`, `artifacts/curves/f1_conf.csv` | 검증 F1이 가장 높은 신뢰도를 고른다. 동점이면 낮은 값을 쓴다. 공통 기준 결과와 별도로 보고한다. |
 
 공통 기준에서 짝을 찾은 예측은 TP다.
 짝이 없는 예측은 FP, 짝이 없는 정답은 FN이다.

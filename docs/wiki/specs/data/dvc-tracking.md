@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.31"
+version: "0.0.0-draft.32"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -54,7 +54,7 @@ Git에는 `.dvc` 포인터를 올린다.
 
 > [!note] 갱신됨 (2026-12-20)
 > 이후 [P2 초기화 실행](../../records/experiments/baseline-evaluation-report.md#부록-p2-초기화-확인)을 삭제했다.
-> 현재 학습 폴더는 5개, 그 안의 `.pt` 파일은 70개다.
+> 당시 학습 폴더는 5개, 그 안의 `.pt` 파일은 70개였다.
 > 이 중 각 모델의 첫 50에폭 최고점과 종료본만 DVC에 등록했다.
 
 실행별 포인터 10개의 `outs`는 그대로 유지했다. `meta.source.preserved_path`는 새 경로를 가리킨다.
@@ -84,7 +84,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 
 학습 모델 평가에는 해당 실행의 `run.json`도 필요하다.
 이 파일과 현재 재개용 `last.pt`는 위 포인터에 포함되지 않는다.
-학습 실행 기록은 로컬 실행 폴더와 현재 MLflow 아티팩트에서 확인한다.
+이관한 학습 실행 기록은 로컬 실행 폴더와 MLflow의 `run.json`에서 확인한다.
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
@@ -108,7 +108,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 | 구분 | 추적 여부 | 이유 |
 |---|---|---|
 | 위 표와 [v2 목록](#2분할-v2)의 가공본·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
-| 외부 원본 4개, 최고점 5개, 종료본 5개 | 추적한다 | 원본과 최고점은 비교 평가에 쓴다. 종료본은 연장 직전의 학습 상태다 |
+| 외부 원본 4개, 평가용 최고점 5개, 종료본 5개, 연장 후 최고점 3개 | 추적한다 | 원본과 최고점은 비교 평가에 쓴다. 종료본은 연장 직전의 학습 상태다 |
 | 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
 | 표본 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
 | 나머지 후보 가중치 2개(`LibreYOLOXm.pt`, `LibreYOLO9t.pt`) | 제외한다 | 없으면 LibreYOLO가 공식 가중치를 자동 내려받는다 |
@@ -133,6 +133,39 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 1. `lab`의 임시 폴더에 작은 복제본을 만들었다. 원본 폴더 2개와 추출 폴더 1개를 링크로 걸었다.
 2. 복제본에 `dvc add`를 실행했다. 포인터에는 링크가 아닌 파일 1개만 들어갔다.
 3. 실제 `detect-person-all`에도 실행했다. 7초 걸렸다. 포인터의 파일 수는 8개다.
+
+### 1.2 100에폭 최고점 복원
+
+[기존 학습 5건](../../records/experiments/baseline-comparison-e50.md#실행과-가중치-찾기)에서
+전체 100에폭의 `weights/best.pt`와 같은 파일을 복원하려면 아래 포인터를 쓴다.
+각 행의 에폭은 실제 최고점이다. 파일명의 숫자는 선택 구간의 끝이다.
+
+| 모델 | 최고 에폭 | 복원 포인터 |
+|---|---:|---|
+| YOLOX-S | 90 | [best-epoch-0100.pt.dvc](../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0100.pt.dvc) |
+| YOLO9-P2-S | 80 | [best-epoch-0100.pt.dvc](../../../../outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0100.pt.dvc) |
+| YOLO9-S | 80 | [best-epoch-0100.pt.dvc](../../../../outputs/runs/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0100.pt.dvc) |
+| D-FINE-S | 30 | [best-epoch-0050.pt.dvc](../../../../outputs/runs/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) |
+| RF-DETR-S | 30 | [best-epoch-0050.pt.dvc](../../../../outputs/runs/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt.dvc) |
+
+기존 학습 파일 70개를 보존했다. 추가한 3개는 읽기 전용 캐시와 하드링크로 연결했다.
+현재 학습 폴더의 `.pt` 경로는 73개다. `best.pt`와 보존본은 별도 파일이다.
+캐시와 연결된 보존본은 직접 수정하지 않는다. 복원 대상은 보존본 경로다.
+기존 평가 모델 ID와 MLflow Registry 버전은 그대로 유지한다.
+
+프로젝트 루트와 로컬 DVC 캐시가 있는 복구 환경에서 다음 명령을 실행한다.
+각 파일의 SHA-256이 포인터의 `meta.source.sha256`과 같은지 확인한다.
+
+```bash
+docker compose run --rm lab sh -eu -c '
+  cd outputs/runs/detect
+  dvc checkout 2026-12-08-15-11-23-000000/weights/best-epoch-0100.pt.dvc \
+    2026-12-08-21-29-38-000000/weights/best-epoch-0100.pt.dvc \
+    2026-12-09-08-49-21-000000/weights/best-epoch-0100.pt.dvc \
+    2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc \
+    2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt.dvc
+'
+```
 
 ## 2분할 v2
 
@@ -191,8 +224,8 @@ docker compose run --rm lab dvc stage list --all --name-only
 docker compose run --rm lab dvc status weights/LibreYOLOXs.pt.dvc
 # 로컬 캐시에서 평가용 최고점 5개만 복원
 docker compose run --rm lab sh -eu -c 'dvc checkout outputs/runs/detect/*/weights/best-epoch-0050.pt.dvc'
-# 외부 원본, 최고점과 종료본 14개를 모두 복원
-docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/runs/detect/*/weights/*-epoch-0050.pt.dvc'
+# 외부 원본, 최고점과 종료본 17개를 모두 복원
+docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/runs/detect/*/weights/*-epoch-*.pt.dvc'
 ```
 
 - [학습 연장](../training/training-logging-design.md#학습-연장) 전에 고정한 최고점과 종료본을 각각 등록한다.
@@ -205,6 +238,9 @@ docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/run
 - 원격 저장소를 정하면 `dvc push`로 올리고 `dvc pull`로 복원한다.
 
 ## 3. 현재 상태
+
+- 2026-12-21에 포인터 31개를 확인했다. 데이터 8개, YAML 6개, 가중치 17개다.
+- 전체 최고점 5개를 빈 작업 폴더에서 DVC로 복원했다. SHA-256이 원본과 모두 일치했다.
 
 - 2026-12-20에 `dvc stage list --all`로 포인터 28개를 확인했다. 가공 데이터 8개, YAML 6개, 가중치 14개다.
 - [.gitignore](../../../../.gitignore)의 `?*`는 이름이 한 글자 이상인 경로에 적용한다. `*`만 쓰면 DVC가 상위 폴더까지 무시할 수 있다.

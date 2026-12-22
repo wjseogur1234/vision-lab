@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.3.0-draft.22"
+version: "0.3.0-draft.23"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-04
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # 학습 실행 기록 설계
@@ -111,7 +111,7 @@ LibreYOLO가 에폭 종료 시 생성한 `metrics.jsonl`을 `progress.json`으�
 저장된 에폭에 다른 값이 들어오면 기존 이력을 보존하고 중단한다.
 `results.csv`와 `summary.json`의 이력 배열은 중복을 확인한 경우에만 정리한다.
 학습기 로그는 종료 시 `log.txt`에 합친다. 실행 폴더의 `weights/`는 실제 폴더다. 별도 호환 링크를 만들지 않는다.
-MLflow의 학습 아티팩트 경로는 `checkpoints/best.pt`다.
+MLflow에는 기본적으로 가중치를 복사하지 않는다. [업로드 설정](../tracking/mlflow-tracking-spec.md#53-artifacts)을 확인한다.
 
 ### 재개 설정 이력
 
@@ -130,7 +130,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 시도를 시작하기 전에 다음을 검사한다.
 하나라도 맞지 않으면 재개를 거부한다.
 
-1. 재개할 때는 `resume`만 지정한다. [학습 연장](#학습-연장)에는 `train.epochs`와 `train.patience`도 허용한다.
+1. 재개할 때는 `resume`을 지정한다. 이번 호출에서만 최고점을 올리려면 `tracking.log_checkpoints=true`를 추가한다. [학습 연장](#학습-연장)에는 `train.epochs`와 `train.patience`도 허용한다.
 2. 선택한 폴더에 `run.json`, `.hydra/config.yaml`, `weights/last.pt`가 있다.
 3. 선택한 폴더의 저장소 루트 기준 상대 경로가 `run.json`의 `run_dir`과 같다.
 4. 폴더 잠금을 확보할 수 있다.
@@ -357,7 +357,7 @@ MLflow는 같은 Run의 파라미터 값 변경을 거부한다.
 |---|---|---|
 | 시작 | 새 Run을 연다. 파라미터, 태그, `config.yaml`, `train_config.yaml`을 기록한다. | `mlflow.run_id`로 기존 Run을 연다. 파라미터, 태그, 설정 파일은 최초 값을 유지한다. |
 | 에폭 종료 | 지표를 기록한다. | 지표를 기록한다. |
-| 정상 종료 | `progress.json`과 `checkpoints/best.pt`를 올린다. | 같은 경로에 연장된 이력과 최고점을 올린다. |
+| 정상 종료 | `progress.json`과 최종 `run.json`, `figures/`에 학습 곡선을 올린다. | 같은 실행에 연장된 이력과 곡선을 기록한다. |
 
 MLflow Run ID가 있으면 재개 전에 해당 Run을 조회한다.
 서버 상태를 확인한 뒤 Run을 조회한다.

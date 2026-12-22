@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.3.0-draft.52"
+version: "0.3.0-draft.53"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
 created: 2026-11-26
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Phase 1 학습 구조 설계
@@ -385,7 +385,7 @@ experiment: null                   # 실험명을 직접 지정할 때 사용
 experiment_objective: baseline_train
 log_artifacts: true               # false면 파일을 올리지 않는다
 log_config: true                  # Hydra 설정을 config.yaml로 올린다
-log_checkpoints: true             # best.pt를 올린다
+log_checkpoints: false            # 별도 요청한 실행에서만 best.pt를 올린다
 log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기록한다
 ```
 
@@ -482,15 +482,15 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 | `weights/last-epoch-<NNNN>.pt` | 학습 연장 직전 종료본. 학습 상태와 가중치를 함께 보존 |
 | `.hydra/config_diff.json` | 신규 학습에서 MLflow 확장 태그를 쓸 때 생성한 설정 차이 |
 
-[학습 진입점](../../../../scripts/train/run_training.py#L33)이 전달한 [곡선 저장 함수](../../../../src/eval/plots.py#L13)는
-[학습 종료 처리](../../../../src/train/pipeline.py#L159)에서 `progress.json`을 읽는다.
+[학습 진입점](../../../../scripts/train/run_training.py#L33)이 전달한 [곡선 저장 함수](../../../../src/eval/plots.py#L15)는
+[학습 종료 처리](../../../../src/train/pipeline.py#L165)에서 `progress.json`을 읽는다.
 값이 있는 지점만 그린다. 해당 지표가 없으면 그림을 만들지 않는다.
 이관된 실행의 자원 기록에서 `step`은 수집 순서다. 학습 에폭과 직접 대응하지 않는다.
 새 학습의 시스템 지표는 [MLflow](../tracking/mlflow-tracking-spec.md#51-params와-metrics)에서 확인한다.
 
 데이터 검사 전에 설정과 실행 로그를 저장한다.
 검사에서 실패한 실행의 상태는 `run.json`에서 확인한다.
-기본 설정은 MLflow에도 지표와 아티팩트를 기록한다. 스모크 학습은 로컬에만 기록한다.
+기본 설정은 MLflow에도 지표와 경량 아티팩트를 기록한다. 가중치는 로컬 `weights/`에 둔다. 스모크 학습은 로컬에만 기록한다.
 재개 지표는 같은 MLflow Run에 추가한다.
 [학습 실행 기록 설계](training-logging-design.md) · [아티팩트 규격](../tracking/mlflow-tracking-spec.md#53-artifacts)
 

@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.46"
+version: "0.0.0-draft.47"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Phase 2 추론·평가 구조 설계
@@ -59,8 +59,8 @@ updated: 2026-12-21
 | `infer.models` | 레지스트리 항목으로 모델 로딩. class 대응. 가중치 해시 확인 | `ModelSpec` | `Detector` | 03 |
 | `infer.pipeline` | 이미지 목록 배치 추론, 좌표 변환, 지연 측정, JSON 배열 쓰기 | `Detector`, 이미지 목록, 추론 설정 | `predictions.json`, `profiling/latency.json` | 03 |
 | `eval.schema` | 평가 CSV의 열과 순서 정의 | 공통 지표 이름 | 이미지별 결과, 곡선, 슬라이스의 열 목록 | 공용 |
-| `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.json`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `curves/*.csv` | 04 |
-| [eval.plots](../../../../src/eval/plots.py) | PR, F1-신뢰도, IoU 스윕 곡선 그리기. `matplotlib`은 이 모듈만 쓴다 | 곡선 표 | 실행 폴더의 PNG | 04 |
+| `eval.metrics` | COCO AP, 짝짓기, 고정 기준값 지표, 스윕, 곡선, 배경 이미지 오검출 | `predictions.json`, COCO JSON | `metrics.json`, `per_image.csv`, `matches.jsonl`, `artifacts/curves/*.csv` | 04 |
+| [eval.plots](../../../../src/eval/plots.py) | PR, F1-신뢰도, IoU 스윕 곡선 그리기. `matplotlib`은 이 모듈만 쓴다 | 곡선 표 | `artifacts/figures/`의 PNG | 04 |
 | `eval.slices` | 메타데이터 값별 지표 | 짝짓기 결과, 메타데이터 | `slices.csv` | 06 |
 | `eval.qualitative` | 단일 평가의 검수 사례 선별 | 짝짓기 결과, 메타데이터 | `qualitative/cases.csv` | 07 |
 | [eval.registry](../../../../src/eval/registry.py) | 모델 레지스트리와 학습 기록 읽기 | `configs/eval/models.yaml`, 학습 `run.json` | `ModelSpec`, 모델 출처 | 02 |
@@ -399,12 +399,10 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 ├── matches.jsonl
 ├── per_image.csv
 ├── slices.csv          메타데이터가 있을 때
-├── confusion_matrix.csv
-├── confusion_matrix.png
-├── pr_curve.png
-├── f1_conf_curve.png
-├── iou_sweep.png
-├── curves/             곡선 CSV
+├── artifacts/
+│   ├── confusion_matrix.csv
+│   ├── figures/          confusion_matrix.png, pr_curve.png, f1_conf_curve.png, iou_sweep.png
+│   └── curves/           pr.csv, f1_conf.csv, iou_sweep.csv
 ├── qualitative/        사례를 선별할 때
 └── profiling/          지연 측정 시 latency.json
 ```

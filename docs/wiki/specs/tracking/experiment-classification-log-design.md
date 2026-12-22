@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.6.10"
+version: "0.6.11"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
 sources: ["../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
@@ -339,6 +339,11 @@ flowchart LR
 [학습 파일](../training/training-architecture.md#현재-학습-실행의-기록-형식) · [평가 파일](../evaluation/eval-inference-architecture.md#53-평가-실행-폴더) · [비교 파일](../evaluation/eval-inference-architecture.md#56-비교-폴더)
 
 ### 7.2 기록 책임
+
+로컬 그림은 `artifacts/figures/`, 평가 곡선 표는 `artifacts/curves/`에 둔다.
+MLflow에는 각각 `figures/`와 `curves/`로 올린다.
+[가중치 업로드](mlflow-tracking-spec.md#53-artifacts)는 기본으로 끈다.
+[대조한 최고점](../data/dvc-tracking.md#12-100에폭-최고점-복원)은 학습 폴더와 DVC에서 찾는다.
 
 [Compose 설정](../../../../compose.yaml)은 서비스별 저장 위치를 분리한다.
 MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.

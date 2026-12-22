@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.15.0-draft.108"
+version: "0.15.0-draft.109"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Log
@@ -13,6 +13,13 @@ updated: 2026-12-21
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-22] schema | 학습 최고점 복원과 MLflow 중복 가중치 정리
+
+- 12월 21일 [DVC 복원](specs/data/dvc-tracking.md#12-100에폭-최고점-복원) 후 기존 5건의 MLflow 가중치 사본만 운영 경로에서 제외했다. [이관 검증과 백업](records/experiments/baseline-evaluation-report.md#아티팩트-이관-결과)에 결과를 기록했다.
+- [학습 구조](specs/training/training-architecture.md), [재개](specs/training/training-logging-design.md), [실험 기록](specs/tracking/experiment-classification-log-design.md)과 [MLflow](specs/tracking/mlflow-tracking-spec.md#53-artifacts)에 선택적 체크포인트 업로드와 그림 경로를 반영했다.
+- [코드 검토](records/experiments/evaluation-code-review.md)의 소스 링크를 갱신했다.
+- [평가 구조](specs/evaluation/eval-inference-architecture.md), [프로토콜](specs/evaluation/evaluation-protocol.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [README](../../README.md), [목차](index.md), [개요](overview.md)에 파일 위치를 반영했다.
 
 ## [2026-12-21] query | outputs·MLflow·FiftyOne의 기록 위치와 재평가 전 현황
 
@@ -61,6 +68,7 @@ updated: 2026-12-21
 - [기준선](plans/phase_1/baseline/baseline-spec.md), [Phase 2 계획](plans/phase_2/roadmap/phase2-plan.md), [요구사항](plans/phase_2/evaluation/evaluation-spec.md), [오류 분석](plans/phase_2/evaluation/error-analysis-strategy.md), [API 설계](plans/phase_2/inference/inference-api-spec.md)에서 실측과 제안을 구분했다.
 - [모델 기록](records/libreyolo/libreyolo-models.md), [학습 구조](specs/training/training-architecture.md), [학습 로그](specs/training/training-logging-design.md), [조회 절차](plans/phase_1/tracking/training-naming-plan.md)에 타임스탬프 경로와 첫 50에폭 최고점을 반영했다.
 - [MLflow](specs/tracking/mlflow-tracking-spec.md)와 [실험 분류](specs/tracking/experiment-classification-log-design.md)에서 학습·평가·비교의 ID와 저장 항목을 대조했다.
+- [코드 검토](records/experiments/evaluation-code-review.md)의 소스 링크를 갱신했다.
 - [평가 구조](specs/evaluation/eval-inference-architecture.md), [프로토콜](specs/evaluation/evaluation-protocol.md), [정량 평가](specs/evaluation/quantitative-evaluation.md), [정성 평가](specs/evaluation/qualitative-evaluation.md)에서 파일 경로, 사례 표와 FiftyOne 검수 범위를 바로잡았다.
 - 학습 5건의 진행 이력과 MLflow ID, 가중치 9개의 해시, v2 두 버전의 입력 해시를 확인했다. 새 모델 평가는 실행하지 않았다.
 

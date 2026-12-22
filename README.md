@@ -344,6 +344,12 @@ MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epo
 
 ### 실행 폴더와 로그
 
+학습과 평가 그림은 로컬 `artifacts/figures/`, MLflow `figures/`에서 찾는다.
+평가 곡선 표는 각각 `artifacts/curves/`와 `curves/`에 둔다.
+학습 가중치는 실행의 `weights/`에 남는다. MLflow에는 기본적으로 가중치를 업로드하지 않는다.
+[MLflow에서 확인할 수 있는 항목](docs/wiki/specs/tracking/mlflow-tracking-spec.md#53-artifacts)과
+[전체 최고점 복원](docs/wiki/specs/data/dvc-tracking.md#12-100에폭-최고점-복원)을 참고한다.
+
 [outputs·MLflow·FiftyOne에서 같은 실행 찾기](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) · [재평가 전 저장 현황](docs/wiki/records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)
 
 기본 평가는 혼합 v2를 사용한다. FiftyOne의 기본 검수 대상은 110 전용 v2다.
@@ -499,13 +505,16 @@ docker compose run --rm lab python scripts/export/export_model.py model_id=yolox
 
 ## DVC 데이터 관리
 
-DVC는 가공 데이터, 학습용 YAML과 가중치 14개를 추적한다.
+DVC는 가공 데이터, 학습용 YAML과 가중치 17개를 추적한다.
 외부 원본 4개는 `weights/`에 있다. 각 학습 실행의 `weights/`에 최고점과 종료본을 한 쌍씩 둔다.
 
 | 파일 | 용도 |
 |---|---|
 | `best-epoch-0050.pt` 5개 | [평가 레지스트리](configs/eval/models.yaml)가 지정한 첫 50에폭 중 최고점 |
 | `last-epoch-0050.pt` 5개 | 50에폭 종료 당시 학습 상태 |
+| `best-epoch-0100.pt` 3개 | 연장 후 최고점이 바뀐 YOLOX-S, YOLO9-P2-S, YOLO9-S 보존본 |
+
+D-FINE-S와 RF-DETR-S의 전체 최고점은 기존 50에폭 구간 최고점과 같다.
 
 [가중치 복원 명령](docs/wiki/specs/data/dvc-tracking.md#2-명령)은 로컬 DVC 캐시를 사용한다.
 원격 저장소는 설정하지 않았다. 실제 가중치와 캐시가 같은 디스크에 있다.

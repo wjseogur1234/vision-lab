@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.29"
+version: "0.0.0-draft.30"
 tags: [evaluation, mlflow, fiftyone, outputs, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml"]
 created: 2026-12-11
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # 보행자 검출 모델 비교 기준과 검증 현황
@@ -30,7 +30,36 @@ updated: 2026-12-21
 두 서비스 모두 실행 중이었다. 아래 표와 용량은 점검 당시의 값이다.
 새 실행을 확인하려면 [세 곳에서 실행 찾기](../../specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)를 따른다.
 
+### 아티팩트 이관 결과
+
+2026-12-21에 [학습 5건](#학습-실행-조회)의 MLflow 아티팩트를 정리했다.
+이관 전에 [전체 최고점](../../specs/data/dvc-tracking.md#12-100에폭-최고점-복원) 5개를 DVC에서 복원했다.
+원본 학습 파일 및 MLflow 사본과 SHA-256이 모두 일치했다.
+
+| 항목 | 이관 전 | 이관 후 |
+|---|---:|---:|
+| 운영 MLflow의 학습 아티팩트 | 45개 | 40개 |
+| 위 파일 중 `checkpoints/best.pt` | 5개 | 0개 |
+| MLflow 아티팩트 디스크 사용량 | 약 923 MiB | 0.99 MiB |
+| 학습 폴더의 `.pt` 경로 | 70개 | 기존 70개와 보존본 3개 |
+| 가중치 DVC 포인터 | 14개 | 17개 |
+| `outputs/` 디스크 사용량 (백업 포함) | 13.70 GiB | 14.11 GiB |
+
+- 각 학습의 MLflow 설정은 아티팩트 최상위로, 두 그림은 `figures/`로 옮겼다.
+  [조회·복원 방법](../../specs/tracking/mlflow-tracking-spec.md#53-artifacts)을 참조한다.
+- 운영 저장소에서 가중치 사본 921.56 MiB를 제외했다.
+  기존 파일과 SQLite 복구본을 보존했다. 전체 디스크 여유 공간은 증가하지 않았다.
+- 복구 경로는 `outputs/backups/artifacts-20261221/`이다.
+  `mlflow.db`는 이관 전 DB 백업이다. `artifacts/9/`는 이관 전 파일 45개다.
+  `before.json`은 원본 해시, `restored.json`은 DVC 복원 결과,
+  `migration.json`은 경로 대응과 이관 후 해시를 담는다.
+- 기존 학습 가중치 70개와 외부 원본 4개, 학습 이력의 해시가 일치했다.
+  DB 테이블 내용은 동일했다. 지표 479,218건과 모델 9개 버전, 별칭 4개를 유지했다.
+  MLflow API로 40개 파일의 경로를 확인했다. 새 모델 평가나 학습은 실행하지 않았다.
+
 ### outputs 폴더와 가중치
+
+아래는 비교를 위해 보존한 **이관 전** 기록이다.
 
 `outputs/`의 일반 파일은 216개다. 디스크 사용량은 약 13.70 GiB다.
 FiftyOne의 Docker 볼륨과 프로젝트 루트의 `weights/`는 집계에서 제외했다.

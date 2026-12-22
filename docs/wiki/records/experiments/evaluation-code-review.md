@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [evaluation, inference, libreyolo, code-review]
 phase: [2]
 sources: ["wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/qualitative-evaluation.md", "../src/infer/models.py", "../src/infer/pipeline.py", "../src/workflows/detection.py", "../src/eval/pipeline.py", "../src/eval/metrics.py", "../src/eval/comparison.py", "../src/eval/qualitative.py", "wiki/records/experiments/baseline-evaluation-report.md", "../src/eval/detection_comparison.py", "../src/eval/review_results.py", "../tests/scripts/eval/test_eval_configs.py"]
 created: 2026-12-19
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # LibreYOLO 추론·평가 코드 리뷰
@@ -120,7 +120,7 @@ GPU 전송이 병목이면 세 필드를 합치는 방안도 비교한다.
 최초 검토 때는 `eval.override_best_conf`가 없어도 경고 후 진행했다.
 그러면 test에서 F1이 가장 높은 신뢰도를 다시 고를 수 있었다.
 
-현재 [기준값 검사](../../../../src/eval/metrics.py#L574)는 test에서 값이 없으면 중단한다.
+현재 [기준값 검사](../../../../src/eval/metrics.py#L575)는 test에서 값이 없으면 중단한다.
 [신규 평가](../../../../src/eval/pipeline.py#L257)는 추론 전에 검사한다.
 [예측 재사용](../../../../src/eval/pipeline.py#L86)은 원본 실행의 분할을 보고 새 폴더를 만들기 전에 검사한다.
 기준값을 제공해도 같은 모델의 val에서 고른 값인지는 실행자가 대조해야 한다.
@@ -180,7 +180,7 @@ CUDA에서는 두 구간의 시작과 끝에 각각 동기화한다.
 조건별 지표와 정성 사례 선별에는 이 경로를 재사용한다.
 3.1절과 3.2절은 [신규·재사용 평가](../../../../tests/scripts/eval/test_eval_configs.py#L56),
 [표본 해시](../../../../tests/src/infer/test_inference.py#L24),
-[지연 시간 비교](../../../../tests/src/eval/test_evaluation.py#L279) 회귀 사례가 있다.
+[지연 시간 비교](../../../../tests/src/eval/test_evaluation.py#L286) 회귀 사례가 있다.
 아래 표는 해당 사례의 확인 기준과 후속 개선안의 통과 기준이다.
 3.3절, 2.1절, 2.2절, 3.4절은 아직 제안 단계다.
 
