@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.31"
+version: "0.0.0-draft.32"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
 sources: ["../src/eval/comparison.py", "../src/eval/pipeline.py", "../src/eval/detection_comparison.py", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
@@ -275,7 +275,7 @@ P2의 A는 학습한 YOLO9-S, B는 학습한 YOLO9-P2-S다.
 | [실행과 가중치](../../../../src/eval/comparison.py#L143) | 서로 다른 UUID, `kind=eval`, `status=completed`, 무효 여부, 지표 파일 해시. 각 체크포인트를 해당 원본 경로·해시와 대조한다 | 비교 중단 |
 | [데이터와 라벨](../../../../src/eval/comparison.py#L180) | 데이터 이름·버전, 분할과 해시, DVC 포인터의 내용 해시, 공유 이미지 포인터, COCO 라벨 해시, 클래스 대응 | 비교 중단 |
 | [추론과 판정](../../../../src/eval/comparison.py#L15) | 입력 크기, 예측 수집 신뢰도, 추론 IoU, 검출 상한, 고정 신뢰도, 짝짓기 IoU | 비교 중단 |
-| [평가 프로토콜](../../../../src/eval/pipeline.py#L271) | 평가기 이름, `metrics.py` 해시, `faster-coco-eval` 버전, 스윕 범위, `override_best_conf`를 포함한 `protocol` 전체 | 비교 중단 |
+| [평가 프로토콜](../../../../src/eval/pipeline.py#L273) | 평가기 이름, `metrics.py` 해시, `faster-coco-eval` 버전, 스윕 범위, `override_best_conf`를 포함한 `protocol` 전체 | 비교 중단 |
 | [이미지별 판정](../../../../src/eval/detection_comparison.py#L25) | 예측·짝짓기와 이미지별 표를 대조한다. TP·FP·FN 합계, 정답 수와 고정 기준 예측 수를 검증한다 | 비교 중단 |
 | [조건별 결과](../data/metadata-schema.md#비교할-메타데이터-고정) | 양쪽에 슬라이스가 있을 때 메타데이터와 결과 파일 해시를 확인한다 | 불일치하면 비교 실패. 한쪽이라도 없으면 조건별 비교 생략 |
 | [지연 시간](../../../../src/eval/comparison.py#L46) | 측정 장비, 지연 측정 배치, 준비 횟수, 실제 장수, 분할, 표본 해시 | 지연 비교만 생략하고 `latency_skip_reason` 기록 |

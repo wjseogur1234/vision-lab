@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.3.0-draft.53"
+version: "0.3.0-draft.54"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
@@ -279,10 +279,10 @@ flowchart TB
     end
     subgraph SSD[SSD · 프로젝트 폴더]
       DR[data/raw/&lt;데이터셋&gt;<br/>링크]
-      FR[data/processed/aihub110-frames/<br/>110 추출 프레임]
-      DI[data/processed/&lt;합친 이름&gt;/images/<br/>폴더 링크]
-      RS[data/processed/&lt;이름&gt;-640/images/<br/>해상도 축소본]
-      DP[data/processed/&lt;이름&gt;/<br/>annotations/*.json<br/>metadata.yaml]
+      FR[data/processed/full/aihub110-frames/<br/>110 추출 프레임]
+      DI[data/processed/full/&lt;합친 이름&gt;/images/<br/>폴더 링크]
+      RS[data/processed/full/&lt;이름&gt;-640/images/<br/>해상도 축소본]
+      DP[data/processed/full/&lt;이름&gt;/<br/>annotations/*.json<br/>metadata.yaml]
       DY[configs/data/&lt;이름&gt;.yaml]
     end
     RAW -.링크.-> DR
@@ -296,7 +296,7 @@ flowchart TB
     DP --> L
     DP --> PV[provenance]
     SP[configs/prep/splits/*.splits.yaml] --> PV
-    DVC[data/processed/*.dvc] --> PV
+    DVC[data/processed/full/*.dvc] --> PV
     GIT[(git HEAD)] --> PV
     CFG[configs/train/*] --> S[scripts/train/run_training.py]
     S --> SE[train.pipeline]
@@ -318,8 +318,8 @@ flowchart TB
 | # | 데이터셋 | 이미지 루트 | 읽는 장치 | 근거 |
 |---|---|---|---|---|
 | ① | `person`, `person-mini`, `aihub101-ped*` | `/app/data/raw` | HDD | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
-| ② | `detect-person-all`, `detect-person-all-mini` | `data/processed/<이름>/images/` | 원본은 HDD, 110 추출 프레임은 SSD | [ADR-0007](../adr/adr-0007-video-frames-image-root.md), 제안 |
-| ③ | `detect-person-all-640` | `data/processed/<이름>/images/` | SSD만 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
+| ② | `detect-person-all`, `detect-person-all-mini` | 각각 `data/processed/full/<이름>/images/`, `data/processed/smoke/<이름>/images/` | 원본은 HDD, 110 추출 프레임은 SSD | [ADR-0007](../adr/adr-0007-video-frames-image-root.md), 제안 |
+| ③ | `detect-person-all-640` | `data/processed/full/<이름>/images/` | SSD만 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
 
 - ①과 ②는 원본을 복사하지 않는다. 링크를 따라 읽는다.
 - ③은 `resize_dataset`이 ②를 긴 변 640으로 줄여 복사한 것이다. 링크가 없다.
@@ -327,7 +327,7 @@ flowchart TB
 - HDD로 학습한 `run-001`은 첫 에폭에 6,061초가 걸렸다. ③으로 학습한 `run-002`는 에폭 중앙값이 472초다. 둘 다 `yolox-s`다.
 - `checks`는 데이터셋과 관계없이 `data/raw/` 링크와 그 대상을 확인한다.
   그래서 ③으로 학습할 때도 HDD가 연결돼 있어야 한다.
-- 라벨은 `data/processed/<이름>/annotations/<분할>.json`에서 읽는다.
+- 라벨은 `data/processed/full/<이름>/annotations/<분할>.json`에서 읽는다. 표본은 full을 smoke로 바꾼다.
 - 학습은 `data/processed/`와 `configs/data/`를 읽기만 한다.
 
 ## 9. Configuration 관리 구조
@@ -667,8 +667,8 @@ flowchart TB
   실행 기록의 `command`는 `command_line()`으로 만든다.
 - `extract_child_frames`와 `resize_dataset`은 `argparse`를 쓴다.
 - Phase 2의 추론·평가 모듈은 [eval-inference-architecture](../evaluation/eval-inference-architecture.md)에 있다.
-- `extract_child_frames`는 `configs/prep/splits/`의 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/`에 추출한다.
-- `resize_dataset`은 `data/processed/<원본>/`을 읽는다. 새 데이터셋과 `configs/data/<이름>.yaml`을 만든다.
+- `extract_child_frames`는 `configs/prep/splits/`의 `detect-person-all.splits.yaml`을 읽는다. 110 MP4에서 프레임을 `data/processed/full/`에 추출한다.
+- `resize_dataset`은 `data/processed/full/<원본>/`을 읽는다. 새 데이터셋과 `configs/data/<이름>.yaml`을 만든다.
 - 학습 모델은 `configs/train/model/`에서 고른다. 지금 7개(`yolox-s`, `yolox-m`, `yolo9-t`, `yolo9-s`, `yolo9_p2-s`, `dfine-s`, `rfdetr-s`)가 있다.
 - RF-DETR은 `rfdetr-s.yaml`, `rfdetr-train` 의존성, `gcc`/`libc6-dev`까지 설정했다. [libreyolo-models](../../records/libreyolo/libreyolo-models.md#phase-1-설정-모델)
 

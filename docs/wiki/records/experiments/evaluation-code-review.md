@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.6"
+version: "0.0.0-draft.7"
 tags: [evaluation, inference, libreyolo, code-review]
 phase: [2]
 sources: ["wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/qualitative-evaluation.md", "../src/infer/models.py", "../src/infer/pipeline.py", "../src/workflows/detection.py", "../src/eval/pipeline.py", "../src/eval/metrics.py", "../src/eval/comparison.py", "../src/eval/qualitative.py", "wiki/records/experiments/baseline-evaluation-report.md", "../src/eval/detection_comparison.py", "../src/eval/review_results.py", "../tests/scripts/eval/test_eval_configs.py"]
@@ -40,7 +40,7 @@ updated: 2026-12-22
 1. [체크포인트 선택](baseline-evaluation-report.md#평가에-사용할-체크포인트)에서 모델 ID와 파일 해시를 확인한다.
    모델을 읽을 때 [내부 모듈에 `eval()`을 적용한다](../../../../src/infer/models.py#L186).
    이전 3분할 D-FINE 실행에서 잘못된 학습 모드로 계산한 지표는 무효로 분류했다.
-2. [새 평가와 예측 재사용](../../../../src/eval/pipeline.py#L68) 모두 별도 타임스탬프 실행을 만든다.
+2. [새 평가와 예측 재사용](../../../../src/eval/pipeline.py#L69) 모두 별도 타임스탬프 실행을 만든다.
    재사용할 때 원본 정답 경로와 해시, 예측 해시를 대조한다.
 3. [비교 코드](../../../../src/eval/comparison.py#L227)는 완료된 평가 두 건의 분할, 데이터 버전, 클래스와 프로토콜을 대조한다.
    [이미지별 검증](../../../../src/eval/detection_comparison.py)은 TP·FP·FN, 정답 수와 고정 기준 예측 수를 다시 합산한다.
@@ -121,8 +121,8 @@ GPU 전송이 병목이면 세 필드를 합치는 방안도 비교한다.
 그러면 test에서 F1이 가장 높은 신뢰도를 다시 고를 수 있었다.
 
 현재 [기준값 검사](../../../../src/eval/metrics.py#L575)는 test에서 값이 없으면 중단한다.
-[신규 평가](../../../../src/eval/pipeline.py#L257)는 추론 전에 검사한다.
-[예측 재사용](../../../../src/eval/pipeline.py#L86)은 원본 실행의 분할을 보고 새 폴더를 만들기 전에 검사한다.
+[신규 평가](../../../../src/eval/pipeline.py#L259)는 추론 전에 검사한다.
+[예측 재사용](../../../../src/eval/pipeline.py#L87)은 원본 실행의 분할을 보고 새 폴더를 만들기 전에 검사한다.
 기준값을 제공해도 같은 모델의 val에서 고른 값인지는 실행자가 대조해야 한다.
 
 v2에서는 [통합 val 전체](../../specs/evaluation/evaluation-protocol.md#4-val과-test)를 평가한다.
@@ -176,7 +176,7 @@ CUDA에서는 두 구간의 시작과 끝에 각각 동기화한다.
 
 [추론·평가 구조](../../specs/evaluation/eval-inference-architecture.md)는
 공통 예측 형식으로 모델과 평가를 분리한다.
-[평가 파이프라인](../../../../src/eval/pipeline.py#L68)은 기존 예측을 다시 읽을 수 있다.
+[평가 파이프라인](../../../../src/eval/pipeline.py#L69)은 기존 예측을 다시 읽을 수 있다.
 조건별 지표와 정성 사례 선별에는 이 경로를 재사용한다.
 3.1절과 3.2절은 [신규·재사용 평가](../../../../tests/scripts/eval/test_eval_configs.py#L56),
 [표본 해시](../../../../tests/src/infer/test_inference.py#L24),

@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.17"
+version: "0.0.0-draft.18"
 status: 진행
 tags: [plan, evaluation, inference, roadmap]
 phase: [2]
 sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_2/evaluation/error-analysis-strategy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Phase 2 통합 개발 계획
@@ -79,11 +79,11 @@ updated: 2026-12-21
 
 | TASK | 하는 일 | 완료 조건 | 입력 | 출력 |
 |---|---|---|---|---|
-| TASK-01 품질 검증 | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·분할 간 누출을 검사한다 | 수치와 이미지로 데이터가 목적에 맞는지 확인한다 | `data/processed/<데이터셋>/` | `outputs/data/val/<데이터셋>/` |
+| TASK-01 품질 검증 | 매핑, 상자 범위, class, 손상 파일, 분포, 중복·분할 간 누출을 검사한다 | 수치와 이미지로 데이터가 목적에 맞는지 확인한다 | `data/processed/full/<데이터셋>/` | `outputs/data/val/<데이터셋>/` |
 | TASK-02 기준 관리 | 모델 레지스트리를 만든다. 가중치 9개를 평가한다 | 파인튜닝 전후 4쌍과 YOLO9-S 대비 P2를 비교한다 | `weights/`, `outputs/runs/detect/` | `configs/eval/models.yaml`, 평가 실행 |
 | TASK-03 추론 | 모델 로딩, 배치 추론, 좌표 변환, 직렬화, 지연 측정 | 모델·checkpoint만 바꿔 여러 이미지를 추론하고 저장한다 | 레지스트리, 이미지 | `predictions.json` |
 | TASK-04 정량 평가 | COCO AP, 고정 기준값 P/R/F1/TP/FP/FN, 곡선, 이미지별 결과, 배경 이미지 오검출 | 같은 조건에서 개선·저하를 판단한다 | `predictions.json`, COCO JSON | `metrics.json` 외 |
-| TASK-05 메타데이터 | 이미지·객체 메타데이터 표를 만든다. 출처와 누락을 구분한다 | 모델과 무관하게 같은 표로 평가셋을 나눈다 | `manifest.csv`, COCO JSON, 101 원본 `meta` | `data/processed/metadata/<데이터셋>/` |
+| TASK-05 메타데이터 | 이미지·객체 메타데이터 표를 만든다. 출처와 누락을 구분한다 | 모델과 무관하게 같은 표로 평가셋을 나눈다 | `manifest.csv`, COCO JSON, 101 원본 `meta` | `data/processed/full/metadata/<데이터셋>/` |
 | TASK-06 슬라이스 평가 | 메타데이터 값마다 지표를 계산한다. 표본 부족을 표시한다 | 강한 환경과 약한 환경을 찾는다 | 평가 결과, 메타데이터 | `slices.csv` |
 | TASK-07 정성 평가 | TP·FP·FN·낮은 IoU·낮은 신뢰도 사례를 골라 같은 이미지에서 두 모델의 판정을 검토한다 | 실패 상황을 이미지와 수치로 함께 본다 | 평가 결과, 메타데이터 | `qualitative/cases.csv`, `comparison.csv`, FiftyOne 뷰 |
 | TASK-08 MLflow | 평가 Run 기록, 확장 tag, Description, 학습 Run 연결, 실패 Run 표시 | 목적·설정·결과를 찾고 재현한다 | 평가 결과 | MLflow Run |

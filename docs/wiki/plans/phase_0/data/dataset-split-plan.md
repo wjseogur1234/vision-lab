@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.3.0-draft.19"
+version: "0.3.0-draft.20"
 status: 진행
 tags: [dataset, split, preprocessing, coco]
 phase: [0]
 sources: ["wiki/specs/data/raw-manifest.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
@@ -274,7 +274,7 @@ COCO에는 `bbox: [10, 20, 20, 60]`과 `area: 1200`을 적는다.
 ### 5.4 결과 구조
 
 ```text
-data/processed/person-2split/
+data/processed/full/person-2split/
 ├── annotations/{train,val}.json
 ├── manifest.csv     이미지 1장이 1행
 ├── issues.csv       버린 항목과 이유
@@ -308,12 +308,12 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-2split
 | `empty_box` | 잘라 낸 뒤 `w` 또는 `h`가 0 이하인 상자. 버린다 |
 
 - 101 단독 데이터셋은 원본 이미지를 복사하지 않는다.
-- YAML의 `path`는 `/app/data/processed/<이름>`이다. `annotations`는 `path` 기준 경로다.
+- YAML의 `path`는 전체 데이터는 `/app/data/processed/full/<이름>`, 작동 확인용 표본은 `/app/data/processed/smoke/<이름>`이다. `annotations`는 `path` 기준 경로다.
 - 101 단독 2분할의 `train`과 `val`에는 `/app/data/raw`를 적는다. 기존 3분할만 `test`를 포함한다.
 
 > [!note] 갱신됨 (2026-12-07)
 > 여러 출처를 합친 `detect-person-all`은 루트가 다르다.
-> 루트는 `data/processed/<이름>/images/`다. 6.4절과 [ADR-0007](../../../specs/adr/adr-0007-video-frames-image-root.md)을 본다.
+> 루트는 `data/processed/full/<이름>/images/`다. 6.4절과 [ADR-0007](../../../specs/adr/adr-0007-video-frames-image-root.md)을 본다.
 
 - LibreYOLO는 이 루트와 `file_name`을 이어서 이미지를 읽는다.
 - 해상도 축소본은 이미지와 경계 상자 좌표를 함께 줄인다.
@@ -429,7 +429,7 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-2split
 
 - `fall_down_3`~`fall_down_10`의 영상 89개는 MP4에서 프레임을 가져온다.
 - 6.2절의 38장만 JPG로 추출한다. 3,382장, 7.2 GiB다.
-- 위치는 `data/processed/aihub110-frames/<행동>/<영상>/<영상>_<XML 번호>.jpg`다.
+- 위치는 `data/processed/full/aihub110-frames/<행동>/<영상>/<영상>_<XML 번호>.jpg`다.
 - 추출 스크립트는 분할 안의 K와 폴더 이름을 읽는다.
 - 폴더가 이미 있으면 멈춘다. 영상 규격(3840×2160, 15 fps, 450프레임)이 다르면 멈춘다.
 - 대응 규칙과 확인 방법: [aihub-110-child-zone 7절](../../../records/datasets/aihub-110-child-zone.md#7-mp4-프레임-대응)
@@ -438,7 +438,7 @@ docker compose run --rm lab python scripts/data/build_coco.py name=person-2split
 
 ### 6.4 `detect-person-all` 구성
 
-기준: `data/processed/detect-person-all/metadata.yaml` (2026-12-07 생성).
+기준: `data/processed/full/detect-person-all/metadata.yaml` (2026-12-07 생성).
 분할 안: `detect-person-all.splits.yaml`, `background_ratio=0.1`, `fraction=1.0`, `seed=0`.
 
 아래는 2026-12-07의 3분할 생성 순서다.
@@ -484,11 +484,11 @@ docker compose run --rm lab python scripts/data/build_coco.py splits@split_plan=
 결과 폴더는 다음과 같다.
 
 ```text
-data/processed/detect-person-all/
+data/processed/full/detect-person-all/
 ├── images/                     폴더 링크만 있다
 │   ├── 101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)   → data/raw/의 같은 이름
 │   ├── 110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터 → data/raw/의 같은 이름
-│   └── aihub110-frames         → data/processed/aihub110-frames
+│   └── aihub110-frames         → data/processed/full/aihub110-frames
 ├── annotations/
 │   ├── {train,val,test}.json
 │   └── test-101.json, test-110.json   출처별 test
@@ -497,7 +497,7 @@ data/processed/detect-person-all/
 └── metadata.yaml
 ```
 
-- YAML의 `train`, `val`, `test`는 `/app/data/processed/detect-person-all/images`다.
+- YAML의 `train`, `val`, `test`는 `/app/data/processed/full/detect-person-all/images`다.
 - 원본 이미지의 `file_name`은 기존처럼 데이터셋 폴더 이름으로 시작한다.
 - 추출 프레임의 `file_name`은 `aihub110-frames/`로 시작한다.
 - `test-101.json`과 `test-110.json`은 `test.json`을 출처별로 나눈 것이다.

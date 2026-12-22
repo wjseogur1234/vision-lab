@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.5.0-draft.28"
+version: "0.5.0-draft.29"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
@@ -211,7 +211,7 @@ Hydra 설정과 학습 파라미터, 학습 에폭을 MLflow에 기록한다. �
 | `git_dirty` | `true`, `false`, `unknown` | `tracking.provenance` |
 | `dataset` | `detect-person-all-640` | `tracking.provenance` (`metadata.yaml`의 `name`) |
 | `dataset_source` | 혼합 640의 101·110 원본 폴더 이름 | `tracking.provenance` (`metadata.yaml`의 `dataset_folder`) |
-| `dataset_hash` | `8ed478d6be04` (기존 혼합 640) | 가공 데이터 DVC 포인터의 `outs[0].md5` 앞 12자리. 예외는 아래 참조 |
+| `dataset_hash` | `8ed478d6be04` (과거 혼합 640), `269afce45384` (full 이관 후) | 가공 데이터 DVC 포인터의 `outs[0].md5` 앞 12자리. 예외는 아래 참조 |
 | `split_hash` | 분할 파일 SHA-256의 앞 12자리 | `tracking.provenance` |
 | `model` | `yolox-s` | `scripts/train/run_training.py` (`model.id`) |
 | `purpose` | `manual`(기본), `baseline` 등 | 학습 설정의 `purpose`. 스모크 학습은 로컬 전용이다 |

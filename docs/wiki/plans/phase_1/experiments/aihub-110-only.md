@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 status: 대기
 tags: [aihub-110, training, person-detection]
 phase: [0, 1, 2]
 sources: ["wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_1/experiments/aihub-110-mixed.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md"]
 created: 2026-12-15
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # AI Hub 110 단독 학습
@@ -28,7 +28,7 @@ EXP-01은 혼합 학습셋에서 110 이미지만 골라 학습한다.
 
 [110 원본](../../../records/datasets/aihub-110-child-zone.md)에서 이미지와 라벨이 연결된 프레임은 111,300장이다.
 첫 실험안은 [기존 혼합 분할](../../phase_0/data/dataset-split-plan.md)의 영상당 38장을 유지한다.
-[혼합 v2 목록](../../../../../data/processed/detect-person-all-640-2split-v2/manifest.csv)의 110 행을 기준으로 한다.
+[혼합 v2 목록](../../../../../data/processed/full/detect-person-all-640-2split-v2/manifest.csv)의 110 행을 기준으로 한다.
 
 | 110 구간 | 이미지 | 배경 이미지 | 용도 |
 |---|---:|---:|---|
@@ -47,7 +47,7 @@ EXP-01은 혼합 학습셋에서 110 이미지만 골라 학습한다.
 docker compose run --rm -T lab python - <<'PY'
 import csv
 
-path = "data/processed/detect-person-all-640-2split-v2/manifest.csv"
+path = "data/processed/full/detect-person-all-640-2split-v2/manifest.csv"
 with open(path, encoding="utf-8", newline="") as stream:
     rows = [row for row in csv.DictReader(stream)
             if row["split"] == "train" and row["source"] == "110"]

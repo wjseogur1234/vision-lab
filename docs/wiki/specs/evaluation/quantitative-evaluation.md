@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.16"
+version: "0.0.0-draft.17"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -59,8 +59,8 @@ P2는 `initial_baseline`이 비어 있다. 이때 A는 학습한 YOLO9-S다.
 | 자료 | 확인할 내용 |
 |---|---|
 | `outputs/data/val/<데이터셋>/report.json`과 `issues.csv` | 파일 손상, 상자 범위, 클래스, 분할 간 중복을 확인한다. 표본 이미지에서 정답 상자를 확인한다. |
-| `data/processed/<데이터셋>/annotations/<분할>.json` | 평가할 이미지 목록과 보행자 정답 상자 수를 확인한다. |
-| `data/processed/metadata/<데이터셋>/` | `build.json`의 입력 해시를 확인한다. `images.csv`와 `objects.csv`는 모델 간에 재사용한다. |
+| `data/processed/full/<데이터셋>/annotations/<분할>.json` | 평가할 이미지 목록과 보행자 정답 상자 수를 확인한다. |
+| `data/processed/full/metadata/<데이터셋>/` | `build.json`의 입력 해시를 확인한다. `images.csv`와 `objects.csv`는 모델 간에 재사용한다. |
 | `outputs/runs/detect/<timestamp>/` | `run.json`에서 실행 상태, 가중치 해시, 분할을 확인한다. `predictions.json`을 이미지 목록과 대조한다. |
 
 `predictions.json`은 이미지마다 원소가 하나씩 있는 JSON 배열이다.
@@ -170,7 +170,7 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 ```
 
 110 전용 v2는 두 입력 모두 110 전용으로 평가한다.
-비교할 때도 `dataset.dir=data/processed/detect-person-110-100k-640-2split-v2`를 지정한다.
+비교할 때도 `dataset.dir=data/processed/full/detect-person-110-100k-640-2split-v2`를 지정한다.
 
 ## 6. 결과를 기록한다
 

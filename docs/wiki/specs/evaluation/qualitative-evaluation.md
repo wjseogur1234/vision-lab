@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.16"
+version: "0.0.0-draft.17"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -14,7 +14,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # 정성적 평가 방법
@@ -67,7 +67,7 @@ run = Path(sys.argv[1])
 record = json.loads((run / "run.json").read_text())
 assert record["kind"] == "eval" and record["status"] == "completed"
 assert record["split"] == "val"
-meta = Path("data/processed/metadata") / record["dataset"]["name"]
+meta = Path("data/processed/full/metadata") / record["dataset"]["name"]
 digest = hashlib.sha256((meta / "build.json").read_bytes()).hexdigest()
 assert digest[:12] == record["metadata_build_hash"]
 with (meta / "images.csv").open(encoding="utf-8") as stream:

@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.64"
+version: "0.8.0-draft.65"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -16,6 +16,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 |---|---|---|
 | 학습한 모델을 다시 평가한다 | [검증셋 준비](plans/phase_0/data/dataset-split-plan.md#현재-검증셋을-준비하는-방법) → [기존 가중치 평가](../../README.md#기존-가중치-평가) | [평가 지표](GLOSSARY.md#평가-지표) |
 | 같은 실행의 지표와 이미지 판정을 찾는다 | [outputs·MLflow·FiftyOne 연결 방식](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) | [재평가 전 저장 현황](records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황) |
+| 전체 데이터와 작동 확인용 표본을 찾는다 | [full과 smoke](../../README.md#가공-데이터-경로) | [DVC 포인터](specs/data/dvc-tracking.md#1-추적-대상) |
 | 새 모델을 학습한다 | [데이터 준비](overview.md#원자료에서-학습할-때) → [학습 명령](../../README.md#학습) | [실행 기록 조회](plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인) |
 | 두 모델의 차이를 분석한다 | [비교 조건](specs/evaluation/evaluation-protocol.md#10-비교-규칙) → [비교 명령](../../README.md#두-평가-실행-비교) | [수치 비교](specs/evaluation/quantitative-evaluation.md) · [이미지 검토](specs/evaluation/qualitative-evaluation.md) |
 

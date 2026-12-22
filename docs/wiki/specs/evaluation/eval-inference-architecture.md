@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.47"
+version: "0.0.0-draft.48"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
@@ -265,8 +265,8 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    DS[(data/processed/detect-person-all-640-2split-v2/)] --> VAL[validate_dataset] --> VO[outputs/data/val/데이터셋/]
-    DS --> MB[build_metadata] --> MD[(data/processed/metadata/데이터셋/)]
+    DS[(data/processed/full/detect-person-all-640-2split-v2/)] --> VAL[validate_dataset] --> VO[outputs/data/val/데이터셋/]
+    DS --> MB[build_metadata] --> MD[(data/processed/full/metadata/데이터셋/)]
     RAW[(data/raw/ 101 원본 meta)] -.보강.-> MB
     REG[configs/eval/models.yaml] --> RI[run_inference]
     W[(프로젝트 루트의 weights/ 또는 학습 실행의 weights/)] --> RI
@@ -313,8 +313,8 @@ docker compose run --rm lab python scripts/eval/evaluate.py \
 | 지연 시간 | 원본에 `profiling/latency.json`이 있으면 복사한다. 재집계 중에는 측정하지 않는다 |
 | 실행 출처 | 새 UUID와 실행 시각을 부여한다. `source_prediction_run_id`는 예측을 가져온 실행의 로컬 UUID다 |
 
-[재사용 코드](../../../../src/eval/pipeline.py#L75)는 라벨 경로와 해시, 예측 해시를 먼저 확인한다.
-일부 이미지만 추론한 결과는 [전체 분할 검사](../../../../src/eval/inputs.py#L28)를 통과할 수 없다.
+[재사용 코드](../../../../src/eval/pipeline.py#L76)는 라벨 경로와 해시, 예측 해시를 먼저 확인한다.
+일부 이미지만 추론한 결과는 [전체 분할 검사](../../../../src/eval/inputs.py#L29)를 통과할 수 없다.
 새 `.hydra/config.yaml`에는 재집계 요청값이 남는다.
 실제 모델과 추론값은 `run.json`의 `model_id`와 `inference`에서 읽는다.
 Git과 라이브러리 버전은 재집계 시점에 기록한다.

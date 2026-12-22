@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.13"
+version: "0.0.0-draft.14"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/data/dvc-tracking.md", "../configs/eval/models.yaml"]
 created: 2026-12-11
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # 기준선 모델 5종의 첫 50에폭과 100에폭 연장 결과
@@ -97,7 +97,7 @@ D-FINE-S와 RF-DETR-S는 두 파일의 SHA-256이 같다.
 
 | 항목 | 값 |
 |---|---|
-| 학습 데이터 | [`detect-person-all-640`](../../../../data/processed/detect-person-all-640.dvc), 640×360 축소본 |
+| 학습 데이터 | [`detect-person-all-640`](../../../../data/processed/full/detect-person-all-640.dvc), 640×360 축소본 |
 | 원래 분할 | train 70,169장, val 15,055장, test 15,055장 |
 | 클래스 | `person` 1개 |
 | 시작 가중치 | 4종은 외부 COCO 원본, P2는 [YOLO9-S의 호환 가중치](../libreyolo/libreyolo-models.md#yolo9_p2-s-가중치-옮겨-받기) |

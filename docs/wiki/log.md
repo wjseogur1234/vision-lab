@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.110"
+version: "0.15.0-draft.111"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,11 @@ updated: 2026-12-22
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-22] schema | 가공 데이터 경로 분리
+
+- [전체 데이터와 표본](../../README.md#가공-데이터-경로)을 full과 smoke로 구분했다. 기존 루트 링크를 제거하고 학습 YAML과 검수 서비스의 마운트를 수정했다.
+- [DVC 복원 절차](specs/data/dvc-tracking.md#2분할-v2)와 [검증 기록](records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)에 경로 이관 전후의 해시를 구분했다.
 
 ## [2026-12-22] schema | 110 학습 라벨 보정 v3
 

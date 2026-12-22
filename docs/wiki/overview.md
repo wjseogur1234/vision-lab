@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.6.0-draft.46"
+version: "0.6.0-draft.47"
 tags: [overview]
 sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-11-16
@@ -110,13 +110,13 @@ flowchart LR
     SP --> SY[configs/prep/splits/<br/>*.splits.yaml<br/>사람이 검토]
     SY --> EX[extract_child_frames<br/>110 MP4만]
     DR --> EX
-    EX --> FR[data/processed/<br/>aihub110-frames/]
+    EX --> FR[data/processed/full/<br/>aihub110-frames/]
     SY --> BC[build_coco]
     MI --> BC
     FR --> BC
-    BC --> PD[data/processed/&lt;이름&gt;/<br/>configs/data/&lt;이름&gt;.yaml]
+    BC --> PD[data/processed/full/&lt;이름&gt;/<br/>configs/data/&lt;이름&gt;.yaml]
     PD --> RS[resize_dataset<br/>선택]
-    RS --> PR[data/processed/&lt;이름&gt;-640/<br/>SSD 해상도 축소본]
+    RS --> PR[data/processed/full/&lt;이름&gt;-640/<br/>SSD 해상도 축소본]
     PD --> TR[train]
     PR --> TR
     DR --> TR
@@ -183,7 +183,7 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 같은 장소의 이미지는 한 분할에만 들어간다.
 
 아래 표는 101 단독 데이터셋의 `v2` 분할이다.
-집계 출처는 `data/processed/person/metadata.yaml`이다.
+집계 출처는 `data/processed/full/person/metadata.yaml`이다.
 
 | 분할 | 장소 | 이미지 | 그중 배경 이미지 |
 |---|---:|---:|---:|
@@ -226,12 +226,12 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 - 라벨은 COCO JSON이다. 이유: [ADR-0001](specs/adr/adr-0001-coco-json-labels.md)
 - COCO의 `file_name`은 각 데이터셋의 이미지 루트 기준 상대 경로다.
   101 단독 데이터셋은 `data/raw/`를 기준으로 한다.
-- 해상도 축소본은 `data/processed/<이름>-640/`에 둔다. SSD에서 읽는다. ([ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md))
-- 가공 결과는 `data/processed/<이름>/`에 쓴다.
+- 해상도 축소본은 `data/processed/full/<이름>-640/`에 둔다. SSD에서 읽는다. ([ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md))
+- 실사용 데이터는 `data/processed/full/<이름>/`, 작동 확인용 표본은 `data/processed/smoke/<이름>/`에 쓴다.
 - LibreYOLO용 YAML은 `configs/data/<이름>.yaml`에 쓴다.
 - 분할 안(`*.splits.yaml`)은 git에 올린다.
 - 혼합 데이터셋은 `images/` 아래의 링크를 따라 읽는다. 해상도 축소본은 같은 구조의 복사본을 읽는다.
-- MP4만 있는 110 영상은 필요한 프레임만 `data/processed/aihub110-frames/`에 추출한다. ([ADR-0007](specs/adr/adr-0007-video-frames-image-root.md), 제안)
+- MP4만 있는 110 영상은 필요한 프레임만 `data/processed/full/aihub110-frames/`에 추출한다. ([ADR-0007](specs/adr/adr-0007-video-frames-image-root.md), 제안)
 - DVC는 가공 데이터셋과 YAML, `weights/`의 외부 원본 4개와 첫 50에폭 최고점 5개, 종료본 5개와 [연장 후 최고점 3개](specs/data/dvc-tracking.md#12-100에폭-최고점-복원)를 추적한다. DVC 원격 저장소는 아직 없다. ([dvc-tracking](specs/data/dvc-tracking.md))
 
 ## 5. 학습

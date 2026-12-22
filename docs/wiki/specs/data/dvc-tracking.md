@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.33"
+version: "0.0.0-draft.34"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
@@ -29,6 +29,12 @@ Git에는 `.dvc` 포인터를 올린다.
 > 2026-12-10에 `detect-person-all-640` 포인터 2개(`data/processed/`, `configs/data/`)를 확인해 반영했다.
 
 ## 1. 추적 대상
+
+전체 데이터와 포인터는 `data/processed/full/`에 둔다. 작동 확인용 표본은 `data/processed/smoke/`에 둔다.
+실제 데이터셋 이름은 유지하며 학습 YAML은 `configs/data/`에서 관리한다.
+루트 호환 링크는 사용하지 않는다. 데이터셋 내부의 이미지 공유 링크는 유지한다.
+가공본의 `metadata.yaml` 및 학습 YAML에서 경로를 고치면 DVC 해시가 달라진다.
+이전 실행은 당시 포인터와 해시를 기록하므로 해당 Git 버전과 함께 확인한다.
 
 [`-mini` 표본과 `-640` 해상도 축소본](../../GLOSSARY.md#가공-데이터셋)을 구분한다.
 표본은 이미지 수를 줄인다. 해상도 축소본은 모든 이미지를 유지한다.
@@ -88,16 +94,16 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 
 | 포인터 파일 | 대상 | 크기 |
 |---|---|---|
-| `data/processed/person.dvc` | 기준 데이터셋. 파일 6개 | 99,248,910 B |
-| `configs/data/person.yaml.dvc` | 기준 데이터셋 YAML | 284 B |
-| `data/processed/aihub101-ped.dvc` | AI Hub 101 가공 데이터. 파일 6개 | 99,248,980 B |
-| `configs/data/aihub101-ped.yaml.dvc` | AI Hub 101 데이터셋 YAML | 290 B |
-| `data/processed/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,863 B |
-| `configs/data/detect-person-all.yaml.dvc` | 혼합 데이터셋 YAML | 388 B |
-| `data/processed/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
-| `data/processed/detect-person-all-640.dvc` | SSD 640 해상도 축소본. 파일 100,287개 ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,425 B (약 10.5 GiB) |
-| `configs/data/detect-person-all-640.yaml.dvc` | 640 해상도 축소본 YAML | 408 B |
-| [detect-person-110-100k-640.dvc](../../../../data/processed/detect-person-110-100k-640.dvc) | 110 전용 v2가 공유하는 이미지 원본 포함. 파일 100,006개 | 11,685,555,408 B |
+| `data/processed/full/person.dvc` | 기준 데이터셋. 파일 6개 | 99,248,917 B |
+| `configs/data/person.yaml.dvc` | 기준 데이터셋 YAML | 289 B |
+| `data/processed/full/aihub101-ped.dvc` | AI Hub 101 가공 데이터. 파일 6개 | 99,248,987 B |
+| `configs/data/aihub101-ped.yaml.dvc` | AI Hub 101 데이터셋 YAML | 295 B |
+| `data/processed/full/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,875 B |
+| `configs/data/detect-person-all.yaml.dvc` | 혼합 데이터셋 YAML | 408 B |
+| `data/processed/full/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
+| `data/processed/full/detect-person-all-640.dvc` | SSD 640 해상도 축소본. 파일 100,287개 ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,437 B (약 10.5 GiB) |
+| `configs/data/detect-person-all-640.yaml.dvc` | 640 해상도 축소본 YAML | 428 B |
+| [detect-person-110-100k-640.dvc](../../../../data/processed/full/detect-person-110-100k-640.dvc) | 110 전용 v2가 공유하는 이미지 원본 포함. 파일 100,006개 | 11,685,555,413 B |
 
 - 기존 3분할의 기본 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
 - `detect-person-all`은 출처별 test JSON 2개가 더 있어 8개다.
@@ -169,21 +175,21 @@ docker compose run --rm lab sh -eu -c '
 
 ## 110 학습 라벨 보정 v3
 
-[110 v3](../../../../data/processed/detect-person-110-100k-640-2split-v3.dvc)는 v2의 이미지와 분할을 유지한다.
+[110 v3](../../../../data/processed/full/detect-person-110-100k-640-2split-v3.dvc)는 v2의 이미지와 분할을 유지한다.
 Train 70,000장에 275375–275386을 추가하고 이미지 66527의 264954를 제외했다.
 기존 275,373개 박스와 추가한 12개를 합쳐 275,385개다. Val 27,389장과 100,401개 박스는 동일하다.
 Train SHA-256 앞 12자리는 `171222ca2287`, Val은 `748a563912a4`다.
 전체 이미지에서 train과 val 사이에 동일한 SHA-256은 없었다.
 
-디렉터리 MD5 앞 12자리는 `e30ea2b942bd`다. v2와 같은 구성의 7개 파일에
+디렉터리 MD5 앞 12자리는 `cd0c1eb109cd`다. v2와 같은 구성의 7개 파일에
 `delta.csv`와 `removed.csv`를 더해 9개를 추적한다. [학습 YAML](../../../../configs/data/detect-person-110-100k-640-2split-v3.yaml.dvc)은 별도 포인터다.
 DVC 캐시와 [110 v2의 공유 이미지](#2분할-v2)를 준비한 빈 복구 환경에서 실행한다.
 
 ```bash
 docker compose run --rm lab sh -ec '
   name=detect-person-110-100k-640-2split-v3
-  dvc checkout "data/processed/$name.dvc" "configs/data/$name.yaml.dvc"
-  cd "data/processed/$name"
+  dvc checkout "data/processed/full/$name.dvc" "configs/data/$name.yaml.dvc"
+  cd "data/processed/full/$name"
   test -d ../detect-person-110-100k-640-2split-v2/images
   ln -sT ../detect-person-110-100k-640-2split-v2/images images
 '
@@ -205,8 +211,8 @@ docker compose run --rm lab sh -ec '
 
 | 가공본 | DVC 디렉터리 MD5 앞 12자 | 파일 수 | 이미지 위치 |
 |---|---|---:|---|
-| [혼합 v2](../../../../data/processed/detect-person-all-640-2split-v2.dvc) | `331af71b4754` | 7 | [혼합 원본](../../../../data/processed/detect-person-all-640.dvc) |
-| [110 v2](../../../../data/processed/detect-person-110-100k-640-2split-v2.dvc) | `f07edd010e15` | 7 | [110 원본](../../../../data/processed/detect-person-110-100k-640.dvc) |
+| [혼합 v2](../../../../data/processed/full/detect-person-all-640-2split-v2.dvc) | `c7cd16ea6711` | 7 | [혼합 원본](../../../../data/processed/full/detect-person-all-640.dvc) |
+| [110 v2](../../../../data/processed/full/detect-person-110-100k-640-2split-v2.dvc) | `89b7ba55db2f` | 7 | [110 원본](../../../../data/processed/full/detect-person-110-100k-640.dvc) |
 
 학습 YAML은 [혼합](../../../../configs/data/detect-person-all-640-2split-v2.yaml.dvc)과
 [110](../../../../configs/data/detect-person-110-100k-640-2split-v2.yaml.dvc)의 포인터에서 복원한다.
@@ -219,8 +225,8 @@ docker compose run --rm lab sh -ec '
 ```bash
 docker compose run --rm lab bash -eu -c '
 for base in detect-person-all-640 detect-person-110-100k-640; do
-  dir="data/processed/$base-2split-v2"
-  dvc checkout "data/processed/$base.dvc" "$dir.dvc" "configs/data/$base-2split-v2.yaml.dvc"
+  dir="data/processed/full/$base-2split-v2"
+  dvc checkout "data/processed/full/$base.dvc" "$dir.dvc" "configs/data/$base-2split-v2.yaml.dvc"
   if [ ! -e "$dir/images" ] && [ ! -L "$dir/images" ]; then
     ln -s "../$base/images" "$dir/images"
   fi
@@ -233,9 +239,9 @@ done'
 ```bash
 docker compose run --rm lab sh -ec '
 for base in detect-person-all-640 detect-person-110-100k-640; do
-  target="data/processed/$base-2split-v2/images"
+  target="data/processed/full/$base-2split-v2/images"
   test -d "$target"
-  test "$target" -ef "data/processed/$base/images"
+  test "$target" -ef "data/processed/full/$base/images"
   readlink -f "$target"
 done'
 ```
@@ -269,6 +275,8 @@ docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/run
 
 ## 3. 현재 상태
 
+- 2026-12-22에 full 데이터 9개와 학습 YAML 7개를 빈 작업 폴더에서 복원했다. 파일 203,725개의 SHA-256을 대조했다. 가중치 포인터 17개를 포함해 총 33개다.
+
 - 2026-12-21에 포인터 31개를 확인했다. 데이터 8개, YAML 6개, 가중치 17개다.
 - 전체 최고점 5개를 빈 작업 폴더에서 DVC로 복원했다. SHA-256이 원본과 모두 일치했다.
 
@@ -297,9 +305,9 @@ docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/run
 입력이 빠지거나 다른 이름의 데이터셋에 포인터가 없으면 `unknown`이다.
 이 대체값으로 DVC 복원 가능 여부를 판단할 수 없다.
 
-- `person`의 태그는 `a46ccda46855`다. `person-mini`는 `unknown`이다.
-- `detect-person-all`의 태그는 `b7dd7637b8be`다. `detect-person-all-mini`는 `unknown`이다.
-- `detect-person-all-640`의 태그는 `8ed478d6be04`다.
+- `person`의 태그는 `8798e7843585`다. `person-mini`는 `unknown`이다.
+- `detect-person-all`의 태그는 `4f795902b605`다. `detect-person-all-mini`는 `unknown`이다.
+- `detect-person-all-640`의 태그는 `269afce45384`다.
   폴더 이름을 바꾸면서 `metadata.yaml`의 `name`을 갱신했다. 이전 실행에는 당시 해시가 남는다.
   [필수 태그](../tracking/mlflow-tracking-spec.md#52-필수-tags)
 

@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.0.0-draft.30"
+version: "0.0.0-draft.31"
 tags: [evaluation, mlflow, fiftyone, outputs, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml"]
@@ -212,6 +212,10 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 
 ## 2분할 v2 검증 결과
 
+> [!note] 갱신됨 (2026-12-22)
+> 아래 표의 데이터 해시는 검사 당시 값이다. `data/processed/full/` 이관 후 혼합 v2는 `c7cd16ea6711`, 110 v2는 `89b7ba55db2f`다.
+> 메타데이터의 경로를 변경했다. 이미지와 라벨은 그대로다. [현재 포인터](../../specs/data/dvc-tracking.md#2분할-v2)에서 확인한다.
+
 이 절의 검사는 **학습 이미지가 검증셋에도 들어갔는지** 확인한다.
 두 v2 검증셋 각각을 실제 학습에 쓴 `detect-person-all-640`의 train 70,169장과 대조했다.
 110 전용 train 70,000장은 검수에만 썼다.
@@ -232,10 +236,10 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 | 학습셋과 같은 파일 / 같은 픽셀 / 엄격한 유사 쌍 | 0 / 0 / 0 | 0 / 0 / 0 |
 | `dataset_hash` / `split_hash` | `331af71b4754` / `c3272ee7bbd5` | `f07edd010e15` / `a1a87d245417` |
 | val 라벨 SHA-256 앞 12자 | `9f636cd5c8d4` | `748a563912a4` |
-| 메타데이터 생성 내역 | [혼합](../../../../data/processed/metadata/detect-person-all-640-2split-v2/build.json) | [110](../../../../data/processed/metadata/detect-person-110-100k-640-2split-v2/build.json) |
+| 메타데이터 생성 내역 | [혼합](../../../../data/processed/full/metadata/detect-person-all-640-2split-v2/build.json) | [110](../../../../data/processed/full/metadata/detect-person-110-100k-640-2split-v2/build.json) |
 | 데이터 검사 | [혼합](../../../../outputs/data/val/detect-person-all-640-2split-v2/report.json) | [110](../../../../outputs/data/val/detect-person-110-100k-640-2split-v2/report.json) |
 | 학습셋 대조 | [혼합](../../../../outputs/data/val/detect-person-all-640-2split-v2/leakage-check.json) | [110](../../../../outputs/data/val/detect-person-110-100k-640-2split-v2/leakage-check.json) |
-| 제외 근거 | [혼합](../../../../data/processed/detect-person-all-640-2split-v2/exclusions.csv) | [110](../../../../data/processed/detect-person-110-100k-640-2split-v2/exclusions.csv) |
+| 제외 근거 | [혼합](../../../../data/processed/full/detect-person-all-640-2split-v2/exclusions.csv) | [110](../../../../data/processed/full/detect-person-110-100k-640-2split-v2/exclusions.csv) |
 
 혼합 val은 30,110 − 304 − 76 = 29,730장이다.
 110 전용 val은 30,000 − 2,048 − 563 = 27,389장이다.
@@ -309,7 +313,7 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 | 혼합 v2의 110 | 3,876 | 13,626 | 158 | 전부 `missing` |
 | 110 전용 v2 | 27,389 | 100,401 | 0 | 전부 `missing` |
 
-- 출처와 배경 여부는 [혼합](../../../../data/processed/metadata/detect-person-all-640-2split-v2/images.csv)과 [110 전용](../../../../data/processed/metadata/detect-person-110-100k-640-2split-v2/images.csv)의 `source`, `presence`로 구분했다.
+- 출처와 배경 여부는 [혼합](../../../../data/processed/full/metadata/detect-person-all-640-2split-v2/images.csv)과 [110 전용](../../../../data/processed/full/metadata/detect-person-110-100k-640-2split-v2/images.csv)의 `source`, `presence`로 구분했다.
 - 110 전용 val에서도 사람이 있는 장면의 FP는 셀 수 있다.
   배경 이미지 오검출률은 분모가 0이므로 산출할 수 없다. 혼합 v2의 110 배경 158장을 별도로 본다.
 - 101에는 명시적인 야간 범주가 없다. 110의 파일명 시각으로 주야간을 추정하지 않는다.
@@ -416,7 +420,7 @@ TASK-01은 데이터 품질을 검증한다. TASK-05는 메타데이터를 만�
 > 기존 표는 두 수가 뒤바뀌어 있었다. 총 27쌍은 같다.
 > 원본 3분할은 유지하고 [별도 검증셋](#2분할-v2-검증-결과)을 만들었다.
 
-### 2.2 메타데이터 분포 (`data/processed/metadata/detect-person-all-640/`)
+### 2.2 메타데이터 분포 (`data/processed/full/metadata/detect-person-all-640/`)
 
 `manifest.csv`, COCO JSON, AI Hub 101 원본 JSON `meta`를 합쳐 `images.csv`(100,279행)와 `objects.csv`(330,586행)를 만들었다.
 AI Hub 101 86,181장 전부 원본 `meta` 보강에 성공했다(`raw_meta=used`, 5개 무결성 검사 통과).

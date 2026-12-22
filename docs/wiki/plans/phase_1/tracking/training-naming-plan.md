@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.12"
+version: "0.0.0-draft.13"
 status: 완료
 tags: [training, mlflow, dvc, hydra]
 phase: [1]
 sources: ["wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
 created: 2026-12-06
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # 학습 이름 규칙 2차 구현과 검증
@@ -108,8 +108,8 @@ docker compose run --rm lab tail -n 1 "$R/progress.json"
 ```bash
 docker compose run --rm lab python scripts/data/build_coco.py name=person-v3
 docker compose run --rm lab python scripts/data/build_coco.py name=person-v3-mini fraction=0.065
-docker compose run --rm lab dvc add data/processed/person-v3 configs/data/person-v3.yaml
-docker compose run --rm lab dvc status data/processed/person-v3.dvc configs/data/person-v3.yaml.dvc
+docker compose run --rm lab dvc add data/processed/full/person-v3 configs/data/person-v3.yaml
+docker compose run --rm lab dvc status data/processed/full/person-v3.dvc configs/data/person-v3.yaml.dvc
 ```
 
 기존 v2와 새 기준 데이터의 `metadata.yaml`에서 `summary` 전체가 일치했다.
