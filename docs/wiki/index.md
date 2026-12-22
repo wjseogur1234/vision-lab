@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.63"
+version: "0.8.0-draft.64"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -71,7 +71,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 
 ### 데이터
 - [raw-manifest](specs/data/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
-- [dvc-tracking](specs/data/dvc-tracking.md) — 2분할 v2와 공유 이미지 복원, 외부 원본과 첫 50에폭·전체 100에폭 최고점 및 학습 종료본 복원
+- [dvc-tracking](specs/data/dvc-tracking.md) — 2분할 v2와 [110 보정 v3](specs/data/dvc-tracking.md#110-학습-라벨-보정-v3), 공유 이미지 복원, 외부 원본과 첫 50에폭·전체 100에폭 최고점 및 학습 종료본 복원
 - [metadata-schema](specs/data/metadata-schema.md) — 이미지·정답 상자별 메타데이터, 비교용 생성 기록과 해시
 
 ### 학습

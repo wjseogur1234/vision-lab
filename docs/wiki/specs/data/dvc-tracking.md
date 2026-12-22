@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.32"
+version: "0.0.0-draft.33"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
@@ -166,6 +166,36 @@ docker compose run --rm lab sh -eu -c '
     2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt.dvc
 '
 ```
+
+## 110 학습 라벨 보정 v3
+
+[110 v3](../../../../data/processed/detect-person-110-100k-640-2split-v3.dvc)는 v2의 이미지와 분할을 유지한다.
+Train 70,000장에 275375–275386을 추가하고 이미지 66527의 264954를 제외했다.
+기존 275,373개 박스와 추가한 12개를 합쳐 275,385개다. Val 27,389장과 100,401개 박스는 동일하다.
+Train SHA-256 앞 12자리는 `171222ca2287`, Val은 `748a563912a4`다.
+전체 이미지에서 train과 val 사이에 동일한 SHA-256은 없었다.
+
+디렉터리 MD5 앞 12자리는 `e30ea2b942bd`다. v2와 같은 구성의 7개 파일에
+`delta.csv`와 `removed.csv`를 더해 9개를 추적한다. [학습 YAML](../../../../configs/data/detect-person-110-100k-640-2split-v3.yaml.dvc)은 별도 포인터다.
+DVC 캐시와 [110 v2의 공유 이미지](#2분할-v2)를 준비한 빈 복구 환경에서 실행한다.
+
+```bash
+docker compose run --rm lab sh -ec '
+  name=detect-person-110-100k-640-2split-v3
+  dvc checkout "data/processed/$name.dvc" "configs/data/$name.yaml.dvc"
+  cd "data/processed/$name"
+  test -d ../detect-person-110-100k-640-2split-v2/images
+  ln -sT ../detect-person-110-100k-640-2split-v2/images images
+'
+```
+
+새로 생성할 때는 v3 폴더와 학습 YAML이 없는 환경에서
+`docker compose run --rm lab python scripts/data/review_train.py`를 실행한다.
+[설정](../../../../configs/prep/review_train.yaml)의 검수표 경로에 승인된 두 CSV가 필요하다.
+[변환 코드](../../../../src/data/review_train.py)는 두 표와 원본 라벨 해시를 대조한 후
+학습 라벨, 이미지별 인원 수와 요약을 갱신하고 val 파일은 그대로 복사한다.
+생성 시각이 메타데이터에 포함되므로 기존 버전의 바이트 단위 복원에는 DVC를 사용한다.
+[검수 화면](../../../../README.md#보정된-v3-확인)에서 보정 이미지를 확인한다.
 
 ## 2분할 v2
 

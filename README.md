@@ -416,6 +416,22 @@ FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 
 
 ## AI Hub 110 검수 화면
 
+### 보정된 v3 확인
+
+[110 v3 복원과 생성](docs/wiki/specs/data/dvc-tracking.md#110-학습-라벨-보정-v3) 후 검수 서비스를 전환한다.
+
+```bash
+REVIEW_DATASET=detect-person-110-100k-640-2split-v3 docker compose up -d --no-deps fiftyone
+```
+
+[FiftyOne v3](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v3)에서
+저장 뷰 `corrected`를 열면 보정된 학습 이미지 12장이 보인다.
+추가 박스는 `ground_truth`에 포함된다. 이미지 66527에는 264954를 제외하고 275375를 넣었다.
+`candidates`와 `added_v1`은 v2 검수 화면에서 확인한다.
+학습에 적용하려면 학습 명령에 `data=detect-person-110-100k-640-2split-v3`를 명시한다.
+
+### 기존 v2 검수 이력
+
 `detect-person-110-100k-640`의 이미지와 `detect-person-110-100k-640-2split-v2`의 train·val 라벨을 연결한다.
 검수 기록은 `outputs/data/train/detect-person-110-100k-640/train-review-v1/`의
 `groups.csv`, `reviewed.csv`, `delta.csv`를 사용한다.
@@ -441,7 +457,8 @@ docker compose logs -f fiftyone
 가져온 라벨은 Docker 볼륨 `fiftyone-state`에 남는다. 재시작하면 저장된 데이터를 다시 연다.
 입력 폴더가 없으면 서비스가 시작되지 않는다. Docker가 빈 폴더를 대신 만들지 않는다.
 
-저장할 때 COCO 분할 파일, 검수 CSV 3개, 예상 건수의 해시를 함께 기록한다.
+v2는 COCO 분할 파일, 검수 CSV 3개와 선택적 제외표 `removed.csv`, 예상 건수의 해시를 기록한다.
+v3는 보정이 끝난 COCO 분할 파일과 예상 건수만 검사한다.
 재시작할 때 해시나 건수가 다르면 App을 띄우지 않고 멈춘다. 검수 태그와 수정이 지워지므로 자동으로 다시 만들지 않는다.
 
 > [!warning] 검수 DB를 다시 만들면 기존 검수 태그와 수정 내용이 사라진다.
@@ -461,7 +478,7 @@ docker compose --profile review run --rm --service-ports fiftyone python /review
 train 70,000장과 val 27,389장을 표시한다.
 2026-12-20에 이전 3분할 DB를 활성 목록에서 제거했다. 이관용 백업은 삭제했다.
 기존 검수표는 train 라벨 해시가 일치할 때만 연결한다.
-해당 버전의 로컬 평가가 없어도 정답과 학습 검수 후보를 열 수 있다.
+해당 버전의 로컬 평가가 없어도 정답을 열 수 있다.
 
 `/eval`은 `outputs/runs/detect`에 읽기 전용으로 연결한다.
 완료한 `kind=eval` 중 110 검증 분할의 이름, 라벨 해시, 이미지 수, conf 0.25, IoU 0.50이 맞는 실행을 읽는다.

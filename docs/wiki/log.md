@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.109"
+version: "0.15.0-draft.110"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,11 @@ updated: 2026-12-22
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-22] schema | 110 학습 라벨 보정 v3
+
+- [110 v3](specs/data/dvc-tracking.md#110-학습-라벨-보정-v3)에 학습 박스 12개 추가와 1개 삭제를 반영했다. v2 검증 라벨을 유지하고 DVC에서 10개 파일을 복원해 대조했다.
+- [FiftyOne](../../README.md#보정된-v3-확인)에 검수 이력과 보정된 정답을 따로 조회하는 방법을 기록했다.
 
 ## [2026-12-22] schema | 학습 최고점 복원과 MLflow 중복 가중치 정리
 
