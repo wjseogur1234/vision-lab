@@ -1,6 +1,7 @@
 """실행 기록에서 CSV를 만든다. 연구자가 작성한 Markdown에는 덮어쓰지 않는다."""
 
 import fcntl
+import logging
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -72,6 +73,14 @@ def refresh_index(root: Path) -> Path:
         note = root / "EXPERIMENTS.md"
         if not note.exists():
             note.write_text("# 실험 기록\n\n[실행 목록](experiments.csv)\n", encoding="utf-8")
+        if root.name == "detect" and root.parent.name == "runs":
+            # 보고서 생성 오류가 학습과 평가의 저장 상태를 바꾸지 않도록 격리한다.
+            try:
+                from tracking.dataset_reports import publish_reports
+
+                publish_reports(root, rows)
+            except Exception:
+                logging.getLogger(__name__).exception("데이터셋 보고서 갱신 실패")
         return target
     finally:
         os.close(fd)
