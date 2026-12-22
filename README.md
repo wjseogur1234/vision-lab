@@ -396,7 +396,29 @@ MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epo
 [실행 목록](outputs/runs/detect/experiments.csv) · [실험 기록](outputs/runs/detect/EXPERIMENTS.md) · [평가 보고서](docs/wiki/records/experiments/baseline-evaluation-report.md)
 
 예를 들어 YOLOX-S의 [실행 정보](outputs/runs/detect/2026-12-08-15-11-23-000000/run.json)에서
-학습 데이터 버전과 재개 이력을 확인할 수 있다. CSV만 다시 만들려면 아래 명령을 실행한다.
+학습 데이터 버전과 재개 이력을 확인할 수 있다.
+
+### 데이터셋별 평가 색인
+
+[전체 색인](outputs/reports/index.md)에서 평가 또는 비교 실행이 있는 데이터셋을 고른다.
+검출 실행의 `run.json`을 저장할 때 `experiments.csv`와 함께 자동 갱신한다.
+원본 실행과 수동 문서 `EXPERIMENTS.md`는 그대로 둔다.
+
+| `outputs/reports/` 아래 경로 | 내용 |
+|---|---|
+| `<dataset>/summary.csv` | 반복 실행과 실패를 포함한 평가 이력, 가중치 해시, 평가 조건, 지연 시간, 실행 경로 |
+| `<dataset>/leaderboard.md` | 데이터 버전, 분할, 정답 및 평가 조건별로 mAP@50이 높은 순서 |
+| `<dataset>/metadata.md` | 출처·시간대·날씨별 AP50과 전체 대비 차이, 정밀도, 재현율, 오검출과 미검출, 검수 사례 링크 |
+| `<dataset>/comparison.md` | 완료된 비교 실행의 AP50, AP50–95, 정밀도와 재현율 변화(%p), 오검출과 미검출 변화(건) |
+| `cross-dataset/generalization.csv` | 같은 모델 ID, 가중치 해시, 분할명과 평가 조건별 AP50, AP50–95 및 실행명 |
+
+CSV에서 AP와 재현율은 0~1 단위다. 데이터셋 간 표에는 버전별로 가장 최근에 완료된
+유효한 평가를 싣는다. 가중치나 평가 조건의 출처가 부족하면 이 표에서 제외한다.
+진행 중이거나 실패·무효 처리된 실행은 순위에서 제외한다.
+`report_status=unavailable`은 지표 파일이 없거나 검증에 실패한 경우다.
+자동 생성 폴더의 `.auto-index`는 유지한다. 이 표시가 없는 기존 비어 있지 않은 데이터셋 폴더는 건너뛴다.
+
+아래 명령은 추론을 다시 실행하지 않고 저장된 기록에서 전체 색인을 복원한다.
 
 ```bash
 docker compose run --rm lab python scripts/eval/index_runs.py
