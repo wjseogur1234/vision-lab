@@ -23,7 +23,12 @@ data/interim/*
 !data/interim/.gitkeep
 # ?*는 파일 이름을 한 글자 이상 요구한다. DVC가 상위 폴더를 건너뛰지 않게 한다.
 data/processed/?*
-!data/processed/*.dvc
+!data/processed/full/
+data/processed/full/*
+!data/processed/full/*.dvc
+!data/processed/smoke/
+data/processed/smoke/*
+!data/processed/smoke/*.dvc
 configs/data/*.yaml
 
 # 공식 배포 파일은 weights/에 둔다. Git에는 DVC 포인터만 올린다.

@@ -8,6 +8,8 @@ from pathlib import Path
 
 from omegaconf import DictConfig, OmegaConf
 
+from utils.dataset_paths import SCOPES
+
 CONFIG_PATH = "../../configs/prep"
 TRAIN_CONFIG_PATH = "../../configs/train"
 INFERENCE_CONFIG_PATH = "../../configs/infer"
@@ -54,6 +56,8 @@ def setup_logging(level="INFO", levels=None):
 def resolve_config(cfg: DictConfig) -> dict:
     """보간을 마친 설정으로 로그를 초기화한다. 실행 기록에 쓸 설정은 보존한다."""
     config = OmegaConf.to_container(cfg, resolve=True)
+    if "dataset_scope" in config and config["dataset_scope"] not in SCOPES:
+        raise ValueError("dataset_scope는 full 또는 smoke여야 합니다.")
     setup_logging(config["log_level"], config["log_levels"])
     return config
 

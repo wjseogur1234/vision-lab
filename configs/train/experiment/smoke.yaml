@@ -2,6 +2,7 @@
 defaults:
   - override /tracking: none
 
+# configs/data/person-mini-2split.yaml → data/processed/smoke/person-mini-2split
 data: person-mini-2split
 purpose: smoke
 train:

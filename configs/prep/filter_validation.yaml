@@ -3,7 +3,8 @@ defaults:
   - /../common@_here_
   - _self_
 
+dataset_scope: full
 dataset: detect-person-all-640-2split
-source: data/processed/${dataset}
+source: data/processed/${dataset_scope}/${dataset}
 config_dir: configs/data
 policy: configs/prep/exclusions/aihub110-duplicates-v1.yaml

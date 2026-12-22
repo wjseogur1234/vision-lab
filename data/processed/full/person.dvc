@@ -1,0 +1,6 @@
+outs:
+- md5: 8798e784358558f262dd4c5c906efeb5.dir
+  size: 99248917
+  nfiles: 6
+  hash: md5
+  path: person

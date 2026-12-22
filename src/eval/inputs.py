@@ -6,6 +6,7 @@ from pathlib import Path
 
 from infer.schema import ImagePrediction, read_predictions_jsonl
 from tracking.layout import evaluation
+from utils.dataset_paths import recorded_path
 from utils.file_io import read_json, sha256_file
 
 
@@ -75,7 +76,7 @@ def load_evaluation_inputs(
     run_dir: Path, repo_dir: Path, dataset_dir: Path, record: dict
 ) -> EvaluationInputs:
     """실행에 사용한 라벨과 예측을 읽는다."""
-    annotation_path = repo_dir / record["annotation_file"]
+    annotation_path = recorded_path(record["annotation_file"], repo_dir)
     if not annotation_path.is_file():
         annotation_path = dataset_dir / "annotations" / f"{record['split']}.json"
     coco_doc = read_json(annotation_path)

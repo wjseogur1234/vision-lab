@@ -2,6 +2,6 @@ defaults:
   - /../common@_here_
   - _self_
 
-source: data/processed/detect-person-110-100k-640-2split-v2
+source: data/processed/full/detect-person-110-100k-640-2split-v2
 audit: outputs/data/train/detect-person-110-100k-640/train-review-v1
 config_dir: configs/data

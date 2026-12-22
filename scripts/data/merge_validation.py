@@ -4,17 +4,21 @@ import argparse
 from pathlib import Path
 
 from data.merge_validation import convert_dataset
+from utils.dataset_paths import SCOPES, dataset_path
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scope", choices=SCOPES, help="기본값은 mini 표본이면 smoke, 나머지는 full")
     parser.add_argument("datasets", nargs="+", help="data/processed 아래의 원본 이름")
     args = parser.parse_args()
     for name in args.datasets:
-        if name != Path(name).name or name in ("", ".."):
-            parser.error(f"잘못된 데이터셋 이름: {name}")
+        try:
+            source = dataset_path(name, args.scope)
+        except ValueError as error:
+            parser.error(str(error))
         summary = convert_dataset(
-            Path("data/processed") / name, Path("configs/data"), Path("configs/prep/splits")
+            source, Path("configs/data"), Path("configs/prep/splits")
         )
         print(name, summary, flush=True)
 

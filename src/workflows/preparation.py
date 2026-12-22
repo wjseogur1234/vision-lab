@@ -130,6 +130,7 @@ def build_coco_dataset(
     seed: int,
     manifest_fields: list[str],
     issue_fields: list[str],
+    frames_root: Path | None = None,
     overwrite: bool = False,
     splits_file: str | None = None,
     command: str = "",
@@ -159,13 +160,13 @@ def build_coco_dataset(
         background_ratio,
         fraction,
         seed,
-        frames_root=output_dir,
+        frames_root=frames_root or output_dir,
     )
     manifest_fields, issue_fields, image_sources, image_root = build_coco.dataset_layout(
         split_plan,
         source_info,
         raw_dir,
-        output_dir,
+        frames_root or output_dir,
         destination,
         manifest_fields,
         issue_fields,

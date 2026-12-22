@@ -10,6 +10,7 @@ from pathlib import Path
 import yaml
 
 from tracking.rundir import read_record
+from utils.dataset_paths import recorded_path
 from utils.file_io import read_yaml, sha256_file
 
 logger = logging.getLogger(__name__)
@@ -126,7 +127,7 @@ def _dvc_reference(folder: Path, repo: Path) -> dict:
 
 def dataset_info(folder: Path, repo: Path, tags: dict) -> dict:
     """DVC 포인터와 실제 라벨, 공유 이미지의 원본을 구분해 추적한다."""
-    folder = folder.resolve()
+    folder = recorded_path(folder, repo).resolve()
     reference = _dvc_reference(folder, repo)
     images = folder / "images"
     if images.is_symlink() and images.resolve().parent != folder:
@@ -144,6 +145,7 @@ def dataset_info(folder: Path, repo: Path, tags: dict) -> dict:
 
 
 def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
+    dataset_dir = recorded_path(dataset_dir, repo_dir)
     meta_path = dataset_dir / "metadata.yaml"
     metadata = {}
     if meta_path.is_file():

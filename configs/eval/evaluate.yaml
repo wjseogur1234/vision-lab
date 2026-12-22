@@ -6,7 +6,7 @@ defaults:
   - _self_
 
 run_dir: null
-metadata_dir: data/processed/metadata/${dataset}
+metadata_dir: data/processed/${dataset_scope}/metadata/${dataset}
 
 eval:
   conf_fixed: 0.25

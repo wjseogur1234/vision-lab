@@ -19,6 +19,7 @@ from infer.schema import prediction_options
 from tracking import common, layout, provenance, rundir, session
 from tracking import eval as eval_tracking
 from tracking.eval import record_mlflow
+from utils.dataset_paths import recorded_path
 from utils.file_io import read_json, sha256_file, write_yaml
 
 logger = logging.getLogger(__name__)
@@ -85,7 +86,7 @@ def _evaluation_directory(
         override = options.get("override_best_conf")
         eval_metrics.validate_best_conf(split, float(override) if override is not None else None)
         expected = Path(config["dataset_dir"]) / "annotations" / f"{split}.json"
-        stored = repo_dir / previous["annotation_file"]
+        stored = recorded_path(previous["annotation_file"], repo_dir)
         if stored.resolve() != expected.resolve():
             raise ValueError(f"추론과 평가 데이터셋이 다릅니다: {stored} / {expected}")
         if previous.get("annotation_sha256") != provenance.short_sha256(expected):
@@ -105,6 +106,7 @@ def _evaluation_directory(
             "source_model", "annotation_file", "annotation_sha256", "dataset", "dataset_source",
             "dataset_hash", "split", "split_hash", "inference", "inference_summary", "predictions_sha256",
         ) if key in previous}
+        record["annotation_file"] = rundir.relative_path(expected, repo_dir)
         current = provenance.collect(Path(config["dataset_dir"]), repo_dir)
         for key in ("git_commit", "git_dirty", "git_branch"):
             record[key] = current[key]

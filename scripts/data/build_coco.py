@@ -6,6 +6,7 @@ from hydra.core.hydra_config import HydraConfig
 from scripts._common import CONFIG_PATH, command_line, exit_on_error, prep_options
 from tqdm.contrib.logging import logging_redirect_tqdm
 
+from utils.dataset_paths import dataset_scope
 from workflows.preparation import InvalidPreparationOptions, build_coco_dataset
 
 logger = logging.getLogger(__name__)
@@ -25,8 +26,15 @@ def _split_plan_path() -> str | None:
 
 @hydra.main(version_base=None, config_path=CONFIG_PATH, config_name="build_coco")
 def main(cfg):
-    paths = ("manifest", "raw_dir", "output_dir", "config_dir")
+    overrides = {arg.split("=", 1)[0] for arg in HydraConfig.get().overrides.task}
+    scope = dataset_scope(cfg.name)
+    if "dataset_scope" not in overrides:
+        cfg.dataset_scope = scope
+    paths = ("manifest", "raw_dir", "output_dir", "config_dir", "frames_root")
     options = prep_options(cfg, paths=paths)
+    options.pop("dataset_scope")
+    if "output_dir" in overrides and "frames_root" not in overrides:
+        options["frames_root"] = options["output_dir"]
     with (
         exit_on_error(logger, usage_errors=(InvalidPreparationOptions,)),
         logging_redirect_tqdm(),

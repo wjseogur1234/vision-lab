@@ -17,5 +17,5 @@ include_batch: true
 device: cpu
 # images에 직접 지정하면 검증셋 대신 해당 이미지들로 원본과 대조한다.
 verification:
-  dataset_dir: data/processed/detect-person-all-640-2split-v2
+  dataset_dir: data/processed/full/detect-person-all-640-2split-v2
   images: []
