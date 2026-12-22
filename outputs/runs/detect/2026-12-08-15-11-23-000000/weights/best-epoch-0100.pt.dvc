@@ -1,0 +1,49 @@
+outs:
+- md5: 4217b2129a91dec12f53ef99b9704ded
+  size: 107872329
+  hash: md5
+  path: best-epoch-0100.pt
+desc: 전체 100에폭 중 검증 mAP50-95 최고점인 90에폭 보존본
+meta:
+  model_id: yolox-s.ac01bdb4.best100
+  architecture: yolox-s
+  role: finetuned
+  source:
+    run_id: ac01bdb4-d9cb-490c-9e0e-6421dfdf79f9
+    run_dir: outputs/runs/detect/2026-12-08-15-11-23-000000
+    checkpoint: weights/best.pt
+    preserved_path: outputs/runs/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0100.pt
+    checkpoint_epoch_index: 89
+    is_ema_weights: true
+    sha256: 061e6ceaeaa70b152565c2d7da641460b7927a0aedf65a4d4f3f577fb4cbe147
+    mlflow_run_id: d97b9359e3cb4820bc896de87bcdb443
+    epoch: 90
+    best_epoch: 90
+  selection:
+    metric: val_map50_95
+    max_epoch: 100
+  initial_weights:
+    dataset: COCO
+    num_classes: 80
+    model_id: yolox-s.pretrained
+    path: weights/LibreYOLOXs.pt
+    sha256: e02339e14e246c4f0dd587dea1f359da4e1cfdbea4307f13f70afa0c5e1b1906
+  training:
+    dataset: detect-person-all-640
+    libreyolo_version: 1.8.0
+    seed: 0
+    imgsz: 640
+    batch: 16
+    optimizer: sgd
+    classes:
+    - person
+    num_classes: 1
+    checkpoint_names:
+      0: person
+    class_mapping:
+    - name: person
+      source_index: 0
+      output_index: 0
+      category_id: 1
+  pretraining_epochs: null
+  finetuning_epochs: 90

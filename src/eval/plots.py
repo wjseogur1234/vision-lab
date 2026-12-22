@@ -6,6 +6,8 @@ from pathlib import Path
 
 import matplotlib
 
+from tracking import layout
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -24,7 +26,7 @@ def save_training_curves(run: Path) -> None:
             points = [(r["epoch"], r[metric]) for r in rows if r.get(metric) is not None]
         if not points:
             continue
-        folder = run / "artifacts/figures"
+        folder = layout.artifacts(run) / "figures"
         folder.mkdir(parents=True, exist_ok=True)
         fig, ax = plt.subplots(figsize=(7, 4), dpi=125, layout="constrained")
         ax.plot(*zip(*points), color="#116e76", marker="o" if len(points) < 25 else None)

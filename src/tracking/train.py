@@ -24,7 +24,7 @@ class TaggedMLflowLogger(MLflowLogger):
         experiment_name: str | None = None,
         run_name: str | None = None,
         log_artifacts: bool = True,
-        log_checkpoints: bool = True,
+        log_checkpoints: bool = False,
         log_system_metrics: bool | None = None,
         tags: dict[str, str] | None = None,
         config: dict | None = None,
@@ -189,6 +189,17 @@ class TaggedMLflowLogger(MLflowLogger):
             mlflow.end_run(status="FINISHED")
             self._run_active = False
 
+    def upload_final_artifacts(self, run_id: str, run_dir: Path) -> None:
+        """학습기 종료 후 확정된 파일을 원래 Run에 올린다."""
+        if not self.log_artifacts:
+            return
+        client = mlflow.MlflowClient(tracking_uri=self.tracking_uri)
+        client.log_artifact(run_id, str(run_dir / "run.json"))
+        for name in ("loss_curve.png", "val_ap_curve.png"):
+            path = layout.artifacts(run_dir) / "figures" / name
+            if path.is_file():
+                client.log_artifact(run_id, str(path), artifact_path="figures")
+
     def mark_failed(self, status: str = "failed") -> None:
         if not self._run_active:
             return
@@ -283,7 +294,7 @@ def make_loggers(
                 experiment_name=experiment,
                 run_name=run_name,
                 log_artifacts=bool(options.get("log_artifacts", True)),
-                log_checkpoints=bool(options.get("log_checkpoints", True)),
+                log_checkpoints=options.get("log_checkpoints") is True,
                 log_system_metrics=options.get("log_system_metrics"),
                 tags=merged_tags,
                 config=config,

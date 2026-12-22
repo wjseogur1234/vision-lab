@@ -128,5 +128,12 @@ def evaluation(run: Path) -> Path:
     return run / "evaluation" if (run / "metadata").is_dir() else run
 
 
+def artifacts(run: Path) -> Path:
+    """구형 evaluation/ 폴더를 넘겨도 실행 루트에서 파생 파일을 관리한다."""
+    if run.name == "evaluation" and (run.parent / "metadata").is_dir():
+        run = run.parent
+    return run / "artifacts"
+
+
 def metadata(run: Path) -> Path:
     return run / "metadata" if (run / "metadata").is_dir() else run

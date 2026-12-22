@@ -70,6 +70,7 @@ def _run_attempt(
     attempt: dict,
     *,
     overrides: list[str] | None = None,
+    resume_log_checkpoints: bool = False,
     save_curves: Callable[[Path], None] | None = None,
 ) -> dict:
     checkpoint = attempt.get("checkpoint")
@@ -123,8 +124,13 @@ def _run_attempt(
             rundir.write_record(run_dir, record)
 
         changes = attempt.get("config_changes") or {}
+        logging_config = config
+        if checkpoint is not None:
+            # 이번 호출의 업로드 선택을 학습 설정 스냅샷에 덮어쓰지 않는다.
+            tracking = {**config["tracking"], "log_checkpoints": resume_log_checkpoints}
+            logging_config = {**config, "tracking": tracking}
         loggers = train_tracking.make_run_loggers(
-            config,
+            logging_config,
             repo_dir=repo_dir,
             run_dir=run_dir,
             dataset_dir=dataset_dir,
@@ -178,7 +184,12 @@ def run_training(
 ) -> dict:
     """재개할 때는 기존 실행 폴더에서 학습 설정을 읽는다."""
     if config.get("resume") is not None:
-        return run_resume(config["resume"], overrides, repo_dir, save_curves=save_curves)
+        # 재개 시 과거 설정의 true를 되살리지 않는다. 업로드는 이번 호출에서 선택한다.
+        resume_args = [arg for arg in overrides if not arg.startswith("tracking.log_checkpoints=")]
+        return run_resume(
+            config["resume"], resume_args, repo_dir, save_curves=save_curves,
+            log_checkpoints=config.get("tracking", {}).get("log_checkpoints") is True,
+        )
     return run_new(
         config, overrides, repo_dir,
         sweep_id=sweep_id, hydra_job_num=hydra_job_num, save_curves=save_curves,
@@ -246,6 +257,7 @@ def run_resume(
     repo_dir: Path,
     *,
     save_curves: Callable[[Path], None] | None = None,
+    log_checkpoints: bool = False,
 ) -> dict:
     """중단된 학습을 잇는다.
 
@@ -260,5 +272,6 @@ def run_resume(
             extension=resume.extension_record(state, repo_dir),
         )
         return _run_attempt(
-            state.config, repo_dir, state.run_dir, state.record, attempt, save_curves=save_curves
+            state.config, repo_dir, state.run_dir, state.record, attempt,
+            resume_log_checkpoints=log_checkpoints, save_curves=save_curves,
         )

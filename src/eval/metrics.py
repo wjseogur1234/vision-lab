@@ -26,6 +26,7 @@ from eval.schema import (
     PR_FIELDS,
 )
 from infer.schema import Detection, ImagePrediction
+from tracking import layout
 from tracking.schema import COCO_KEYS, COCO_SIZE_BY_KEY
 from utils.boxes import compute_iou_matrix
 from utils.file_io import write_csv, write_json, write_jsonl
@@ -553,26 +554,21 @@ def _write_metric_files(
         {"gt_class": "background", "pred_person": fixed["fp"], "pred_background": ""},
     ]
     write_csv(
-        output_dir / "confusion_matrix.csv",
+        layout.artifacts(output_dir) / "confusion_matrix.csv",
         CONFUSION_FIELDS,
         cm_rows,
         extrasaction="ignore",
     )
 
-    curves_dir = output_dir / "curves"
+    curves_dir = layout.artifacts(output_dir) / "curves"
     write_csv(curves_dir / "pr.csv", PR_FIELDS, curves.pr, extrasaction="ignore")
     write_csv(curves_dir / "f1_conf.csv", CONF_SWEEP_FIELDS, curves.f1_conf, extrasaction="ignore")
     write_csv(
         curves_dir / "iou_sweep.csv", IOU_SWEEP_FIELDS, curves.iou_sweep, extrasaction="ignore"
     )
-    figures = curves_dir
-    if (output_dir / ".hydra").is_dir():
-        figures = output_dir
-        save_confusion_plot(figures, fixed)
-    elif output_dir.name == "evaluation" and (output_dir.parent / "metadata").is_dir():
-        figures = output_dir.parent / "artifacts/figures"
-        figures.mkdir(parents=True, exist_ok=True)
-        save_confusion_plot(figures, fixed)
+    figures = layout.artifacts(output_dir) / "figures"
+    figures.mkdir(parents=True, exist_ok=True)
+    save_confusion_plot(figures, fixed)
     save_curve_plots(figures, curves.pr, curves.f1_conf, curves.iou_sweep, model_id)
 
 

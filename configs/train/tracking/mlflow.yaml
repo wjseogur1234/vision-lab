@@ -3,7 +3,7 @@ uri: http://mlflow:5000
 experiment: null  # experiment_name 미지정 시 사용할 수동 실험명
 log_artifacts: true
 log_config: true
-log_checkpoints: true
+log_checkpoints: false  # 별도 사본이 필요한 실행에서만 true
 log_system_metrics: true
 # ADR-0009: 신규 학습 Run 분류·계보·네이티브 Dataset/Model 기록 (기존 Run은 보존)
 extended_tags: true

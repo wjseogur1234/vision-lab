@@ -161,6 +161,16 @@ def training_attempt(run_dir: Path, record: dict, attempt: dict) -> Iterator[Tra
                     compact_exports(run_dir)
             finish_execution(execution, progress.stage)
             rundir.write_record(run_dir, record)
+            # 학습기 종료 이벤트 뒤에 곡선과 최종 상태가 만들어진다.
+            run_id = record.get("mlflow_run_id")
+            if run_id and record.get("schema_version") == 2:
+                for backend in progress.loggers:
+                    upload = getattr(backend, "upload_final_artifacts", None)
+                    if upload is not None:
+                        try:
+                            upload(run_id, run_dir)
+                        except Exception:
+                            logger.exception("MLflow 최종 아티팩트 업로드 실패: %s", run_id)
             logger.info("학습 종료: %s", record["run_dir"])
         except (Exception, KeyboardInterrupt) as error:
             logger.exception("실행 중단 (%s): %s", progress.stage, record["run_dir"])

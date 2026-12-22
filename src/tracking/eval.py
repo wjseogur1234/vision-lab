@@ -200,21 +200,13 @@ def flatten_evaluation_metrics(
 
 
 def _log_eval_artifacts(run_dir: Path) -> None:
-    """ADR-0009 4A: 경량 요약·차트·diff만 올린다.
-
-    predictions.jsonl, matches.jsonl, per_image.csv는 로컬 SoT로 남긴다.
-    """
+    """요약과 지정한 차트만 올린다. 원시 판정과 예측은 로컬에 둔다."""
     single_files = (
         "config.yaml",
         "config_diff.json",
         "run.json",
         "metrics.json",
         "latency.json",
-        "confusion_matrix.csv",
-        "confusion_matrix.png",
-        "pr_curve.png",
-        "iou_sweep.png",
-        "f1_conf_curve.png",
         "slices.csv",
     )
     result = layout.evaluation(run_dir)
@@ -230,13 +222,22 @@ def _log_eval_artifacts(run_dir: Path) -> None:
         if path.is_file():
             mlflow.log_artifact(str(path))
 
-    curves_dir = result / "curves"
-    if curves_dir.is_dir():
-        mlflow.log_artifacts(str(curves_dir), artifact_path="curves")
-
-    figures = run_dir / "artifacts/figures"
-    if figures.is_dir():
-        mlflow.log_artifacts(str(figures), artifact_path="artifacts/figures")
+    # 같은 파일이 이전 위치에도 있다면 새 위치를 우선한다.
+    artifacts = layout.artifacts(run_dir)
+    groups = (
+        (None, ("confusion_matrix.csv",), (artifacts, result)),
+        ("curves", ("pr.csv", "f1_conf.csv", "iou_sweep.csv"),
+         (artifacts / "curves", result / "curves")),
+        ("figures", ("confusion_matrix.png", "pr_curve.png", "f1_conf_curve.png", "iou_sweep.png"),
+         (artifacts / "figures", result, result / "curves")),
+    )
+    for destination, names, folders in groups:
+        for name in names:
+            for folder in folders:
+                path = folder / name
+                if path.is_file():
+                    mlflow.log_artifact(str(path), artifact_path=destination)
+                    break
     cases_csv = result / "qualitative" / "cases.csv"
     if cases_csv.is_file():
         mlflow.log_artifact(str(cases_csv), artifact_path="qualitative")
