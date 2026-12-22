@@ -54,6 +54,12 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
         def __init__(self, on_run_start):
             self.on_run_start = on_run_start
 
+        def upload_final_artifacts(self, run_id, folder):
+            assert run_id == "tracking-id"
+            assert rundir.read_record(folder)["execution"]["status"] == "completed"
+            assert (folder / "artifacts/figures/val_ap_curve.png").is_file()
+            calls.append("uploaded")
+
         def close(self):
             calls.append("closed")
 
@@ -104,7 +110,7 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
     assert record["source_run_id"] == "source-id"
     assert (run_dir / "train_config.initial.yaml").read_text() == "batch: 8\n"
     assert yaml.safe_load((run_dir / ".hydra/overrides.yaml").read_text()) == ["name=baseline"]
-    assert calls == ["http://mlflow:5000", "closed"]
+    assert calls == ["http://mlflow:5000", "uploaded", "closed"]
 
 
 def test_data_check_failure_preserves_log_and_execution_record(config, tmp_path, monkeypatch):
@@ -191,11 +197,13 @@ def saved_run(config, tmp_path, request):
 @pytest.mark.parametrize(
     "saved_run", ["baseline_2", "detect/yolox-s_aihub101-ped-v2"], indirect=True
 )
-def test_resume_uses_saved_batch_exact_folder_and_same_run(saved_run, tmp_path, monkeypatch):
+@pytest.mark.parametrize("upload", [True, False])
+def test_resume_uses_saved_batch_exact_folder_and_same_run(saved_run, tmp_path, monkeypatch, upload):
     calls = []
 
     def make_loggers(**kwargs):
         assert kwargs["resume_run_id"] == "tracking-id"
+        assert kwargs["options"]["log_checkpoints"] is upload
         assert kwargs["run_name"] == saved_run.name
         return []
 
@@ -217,10 +225,18 @@ def test_resume_uses_saved_batch_exact_folder_and_same_run(saved_run, tmp_path, 
     monkeypatch.setattr(train_tracking, "make_loggers", make_loggers)
     monkeypatch.setattr(checks, "check_dataset", lambda *args: tmp_path)
     monkeypatch.setattr(runner, "train", train)
-    before = (saved_run / "config.yaml").read_bytes()
+    config_path = saved_run / "config.yaml"
+    saved = yaml.safe_load(config_path.read_text())
+    saved["tracking"]["log_checkpoints"] = True
+    config_path.write_text(yaml.safe_dump(saved))
+    before = config_path.read_bytes()
 
     folder = str(saved_run.relative_to(tmp_path))
-    pipeline.run_training({"resume": folder}, [f"resume={folder}"], tmp_path)
+    request = {"resume": folder, "tracking": {"log_checkpoints": upload}}
+    overrides = [f"resume={folder}"]
+    if upload:
+        overrides.append("tracking.log_checkpoints=true")
+    pipeline.run_training(request, overrides, tmp_path)
 
     assert (saved_run / "config.yaml").read_bytes() == before
     record = rundir.read_record(saved_run)

@@ -189,8 +189,15 @@ def test_evaluate_slices_qualitative_and_compare(tmp_path: Path):
         )
     group.assert_called_once_with(coco)
     assert (run_a / "metrics.json").is_file()
-    assert (run_a / "confusion_matrix.csv").is_file()
-    assert (run_a / "curves" / "pr_curve.png").is_file()
+    artifacts = run_a / "artifacts"
+    assert (artifacts / "confusion_matrix.csv").is_file()
+    for name in ("confusion_matrix", "pr_curve", "f1_conf_curve", "iou_sweep"):
+        assert (artifacts / "figures" / f"{name}.png").is_file()
+        assert not (run_a / f"{name}.png").exists()
+    for name in ("pr", "f1_conf", "iou_sweep"):
+        assert (artifacts / "curves" / f"{name}.csv").is_file()
+    assert not (run_a / "curves").exists()
+    assert not (run_a / "confusion_matrix.csv").exists()
 
     meta_map = {
         "img1.jpg": {"source": "101", "weather": "sunny", "time_of_day": "day", "presence": "positive", "density": "multiple"},

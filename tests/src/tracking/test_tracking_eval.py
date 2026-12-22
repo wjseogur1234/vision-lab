@@ -22,6 +22,13 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
     (run_dir / "per_image.csv").write_text("image_id,tp\n1,1\n", encoding="utf-8")
     (run_dir / "predictions.jsonl").write_text("{}\n", encoding="utf-8")
     (run_dir / "matches.jsonl").write_text("{}\n", encoding="utf-8")
+    for folder, filename in (("figures", "pr_curve.png"), ("curves", "pr.csv")):
+        directory = run_dir / "artifacts" / folder
+        directory.mkdir(parents=True)
+        (directory / filename).write_bytes(b"current")
+        (directory / "extra.pt").write_bytes(b"excluded")
+    (run_dir / "confusion_matrix.csv").write_text("legacy")
+    (run_dir / "pr_curve.png").write_bytes(b"legacy")
     qual_dir = run_dir / "qualitative"
     qual_dir.mkdir()
     (qual_dir / "cases.csv").write_text("case_type,image_id\nfn_heavy,1\n", encoding="utf-8")
@@ -140,6 +147,12 @@ def test_mlflow_evaluation_logging_and_invalid_marking(tmp_path: Path):
     artifacts = {a.path for a in client.list_artifacts(run_id)}
     assert "metrics.json" in artifacts
     assert "config_diff.json" in artifacts
+    assert "confusion_matrix.csv" in artifacts
+    assert "artifacts" not in artifacts and "pr_curve.png" not in artifacts
+    for path in ("figures/pr_curve.png", "curves/pr.csv"):
+        folder = path.split("/")[0]
+        assert [a.path for a in client.list_artifacts(run_id, path=folder)] == [path]
+        assert Path(client.download_artifacts(run_id, path)).read_bytes() == b"current"
     assert "per_image.csv" not in artifacts
     assert "predictions.jsonl" not in artifacts
     assert "matches.jsonl" not in artifacts

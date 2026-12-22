@@ -111,8 +111,9 @@ def test_tagged_mlflow_logger_sets_tags_and_logs_metrics_before_end_run(
 
 
 @pytest.mark.parametrize("enabled", [True, False, None])
+@pytest.mark.parametrize("checkpoint", [True, False, None])
 def test_resume_logger_reuses_run_without_relogging_initial_artifacts(
-    tmp_path, monkeypatch, enabled
+    tmp_path, monkeypatch, enabled, checkpoint
 ):
     (tmp_path / "train_config.yaml").touch()
     (tmp_path / "metrics.jsonl").touch()
@@ -134,6 +135,8 @@ def test_resume_logger_reuses_run_without_relogging_initial_artifacts(
     )
 
     options = {"uri": "http://mlflow:5000"}
+    if checkpoint is not None:
+        options["log_checkpoints"] = checkpoint
     if enabled is not None:
         options["log_system_metrics"] = enabled
     (logger,) = train_tracking.make_loggers("mlflow", None, "run1", {}, options, resume_run_id="id")
@@ -145,7 +148,7 @@ def test_resume_logger_reuses_run_without_relogging_initial_artifacts(
         "http://mlflow:5000",
         ("start", {"run_id": "id", "log_system_metrics": enabled}),
         (None, "metrics.jsonl"),
-        ("checkpoints", "best.pt"),
+        *([("checkpoints", "best.pt")] if checkpoint else []),
         ("end", {"status": "FINISHED"}),
     ]
 
@@ -280,3 +283,29 @@ def test_mark_failed_tags_and_ends_failed_or_interrupted_run(monkeypatch):
     logger._run_active = True
     logger.mark_failed("interrupted")
     assert events == [("tag", "experiment.status", "interrupted"), ("end", "KILLED")]
+
+
+def test_final_upload_only_includes_record_and_training_plots(tmp_path, monkeypatch):
+    figures = tmp_path / "artifacts/figures"
+    figures.mkdir(parents=True)
+    for name in ("loss_curve.png", "val_ap_curve.png", "other.pt"):
+        (figures / name).touch()
+    (tmp_path / "run.json").touch()
+    calls = []
+
+    def upload(run_id, path, artifact_path=None):
+        calls.append((run_id, artifact_path, Path(path).name))
+
+    client = SimpleNamespace(log_artifact=upload)
+    monkeypatch.setattr(train_tracking.mlflow, "MlflowClient", lambda **kwargs: client)
+    logger = train_tracking.TaggedMLflowLogger(log_artifacts=False)
+    logger.upload_final_artifacts("existing", tmp_path)
+    assert not calls
+    logger = train_tracking.TaggedMLflowLogger()
+    assert logger.log_checkpoints is False
+    logger.upload_final_artifacts("existing", tmp_path)
+    assert calls == [
+        ("existing", None, "run.json"),
+        ("existing", "figures", "loss_curve.png"),
+        ("existing", "figures", "val_ap_curve.png"),
+    ]
