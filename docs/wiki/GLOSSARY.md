@@ -1,6 +1,6 @@
 ---
 type: glossary
-version: "0.0.0-draft.15"
+version: "0.0.0-draft.16"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
@@ -332,6 +332,15 @@ P2는 전용 기준 가중치가 없다. 학습한 YOLO9-S와 성능을 비교�
 **모델별 신뢰도 기준값 (평가 `best_conf`)**\
 검증 분할에서 시험한 값 중 F1이 가장 높은 신뢰도 기준값이다.
 동점이면 낮은 값을 고르고 최종 평가에도 그대로 쓴다.
+
+**검출 영역 정확도 (detection area accuracy)**\
+[KISA IoU 방식](plans/phase_2/evaluation/evaluation-spec.md#kisa-인증-기준과-프로젝트-적용-범위)에서 이벤트 시작 프레임의 정답 상자와 예측 상자가 겹치는 정도다.
+[상자 겹침 비율](#추론과-짝짓기)로 측정한다.
+
+**프레임 검출률 (frame detection rate)**\
+이벤트 구간에서 평가 대상 프레임 중 올바르게 검출한 비율이다.
+미검출 프레임의 포함 여부는 시험 지침을 따른다.
+FPS는 초당 처리한 프레임 수를 뜻한다.
 
 **평균 정밀도 (AP)**\
 신뢰도 순으로 예측을 늘리며 그린 정밀도·재현율 곡선 아래의 넓이다.

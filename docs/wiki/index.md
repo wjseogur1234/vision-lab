@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.68"
+version: "0.8.0-draft.69"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -61,7 +61,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 - **진행** [phase2-plan](plans/phase_2/roadmap/phase2-plan.md) — v2 지표 검증, 가중치 재평가와 후속 분석 순서
 
 #### 평가와 오류 분석 (`evaluation`)
-- **진행** [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md) — 추론·평가 요구사항, 모델 최소 기준과 솔루션 단계별 목표, 특이도 시험 설계
+- **진행** [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md) — 추론·평가 요구사항, KISA 시험 방식과 모델·솔루션 성능 목표, 특이도 시험 설계
 - **대기** [error-analysis-strategy](plans/phase_2/evaluation/error-analysis-strategy.md) — 기존 3분할 오류 사례, v2 재확인 항목과 후속 실험 8건
 
 #### 추론과 API (`inference`)

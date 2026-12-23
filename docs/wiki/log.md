@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.114"
+version: "0.15.0-draft.115"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,11 @@ updated: 2026-12-23
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-23] ingest | KISA 지능형 CCTV 인증 기준과 시험 영상 구성
+
+- 갱신: [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md#kisa-인증-기준과-프로젝트-적용-범위)에 방식별 적용 항목과 국문·영문 기준 차이를 기록했다.
+- 갱신: [GLOSSARY](GLOSSARY.md#평가-지표)에 검출 영역 정확도와 프레임 검출률을 추가하고 [목차](index.md)를 갱신했다.
 
 ## [2026-12-23] ingest | 최종 솔루션 알람 평가 용어
 
