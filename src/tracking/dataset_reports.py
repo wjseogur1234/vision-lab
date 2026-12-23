@@ -149,7 +149,7 @@ def _links(row):
 
 
 def _metadata_page(name, folder, rows):
-    lines = [f"# {name} · 조건별 검출 성능", "", "[평가 순위](leaderboard.md)", "",
+    lines = [f"# {name} · 조건별 검출 성능 정량 평가", "", "[정량 평가 순위](leaderboard.md)", "",
              "Δ는 해당 조건의 AP50에서 같은 실행의 전체 AP50을 뺀 값입니다(%p).",
              "missing은 메타데이터 누락입니다. 조건 간 표본이 겹칠 수 있습니다.", ""]
     for row in rows:
@@ -182,7 +182,7 @@ def _metadata_page(name, folder, rows):
         links = [_link("전체 조건 CSV", os.path.relpath(slices, folder))]
         cases = result / "qualitative/cases.csv"
         if cases.is_file():
-            links.append(_link("검수 사례", os.path.relpath(cases, folder)))
+            links.append(_link("정성 평가용 검수 사례", os.path.relpath(cases, folder)))
         lines.extend([" · ".join(links), ""])
         if table:
             lines.extend(["| 구분 | 조건 | 이미지 | GT | AP50 | Δ | 정밀도 | 재현율 | FP | FN |",
@@ -191,7 +191,7 @@ def _metadata_page(name, folder, rows):
 
 
 def _page(name, rows, comparison=False):
-    title = "모델 비교" if comparison else "평가 순위"
+    title = "모델별 정량 평가 결과 비교" if comparison else "정량 평가 순위"
     lines = [f"# {name} · {title}", "",
              ("[전체](../index.md) · [평가 목록](summary.csv) · "
              "[순위](leaderboard.md) · [조건별 성능](metadata.md) · [비교](comparison.md)"), ""]
@@ -260,9 +260,10 @@ def publish_reports(root: Path, entries: list[dict]) -> None:
             continue
         datasets[name].append(_result(root, folder, entry))
 
-    index = ["# 검출 실험 색인", "",
+    index = ["# 보행자 검출 정량 평가 색인", "",
              ("[전체 실행](../runs/detect/experiments.csv) · "
-             "[데이터셋별 AP50 및 AP50–95](cross-dataset/generalization.csv)"), "",
+             "[데이터셋별 정량 평가 결과 (AP50 및 AP50–95)](cross-dataset/generalization.csv)"), "",
+             "검증 지표와 조건별 성능은 정량 평가 결과입니다. 검수 사례는 정성 평가에 사용할 자료입니다.", "",
              "평가와 비교는 집계 가능한 완료 건수입니다. 진행 중인 실행은 각 표에서 확인하세요.",
              "", "| 데이터셋 | 평가 | 비교 | 진행 중 | 이미지 수 | 결과 |",
              "|---|---:|---:|---:|---:|---|"]
