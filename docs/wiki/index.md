@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.69"
+version: "0.8.0-draft.70"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -30,7 +30,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 
 ## 공통 — 개요, 용어
 - [overview](overview.md) — 프로젝트 목표와 진행 단계, 데이터 흐름, 실행 방법
-- [GLOSSARY](GLOSSARY.md) — 보행자 검출, 데이터와 모델 비교, 정량 평가 지표와 알람 특이도
+- [GLOSSARY](GLOSSARY.md) — 보행자 검출, 데이터와 모델 비교, FPPI·LAMR과 알람 특이도
 
 ## 계획 — 요구사항, 작업 계획, 개선 전략
 상태는 `대기`, `진행`, `완료`, `보류`다. [plans 규칙](plans/AGENTS.md#상태)을 따른다.

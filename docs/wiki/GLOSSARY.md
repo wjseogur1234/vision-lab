@@ -1,6 +1,6 @@
 ---
 type: glossary
-version: "0.0.0-draft.16"
+version: "0.0.0-draft.17"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
@@ -353,6 +353,18 @@ IoU 기준 10개에서 구한 AP의 평균이다.
 **클래스별 AP의 평균 (mAP)**\
 모든 클래스의 AP를 같은 비중으로 평균한 값이다.
 `person` 한 클래스만 평가하므로 같은 조건에서 mAP와 AP는 같다.
+
+**이미지당 오검출 수 (false positives per image, FPPI)**\
+고정한 신뢰도 기준에서 오검출 상자 수를 전체 평가 이미지 수로 나눈 값이다.
+한 이미지에 오검출이 여러 개면 모두 센다.
+FPPI는 1을 넘을 수 있다.
+
+**로그 평균 미검출률 (log-average miss rate, LAMR)**\
+신뢰도 기준을 바꾸며 FPPI와 미검출률(1 − 재현율)을 구한다.
+정해진 여러 FPPI 지점에서 미검출률의 기하평균을 낸다.
+값이 낮을수록 좋다.
+[Dollár 등의 보행자 검출 평가](https://www.cvlibs.net/projects/autonomous_vision_survey/literature/Dollar2011PAMI.pdf#page=7)는
+FPPI 0.01부터 1까지 로그 간격이 같은 9개 지점을 쓴다.
 
 **평균 재현율 (AR100)**\
 이미지당 상위 예측 100개까지 고려한 재현율의 평균이다.

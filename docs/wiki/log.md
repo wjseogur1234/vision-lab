@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.115"
+version: "0.15.0-draft.116"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,11 @@ updated: 2026-12-23
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-23] ingest | 객체 검출과 알람 평가의 지표 적용 범위
+
+- 갱신: [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md#필수-보고와-선택-분석)에 필수 보고와 합격 판정을 구분하고 특이도의 적용 근거를 적었다.
+- 갱신: [GLOSSARY](GLOSSARY.md#평가-지표)와 [목차](index.md)에 FPPI와 LAMR을 추가했다.
 
 ## [2026-12-23] ingest | KISA 지능형 CCTV 인증 기준과 시험 영상 구성
 
