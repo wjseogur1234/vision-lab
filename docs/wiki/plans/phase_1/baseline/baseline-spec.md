@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.14"
+version: "0.0.0-draft.15"
 status: 진행
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 phase: [1, 2]
 sources: ["wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
 created: 2026-12-11
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # 기준선 정의
@@ -156,6 +156,11 @@ Phase 2의 지연 시간은 RTX 5070 Ti에서 쟀다.
 
 ## 5. 합격 기준 (제안)
 
+> [!note] 갱신됨 (2026-12-23)
+> 아래 두 조건은 배포 후보를 비교하는 기존 초안이다.
+> 납품 검수에는 [모델과 솔루션의 최소 성능 기준 제안](../../phase_2/evaluation/evaluation-spec.md#31-잔존보행자-vision-ai-최소-성능-기준-제안)을 참고한다.
+> v2 검증셋의 AP50-95는 납품 검수에서 참고 지표다.
+
 1. 같은 v2 검증셋의 `AP50-95`가 지정한 기준 모델 이상이다.
 2. Orin Nano에서 4.2절 조건으로 30 fps 이상이다.
 
@@ -175,7 +180,7 @@ Phase 2의 지연 시간은 RTX 5070 Ti에서 쟀다.
 ## 7. 정해야 할 것
 
 - [ ] 평가 검증 뒤 기준 모델을 정한다.
-- [ ] 정확도의 최솟값과 출처별 합격 기준을 정한다.
+- [ ] 최소 성능 제안을 검토하고 출처별 합격 기준을 확정한다.
 - [ ] Orin Nano의 기기 종류, 전원 모드, 정밀도와 측정 범위를 정한다.
 - [x] 첫 비교에 쓸 체크포인트를 고정했다(3절).
 - [x] 카메라 1대당 30 fps를 목표로 정했다(4.2절).

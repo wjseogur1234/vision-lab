@@ -1,6 +1,6 @@
 ---
 type: glossary
-version: "0.0.0-draft.14"
+version: "0.0.0-draft.15"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/overview.md
@@ -20,7 +20,7 @@ sources:
   - wiki/specs/data/metadata-schema.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # vision-lab 용어집
@@ -34,6 +34,7 @@ updated: 2026-12-21
 | 실행 ID, 재개, 최고 가중치 | [학습과 실험 기록](#학습과-실험-기록) · [모델 비교](#모델-비교) |
 | 신뢰도, 상자 겹침, 중복 검출 | [추론과 짝짓기](#추론과-짝짓기) |
 | 결과 해석과 오류 원인 | [평가 방법](#평가-방법) · [평가 지표](#평가-지표) · [조건별 평가와 오류 분석](#조건별-평가와-오류-분석) |
+| 정상 신호 주기의 오경보와 특이도 | [최종 솔루션의 알람 평가](#최종-솔루션의-알람-평가) |
 
 ## 검출 대상과 라벨
 
@@ -354,6 +355,59 @@ IoU 0.50부터 0.95까지 0.05 간격으로 평균한다.
 _피할 표현_ 고정 기준 정밀도·재현율
 
 [평가 지표](specs/evaluation/evaluation-protocol.md#1-지표-이름) · [평가 기준값](specs/evaluation/evaluation-protocol.md#62-기준값) · [학습 지표와 별칭](records/libreyolo/libreyolo-metrics.md#3-검증-정확도-coco-지표) · [학습 중 신뢰도 기준값](records/libreyolo/libreyolo-metrics.md#4-신뢰도-기준값)
+
+## 최종 솔루션의 알람 평가
+
+**신호 주기 (signal cycle)**\
+신호가 같은 단계로 돌아올 때까지의 한 주기다.
+신호 연동 시험에서는 한 주기를 한 사례로 셀 수 있다.
+
+**시험 시나리오 (test scenario)**\
+장면, 신호 상태, 평가 구간과 기대 출력을 정한 시험 사례다.
+
+**정상 사례 (음성 사례, negative sample)**\
+경고가 필요 없는 신호 주기 또는 시험 시나리오다.
+인도에서 대기하는 사람이 있어도 경고 조건에 들지 않으면 정상이다.
+
+**오탐 유발 사례 (hard negative)**\
+경고가 필요한 상황과 혼동하기 쉬운 정상 사례다.
+사람처럼 보이는 구조물이나 야간 전조등이 그 예다.
+
+**혼동행렬 (confusion matrix)**\
+실제 경고 필요 여부와 시스템의 알람 출력을 대조한 표다.
+아래 표에서는 사례마다 알람 발생 여부를 한 번 판정한다.
+
+| 실제 상태 | 알람 발생 | 알람 미발생 |
+|---|---|---|
+| 경고 필요 | 정탐 (TP) | 미탐 (FN) |
+| 경고 불필요 | 오탐 (FP) | 진음성 (TN) |
+
+**진음성 (true negative, TN)**\
+정상 사례에서 알람이 한 번도 발생하지 않은 경우다.
+객체 검출에서는 배경을 몇 건으로 셀지 정해져 있지 않다.
+검출 혼동행렬의 배경 칸으로 TN을 구할 수 없다.
+
+**특이도 (specificity, 진음성률, true negative rate, TNR)**\
+정상 사례 중 알람이 없었던 비율이다.
+`TN / (TN + FP)`로 계산한다.
+정상 사례가 없으면 계산할 수 없다.
+
+**오탐률 (false positive rate, FPR)**\
+정상 사례 중 알람이 한 번 이상 발생한 비율이다.
+`FP / (TN + FP) = 1 − 특이도`다.
+정밀도는 알람이 발생한 사례 중 경고가 필요했던 비율이다.
+따라서 `1 − 정밀도`의 분모는 알람이 발생한 사례 수다.
+
+**미탐률 (false negative rate, FNR)**\
+경고가 필요한 사례 중 알람이 없었던 비율이다.
+`FN / (TP + FN) = 1 − 재현율`이다.
+
+**시간당 오경보 횟수 (false alarms per hour)**\
+실제 오경보 출력 횟수를 관측 시간(h)으로 나눈 값이다.
+예를 들어 한 시간 동안 정상 주기 하나에서만 알람이 세 번 울렸다.
+특이도 계산에는 FP 한 건, 시간당 오경보에는 세 건을 센다.
+
+[최종 솔루션 특이도 평가와 판정 예시](plans/phase_2/evaluation/evaluation-spec.md#32-최종-솔루션-특이도-평가-perf-004)
 
 ## 조건별 평가와 오류 분석
 

@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.15.0-draft.111"
+version: "0.15.0-draft.114"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Log
@@ -13,6 +13,20 @@ updated: 2026-12-22
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-23] ingest | 최종 솔루션 알람 평가 용어
+
+- 갱신: [GLOSSARY](GLOSSARY.md#최종-솔루션의-알람-평가), [index](index.md)에 특이도와 알람 평가 용어를 추가했다.
+
+## [2026-12-23] ingest | 최종 솔루션 특이도 시험 제안
+
+- 갱신: [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md#32-최종-솔루션-특이도-평가-perf-004)에 PERF-004 판정 단위, NEG-001~010, 단계별 목표와 독립 표본 수를 추가했다.
+- 갱신: [overview](overview.md), [index](index.md)에 현장 오경보 허용량과 특이도 시험 설계를 연결했다.
+
+## [2026-12-23] ingest | 잔존보행자 Vision AI 최소 성능 기준 제안
+
+- 갱신: [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md#31-잔존보행자-vision-ai-최소-성능-기준-제안)에 사용자 제안 PERF-001~005, 검수 조건과 판정 예시를 추가했다.
+- 갱신: [baseline-spec](plans/phase_1/baseline/baseline-spec.md), [overview](overview.md), [index](index.md)에서 후보 비교와 납품 검수를 구분했다.
 
 ## [2026-12-22] schema | 가공 데이터 경로 분리
 

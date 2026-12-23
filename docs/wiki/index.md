@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.8.0-draft.65"
+version: "0.8.0-draft.68"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Index
@@ -30,7 +30,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 
 ## 공통 — 개요, 용어
 - [overview](overview.md) — 프로젝트 목표와 진행 단계, 데이터 흐름, 실행 방법
-- [GLOSSARY](GLOSSARY.md) — 보행자 검출 용어, 데이터와 모델 비교, 정밀도·재현율·F1 계산 예시
+- [GLOSSARY](GLOSSARY.md) — 보행자 검출, 데이터와 모델 비교, 정량 평가 지표와 알람 특이도
 
 ## 계획 — 요구사항, 작업 계획, 개선 전략
 상태는 `대기`, `진행`, `완료`, `보류`다. [plans 규칙](plans/AGENTS.md#상태)을 따른다.
@@ -61,7 +61,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 - **진행** [phase2-plan](plans/phase_2/roadmap/phase2-plan.md) — v2 지표 검증, 가중치 재평가와 후속 분석 순서
 
 #### 평가와 오류 분석 (`evaluation`)
-- **진행** [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md) — 추론과 평가의 기능 요구사항, 검증 방법과 완료 조건
+- **진행** [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md) — 추론·평가 요구사항, 모델 최소 기준과 솔루션 단계별 목표, 특이도 시험 설계
 - **대기** [error-analysis-strategy](plans/phase_2/evaluation/error-analysis-strategy.md) — 기존 3분할 오류 사례, v2 재확인 항목과 후속 실험 8건
 
 #### 추론과 API (`inference`)

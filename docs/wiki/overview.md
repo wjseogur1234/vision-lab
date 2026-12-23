@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.6.0-draft.47"
+version: "0.6.0-draft.49"
 tags: [overview]
 sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-11-16
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Overview — vision-lab
@@ -358,7 +358,8 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 ## 7. 열린 질문
 
-- 기준 모델, 합격 기준, Orin Nano 측정 조건을 정해야 한다. ([baseline-spec 7절](plans/phase_1/baseline/baseline-spec.md#7-정해야-할-것))
+- 기준 모델과 Orin Nano 측정 조건을 정해야 한다. [최소 성능 기준 제안](plans/phase_2/evaluation/evaluation-spec.md#31-잔존보행자-vision-ai-최소-성능-기준-제안)도 확정해야 한다. ([baseline-spec 7절](plans/phase_1/baseline/baseline-spec.md#7-정해야-할-것))
+- [특이도 납품 목표](plans/phase_2/evaluation/evaluation-spec.md#32-최종-솔루션-특이도-평가-perf-004)는 현장별 정상 신호 주기 수와 허용 오경보 주기 수로 정한다.
 - 향후 101 단독 실험의 장소 배정안을 검토한다. ([dataset-split-plan 7절](plans/phase_0/data/dataset-split-plan.md#7-정해야-할-것))
 - 배경 비율(현재 10%)과 카메라별 프레임 상한을 정해야 한다.
 - 101 단독 학습과 101·110 혼합 학습의 결과를 비교해야 한다.
