@@ -1,3 +1,27 @@
 # Add patterns of files dvc should ignore, which could improve
 # the performance. Learn more at
 # https://dvc.org/doc/user-guide/dvcignore
+
+# ds-46c5692f09e55e7a507361295f2adb89 이전 경로와 포인터 보존
+/data/processed/full/detect-person-110-100k-640-2split-v2.dvc
+/data/processed/full/detect-person-110-100k-640-2split-v2/
+
+# ds-7b9ccba613ce4c3526722f6663f03ba4 이전 경로와 포인터 보존
+/data/processed/full/aihub101-ped.dvc
+/data/processed/full/aihub101-ped/
+
+# ds-68fe35633ab765258a75db37bbef156d 이전 경로와 포인터 보존
+/data/processed/full/aihub110-frames.dvc
+/data/processed/full/aihub110-frames/
+
+# ds-d75867b3be8f37e1c36b065e1617c8e2 이전 경로와 포인터 보존
+/data/processed/full/detect-person-110-100k-640.dvc
+/data/processed/full/detect-person-110-100k-640/
+
+# ds-9fe137d864aaf48aac5c6a4f581ce1e3 이전 경로와 포인터 보존
+/data/processed/full/detect-person-110-100k-640-2split-v3.dvc
+/data/processed/full/detect-person-110-100k-640-2split-v3/
+
+# ds-5b72b66abac62d9ee2c305293c00a589 이전 경로와 포인터 보존
+/data/processed/full/detect-person-all-640-2split-v2.dvc
+/data/processed/full/detect-person-all-640-2split-v2/

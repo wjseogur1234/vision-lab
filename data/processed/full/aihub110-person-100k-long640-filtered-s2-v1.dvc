@@ -1,0 +1,6 @@
+outs:
+- md5: 89b7ba55db2f4b118863aadd6f4b4e6b.dir
+  size: 121402697
+  nfiles: 7
+  hash: md5
+  path: aihub110-person-100k-long640-filtered-s2-v1

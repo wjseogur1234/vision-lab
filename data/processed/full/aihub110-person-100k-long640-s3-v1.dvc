@@ -1,0 +1,6 @@
+outs:
+- md5: 12373bfab0b53c5f915aa8f9b60d1f49.dir
+  size: 11685555413
+  nfiles: 100006
+  hash: md5
+  path: aihub110-person-100k-long640-s3-v1

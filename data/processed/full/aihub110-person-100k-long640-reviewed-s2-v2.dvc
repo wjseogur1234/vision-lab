@@ -1,0 +1,6 @@
+outs:
+- md5: cd0c1eb109cd69b4d11ecf40426cd4de.dir
+  size: 121408922
+  nfiles: 9
+  hash: md5
+  path: aihub110-person-100k-long640-reviewed-s2-v2

@@ -1,0 +1,6 @@
+outs:
+- md5: c7cd16ea6711180b8a44247a77df396e.dir
+  size: 128509081
+  nfiles: 7
+  hash: md5
+  path: multisource-person-long640-filtered-s2-v1
