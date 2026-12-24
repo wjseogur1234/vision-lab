@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.6.0"
+version: "0.7.0"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
@@ -157,17 +157,17 @@ MLflow에서 experiment는 관련 run을 묶는다.
 모든 실행을 `outputs/runs/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
 과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
-MLflow Runs 표의 Run Name은 한국 날짜 다음에 모델 키를 표시한다.
+MLflow Runs 표의 Run Name은 마이크로초까지 포함한 실행 폴더명 다음에 모델 키를 표시한다.
 평가 체크포인트 구분을 유지하고 모델 ID의 점은 하이픈으로 바꾼다.
 
 | 종류 | Run Name 예시 |
 |---|---|
-| 학습 | `2026-12-08 yolox-s-ac01bdb4` |
-| 독립 평가 | `2026-12-23 yolox-s-ac01bdb4-best100` |
-| 비교 | `2026-12-23 yolox-s-ac01bdb4-best vs yolox-s-ac01bdb4-best100` |
+| 학습 | `2026-12-08-15-11-23-000000 yolox-s-ac01bdb4` |
+| 독립 평가 | `2026-12-23-14-00-50-718733 yolox-s-ac01bdb4-best100` |
+| 비교 | `2026-12-23-14-05-48-944888 yolox-s-ac01bdb4-best vs yolox-s-ac01bdb4-best100` |
 
 학습의 여덟 글자는 로컬 실행 UUID의 앞부분이다. 비교 순서는 A, B다.
-날짜와 모델이 같은 실행은 MLflow Run ID로 구분한다.
+첫 공백 앞의 값은 `local.run_dir`의 마지막 폴더명과 일치한다.
 기존 파일의 `mlflow_run_name`은 변경 당시의 이름을 보존한다.
 로컬 `run_name`과 FiftyOne 저장 뷰는 전체 타임스탬프를 유지한다.
 실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.

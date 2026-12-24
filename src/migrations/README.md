@@ -22,6 +22,7 @@
 | 운영 Chrome 화면과 응답 검사 | `browser/names-live.json` |
 | MLflow 전환 전후 DB와 아티팩트 대조표 | `mlflow-names/plan.json` |
 | MLflow의 이전 Run Name과 날짜·모델 표시명 | `mlflow-names/run-names.json` |
+| MLflow의 전체 폴더명과 모델명 및 검증 결과 | `mlflow-names/folder-names.json`, `mlflow-names/titles-folder-live/checks.json` |
 | MLflow 운영 Chrome 실험 목록 및 실행 검사 | `mlflow-names/titles-live/experiments.png`, `mlflow-names/titles-live/checks.json` |
 
 - [릴리스 목록](../../data/registry/datasets.yaml)의 `path`가 현행 위치다.
@@ -33,10 +34,13 @@
 ### MLflow 실험과 데이터셋 이름 복구
 
 Run Name을 변경한 뒤에는 [표시 이름 도구](dataset_identity/mlflow_run_names.py)로 먼저 확인한다.
-이 도구는 실행 중인 MLflow의 API를 사용한다. `verify`는 표시 이름 외에 바뀐 기록이 없는지 확인한다.
-표시 이름만 되돌릴 때는 아래 두 번째 명령까지 실행한다. 다른 변경이 있으면 중단한다.
+이 도구는 실행 중인 MLflow의 API를 사용한다. `folder-verify`로 전체 폴더명과 모델 키를 대조한다.
+날짜와 모델명만 있던 단계로 복구하려면 `folder-rollback`까지 실행한다.
+모델명을 추가하기 전으로 되돌릴 때만 이어서 `verify`와 `rollback`을 실행한다. 다른 변경이 있으면 중단한다.
 
 ```bash
+docker compose run --rm -T --no-deps -e PYTHONPATH=/app/src:/app lab python -m src.migrations.dataset_identity.mlflow_run_names folder-verify
+docker compose run --rm -T --no-deps -e PYTHONPATH=/app/src:/app lab python -m src.migrations.dataset_identity.mlflow_run_names folder-rollback
 docker compose run --rm -T --no-deps -e PYTHONPATH=/app/src:/app lab python -m src.migrations.dataset_identity.mlflow_run_names verify
 docker compose run --rm -T --no-deps -e PYTHONPATH=/app/src:/app lab python -m src.migrations.dataset_identity.mlflow_run_names rollback
 ```

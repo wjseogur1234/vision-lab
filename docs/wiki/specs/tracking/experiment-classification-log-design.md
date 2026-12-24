@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.7.0"
+version: "0.7.1"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
 sources: ["../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
@@ -134,7 +134,7 @@ MLflow의 `experiment.type`은 학습·평가 분류 태그다.
 | 실행 폴더 | [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)의 유형별 폴더와 순번 | [시각별 폴더](../../../../src/tracking/layout.py) 아래 `run.json`의 `kind`로 유형을 확인한다 |
 | 데이터 검사 | ADR-0011의 `outputs/runs/detect/valid/` | [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/data/val/`에 기록한다 |
 
-MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름은 날짜와 모델명으로 구성한다.
+MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름은 실행 폴더명과 모델명으로 구성한다.
 실험을 검색할 때는 `experiment.type`, `experiment.objective`, `model.role`을 함께 확인한다.
 스모크와 단독 추론은 로컬에만 기록한다.
 
@@ -163,7 +163,7 @@ MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름�
 
 ### 4.1 로컬 실행 폴더 및 MLflow Run Name
 
-실행 폴더는 한국 시각을 사용한다. MLflow에는 같은 날짜와 모델명을 표시한다. [실행명 규칙](mlflow-tracking-spec.md#4-run-이름-규칙)을 따른다.
+실행 폴더는 한국 시각을 사용한다. MLflow에는 같은 폴더명 전체와 모델명을 표시한다. [실행명 규칙](mlflow-tracking-spec.md#4-run-이름-규칙)을 따른다.
 기준 모델은 Hydra 설정, 가중치 SHA-256, DVC 데이터 버전과 평가 프로토콜을 함께 지정한다.
 모델 별칭과 Registry 등록은 선택 사항이다. `run.json`의 `run_id`와 `mlflow.run_id`를 구분한다.
 

@@ -416,8 +416,8 @@ MLflow를 쓰지 않을 때는 `tracking.kind=none`을 지정한다.
 ### MLflow 실험 그룹
 
 [기준선 실험](http://127.0.0.1:5000/#/experiments/9) `detect-person-all-640_baseline`에 학습 5건을 모았다.
-Run Name은 한국 날짜와 모델명으로 구성한다. 예: `2026-12-23 yolox-s-ac01bdb4-best100`.
-비교는 같은 날짜 뒤에 `모델 A vs 모델 B`를 쓴다. 정확한 시작 시각은 `local.run_dir`에서 확인한다.
+Run Name은 실행 폴더명 전체와 모델명으로 구성한다. 예: `2026-12-23-14-00-50-718733 yolox-s-ac01bdb4-best100`.
+첫 공백 앞의 값을 `outputs/runs/detect/`에서 찾는다. 비교는 폴더명 뒤에 `모델 A vs 모델 B`를 쓴다.
 [Experiments](http://localhost:5000/#/experiments)의 **Tags** 열에서 작업을 구분한다.
 `kind=train`은 학습과 학습 중 검증, `kind=eval`은 독립 평가, `kind=compare`는 두 평가의 비교다.
 MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epochs` 파라미터를 함께 확인한다.
