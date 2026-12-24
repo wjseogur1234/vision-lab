@@ -117,7 +117,9 @@ def _evaluation_directory(
         if not digest or sha256_file(original, len(digest)) != digest:
             raise ValueError(f"예측 파일 해시 불일치: {original}")
         # 재사용한 예측의 원래 실행명과 분리하고, 새 평가와 같은 규칙을 적용한다.
-        experiment = layout.experiment_name(config, "eval", dataset=previous["dataset"])
+        current = provenance.collect(Path(config["dataset_dir"]), repo_dir)
+        name = current["dataset"] if inputs else previous["dataset"]
+        experiment = layout.experiment_name(config, "eval", dataset=name)
         run, fields = layout.allocate(Path(config["output_root"]), experiment, "eval")
         record = {key: previous[key] for key in (
             "model", "model_id", "role", "weights", "weights_sha256", "class_map", "train_run_dir",
@@ -128,15 +130,18 @@ def _evaluation_directory(
         record["annotation_file"] = rundir.relative_path(expected, repo_dir)
         if inputs:
             record["dataset_inputs"] = inputs
-        current = provenance.collect(Path(config["dataset_dir"]), repo_dir)
+            record["dataset"] = name
+            record["dataset_hash"] = current["dataset_hash"]
+            record["split_hash"] = current["split_hash"]
         for key in ("git_commit", "git_dirty", "git_branch"):
             record[key] = current[key]
         record.update(fields, task="detect", splits=[split], source_prediction_run_id=previous["id"],
                       run_dir=rundir.relative_path(run, repo_dir), mlflow_run_id=None,
                       libreyolo_version=provenance.libreyolo_version(), torch_version=provenance.torch_version())
-        record["dataset_info"] = previous.get("dataset_info") or provenance.dataset_info(
-            Path(config["dataset_dir"]), repo_dir, current
-        )
+        if inputs or not previous.get("dataset_info"):
+            record["dataset_info"] = provenance.dataset_info(Path(config["dataset_dir"]), repo_dir, current)
+        else:
+            record["dataset_info"] = previous["dataset_info"]
         try:
             rundir.write_record(run, record)
             shutil.copy2(original, run / original.name)

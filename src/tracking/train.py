@@ -76,7 +76,7 @@ class TaggedMLflowLogger(MLflowLogger):
             return
 
         if self.set_experiment_kind and self.experiment_name:
-            common.ensure_experiment(self.tracking_uri, self.experiment_name)
+            common.ensure_experiment(self.tracking_uri, self.experiment_name, kind="train")
 
         # LibreYOLO는 신규 Run을 직접 연다. MLflow는 이때 수집 환경 변수를 읽는다.
         options = {}
@@ -301,7 +301,7 @@ def make_loggers(
                 config=config,
                 on_run_start=on_run_start,
                 resume_run_id=resume_run_id,
-                set_experiment_kind=use_extended,
+                set_experiment_kind=True,
                 dataset_info=dataset_info,
                 model_info=model_info,
                 on_model_logged=on_model_logged,
@@ -382,10 +382,11 @@ def make_run_loggers(
             "seed": str(record.get("seed")),
         }
     extended = {}
+    if kind == "mlflow" and not resuming and record.get("schema_version") == 2:
+        run_name = layout.mlflow_run_name(run_dir.name, f"{tags['model']}.{record['run_id'][:8]}")
+        record["mlflow_run_name"] = run_name
     if kind == "mlflow" and not resuming and options.get("extended_tags"):
         diff = common.record_config_diff(config, repo_dir, run_dir, tracking_uri=options.get("uri"))
-        run_name = run_dir.name
-        record["mlflow_run_name"] = run_name
         rundir.write_record(run_dir, record)
         model_info = _training_model_info(config, run_dir, repo_dir, record, tags["model"])
         extended = {

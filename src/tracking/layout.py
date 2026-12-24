@@ -12,6 +12,15 @@ KST = ZoneInfo("Asia/Seoul")
 STAMP = "%Y-%m-%d-%H-%M-%S-%f"
 
 
+def mlflow_run_name(stamp: str, model_id: str, other: str | None = None) -> str:
+    """로컬 한국 시각의 날짜와 모델 키를 표시한다. 비교는 A, B 순서를 지킨다."""
+    date = datetime.strptime(stamp, STAMP).date()
+    models = [model_id] if other is None else [model_id, other]
+    if any(not model or not model.strip() for model in models):
+        raise ValueError("표시할 모델 ID가 필요합니다.")
+    return f"{date} " + " vs ".join(model.strip().replace(".", "-") for model in models)
+
+
 def token(value: object) -> str:
     text = re.sub(r"[-_\s]+", "-", str(value).strip().lower())
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", text):

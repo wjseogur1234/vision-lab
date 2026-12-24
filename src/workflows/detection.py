@@ -113,7 +113,7 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
         raise FileNotFoundError(f"분할 COCO JSON이 없습니다: {annotation_file}")
     lat_ann = _latency_annotation(config)
     meta = read_dataset_metadata(dataset_dir)
-    dataset = meta.get("name") or dataset_dir.name
+    dataset = provenance.dataset_display_name(dataset_dir, repo_dir, meta)
     image_root = resolve_image_root(dataset_dir, meta)
 
     inf_cfg = config["inference"]

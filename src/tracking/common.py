@@ -70,15 +70,27 @@ def check_run(uri: str, run_id: str, timeout: int = 5) -> None:
 def dvc_tags(record: dict) -> dict[str, str]:
     data = record.get("dataset_info") or record.get("dataset")
     ref = data.get("dvc", {}) if isinstance(data, dict) else {}
-    return {
+    tags = {
         f"dvc.{name}": str(value)
         for name, value in ref.items() if value is not None and not isinstance(value, dict)
     } | ({"dvc.images": ref["images"]["content_hash"]}
          if (ref.get("images") or {}).get("content_hash") else {})
+    if isinstance(data, dict) and data.get("path"):
+        tags["dataset.path"] = data["path"]
+        if ref.get("metadata_path"):
+            tags["dataset.dvc_path"] = ref["metadata_path"]
+        if record.get("annotation_file"):
+            tags["dataset.annotation_file"] = record["annotation_file"]
+    return tags
 
 
-def ensure_experiment(tracking_uri: str | None, experiment_name: str) -> str:
-    """Experiment를 확보하고 MLflow 3 공식 태그(`mlflow.experimentKind`)를 설정한다."""
+def ensure_experiment(tracking_uri: str | None, experiment_name: str, *, kind: str | None = None) -> str:
+    """MLflow의 공식 실험 유형과 프로젝트의 작업 종류를 분리한다."""
+    tags = {"mlflow.experimentKind": EXPERIMENT_KIND}
+    if kind is not None:
+        if kind not in {"train", "eval", "compare"}:
+            raise ValueError(f"알 수 없는 실험 종류: {kind}")
+        tags["kind"] = kind
     if tracking_uri:
         mlflow.set_tracking_uri(tracking_uri)
     client = mlflow.MlflowClient(tracking_uri=tracking_uri)
@@ -87,7 +99,7 @@ def ensure_experiment(tracking_uri: str | None, experiment_name: str) -> str:
         try:
             exp_id = client.create_experiment(
                 experiment_name,
-                tags={"mlflow.experimentKind": EXPERIMENT_KIND},
+                tags=tags,
             )
         except mlflow.exceptions.MlflowException as error:
             # 다른 모델의 동시 실행이 같은 연구 그룹을 먼저 만들었을 수 있다.
@@ -98,8 +110,11 @@ def ensure_experiment(tracking_uri: str | None, experiment_name: str) -> str:
                 raise
     if existing is not None:
         exp_id = existing.experiment_id
-        if existing.tags.get("mlflow.experimentKind") != EXPERIMENT_KIND:
-            client.set_experiment_tag(exp_id, "mlflow.experimentKind", EXPERIMENT_KIND)
+        if kind and existing.tags.get("kind") not in (None, kind):
+            raise ValueError(f"기존 실험 종류와 다릅니다: {experiment_name}")
+        for key, value in tags.items():
+            if existing.tags.get(key) != value:
+                client.set_experiment_tag(exp_id, key, value)
     mlflow.set_experiment(experiment_name)
     return str(exp_id)
 

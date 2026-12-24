@@ -31,10 +31,18 @@ def view_identity(run: Path, record: dict) -> dict:
         when = datetime.strptime(stamp, _TIMESTAMP)
     except (TypeError, ValueError) as error:
         raise ValueError(f"Invalid review timestamp: {stamp}") from error
+    # 기존 로컬 기록은 시각만, 새 MLflow 기록은 날짜와 모델 키를 쓴다.
+    sources = record.get("source_models") or {}
+    models = [sources.get(side, {}).get("model_id") for side in ("run_a", "run_b")] if (
+        record.get("kind") == "compare"
+    ) else [record.get("model_id")]
+    title = None
+    if all(models):
+        title = f"{when.date()} " + " vs ".join(m.replace(".", "-") for m in models)
     if (
         stamp != when.strftime(_TIMESTAMP)
         or stamp != run.name
-        or record.get("mlflow_run_name") not in (None, stamp)
+        or record.get("mlflow_run_name") not in (None, stamp, title)
     ):
         raise ValueError(f"Inconsistent review timestamp: {stamp} / {run.name}")
     return {

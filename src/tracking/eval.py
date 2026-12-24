@@ -323,13 +323,15 @@ def log_evaluation_run(
     if tracking_uri.startswith(("http://", "https://")):
         common.check_server(tracking_uri, timeout=5)
 
-    exp_id = common.ensure_experiment(tracking_uri, experiment_name)
+    exp_id = common.ensure_experiment(tracking_uri, experiment_name, kind="eval")
 
     final_tags = dict(tags)
     final_tags["mlflow.note.content"] = validated_desc
     if failed:
         final_tags["experiment.status"] = "failed"
 
+    if record.get("schema_version") == 2:
+        record["mlflow_run_name"] = layout.mlflow_run_name(run_dir.name, record["model_id"])
     run_name = str(record.get("mlflow_run_name") or record["name"])
     split = str(record["split"])
     status = "FAILED" if failed else "FINISHED"
@@ -434,11 +436,12 @@ def record_mlflow(
 
 def log_comparison(uri: str, run: Path, record: dict, comparison: dict) -> None:
     """원본 두 실행을 참조하고 변화량만 별도 비교 실행의 지표로 기록한다."""
-    exp_id = common.ensure_experiment(uri, record["experiment_name"])
+    exp_id = common.ensure_experiment(uri, record["experiment_name"], kind="compare")
     tags = {
         "task": "detect", "kind": "compare", "split": record["split"],
         "experiment.name": record["experiment_name"], "experiment.objective": "compare",
-        "dataset": record["dataset"], "local.run_id": record["run_id"],
+        "dataset": record["dataset"], "dataset.name": record["dataset"],
+        "local.run_id": record["run_id"],
         "local.run_dir": record["run_dir"], "git_commit": record["git_commit"],
         **common.dvc_tags(record),
         **common.input_tags(record),
@@ -456,7 +459,9 @@ def log_comparison(uri: str, run: Path, record: dict, comparison: dict) -> None:
                 raise ValueError(f"MLflow 평가 상태 또는 실행 ID 불일치: {side}")
         for key in ("evaluation_run_id", "evaluation_mlflow_run_id", "model_id", "sha256"):
             tags[f"{side}.{key}"] = none_if_empty(source.get(key))
-    with mlflow.start_run(experiment_id=exp_id, run_name=run.name, tags=tags) as active:
+    title = layout.mlflow_run_name(run.name, tags["run_a.model_id"], tags["run_b.model_id"])
+    record["mlflow_run_name"] = title
+    with mlflow.start_run(experiment_id=exp_id, run_name=title, tags=tags) as active:
         record["mlflow_experiment_id"] = exp_id
         record["mlflow_run_id"] = active.info.run_id
         mlflow.log_params({**record["comparison"], **record["protocol"]})

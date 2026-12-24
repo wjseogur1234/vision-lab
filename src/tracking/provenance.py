@@ -176,6 +176,14 @@ def dataset_info(folder: Path, repo: Path, tags: dict) -> dict:
     }
 
 
+def dataset_display_name(folder: Path, repo: Path, metadata: dict) -> str:
+    """가공본은 실제 폴더명을 사용한다. 과거 metadata.yaml은 수정하지 않는다."""
+    real = recorded_path(folder, repo).resolve()
+    if real.parent.name in ("full", "smoke") and real.parent.parent == (repo / "data/processed").resolve():
+        return real.name
+    return str(metadata.get("name") or folder.name)
+
+
 def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
     dataset_dir = recorded_path(dataset_dir, repo_dir)
     meta_path = dataset_dir / "metadata.yaml"
@@ -183,7 +191,7 @@ def collect(dataset_dir: Path, repo_dir: Path) -> dict[str, str]:
     if meta_path.is_file():
         metadata = read_yaml(meta_path) or {}
 
-    dataset_name = str(metadata.get("name") or dataset_dir.name)
+    dataset_name = dataset_display_name(dataset_dir, repo_dir, metadata)
     source = metadata.get("dataset_folder")
     if isinstance(source, list) and all(isinstance(folder, str) for folder in source):
         source = ",".join(source)
