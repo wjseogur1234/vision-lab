@@ -4,7 +4,6 @@ import json
 import sqlite3
 from collections import Counter
 from pathlib import Path
-from urllib.parse import unquote, urlparse
 
 from src.migrations.dataset_identity.batches import BACKUP, BASE, require
 from src.migrations.dataset_identity.links import materialize
@@ -14,13 +13,18 @@ from src.migrations.dataset_identity.plan import PLAN, STATE
 from data.execution import bind_config
 from data.registry import RUN_INPUTS, Registry
 from tracking.run_inputs import find
-from utils.file_io import read_csv, read_json, sha256_file, write_json
+from utils.dataset_paths import recorded_path
+from utils.file_io import read_csv, read_json, read_yaml, sha256_file, write_json
 
 
 def main():
     reg = Registry.load(Path.cwd())
     moves = read_csv(PLAN)
-    report = read_json(STATE / "restored.json")
+    # 최초 전환 보고서를 보존한다. 통합된 별칭은 현재 복구본으로 확인한다.
+    consolidated = {a for row in reg.rows for a in row.get("alias_history", {})}
+    if not any(row["profile"] == "smoke" for row in reg.rows):
+        moves = [m for m in moves if m["profile"] != "smoke"]
+    report = read_json(STATE / ("restored-current.json" if consolidated else "restored.json"))
     require(not materialize(reg), "호환 링크 누락")
     require(
         read_json(BASE / "runs-before.json") == read_json(BASE / "runs-after.json"),
@@ -80,6 +84,12 @@ def main():
                     dvc_pointer=row["original_pointer"],
                 )
                 require(historical["uid"] == row["uid"], "이전 포인터 조회 실패")
+        elif path.name in consolidated:
+            require(
+                path.is_symlink() and path.samefile(result["path"])
+                and result["method"] == "호환 링크" and reg.resolve(path.name).folder.samefile(path),
+                "기존 이름의 통합 경로 불일치",
+            )
         else:
             require(move["physical_status"] == "held" and not path.is_symlink(), "보류 폴더 변경")
             require(result["tree"] == tree(path), "보류 데이터 변경")
@@ -90,14 +100,17 @@ def main():
         if move["dvc_pointer"]:
             f = Path(move["dvc_pointer"])
             require(sha256_file(f) == sha256_file(BACKUP / f), "이전 DVC 포인터 변경")
+    has_smoke = any(m["profile"] == "smoke" for m in moves)
     for old in (BACKUP / "configs/data").iterdir():
+        if not has_smoke and old.suffix == ".yaml" and "smoke" in Path(read_yaml(old)["path"]).parts:
+            continue
         require(
             sha256_file(old) == sha256_file(Path("configs/data") / old.name), "이전 학습 설정 변경"
         )
     refs = {}
     with sqlite3.connect("file:outputs/mlflow/mlflow.db?mode=ro", uri=True) as db:
         for name, source in db.execute("select name,dataset_source from datasets"):
-            path = Path(unquote(urlparse(json.loads(source)["uri"]).path))
+            path = recorded_path(json.loads(source)["uri"], Path.cwd())
             require(
                 path.is_dir()
                 and (path / "annotations" / (name.split(":")[-1] + ".json")).is_file(),
@@ -127,7 +140,7 @@ def main():
         targets = [row["dvc_pointer"]] + ([str(cfg)] if cfg.is_file() else [])
         require(json.loads(dvc(Path.cwd(), "status", "--json", *targets)) == {}, "DVC 상태 변경")
     write_json(
-        STATE / "postflight.json",
+        STATE / ("postflight-current.json" if consolidated else "postflight.json"),
         {
             "runs": len(run_ids),
             "input_status": counts,

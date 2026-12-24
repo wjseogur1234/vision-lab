@@ -96,6 +96,9 @@ def _shared_two_split(folder: Path) -> bool:
 
 
 def dataset_hash_source(dataset_dir: Path) -> tuple[str, str]:
+    # 호환 링크 옆의 포인터는 과거 복원용이다. 새 실행은 실제 폴더의 객체를 기록한다.
+    if dataset_dir.is_symlink():
+        dataset_dir = dataset_dir.resolve(strict=True)
     pointer = dataset_dir.parent / f"{dataset_dir.name}.dvc"
     if not pointer.exists() and not pointer.is_symlink() and (
         re.search(r"-2split(?:-v[0-9]+)?$", dataset_dir.name) or _shared_two_split(dataset_dir)

@@ -26,6 +26,7 @@ from tracking.schema import (
     validate_experiment_status,
     validate_secondary_targets,
 )
+from utils.dataset_paths import recorded_path
 from utils.file_io import read_yaml
 
 logger = logging.getLogger(__name__)
@@ -110,8 +111,9 @@ def build_meta_dataset(
     dataset_hash: str,
 ) -> MetaDataset:
     """파일 복사 없이 MLflow 3 Dataset 메타데이터 객체를 만든다(ADR-0009 5A)."""
+    uri = recorded_path(dataset_dir, Path.cwd()).resolve().as_uri()
     source = dataset_source_registry.get_dataset_source_from_json(
-        json.dumps({"uri": Path(dataset_dir).resolve().as_uri()}), source_type="local"
+        json.dumps({"uri": uri}), source_type="local"
     )
     digest = (str(dataset_hash or "unknown").strip() or "unknown")[:8]
     return MetaDataset(

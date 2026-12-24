@@ -2,14 +2,19 @@
 
 import argparse
 import json
+from pathlib import Path
 
 from data.registry import Registry
 from tracking.run_inputs import find
+from utils.dataset_paths import recorded_path
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference")
     parser.add_argument("--profile", choices=("full", "smoke"))
     args = parser.parse_args()
-    for entry in find(Registry.load(), args.reference, profile=args.profile):
-        print(json.dumps(entry, ensure_ascii=False))
+    root = Path.cwd()
+    for entry in find(Registry.load(root), args.reference, profile=args.profile):
+        folder = recorded_path(entry["original_path"], root)
+        current = str(folder.resolve().relative_to(root)) if folder.is_dir() else None
+        print(json.dumps({**entry, "current_path": current}, ensure_ascii=False))

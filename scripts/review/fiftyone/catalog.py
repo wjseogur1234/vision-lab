@@ -30,6 +30,9 @@ def registration(ref):
     if len(rows) != 1 or rows[0]["status"] != "verified":
         raise ValueError(f"검수 데이터 연결 미확정: {ref}")
     row = rows[0]
+    if ref in row.get("alias_history", {}):
+        # 실제 파일은 대표 폴더에서 읽되 검수본은 원래 등록 ID로 찾는다.
+        return {**row, "fiftyone": row["alias_history"][ref].get("fiftyone")}
     return {**row, **row.get("replicas", {}).get(ref, {})}
 
 

@@ -4,10 +4,10 @@ import os
 import sys
 from pathlib import Path
 
-from src.migrations.dataset_identity.batches import BASE, require
+from src.migrations.dataset_identity.batches import require
 
 from data.registry import Registry
-from utils.file_io import read_json, sha256_file
+from utils.file_io import sha256_file
 
 
 def references(registry):
@@ -28,6 +28,8 @@ def references(registry):
             require(sha256_file(Path(row["dvc_pointer"])) == row["pointer_sha256"], "포인터 변경")
         old = row["aliases"][0]
         yield folder.with_name(old), folder.name
+        for alias in row.get("alias_history", {}):
+            yield folder.with_name(alias), folder.name
         meta = folder.parent / "metadata" / old
         if meta.is_dir():
             yield meta.with_name(folder.name), meta.name
@@ -76,24 +78,8 @@ def materialize(registry, apply=False):
     return created
 
 
-def historical_training():
-    """이미지·배정·정답이 복원본과 일치한 과거 MLflow URI를 연결한다."""
-    old = Path("data/processed/detect-person-all-640")
-    current = old.parent / "full" / old.name
-    original = read_json(BASE / "historical-train.json")
-    require(original == read_json(BASE / "checks" / f"{old.name}.json"), "과거 스냅샷 불일치")
-    require(sha256_file(current / "manifest.csv") == original["manifest_sha256"], "배정표 불일치")
-    for split, sha in original["annotation_hashes"].items():
-        require(sha256_file(current / "annotations" / f"{split}.json") == sha, "학습 라벨 불일치")
-    if not os.path.lexists(old):
-        old.symlink_to(Path("full") / old.name, target_is_directory=True)
-    require(old.is_symlink() and old.samefile(current), "과거 경로 충돌")
-
-
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--historical-training"]:
-        historical_training()
-    elif sys.argv[1:] in ([], ["--apply"]):
+    if sys.argv[1:] in ([], ["--apply"]):
         result = materialize(Registry.load(), bool(sys.argv[1:]))
         print("생성한 링크" if sys.argv[1:] else "누락된 링크", len(result))
         for p in result:
@@ -101,4 +87,4 @@ if __name__ == "__main__":
         if not sys.argv[1:] and result:
             raise SystemExit(1)
     else:
-        raise SystemExit("links.py [--apply | --historical-training]")
+        raise SystemExit("links.py [--apply]")

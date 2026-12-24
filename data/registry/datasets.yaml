@@ -1,286 +1,6 @@
 schema_version: 1
 releases:
 - identity:
-    profile: smoke
-    source: aihub101
-    target: person
-    release: 1
-    scale: ''
-    resolution: ''
-    variant: mini
-    split_tag: s3-location
-  dataset_id: aihub101-person
-  configuration: mini-s3-location
-  canonical_name: aihub101-person-mini-s3-location-v1
-  release_key: smoke/aihub101-person/mini-s3-location/v1
-  profile: smoke
-  uid: ds-434f62d1dc138a78bb8fbd1120f18bdc
-  status: verified
-  aliases:
-  - aihub101-ped-mini
-  path: data/processed/smoke/aihub101-person-mini-s3-location-v1
-  dataset_digest: 434f62d1dc138a78bb8fbd1120f18bdc4c776669d71096e3cd08f6037a019d85
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: a7e096b0a7bf92b87f81681f8184ad316f7212556dd87371f4ba36fec798aa5b
-    annotations: 2905e90ac58967c789da1943f0bdb713167fd760857248f8fcd5e069f4efc6dc
-    splits: a201783c9e431f36189e27573f1e7c5c7aa5430667d9fd06160a5277a495ed5a
-    dataset: 434f62d1dc138a78bb8fbd1120f18bdc4c776669d71096e3cd08f6037a019d85
-  manifest_sha256: 53941acbe4485b339073909a23712d93ad634517ed362079ac984b4eee8e8a33
-  metadata_sha256: 67bf4168f8844192e0fab7dcb4b70b3e066d330982fc5bd62369f2f618eb29b2
-  split_digests:
-    train: 4f7c8c20e587ba017488bef73d93494a77da638697cb6c4cb3fe7a2a544805f2
-    val: 9656620d0f45fb3dc5a538c346bdd26452629a161b8cc9a0c3292f70f0e3318e
-    test: 4949a0e7f3cc6183664ed10874a0dae9a20d2d2d1f25c8eaad41cbc64577bb99
-  dataset_hash: unknown
-  hash_source: none
-  pointer_commit: null
-  dvc_pointer: null
-  pointer_sha256: null
-  pointer_md5: null
-  evidence_ref: outputs/inventory/A/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/smoke/aihub101-ped-mini
-  links: {}
-  fiftyone: null
-  source_ids:
-  - aihub:101
-  classes:
-  - person
-  counts:
-    train: 3921
-    val: 841
-    test: 839
-  group_by: source
-  split_plan: configs/prep/splits/aihub101-ped-v1.splits.yaml
-  split_plan_sha256: 06ba6864e1d0342aa44dfba91dd6127de3599356416ff85df5f50d0dc061269a
-  split_id: assignment-a201783c9e431f36
-  ratios:
-    train: 0.7
-    val: 0.15
-    test: 0.15
-  group_counts:
-    camera.train: 46
-    location.train: 26
-    camera.val: 11
-    location.val: 4
-    camera.test: 12
-    location.test: 6
-  parent_ref: null
-  change_reason: 6.5% 표본
-  processing:
-    max_side: null
-    jpeg_quality: null
-    seed: 0
-- identity:
-    profile: smoke
-    source: aihub101
-    target: person
-    release: 1
-    scale: ''
-    resolution: ''
-    variant: mini
-    split_tag: s2-location
-  dataset_id: aihub101-person
-  configuration: mini-s2-location
-  canonical_name: aihub101-person-mini-s2-location-v1
-  release_key: smoke/aihub101-person/mini-s2-location/v1
-  profile: smoke
-  uid: ds-ba7f17513509b7a75e43c4d10cf4b4cc
-  status: verified
-  aliases:
-  - aihub101-ped-mini-2split
-  path: data/processed/smoke/aihub101-person-mini-s2-location-v1
-  dataset_digest: ba7f17513509b7a75e43c4d10cf4b4cc5c4b90055a0cc2ce8fb77e9a9745805b
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: a7e096b0a7bf92b87f81681f8184ad316f7212556dd87371f4ba36fec798aa5b
-    annotations: 25c2a42728e8d801a54302b303344f1365b5a4f8187b056e4271811f4696a9d7
-    splits: 09861645f584ef248b54d2e3b485ca981b8e3ac2c2182896eb2fb87909330355
-    dataset: ba7f17513509b7a75e43c4d10cf4b4cc5c4b90055a0cc2ce8fb77e9a9745805b
-  manifest_sha256: f784a1a518332f51c0a2b8d7b5e55491f8785bb3ed3780ce22e8b8e81aadc1fb
-  metadata_sha256: c0e0769c572a8ec78e171ae7afe0a3583e6d7c8fd11f9a931a56f685cdf47ccc
-  split_digests:
-    train: 4f7c8c20e587ba017488bef73d93494a77da638697cb6c4cb3fe7a2a544805f2
-    val: 1f8aff937a6a8a029489e5fbfeb6fb000ed980de91769b439f2711f60f7d0b40
-  dataset_hash: 4fe55d20dc29
-  hash_source: train-val-manifest
-  pointer_commit: null
-  dvc_pointer: null
-  pointer_sha256: null
-  pointer_md5: null
-  evidence_ref: outputs/inventory/A/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/smoke/aihub101-ped-mini-2split
-  links: {}
-  fiftyone: null
-  source_ids:
-  - aihub:101
-  classes:
-  - person
-  counts:
-    train: 3921
-    val: 1680
-  group_by: source
-  split_plan: configs/prep/splits/aihub101-ped-v1-2split.splits.yaml
-  split_plan_sha256: 2134630b22b0772014217de1ed2bc876cdc9e031ffc73ef7ded9d18d427c1a8c
-  split_id: assignment-09861645f584ef24
-  ratios:
-    train: 0.7
-    val: 0.3
-  group_counts:
-    camera.train: 46
-    location.train: 26
-    camera.val: 23
-    location.val: 10
-  parent_ref: aihub101-ped-mini
-  change_reason: 6.5% 표본
-  processing:
-    max_side: null
-    jpeg_quality: null
-    seed: 0
-- identity:
-    profile: smoke
-    source: aihub101
-    target: person
-    release: 2
-    scale: ''
-    resolution: ''
-    variant: mini
-    split_tag: s3-location
-  dataset_id: aihub101-person
-  configuration: mini-s3-location
-  canonical_name: aihub101-person-mini-s3-location-v2
-  release_key: smoke/aihub101-person/mini-s3-location/v2
-  profile: smoke
-  uid: ds-64df7e2198fa28813c4bc0b6164b6519
-  status: verified
-  aliases:
-  - person-mini
-  path: data/processed/smoke/aihub101-person-mini-s3-location-v2
-  dataset_digest: 64df7e2198fa28813c4bc0b6164b65197b9d0775e5da499d98dc5ebc9c1006db
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: 7a9bf458a719607a64d646121c0a0da08447a8670d33508782426be3afbec2df
-    annotations: 545f5af19d0841bec0a3deae48c1e54f4f26213380f780e3932ed92cdd92caf0
-    splits: 4718b33b85659e09e01a1363ad47df0760eb0808b9d85993ac79ff53051e99db
-    dataset: 64df7e2198fa28813c4bc0b6164b65197b9d0775e5da499d98dc5ebc9c1006db
-  manifest_sha256: ed78da6b218172aee5e0b9a64158a824e06c0e4d810fe0b0c4c5fa04db2ba02d
-  metadata_sha256: 7d0d45e0690109e9a875af59edf5e3881c2826d38645c3d9314de5286c18c3e7
-  split_digests:
-    train: 5f49dc2aed7e9e2fd21c0e1a81af9ef7b3ace8dbd957012ad83e340c568fdedc
-    val: 7f4cc3188da5a05ef2c0df791dd20ee1f464f11800716ac9e4446ca267933c0c
-    test: af23abd886599466af4f06299591b121550f82a359598397f734e68f2f3d5d81
-  dataset_hash: unknown
-  hash_source: none
-  pointer_commit: null
-  dvc_pointer: null
-  pointer_sha256: null
-  pointer_md5: null
-  evidence_ref: outputs/inventory/A/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/smoke/person-mini
-  links: {}
-  fiftyone: null
-  source_ids:
-  - aihub:101
-  classes:
-  - person
-  counts:
-    train: 3921
-    val: 840
-    test: 840
-  group_by: source
-  split_plan: configs/prep/splits/aihub101-ped-v2.splits.yaml
-  split_plan_sha256: b558f3ad6f6adca2405ecf29c49570fc437eaed5ac8b217a8e11d3c6b450b3dc
-  split_id: assignment-4718b33b85659e09
-  ratios:
-    train: 0.7
-    val: 0.15
-    test: 0.15
-  group_counts:
-    camera.train: 48
-    location.train: 23
-    camera.val: 10
-    location.val: 6
-    camera.test: 10
-    location.test: 6
-  parent_ref: null
-  change_reason: 분할안 2세대의 6.5% 표본
-  processing:
-    max_side: null
-    jpeg_quality: null
-    seed: 0
-  previous_key: smoke/aihub101-person/mini-s3-location/v1
-- identity:
-    profile: smoke
-    source: aihub101
-    target: person
-    release: 2
-    scale: ''
-    resolution: ''
-    variant: mini
-    split_tag: s2-location
-  dataset_id: aihub101-person
-  configuration: mini-s2-location
-  canonical_name: aihub101-person-mini-s2-location-v2
-  release_key: smoke/aihub101-person/mini-s2-location/v2
-  profile: smoke
-  uid: ds-432ecb04475309c1de2c621e85bc853a
-  status: verified
-  aliases:
-  - person-mini-2split
-  path: data/processed/smoke/aihub101-person-mini-s2-location-v2
-  dataset_digest: 432ecb04475309c1de2c621e85bc853adbc84d6549273173723c966faad466e3
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: 7a9bf458a719607a64d646121c0a0da08447a8670d33508782426be3afbec2df
-    annotations: 62587704dd71dd736823c07e1852bd92b20aa344aeed5c73a28564fbeaa49656
-    splits: 8c4dcdc34bcc7a9f1f18f3045faef0f62b472dbeba632490f6aa9d3c2b89efaa
-    dataset: 432ecb04475309c1de2c621e85bc853adbc84d6549273173723c966faad466e3
-  manifest_sha256: 7a796ae4158d140da41ed5d3329777fca9df4ca7da5ba1a94b2a7cb3930fa8d4
-  metadata_sha256: 54da4d8d7f7ce734a998687675a29f4a407d25fd1f21a80d6b74e6a8c9eb913c
-  split_digests:
-    train: 5f49dc2aed7e9e2fd21c0e1a81af9ef7b3ace8dbd957012ad83e340c568fdedc
-    val: f882c02f5a1a44708de391b4ac712589ef095b76515a406d3b8d9fe225212c08
-  dataset_hash: e7e7b1a71489
-  hash_source: train-val-manifest
-  pointer_commit: null
-  dvc_pointer: null
-  pointer_sha256: null
-  pointer_md5: null
-  evidence_ref: outputs/inventory/A/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/smoke/person-mini-2split
-  links: {}
-  fiftyone: null
-  source_ids:
-  - aihub:101
-  classes:
-  - person
-  counts:
-    train: 3921
-    val: 1680
-  group_by: source
-  split_plan: configs/prep/splits/aihub101-ped-v2-2split.splits.yaml
-  split_plan_sha256: a9c48839a84264d65e4a8d6a5ad45014c39fa7c5f43ef5524f0eb58683ce62cb
-  split_id: assignment-8c4dcdc34bcc7a9f
-  ratios:
-    train: 0.7
-    val: 0.3
-  group_counts:
-    camera.train: 48
-    location.train: 23
-    camera.val: 20
-    location.val: 12
-  parent_ref: person-mini
-  change_reason: 분할안 2세대의 6.5% 표본
-  processing:
-    max_side: null
-    jpeg_quality: null
-    seed: 0
-  previous_key: smoke/aihub101-person/mini-s2-location/v1
-- identity:
     profile: full
     source: aihub101
     target: person
@@ -355,7 +75,10 @@ releases:
     max_side: null
     jpeg_quality: null
     seed: 0
-  replicas:
+  original_pointer: data/processed/full/aihub101-ped.dvc
+  original_pointer_sha256: 3e2dbf30b0baa7ee376a26754bf8ddba9562903775cf0d2a2a0b4202373511df
+  original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
+  alias_history:
     person:
       path: data/processed/full/person
       dataset_digest: 7b9ccba613ce4c3526722f6663f03ba406ea2671cc2b96272422f917907c16df
@@ -371,9 +94,6 @@ releases:
         name: person
         registration_id: 6b2cac940c32f7fd3f77d209
       snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/person
-  original_pointer: data/processed/full/aihub101-ped.dvc
-  original_pointer_sha256: 3e2dbf30b0baa7ee376a26754bf8ddba9562903775cf0d2a2a0b4202373511df
-  original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
 - identity:
     profile: full
     source: aihub101
@@ -444,7 +164,7 @@ releases:
     max_side: null
     jpeg_quality: null
     seed: 0
-  replicas:
+  alias_history:
     person-2split:
       path: data/processed/full/person-2split
       dataset_digest: f82f34731ebd897e8a1697e9890e2d4145f1c878e70af81c1b2140d81b5d0517
@@ -1226,16 +946,6 @@ batches:
 - C
 - D
 holds:
-- uid: ds-a82259a26ea3ee48c17d54b23020b37c
-  name: detect-person-all-mini
-  status: conflict
-  reason: 분할 간 동일 이미지 2건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
-  dataset_digest: a82259a26ea3ee48c17d54b23020b37c519ea185875b91b4579183977c99b9e7
-- uid: ds-11e995cc539d61ed78db27f7ef567e0c
-  name: detect-person-all-mini-2split
-  status: conflict
-  reason: 분할 간 동일 이미지 2건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
-  dataset_digest: 11e995cc539d61ed78db27f7ef567e0c1049865549931e7310ccf874a1b34cc3
 - uid: ds-d2f76d30908c82514cac444d91ca1a11
   name: detect-person-all
   status: conflict

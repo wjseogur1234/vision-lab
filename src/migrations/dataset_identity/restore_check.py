@@ -22,6 +22,15 @@ def copy(source, target):
 def main():
     moves = read_csv(PLAN)
     require(all(r["physical_status"] in {"held", "renamed"} for r in moves), "이동 중입니다.")
+    current = Registry.load()
+    aliases = {
+        Path(history["path"]): Path(row["path"])
+        for row in current.rows
+        for history in row.get("alias_history", {}).values()
+    }
+    # 이전 전환 계획은 당시의 기록이다. 사용 종료한 표본은 복원하지 않는다.
+    if not any(row["profile"] == "smoke" for row in current.rows):
+        moves = [r for r in moves if r["profile"] != "smoke"]
     evidence = {}
     with TemporaryDirectory(dir=STATE) as tmp:
         dest = Path(tmp) / "workspace"
@@ -31,6 +40,9 @@ def main():
         pointers = list(Path("configs/data").glob("*.yaml.dvc"))
         for row in moves:
             old = Path(row["old_path"])
+            if old in aliases:
+                # 옛 데이터 포인터를 현재 작업 공간에 체크아웃하면 호환 링크와 충돌한다.
+                continue
             folder = Path(row["new_path"]) if row["physical_status"] == "renamed" else old
             paths[old] = folder
             if row["dvc_pointer"]:
@@ -71,6 +83,12 @@ def main():
                 )
             for config in {source, target}:
                 require(sha256_file(config) == sha256_file(dest / config), "복원 YAML 불일치")
+        for old, folder in aliases.items():
+            config = Path("configs/data") / (old.name + ".yaml")
+            if not (dest / config).is_file():
+                copy(BACKUP / config, dest / config)
+            require(sha256_file(config) == sha256_file(dest / config), "이전 YAML 복원 오류")
+            evidence[old.name] = {"method": "호환 링크", "path": str(folder)}
         with chdir(dest):
             registry = Registry.load()
             made = materialize(registry, apply=True)
@@ -83,6 +101,9 @@ def main():
                     registry.resolve(row["uid"]).folder.samefile(row["path"]),
                     "복원된 UID 조회 오류",
                 )
+            for old, folder in aliases.items():
+                require(old.is_symlink() and old.samefile(folder), "호환 링크 복원 오류")
+                require(registry.resolve(old.name).folder.samefile(folder), "별칭 조회 오류")
         for old, folder in paths.items():
             require((dest / old).samefile(dest / folder), "이전 경로 오류")
             expected = read_json(BASE / "trees" / (old.name + ".json"))["tree"]
@@ -97,7 +118,7 @@ def main():
                     for image in read_json(dest / folder / rel)["images"]:
                         require((root / image["file_name"]).is_file(), "복원된 COCO 이미지 누락")
         write_json(
-            STATE / "restored.json",
+            STATE / ("restored-current.json" if aliases else "restored.json"),
             {
                 "pointers": len(pointers),
                 "links": len(made),

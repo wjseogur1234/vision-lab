@@ -91,6 +91,21 @@ class Registry:
             paths.add(path)
             keys.add(identity.release_key)
             names.add(name)
+            # 통합된 옛 폴더는 별도 실경로로 선택하지 않는다.
+            for alias, history in row.get("alias_history", {}).items():
+                old = dataset_path(alias, profile)
+                if (
+                    alias not in row["aliases"]
+                    or alias in row.get("replicas", {})
+                    or old in paths
+                    or history["path"] != str(old)
+                    or history["dataset_digest"] != row["dataset_digest"]
+                    or history["manifest_sha256"] != row["manifest_sha256"]
+                    or not SHA256.fullmatch(history["metadata_sha256"])
+                    or (history.get("fiftyone") and history["fiftyone"]["name"] != alias)
+                ):
+                    raise ValueError("통합한 이전 이름의 출처 불일치")
+                paths.add(old)
             for alias, replica in row.get("replicas", {}).items():
                 duplicate = dataset_path(alias, profile)
                 allowed = {
@@ -203,9 +218,12 @@ class Registry:
 
             def matching_pointer(row):
                 source = row.get("replicas", {}).get(ref, row)
+                history = row.get("alias_history", {})
+                archives = history.values() if ref not in row["aliases"] else [history.get(ref, {})]
                 pairs = (
                     (source.get("pointer_commit"), source.get("dvc_pointer")),
                     (source.get("original_pointer_commit"), source.get("original_pointer")),
+                    *((a.get("pointer_commit"), a.get("dvc_pointer")) for a in archives),
                 )
                 return any(
                     path
@@ -231,6 +249,12 @@ class Registry:
         # 동일 콘텐츠를 별도로 보관한 경우에도 당시의 포인터와 검수 ID를 지킨다.
         if ref in row.get("replicas", {}):
             row = {**row, **row["replicas"][ref]}
+        elif ref in row.get("alias_history", {}):
+            history = row["alias_history"][ref]
+            alias = self.repo / history["path"]
+            if not alias.is_symlink() or alias.readlink() != Path(row["canonical_name"]):
+                raise ValueError(f"이전 이름의 호환 링크를 확인하세요: {ref}")
+            row = {**row, "fiftyone": history.get("fiftyone")}
         path = self.repo / row["path"]
         if (
             not path.is_dir()

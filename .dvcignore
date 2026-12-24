@@ -25,3 +25,7 @@
 # ds-5b72b66abac62d9ee2c305293c00a589 이전 경로와 포인터 보존
 /data/processed/full/detect-person-all-640-2split-v2.dvc
 /data/processed/full/detect-person-all-640-2split-v2/
+
+# person 원본 포인터는 이전 스냅샷 복구에만 사용한다.
+/data/processed/full/person.dvc
+/data/processed/full/person/
