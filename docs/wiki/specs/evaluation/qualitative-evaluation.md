@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.2.0"
+version: "0.2.1"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -188,7 +188,7 @@ v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
 혼합 v2의 평가를 이 데이터셋에 연결하지 않는다.
 [실행 선택](../../../../README.md#데이터-버전과-모델-판정)은 `REVIEW_RUNS`로 제한할 수 있다.
 [실행 정보](../../../../src/eval/review_results.py)에서 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`를 읽는다.
-`run_name`과 실행 폴더명, 기록된 MLflow Run Name이 일치해야 한다.
+`run_name`은 실행 폴더명과 일치해야 한다. MLflow Run Name은 이전 시각 형식과 [날짜·모델 형식](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)을 모두 읽는다.
 이름은 가져온 시간과 무관하다. 실행별 예시는 다음과 같다.
 
 | 대상 | Saved View 예시 |

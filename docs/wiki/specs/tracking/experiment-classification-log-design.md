@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.6.13"
+version: "0.7.0"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
 sources: ["../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
@@ -134,9 +134,7 @@ MLflow의 `experiment.type`은 학습·평가 분류 태그다.
 | 실행 폴더 | [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)의 유형별 폴더와 순번 | [시각별 폴더](../../../../src/tracking/layout.py) 아래 `run.json`의 `kind`로 유형을 확인한다 |
 | 데이터 검사 | ADR-0011의 `outputs/runs/detect/valid/` | [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/data/val/`에 기록한다 |
 
-스모크의 로컬 기록과 실행 폴더명·MLflow Run Name의 일치 원칙은 현재도 적용한다.
-
-MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 이름은 실행 폴더명과 같다.
+MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름은 날짜와 모델명으로 구성한다.
 실험을 검색할 때는 `experiment.type`, `experiment.objective`, `model.role`을 함께 확인한다.
 스모크와 단독 추론은 로컬에만 기록한다.
 
@@ -165,7 +163,7 @@ MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 이름은 실�
 
 ### 4.1 로컬 실행 폴더 및 MLflow Run Name
 
-실행 폴더와 MLflow 실행명은 같은 한국 시각이다. [실행명 규칙](mlflow-tracking-spec.md#4-run-이름-규칙)을 따른다.
+실행 폴더는 한국 시각을 사용한다. MLflow에는 같은 날짜와 모델명을 표시한다. [실행명 규칙](mlflow-tracking-spec.md#4-run-이름-규칙)을 따른다.
 기준 모델은 Hydra 설정, 가중치 SHA-256, DVC 데이터 버전과 평가 프로토콜을 함께 지정한다.
 모델 별칭과 Registry 등록은 선택 사항이다. `run.json`의 `run_id`와 `mlflow.run_id`를 구분한다.
 
@@ -368,7 +366,7 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 2. MLflow에서 `experiment_name`과 `run_name`을 찾는다.
    [실험명](mlflow-tracking-spec.md#3-experiment-이름-규칙)의 기본 형식은 `<데이터셋>_<연구 목적>`이다.
    모델은 `model.family`와 `model.variant` 태그로 구분한다.
-3. 폴더명과 MLflow Run Name이 같은지 확인한다.
+3. 폴더 위치를 MLflow의 `local.run_dir` 태그와 대조한다.
    로컬 UUID는 `run.json`의 `run_id`다. MLflow Run ID는 `mlflow.run_id`다.
    색인의 `mlflow_run_id`와 대조한다. 로컬 전용 실행에서는 이 열이 비어 있다.
 4. 110 전용 평가라면 [FiftyOne 저장 뷰](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 **평가 시각**을 찾는다.

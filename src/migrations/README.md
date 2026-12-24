@@ -20,12 +20,40 @@
 | 기존 실행과 입력 연결 | `physical/postflight-current.json` |
 | 검수 이름과 ID, 경로 및 샘플 해시 | `fo-names/report.json` |
 | 운영 Chrome 화면과 응답 검사 | `browser/names-live.json` |
+| MLflow 전환 전후 DB와 아티팩트 대조표 | `mlflow-names/plan.json` |
+| MLflow의 이전 Run Name과 날짜·모델 표시명 | `mlflow-names/run-names.json` |
+| MLflow 운영 Chrome 실험 목록 및 실행 검사 | `mlflow-names/titles-live/experiments.png`, `mlflow-names/titles-live/checks.json` |
 
 - [릴리스 목록](../../data/registry/datasets.yaml)의 `path`가 현행 위치다.
 - [실행 색인](../../data/registry/run-inputs.csv)에서 역할과 사용 분할을 확인한다.
 - 로컬 `outputs/inventory/migration-progress.md`에서 실행과 판정을 확인한다.
 - `outputs/inventory/rename-plan.csv`에서 물리 이동 상태를 확인한다.
   `renamed`만 이전 폴더가 실제로 이동한 경우다.
+
+### MLflow 실험과 데이터셋 이름 복구
+
+Run Name을 변경한 뒤에는 [표시 이름 도구](dataset_identity/mlflow_run_names.py)로 먼저 확인한다.
+이 도구는 실행 중인 MLflow의 API를 사용한다. `verify`는 표시 이름 외에 바뀐 기록이 없는지 확인한다.
+표시 이름만 되돌릴 때는 아래 두 번째 명령까지 실행한다. 다른 변경이 있으면 중단한다.
+
+```bash
+docker compose run --rm -T --no-deps -e PYTHONPATH=/app/src:/app lab python -m src.migrations.dataset_identity.mlflow_run_names verify
+docker compose run --rm -T --no-deps -e PYTHONPATH=/app/src:/app lab python -m src.migrations.dataset_identity.mlflow_run_names rollback
+```
+
+[전환 도구](dataset_identity/mlflow_names.py)는 MLflow 3.18.0 SQLite와 2026-12-24 입력 색인을 대상으로 한다.
+로컬 `outputs/inventory/mlflow-names/`에 온라인 백업 `before.db`와 검증한 `after.db`, 아티팩트 사본을 보관한다.
+`prepare`는 복사본만 변경한다. `rehearse`는 복제본 교체, 복구, 재교체를 확인한다.
+운영 DB의 `apply`와 `rollback`은 서버를 중지한 상태에서만 실행한다.
+
+전환 후 새 기록이 생겼으면 전체 복구를 중단한다. 새 기록이 없는 경우에만 아래 명령으로 직전 DB를 복원한다.
+검사 실패 시 기존 DB가 유지된다. 이 경우 서버를 다시 시작하고 차이를 확인한다.
+
+```bash
+docker compose stop mlflow
+docker compose run --rm -T --no-deps -e PYTHONPATH=/app/src:/app lab python -m src.migrations.dataset_identity.mlflow_names rollback
+docker compose up -d --no-deps mlflow
+```
 
 ### FiftyOne 이름 전환과 복구
 

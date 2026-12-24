@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.5.0"
+version: "0.6.0"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
@@ -86,6 +86,21 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ## 3. Experiment 이름 규칙
 
+[Experiments](http://localhost:5000/#/experiments)의 Tags 열에서 `kind`를 확인한다.
+학습 중 검증은 학습 실행에 속한다. 독립 평가와 결과 비교는 각각 별도 실험이다.
+
+| 실험 ID | 데이터셋 | kind | 전환 당시 실행 수 |
+|---|---|---|---:|
+| 9 | `detect-person-all-640` | `train` | 5 |
+| 10 | `multisource-person-long640-filtered-s2-v1` | `eval` | 16 |
+| 11 | `multisource-person-long640-filtered-s2-v1` | `compare` | 11 |
+| 12 | `aihub110-person-100k-long640-filtered-s2-v1` | `eval` | 16 |
+| 13 | `aihub110-person-100k-long640-filtered-s2-v1` | `compare` | 11 |
+
+[공통 로거](../../../../src/tracking/common.py)는 새 실험에도 `kind`를 기록한다.
+같은 실험에 다른 종류가 지정되면 중단한다. `mlflow.experimentKind` 값은 `custom_model_development`로 유지한다.
+빈 Default 실험에는 작업 분류를 붙이지 않는다.
+
 [ADR-0012](../adr/adr-0012-experiment-and-run-identity.md)에서 실험 그룹과 실행명을 구분한 이유를 확인한다.
 [공통 생성 함수](../../../../src/tracking/layout.py)는 `<dataset>_<purpose>` 형식으로 실험명을 만든다.
 모델, 배치, 에폭, 시드, 입력 크기와 분할은 개별 실행에서 확인한다.
@@ -142,7 +157,19 @@ MLflow에서 experiment는 관련 run을 묶는다.
 모든 실행을 `outputs/runs/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
 과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
-실험 그룹을 바꿔도 실행 폴더와 Run Name은 유지한다.
+MLflow Runs 표의 Run Name은 한국 날짜 다음에 모델 키를 표시한다.
+평가 체크포인트 구분을 유지하고 모델 ID의 점은 하이픈으로 바꾼다.
+
+| 종류 | Run Name 예시 |
+|---|---|
+| 학습 | `2026-12-08 yolox-s-ac01bdb4` |
+| 독립 평가 | `2026-12-23 yolox-s-ac01bdb4-best100` |
+| 비교 | `2026-12-23 yolox-s-ac01bdb4-best vs yolox-s-ac01bdb4-best100` |
+
+학습의 여덟 글자는 로컬 실행 UUID의 앞부분이다. 비교 순서는 A, B다.
+날짜와 모델이 같은 실행은 MLflow Run ID로 구분한다.
+기존 파일의 `mlflow_run_name`은 변경 당시의 이름을 보존한다.
+로컬 `run_name`과 FiftyOne 저장 뷰는 전체 타임스탬프를 유지한다.
 실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
 
 | 실행 종류 | 저장 내용 |
@@ -254,7 +281,12 @@ MLflow의 입력 태그에는 `dataset.`을 붙인다.
 기존 혼합 학습 5건의 원래 파일 주소에는 `full/`이 없다.
 [경로 해석기](../../../../src/utils/dataset_paths.py)가 로컬 파일 주소와 상대 경로를 해석한다.
 새 입력은 실제 데이터셋 경로로 기록한다.
-기존 MLflow 주소는 유지한다.
+2026-12-24에 MLflow Dataset Source를 `file:///app/data/processed/full/<실제 폴더>`로 변경했다.
+Run의 `dataset.path`, `dataset.dvc_path`와 평가의 `dataset.annotation_file`은 현재 위치다.
+이전 이름과 경로는 `dataset.previous_name`, `dataset.previous_path`에서 확인한다.
+기존 `eval.annotation_file` 파라미터와 `dvc.metadata_path`는 실행 당시의 설정과 Git 리비전을 따른다.
+이전 `run.json`의 실험명과 화면 이름이 다르면 MLflow Run ID로 대조한다.
+기존 모델 지표는 데이터셋 표시 이름만 변경했다. 값, 시각, 스텝과 데이터 지문을 유지했다.
 외부 도구에서는 [조회 명령](../../../../README.md#데이터셋과-과거-실행-찾기)의 `current_path`를 연다.
 실제 폴더가 없으면 이 값은 `null`이다.
 

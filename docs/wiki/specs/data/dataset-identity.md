@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "1.4.0"
+version: "1.5.0"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
@@ -120,7 +120,7 @@ updated: 2026-12-24
 - [등록 목록 조회](../../../../src/data/registry.py)에서 키와 UID를 실제 폴더에 연결한다.
   검증된 후보가 하나여야 한다. 따로 지정한 경로와 다르면 중단한다.
 - `recorded_path`는 과거 상대 경로와 `/app` 경로, 로컬 `file:` 주소를 해석한다.
-  이전 MLflow 기록의 원래 경로는 보존한다.
+  MLflow의 이전 경로는 `dataset.previous_path`에 보존한다.
   외부 도구에 전달할 경로는 [실행 조회](../../../../README.md#데이터셋과-과거-실행-찾기)의 `current_path`다.
 - [COCO 생성](../../../../src/workflows/preparation.py)에서 `name`을 생략하면 표준 이름을 만든다.
   이미 등록된 이름, 폴더, 학습 YAML이나 포인터와 충돌하면 발급을 중단한다.
@@ -295,7 +295,7 @@ aihub110-video008-frame000021,val
 |---|---|---|
 | 학습 | 원본 Run ID, 실행 명령, Hydra 확정 설정, 코드 커밋, 로그와 지표, 가중치·옵티마이저 등 저장된 체크포인트 상태 | 학습 입력과 학습 중 검증 입력을 각각 기록한다. |
 | 평가 | 평가 Run ID, 원본 예측, COCO 정답 참조, 평가 설정, 지표와 보고서 | 실제 평가한 체크포인트의 해시와 출처 학습 Run ID를 연결한다. 외부 가중치는 출처를 별도 기록한다. |
-| MLflow | Experiment, Run, 기존 파라미터·태그·아티팩트 및 저장 위치 | 과거 Run은 외부 색인에서 보강한다. 신규 Run에는 확정된 입력 참조를 직접 기록한다. |
+| MLflow | 실험·실행 ID, 파라미터, 지표 값, 입력 지문과 아티팩트 | [실험 분류와 입력 경로](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)를 실제 폴더와 맞춘다. 이전 이름과 경로는 별도 태그와 외부 색인에서 조회한다. |
 | Git·DVC | 과거 커밋, 설정과 포인터, 복원에 필요한 데이터 객체 및 외부 이미지 | 과거 버전의 복원 시험 전에는 관련 객체를 정리하지 않는다. |
 | FiftyOne | 기존 등록 ID와 이름, 샘플 ID, 라벨, 검수 기록, 예측, 평가 키와 저장된 View | 기존 등록본을 UID에 연결한다. 이름 전환을 위해 삭제 후 재등록하지 않는다. |
 

@@ -95,7 +95,8 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 실제 스모크 학습에는 [새 표본](#원본에서-새로-만들기)의 이름을 지정한다.
 COCO 생성과 분할 통합, 크기 변환은 이름에 독립된 `mini` 토큰이 있는 표본을 기본적으로 smoke에 둔다.
 분할 통합과 크기 변환은 `--scope smoke`로도 지정할 수 있다. 110 공유 프레임은 full에서 읽는다.
-과거 실행의 `run.json`과 MLflow에 기록된 경로와 해시는 당시 값으로 보존한다.
+과거 실행의 `run.json`, 파라미터와 아티팩트는 당시 값으로 보존한다.
+MLflow의 Dataset Source는 실제 폴더를 가리킨다. 이전 경로는 `dataset.previous_path` 태그에 있다.
 [이전 경로 해석](src/utils/dataset_paths.py)은 학습 데이터 출처와 평가 입력을 읽을 때 적용한다.
 옮긴 폴더의 예전 위치에는 상대 링크를 유지한다.
 새 폴더와 기존 링크는 같은 데이터를 가리킨다.
@@ -103,7 +104,7 @@ COCO 생성과 분할 통합, 크기 변환은 이름에 독립된 `mini` 토큰
 101의 `person`과 `person-2split`은 각각 `aihub101-person-s3-location-v1`과
 `aihub101-person-s2-location-v1`에 연결된다. 이전 FiftyOne 등록 ID는 별도로 유지한다.
 혼합 학습본은 `data/processed/full/detect-person-all-640`에서 읽는다.
-이전 MLflow 파일 URI는 프로젝트 경로 해석기로 변환한다.
+기존 학습 5건의 MLflow 입력도 이 폴더를 가리킨다.
 외부 도구에서는 실행 조회 결과의 `current_path`를 사용한다.
 데이터셋 내부의 `images/` 링크와 복원 절차는
 [DVC 규격](docs/wiki/specs/data/dvc-tracking.md#2분할-v2)을 따른다.
@@ -415,15 +416,18 @@ MLflow를 쓰지 않을 때는 `tracking.kind=none`을 지정한다.
 ### MLflow 실험 그룹
 
 [기준선 실험](http://127.0.0.1:5000/#/experiments/9) `detect-person-all-640_baseline`에 학습 5건을 모았다.
-Run Name은 실행 폴더와 같은 한국 시각이다.
+Run Name은 한국 날짜와 모델명으로 구성한다. 예: `2026-12-23 yolox-s-ac01bdb4-best100`.
+비교는 같은 날짜 뒤에 `모델 A vs 모델 B`를 쓴다. 정확한 시작 시각은 `local.run_dir`에서 확인한다.
+[Experiments](http://localhost:5000/#/experiments)의 **Tags** 열에서 작업을 구분한다.
+`kind=train`은 학습과 학습 중 검증, `kind=eval`은 독립 평가, `kind=compare`는 두 평가의 비교다.
 MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epochs` 파라미터를 함께 확인한다.
 
 | 실행 | 연구 목적 설정 | 기본 실험명 예시 |
 |---|---|---|
 | 학습 | `tracking.experiment_objective=baseline_train` | `detect-person-all-640_baseline` |
 | 제거 실험 | `tracking.experiment_objective=ablation` | `detect-person-all-640_ablation` |
-| 독립 평가 | `tracking.experiment_objective=baseline_eval` | `detect-person-all-640-2split-v2_baseline-eval` |
-| 두 평가 비교 | `kind=compare` | `detect-person-all-640-2split-v2_compare` |
+| 독립 평가 | `tracking.experiment_objective=baseline_eval` | `multisource-person-long640-filtered-s2-v1_baseline-eval` |
+| 두 평가 비교 | `kind=compare` | `multisource-person-long640-filtered-s2-v1_compare` |
 
 그룹은 실제 학습 또는 평가에 사용한 데이터셋을 따른다.
 모델이나 배치를 바꿔도 같은 연구 목적이면 같은 그룹으로 기록한다.
@@ -446,7 +450,7 @@ MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epo
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
 과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
 기본 실험명은 `<데이터셋>_<연구 목적>`이다. `experiment_name`으로 직접 지정할 수 있다.
-실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
+이전 실험명은 `run.json`에서 확인한다. MLflow에서 같은 실행을 찾을 때는 `mlflow.run_id`를 사용한다.
 
 | 실행 종류 | 저장 내용 |
 |---|---|
@@ -619,7 +623,7 @@ train 70,000장과 val 27,389장을 표시한다.
 완료한 `kind=eval` 중 110 검증 분할의 이름, 라벨 해시, 이미지 수, conf 0.25, IoU 0.50이 맞는 실행을 읽는다.
 `REVIEW_RUNS`로 실행 UUID 또는 폴더명을 쉼표로 구분해 선택할 수 있다.
 `matches.jsonl`의 판정을 사용하며, `pred_<UUID 앞 8자>`에는 TP·FP, `eval_<UUID 앞 8자>_fn`에는 놓친 정답을 표시한다.
-FiftyOne의 **Saved Views**에서 로컬 폴더와 MLflow Run Name의 타임스탬프를 검색한다.
+FiftyOne의 **Saved Views**에서 MLflow의 `local.run_dir`에 있는 로컬 폴더의 타임스탬프를 검색한다.
 평가 전체는 `eval-<시각>`, 세부 판정은 `eval-<시각>-tp`, `eval-<시각>-fp`, `eval-<시각>-fn`이다.
 비교 결과는 비교 실행 시각을 따서 `compare-<시각>-improved`, `compare-<시각>-degraded`로 표시한다.
 뷰 설명에서 모델 ID, 실험명, 실행 UUID와 연결된 MLflow Run ID를 확인한다.

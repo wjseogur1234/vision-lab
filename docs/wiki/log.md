@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.16.0"
+version: "0.17.0"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,12 @@ updated: 2026-12-24
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-24] schema | MLflow 실험 분류와 데이터셋 경로 및 Run Name 전환
+
+- [실험 목록](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)에서 작업 종류를 `kind`로 구분한다.
+- [Run Name](specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 날짜와 모델 키를 표시한다. 비교는 A, B 순서다.
+- [식별 지침](specs/data/dataset-identity.md)에 이전 입력 경로 보존 방식을 기록했다.
 
 ## [2026-12-24] schema | FiftyOne 등록 이름과 이미지 경로 통일
 
