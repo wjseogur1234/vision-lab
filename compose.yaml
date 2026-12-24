@@ -56,6 +56,21 @@ services:
     # 입력이 없으면 Docker가 root 소유의 빈 폴더를 만들지 않고 시작을 멈춘다.
     volumes:
       - type: bind
+        source: ./data/processed
+        target: /data/processed
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./data/raw
+        target: /data/raw
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${RAW_DATA_DIR}
+        target: ${RAW_DATA_DIR}
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
         source: ./data/processed/full/detect-person-110-100k-640
         target: /dataset
         read_only: true

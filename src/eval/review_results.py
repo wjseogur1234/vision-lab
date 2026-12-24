@@ -57,7 +57,10 @@ def evaluation_metadata(run: Path, record: dict, fixed: dict) -> dict:
         "matches_sha256": record["matches_sha256"],
         "conf": fixed["conf"],
         "iou": fixed["iou"],
-        "views": {"all": stamp, **{key: f"{stamp}-{key}" for key in ("tp", "fp", "fn")}},
+        "views": {
+            "all": f"eval-{stamp}",
+            **{key: f"eval-{stamp}-{key}" for key in ("tp", "fp", "fn")},
+        },
     }
 
 
@@ -175,7 +178,7 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
                 **identity,
                 "comparison_sha256": record["comparison_sha256"],
                 "sources": sources,
-                "views": {key: f"{stamp}-{key}" for key in ranked},
+                "views": {key: f"compare-{stamp}-{key}" for key in ranked},
             }
             yield metadata, fields, ranked
 

@@ -16,8 +16,10 @@ again.
 import argparse
 import logging
 import sys
+from threading import Thread
 
 import fiftyone as fo
+from catalog import watch_catalog
 from common import DATASET_NAME, LABEL_COUNTS, logger
 from ground_truth import check_dataset, import_dataset
 from results import import_results
@@ -69,6 +71,7 @@ def main():
     session = fo.launch_app(
         dataset, address="0.0.0.0", port=5151, remote=True
     )
+    Thread(target=watch_catalog, daemon=True).start()
     session.wait(-1)
 
 

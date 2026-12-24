@@ -114,16 +114,17 @@ def _comparison_views(dataset, val_view, sample_ids):
         uid = version["run_id"]
         records = dataset.info.get("comparisons", {})
         previous = records.get(uid)
-        if previous is not None and previous != version:
+        old_views = {k: v.removeprefix("compare-") for k, v in version["views"].items()}
+        if previous is not None and previous not in (version, {**version, "views": old_views}):
             raise ValueError(f"Conflicting comparison: {uid}")
         _check_names(dataset, previous, version["views"].values())
         for category, ids in groups.items():
             name = version["views"][category]
             view = val_view.select([sample_ids[i] for i in ids], ordered=True)
             view = view.select_fields(["split", "image_id", "video", "ground_truth", *fields])
-            old = f"compare-{name}" if not previous else None
+            old = old_views[category] if previous else None
             _save_view(dataset, name, view, version, legacy=old)
-        if not previous:
+        if previous != version:
             dataset.info["comparisons"] = {**records, uid: version}
             dataset.save()
 
@@ -141,7 +142,7 @@ def import_results(dataset):
         "version": 2, "task": "detect", "dataset_name": EVAL_DATASET,
         "annotation_sha256": VAL_HASH, "split": "val", "ground_truth": "ground_truth",
         "run_id": "local UUID", "source": "matches.jsonl",
-        "view_naming": "timestamp",
+        "view_naming": "prefixed-timestamp",
     }
     if dataset.info.get("run_tracking") != tracking:
         dataset.info["run_tracking"] = tracking
@@ -160,12 +161,15 @@ def import_results(dataset):
         versions = dataset.info.get("evaluations", {})
         previous = versions.get(key)
         version = evaluation_metadata(run_dir, record, expected)
+        old_views = {k: v.removeprefix("eval-") for k, v in version["views"].items()}
+        timestamp_views = previous and previous.get("views") == old_views
         # Older imports have no view names or experiment/MLflow metadata.
         if previous is not None and any(
             previous.get(k) != v
             for k, v in version.items()
-            if k not in {"views", "experiment_name", "mlflow_run_id"}
-            or previous.get(k) is not None
+            if not (k == "views" and timestamp_views)
+            and (k not in {"views", "experiment_name", "mlflow_run_id"}
+                 or previous.get(k) is not None)
         ):
             raise ValueError(f"Conflicting evaluation or run prefix: {key}")
         _check_names(dataset, previous, version["views"].values())
@@ -175,7 +179,7 @@ def import_results(dataset):
         if previous is None or not all(dataset.has_sample_field(f) for f in fields):
             labels = _load_result_labels(run_dir, record, images, annotations, sample_ids)
             _attach_labels(dataset, val_view, labels, expected, sample_ids, version)
-        legacy = None
+        legacy = old_views["all"] if timestamp_views else None
         if previous and "views" not in previous:
             legacy = record["model"].replace("_", "-") + "-" + uid[:8]
         _evaluation_views(dataset, val_view, version, legacy)
