@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.5.0-draft.29"
+version: "0.5.0-draft.30"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
 created: 2026-11-29
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # MLflow 실험 기록 규격
@@ -223,6 +223,33 @@ Hydra 설정과 학습 파라미터, 학습 에폭을 MLflow에 기록한다. �
 - `dataset_source`는 원본 폴더 이름을 그대로 쓴다. 원본이 여러 개면 `,`로 잇는다.
 - 포인터 없는 2분할은 라벨과 대응표로 해시를 계산한다. [산출 규칙](../data/dvc-tracking.md#4-학습-기록과의-연결)을 따른다.
 - 평가 Run의 값은 7.2절, 확장 태그는 7.3절에 있다.
+
+#### 검증된 릴리스의 입력
+
+[입력 연결 코드](../../../../src/data/execution.py)는 원본과 전체 지문을 대조한다.
+신규 Run의 `dataset_inputs`에 역할별 입력을 둔다.
+[태그 생성기](../../../../src/tracking/common.py)는 아래 접두사를 쓴다.
+
+| 용도 | Run 태그 접두사 | 분할 |
+|---|---|---|
+| 학습 | `train_data.` | train |
+| 학습 중 검증 | `validation_data.` | val |
+| 별도 평가 | `eval_data.` | val 또는 test |
+
+`uid`, `release_key`, `dataset_digest`를 조회한다.
+분할안은 `split_id`, 사용 분할은 `split`이다.
+`split_digest`는 사용한 데이터의 구성 해시다.
+`input_digest`에는 COCO ID와 클래스 매핑도 들어간다.
+MLflow의 입력 태그에는 `dataset.`을 붙인다.
+`context`는 사용 목적을 나타낸다.
+
+이전 실행은 [입력 색인](../../../../data/registry/run-inputs.csv)으로 찾는다.
+원래 Run ID와 아티팩트 주소를 보존한다.
+재개 시도와 비교의 양쪽 입력을 구분한다.
+`snapshot_verified`는 원본 복원 여부다.
+`status`는 현재 릴리스와의 연결 판정이다.
+중복 이미지가 분할을 넘으면 새 키를 비워 둔다.
+[조회 도구](../../../../scripts/eval/find_dataset_runs.py)로 사유를 확인한다.
 
 ### 5.3 Artifacts
 

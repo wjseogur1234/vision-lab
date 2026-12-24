@@ -67,7 +67,7 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 | 설정 | 예상값 | 의미 |
 |---|---|---|
 | `model.id` | `yolox-s` | 기본 검출 모델 |
-| `data` | `person-mini-2split` | 101에서 뽑은 소규모 표본 |
+| `data` | `aihub101-person-mini-s2-location-v2` | 101에서 뽑은 소규모 표본 |
 | `train.epochs` | `1` | 전체 학습 표본을 한 번 사용 |
 | `tracking.kind` | `none` | 로컬에만 기록 |
 
@@ -84,16 +84,40 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 | 작동 확인용 표본 | `data/processed/smoke/<이름>/` | 전처리·평가 시 `dataset_scope=smoke` |
 | 이미지·객체 메타데이터 | 각 용도 폴더의 `metadata/<이름>/` | 평가와 같은 용도를 지정한다 |
 
-학습은 기존처럼 `data=<이름>`으로 [학습 YAML](configs/data/)을 고른다.
-`experiment=smoke`는 `person-mini-2split`을 사용한다. 두 용도에서 같은 YAML 이름을 공유하지 않는다.
+학습의 `data`, 추론·평가의 `dataset`, 비교의 `dataset.ref`에 기존 이름,
+검증된 UID, 표준 이름 또는 릴리스 키를 쓴다.
+[등록 목록](data/registry/datasets.yaml)의 `path`가 실제 위치다.
+입력과 명시한 경로가 다르면 실행을 중단한다.
+학습 설정은 [학습 YAML](configs/data/)에서 읽는다.
+`experiment=smoke`는 `aihub101-person-mini-s2-location-v2`를 사용한다.
+기존 `person-mini-2split`과 같은 입력이다. 두 용도에서 같은 YAML 이름을 공유하지 않는다.
 COCO 생성과 분할 통합, 크기 변환은 이름에 독립된 `mini` 토큰이 있는 표본을 기본적으로 smoke에 둔다.
 분할 통합과 크기 변환은 `--scope smoke`로도 지정할 수 있다. 110 공유 프레임은 full에서 읽는다.
 과거 실행의 `run.json`과 MLflow에 기록된 경로와 해시는 당시 값으로 보존한다.
 [이전 경로 해석](src/utils/dataset_paths.py)은 학습 데이터 출처와 평가 입력을 읽을 때 적용한다.
-이전 경로를 절대 경로로 사용하는 외부 도구는 새 위치를 지정해야 한다.
-기존 루트에 호환 링크를 만들지 않는다. 데이터셋 내부의 `images/` 링크와 복원 절차는
+옮긴 폴더의 예전 위치에는 상대 링크를 유지한다.
+새 폴더와 기존 링크는 같은 데이터를 가리킨다.
+기존 경로로 파일을 수정하면 새 폴더에도 반영되므로 읽기 전용으로 사용한다.
+데이터셋 내부의 `images/` 링크와 복원 절차는
 [DVC 규격](docs/wiki/specs/data/dvc-tracking.md#2분할-v2)을 따른다.
 
+### 데이터셋과 과거 실행 찾기
+
+기존 110 검증 필터링본의 조회 예시다.
+첫 명령은 원본을 읽어 전체 해시를 다시 계산한다.
+둘째 명령은 과거 실행의 ID와 입력별 근거를 조회한다.
+
+```bash
+docker compose run --rm lab python src/migrations/dataset_identity/audit_dataset_identity.py full/aihub110-person/100k-long640-filtered-s2/v1
+docker compose run --rm lab python scripts/eval/find_dataset_runs.py full/aihub110-person/100k-long640-filtered-s2/v1
+```
+
+이력은 [실행 입력 색인](data/registry/run-inputs.csv)과 원본 Run으로 확인한다.
+실행의 `dataset_hash`와 `split_hash`는 기존 의미를 유지한다.
+전체 구성은 `dataset_digest`, 실제 분할은 `split_digest`로 대조한다.
+평가용 `input_digest`는 실제 표본, COCO ID와 클래스 매핑을 포함한다.
+검증하지 못한 입력과 분할 간 중복은 신규 릴리스 자동 연결에서 제외한다.
+명명 규칙은 [ADR-0013](docs/wiki/specs/adr/adr-0013-dataset-release-identity.md)을 따른다.
 
 준비한 자료에 맞는 절차를 하나 고른다.
 
@@ -119,6 +143,18 @@ docker compose run --rm lab python scripts/data/build_raw_manifest.py 'dataset=[
 
 처음 학습을 확인할 때는 보행자가 있는 이미지의 6.5%를 뽑아 표본을 만든다.
 [기본 설정](configs/prep/build_coco.yaml)은 검토한 장소 배정 파일 `aihub101-ped-v2-2split.splits.yaml`을 읽는다.
+
+새 구성에서는 `name`을 생략한다. `release`는 양의 정수다.
+폴더와 학습 YAML 중 하나라도 있으면 발급을 중단한다.
+아래 명령은 첫 생성용이다. 기존 릴리스는 그대로 조회한다.
+
+```bash
+docker compose run --rm lab python scripts/data/build_coco.py dataset_scope=smoke fraction=0.065 release=1
+```
+
+새 결과의 `release.yaml`에는 빌드 ID와 입력 지문을 기록한다.
+원본과 복원본을 대조한 뒤 등록 목록에 반영한다.
+아래처럼 `name`을 지정하면 기존 생성 방식을 쓴다.
 
 ```bash
 docker compose run --rm lab python scripts/data/build_coco.py dataset_scope=smoke name=person-mini-2split fraction=0.065
@@ -170,8 +206,10 @@ train과 val의 COCO JSON, manifest의 SHA-256을 순서대로 이어 다시 해
 
 ### 기존 학습을 유지한 평가용 v2
 
-기본 평가는 `detect-person-all-640-2split-v2`를 쓴다.
-110 검수용 평가는 `detect-person-110-100k-640-2split-v2`를 지정한다.
+기본 평가는 `multisource-person-long640-filtered-s2-v1`을 쓴다.
+기존 이름은 `detect-person-all-640-2split-v2`다.
+110 검수용 평가는 `aihub110-person-100k-long640-filtered-s2-v1`을 지정한다.
+기존 `detect-person-110-100k-640-2split-v2`도 같은 입력을 읽는다.
 기존 3분할과 `-2split` 원본을 모두 준비한다. 이미 만든 v2는 덮어쓰지 않는다.
 
 ```bash
@@ -219,7 +257,7 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 ### 기준선 학습
 
 [학습 설정](configs/train/train.yaml)의 기본값은 YOLOX-S와 100에폭이다.
-`person-2split` 전체 데이터셋과 선택한 모델의 초기 가중치가 필요하다.
+`aihub101-person-s2-location-v1` 전체 데이터셋과 선택한 모델의 초기 가중치가 필요하다.
 MLflow에 기록하려면 서버를 먼저 시작한다.
 
 ```bash
@@ -463,7 +501,9 @@ FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 
 이미지는 복사하지 않는다. 원본 해상도는 축소 전 데이터셋을 선택해 확인한다.
 
 1. 원격 접속 시 5151 포트를 전달하고 [앱](http://localhost:5151)을 연다.
-2. 데이터셋 메뉴에서 가공 폴더와 같은 이름을 고른다.
+2. 기존 검수본은 메뉴에서 원래 이름을 고른다.
+   실제 폴더가 바뀌어도 `fiftyone.name`과 등록 ID를 유지한다.
+   새로 등록하는 검증 릴리스에는 `full-`을 붙인다.
    처음에는 등록에 시간이 걸린다. 새로고침하거나 `docker compose logs -f fiftyone`에서
    `Catalog ready`와 `Catalog skipped`를 확인한다.
 3. Saved Views에서 분할을 선택하고 사이드바에서 `camera`, `weather`,
@@ -483,18 +523,19 @@ FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 
 [110 v3 복원과 생성](docs/wiki/specs/data/dvc-tracking.md#110-학습-라벨-보정-v3) 후 검수 서비스를 전환한다.
 
 ```bash
-REVIEW_DATASET=detect-person-110-100k-640-2split-v3 docker compose up -d --no-deps fiftyone
+REVIEW_DATASET=aihub110-person-100k-long640-reviewed-s2-v2 docker compose up -d --no-deps fiftyone
 ```
 
 [FiftyOne v3](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v3)에서
 저장 뷰 `review-corrected`를 열면 보정된 학습 이미지 12장이 보인다.
 추가 박스는 `ground_truth`에 포함된다. 이미지 66527에는 264954를 제외하고 275375를 넣었다.
 `candidates`와 `added_v1`은 v2 검수 화면에서 확인한다.
-학습에 적용하려면 학습 명령에 `data=detect-person-110-100k-640-2split-v3`를 명시한다.
+학습에 적용하려면 `data=full/aihub110-person/100k-long640-reviewed-s2/v2`를 쓴다.
+기존 검수 이름의 v3와 검수 반영 2분할 구성의 릴리스 번호는 서로 다르다.
 
 ### 기존 v2 검수 이력
 
-`detect-person-110-100k-640`의 이미지와 `detect-person-110-100k-640-2split-v2`의 train·val 라벨을 연결한다.
+`aihub110-person-100k-long640-s3-v1`의 이미지와 `aihub110-person-100k-long640-filtered-s2-v1`의 train·val 라벨을 연결한다.
 검수 기록은 `outputs/data/train/detect-person-110-100k-640/train-review-v1/`의
 `groups.csv`, `reviewed.csv`, `delta.csv`를 사용한다.
 
@@ -523,20 +564,14 @@ v2는 COCO 분할 파일, 검수 CSV 3개와 선택적 제외표 `removed.csv`, 
 v3는 보정이 끝난 COCO 분할 파일과 예상 건수만 검사한다.
 재시작할 때 해시나 건수가 다르면 App을 띄우지 않고 멈춘다. 검수 태그와 수정이 지워지므로 자동으로 다시 만들지 않는다.
 
-> [!warning] 검수 DB를 다시 만들면 기존 검수 태그와 수정 내용이 사라진다.
-> 필요한 기록을 먼저 보존한다. 단순 재시작에는 `--rebuild`가 필요 없다.
-
-새 입력으로 다시 만들 때만 아래 명령을 한 번 실행한다.
-다시 만든 뒤 App이 뜬다. `Ctrl+C`로 끝내고 평소처럼 서비스를 띄운다.
-
-```bash
-docker compose stop fiftyone
-docker compose --profile review run --rm --service-ports fiftyone python /review/app.py --rebuild
-```
+> [!warning] 기존 검수 등록 ID가 있는 릴리스는 재생성을 차단한다.
+> 누락된 등록본은 검수 DB 백업에서 복원한다.
+> `--preserve-existing`은 기존 검수본의 자동 보강과 결과 가져오기를 건너뛴다.
 
 ### 데이터 버전과 모델 판정
 
-기본 `REVIEW_DATASET`은 `detect-person-110-100k-640-2split-v2`다.
+기본 `REVIEW_DATASET`은 `aihub110-person-100k-long640-filtered-s2-v1`이다.
+기존 검수 이름은 `detect-person-110-100k-640-2split-v2`다.
 train 70,000장과 val 27,389장을 표시한다.
 2026-12-20에 이전 3분할 DB를 활성 목록에서 제거했다. 이관용 백업은 삭제했다.
 기존 검수표는 train 라벨 해시가 일치할 때만 연결한다.

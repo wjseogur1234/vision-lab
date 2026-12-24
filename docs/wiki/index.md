@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.8.0-draft.71"
+version: "0.8.0-draft.72"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -60,6 +60,10 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 #### 통합 계획 (`roadmap`)
 - **진행** [phase2-plan](plans/phase_2/roadmap/phase2-plan.md) — v2 지표 검증, 가중치 재평가와 후속 분석 순서
 
+#### 데이터 (`data`)
+- **진행** [dataset-migration-plan](plans/phase_2/data/dataset-migration-plan.md) — 데이터셋 복구·식별·호환성 검증 단계와 보류 기준
+- **진행** [codex-dataset-migration](plans/phase_2/data/codex-dataset-migration.md) — 전환 도구의 실행 범위와 진행 기록
+
 #### 평가와 오류 분석 (`evaluation`)
 - **진행** [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md) — 추론·평가 요구사항, KISA 시험 방식과 모델·솔루션 성능 목표, 특이도 시험 설계
 - **대기** [error-analysis-strategy](plans/phase_2/evaluation/error-analysis-strategy.md) — 기존 3분할 오류 사례, v2 재확인 항목과 후속 실험 8건
@@ -71,6 +75,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 주제별 규격은 [코드와 설정](specs/AGENTS.md#코드와-문서)을 따른다. 설계 이유는 결정 기록에서 찾는다.
 
 ### 데이터
+- [dataset-identity](specs/data/dataset-identity.md) — 표준 이름, 릴리스 키, 구성별 지문과 기존 실행의 대응
 - [raw-manifest](specs/data/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
 - [dvc-tracking](specs/data/dvc-tracking.md) — 2분할 v2와 [110 보정 v3](specs/data/dvc-tracking.md#110-학습-라벨-보정-v3), 공유 이미지 복원, 외부 원본과 첫 50에폭·전체 100에폭 최고점 및 학습 종료본 복원
 - [metadata-schema](specs/data/metadata-schema.md) — 이미지·정답 상자별 메타데이터, 비교용 생성 기록과 해시
@@ -100,6 +105,7 @@ ADR은 결정 당시의 근거를 보존한다.
 - [adr-0007-video-frames-image-root](specs/adr/adr-0007-video-frames-image-root.md) — 110 MP4 프레임 추출, 합친 데이터셋의 이미지 루트 링크 (제안)
 - [adr-0008-resized-ssd-training-copy](specs/adr/adr-0008-resized-ssd-training-copy.md) — 640×360 해상도 축소본과 SSD 저장 방식 (승인)
 - [adr-0012-experiment-and-run-identity](specs/adr/adr-0012-experiment-and-run-identity.md) — 데이터셋·연구 목적별 실험 그룹, 시각별 실행과 ID 연결 (승인)
+- [adr-0013-dataset-release-identity](specs/adr/adr-0013-dataset-release-identity.md) — 데이터셋 릴리스와 실행별 입력 분리 (승인)
 
 ### 이전 결정
 - [adr-0003-training-run-naming](specs/adr/adr-0003-training-run-naming.md) — 최초 학습 실행 폴더 이름. ADR-0004가 대체

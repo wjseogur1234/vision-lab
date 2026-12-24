@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.34"
+version: "0.0.0-draft.35"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -14,6 +14,32 @@ Git에는 `.dvc` 포인터를 올린다.
 포인터에는 대상의 MD5와 크기가 있다.
 실제 파일을 복원하려면 해당 버전이 DVC 캐시에 있어야 한다.
 현재 이 프로젝트에는 DVC 원격 저장소가 없다.
+
+### 이름 변경 후 포인터 찾기
+
+[릴리스 목록](../../../../data/registry/datasets.yaml)에서 `dvc_pointer`를 확인한다.
+기존 경로는 `original_pointer`에 보관한다.
+포인터의 출력 경로만 바뀌면 객체 MD5는 같다.
+이동 전 포인터는 Git 이력과 함께 유지한다.
+중복 추적을 막기 위해 [.dvcignore](../../../../.dvcignore)에 이전 포인터를 적는다.
+포인터 커밋 전에는 `pointer_commit`을 비워 둔다.
+이전 포인터의 커밋은 `original_pointer_commit`으로 찾는다.
+
+이전 포인터 표는 당시 복구 기준을 나타낸다.
+현행 포인터를 별도 위치에 먼저 복원한다.
+비추적 데이터는 목록의 `snapshot_ref`에서 복구한다.
+외부 이미지와 원본 링크가 모두 있어야 한다.
+복구 폴더를 준비한 다음 링크를 확인한다.
+
+```bash
+docker compose run --rm lab python src/migrations/dataset_identity/links.py
+docker compose run --rm lab python src/migrations/dataset_identity/links.py --apply
+```
+
+첫 명령은 누락된 링크를 표시한다.
+둘째 명령은 없는 링크만 만든다.
+경로가 충돌하거나 대상이 없으면 중단한다.
+[복구 및 롤백 절차](../../../../src/migrations/README.md)를 따른다.
 
 | 복원하려는 대상 | 필요한 자료 | 다음 확인 |
 |---|---|---|
@@ -132,7 +158,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 - 링크 대상 원본은 바뀌지 않는다. inode와 권한이 그대로였다.
 - 링크가 끊겨 있으면 `dvc add`가 실패한다(`No such file or directory`).
 - `dvc checkout`으로 복원하면 `images/` 링크는 생기지 않는다.
-  복원한 뒤에는 링크를 다시 만들어야 한다. 지금은 `build_coco.py`만 링크를 만든다.
+  복원한 뒤에는 링크를 다시 만들어야 한다. 등록된 경로는 [링크 도구](../../../../src/migrations/dataset_identity/links.py)를 쓴다.
 
 확인 방법은 다음과 같다.
 
@@ -175,23 +201,26 @@ docker compose run --rm lab sh -eu -c '
 
 ## 110 학습 라벨 보정 v3
 
-[110 v3](../../../../data/processed/full/detect-person-110-100k-640-2split-v3.dvc)는 v2의 이미지와 분할을 유지한다.
+[110 v3](../../../../data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2.dvc)는 v2의 이미지와 분할을 유지한다.
+검수 반영 2분할의 두 번째 릴리스다.
+이전 검수 이름은 `detect-person-110-100k-640-2split-v3`다.
 Train 70,000장에 275375–275386을 추가하고 이미지 66527의 264954를 제외했다.
 기존 275,373개 박스와 추가한 12개를 합쳐 275,385개다. Val 27,389장과 100,401개 박스는 동일하다.
 Train SHA-256 앞 12자리는 `171222ca2287`, Val은 `748a563912a4`다.
 전체 이미지에서 train과 val 사이에 동일한 SHA-256은 없었다.
 
 디렉터리 MD5 앞 12자리는 `cd0c1eb109cd`다. v2와 같은 구성의 7개 파일에
-`delta.csv`와 `removed.csv`를 더해 9개를 추적한다. [학습 YAML](../../../../configs/data/detect-person-110-100k-640-2split-v3.yaml.dvc)은 별도 포인터다.
+`delta.csv`와 `removed.csv`를 더해 9개를 추적한다. [학습 YAML](../../../../configs/data/aihub110-person-100k-long640-reviewed-s2-v2.yaml.dvc)은 별도 포인터다.
 DVC 캐시와 [110 v2의 공유 이미지](#2분할-v2)를 준비한 빈 복구 환경에서 실행한다.
 
 ```bash
 docker compose run --rm lab sh -ec '
-  name=detect-person-110-100k-640-2split-v3
+  name=aihub110-person-100k-long640-reviewed-s2-v2
   dvc checkout "data/processed/full/$name.dvc" "configs/data/$name.yaml.dvc"
-  cd "data/processed/full/$name"
-  test -d ../detect-person-110-100k-640-2split-v2/images
-  ln -sT ../detect-person-110-100k-640-2split-v2/images images
+  cd data/processed/full
+  test -d detect-person-110-100k-640-2split-v2/images
+  ln -sT "$name" detect-person-110-100k-640-2split-v3
+  ln -sT ../detect-person-110-100k-640-2split-v2/images "$name/images"
 '
 ```
 
@@ -211,27 +240,33 @@ docker compose run --rm lab sh -ec '
 
 | 가공본 | DVC 디렉터리 MD5 앞 12자 | 파일 수 | 이미지 위치 |
 |---|---|---:|---|
-| [혼합 v2](../../../../data/processed/full/detect-person-all-640-2split-v2.dvc) | `c7cd16ea6711` | 7 | [혼합 원본](../../../../data/processed/full/detect-person-all-640.dvc) |
-| [110 v2](../../../../data/processed/full/detect-person-110-100k-640-2split-v2.dvc) | `89b7ba55db2f` | 7 | [110 원본](../../../../data/processed/full/detect-person-110-100k-640.dvc) |
+| [혼합 v2](../../../../data/processed/full/multisource-person-long640-filtered-s2-v1.dvc) | `c7cd16ea6711` | 7 | [혼합 원본](../../../../data/processed/full/detect-person-all-640.dvc) |
+| [110 v2](../../../../data/processed/full/aihub110-person-100k-long640-filtered-s2-v1.dvc) | `89b7ba55db2f` | 7 | [110 원본](../../../../data/processed/full/aihub110-person-100k-long640-s3-v1.dvc) |
 
-학습 YAML은 [혼합](../../../../configs/data/detect-person-all-640-2split-v2.yaml.dvc)과
-[110](../../../../configs/data/detect-person-110-100k-640-2split-v2.yaml.dvc)의 포인터에서 복원한다.
+학습 YAML은 [혼합](../../../../configs/data/multisource-person-long640-filtered-s2-v1.yaml.dvc)과
+[110](../../../../configs/data/aihub110-person-100k-long640-filtered-s2-v1.yaml.dvc)의 포인터에서 복원한다.
 두 데이터셋의 라벨과 분할이 바뀌면 해당 포인터와 YAML을 함께 갱신한다.
 변경 전의 SHA-256 요약값과 DVC MD5는 계산 대상이 다르다.
 
-아래 복원 명령은 DVC 캐시가 있는 별도 복구 환경에서 실행한다.
-`images` 링크가 없는 경우에만 새로 연결한다. 기존 링크와 원본은 유지한다.
+다음 명령은 두 필터링본만 필요한 빈 복구 환경에서 실행한다.
+DVC 캐시가 필요하다. 비추적 중간본은 생략한다.
+이미지는 최종 원본에 직접 연결한다.
+기존 경로가 있으면 덮어쓰지 않고 중단한다.
+전체 복구 절차는 [이름 변경 후 포인터 찾기](#이름-변경-후-포인터-찾기)를 따른다.
 
 ```bash
 docker compose run --rm lab bash -eu -c '
-for base in detect-person-all-640 detect-person-110-100k-640; do
-  dir="data/processed/full/$base-2split-v2"
-  dvc checkout "data/processed/full/$base.dvc" "$dir.dvc" "configs/data/$base-2split-v2.yaml.dvc"
-  if [ ! -e "$dir/images" ] && [ ! -L "$dir/images" ]; then
-    ln -s "../$base/images" "$dir/images"
-  fi
-  test -d "$dir/images"
-done'
+restore_pair() {
+  local base=$1 label=$2 legacy=$3
+  local dir=data/processed/full
+  dvc checkout "$dir/$base.dvc" "$dir/$label.dvc" "configs/data/$label.yaml.dvc"
+  ln -sT "$label" "$dir/$legacy-2split-v2"
+  ln -sT "../$base/images" "$dir/$label/images"
+  test -d "$dir/$label/images"
+}
+restore_pair detect-person-all-640 multisource-person-long640-filtered-s2-v1 detect-person-all-640
+restore_pair aihub110-person-100k-long640-s3-v1 aihub110-person-100k-long640-filtered-s2-v1 detect-person-110-100k-640
+ln -sT aihub110-person-100k-long640-s3-v1 data/processed/full/detect-person-110-100k-640'
 ```
 
 복원한 두 링크의 최종 경로를 확인한다.
@@ -300,9 +335,11 @@ docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/run
 | `dataset.dvc.metadata_sha256` | 포인터 파일 자체의 SHA-256 |
 
 `-2split` 또는 `-2split-v숫자` 가공본에 포인터가 없을 때는 예외다.
+새 이름은 공유 이미지 설정과 실제 두 분할을 확인한다.
+손상된 포인터에는 이 예외를 적용하지 않는다.
 `annotations/train.json`, `annotations/val.json`, `manifest.csv` 순으로 각 SHA-256 문자열을 잇는다.
 이를 다시 SHA-256으로 계산해 앞 12자리를 쓴다.
-입력이 빠지거나 다른 이름의 데이터셋에 포인터가 없으면 `unknown`이다.
+필수 입력이 빠지거나 계산 근거가 없으면 `unknown`이다.
 이 대체값으로 DVC 복원 가능 여부를 판단할 수 없다.
 
 - `person`의 태그는 `8798e7843585`다. `person-mini`는 `unknown`이다.

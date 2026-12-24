@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.117"
+version: "0.15.0-draft.118"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,11 @@ updated: 2026-12-24
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-24] ingest | 데이터셋 릴리스와 실행 입력
+
+- 생성: [ADR-0013](specs/adr/adr-0013-dataset-release-identity.md)에 기존 실행의 보존과 식별 정책을 기록했다.
+- 갱신: [목차](index.md)에 [식별 지침](specs/data/dataset-identity.md)과 [전환 계획](plans/phase_2/data/dataset-migration-plan.md)을 연결했다.
 
 ## [2026-12-24] ingest | 보행자 검출 5종의 v2 정량 평가
 

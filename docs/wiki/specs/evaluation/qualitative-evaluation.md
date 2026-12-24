@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.17"
+version: "0.0.0-draft.18"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -14,7 +14,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 정성적 평가 방법
@@ -161,6 +161,15 @@ FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 �
 [비교 폴더](eval-inference-architecture.md#56-비교-폴더) · [비교 설정](../../../../configs/eval/compare.yaml)
 
 ### FiftyOne 저장 뷰
+
+[등록 목록](../../../../data/registry/datasets.yaml)의 `fiftyone`에서 이름과 등록 ID를 찾는다.
+같은 콘텐츠의 별도 검수본은 `replicas`에도 있다.
+검수 화면의 이름과 실제 폴더명은 다를 수 있다.
+기존 등록본을 삭제하거나 새로 등록하지 않는다.
+목록의 UID와 평가 분할을 함께 확인한다.
+v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
+`--preserve-existing`은 자동 입력 보강을 건너뛴다.
+등록 ID가 다르면 백업과 대조한다.
 
 [검수 앱](../../../../scripts/review/fiftyone/results.py)은 시작할 때 완료된 검증 결과를 연결한다.
 [기본 서비스](../../../../compose.yaml)는 110 전용 v2의 라벨과 이미지를 연다.

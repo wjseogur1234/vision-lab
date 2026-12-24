@@ -1,0 +1,71 @@
+# 데이터셋 식별 체계 전환
+
+이 도구는 [지침 1.3](../../docs/wiki/specs/data/dataset-identity.md)과
+[계획 1.2](../../docs/wiki/plans/phase_2/data/dataset-migration-plan.md)의
+`b2242be` 작업 공간을 대상으로 한다. 같은 이름의 다른 데이터셋에 적용하지 않는다.
+실행 위치는 프로젝트 루트다. 모든 Python 명령은 `lab`에서 실행한다.
+검수 DB 도구만 FiftyOne 서비스 이미지에서 실행한다.
+
+## 현재 상태 확인
+
+- [릴리스 목록](../../data/registry/datasets.yaml)의 `path`가 현행 위치다.
+- [실행 색인](../../data/registry/run-inputs.csv)에서 역할과 사용 분할을 확인한다.
+- 로컬 `outputs/inventory/migration-progress.md`에서 실행과 판정을 확인한다.
+- `outputs/inventory/rename-plan.csv`에서 물리 이동 상태를 확인한다.
+  `renamed`만 이전 폴더가 실제로 이동한 경우다.
+  `physical/<UID>/verified.json`에는 이동한 inode와 전체 해시가 있다.
+- `held`의 원인과 재시도 조건은 `conflicts.csv`와 결과 보고서에 있다.
+  동일 콘텐츠의 별도 사본은 UID가 같다. 검수 등록과 기존 포인터는 각각 보존한다.
+
+```bash
+docker compose run --rm lab python src/migrations/dataset_identity/links.py
+docker compose run --rm lab python src/migrations/dataset_identity/audit_dataset_identity.py full/aihub110-person/100k-long640-filtered-s2/v1
+docker compose run --rm lab python scripts/eval/find_dataset_runs.py full/aihub110-person/100k-long640-filtered-s2/v1
+```
+
+## 코드 위치
+
+| 작업 | `dataset_identity/` 아래 도구 | 실행 조건 |
+|---|---|---|
+| 최초 목록·복원 | `baseline/snapshot.py`, `scan.py`, `external.py`, `restore_checks.py`, `historical.py`, `pilot.py` | 이동 전 보존본에서만 실행한다 |
+| 검수 복제 | `baseline/backup.py`, `clone.py`, `restore_collections.py`, `audit_collections.py` | 백업은 읽기 전용이다. 복원은 운영 볼륨 대신 복제 전용 폴더를 마운트한다 |
+| 검수 회귀 | `baseline/review_check.py`, `catalog_check.py`, `app_check.py`, `serve.py`, `browser.py` | 같은 복제 DB의 서버를 한 번에 하나만 연다. 브라우저 검증에는 별도 Chrome과 Playwright가 필요하다 |
+| 실행 회귀 | `isolate.py`, `isolated_runs.py`, `index_check.py`, `compare_check.py`, `rollback_check.py`, `build_check.py` | 별도 실행·체크포인트·DB·아티팩트와 격리 마운트가 필요하다 |
+| 입력과 배치 | `lineage.py`, `frames.py`, `verify_runs.py`, `batches.py`, `check_batch.py` | 복원 지문과 실제 분할을 대조한다. A~D 발행은 이동 전에 끝낸다 |
+| 물리 이동 | `plan.py`, `rehearse.py`, `physical.py`, `stage.py` | 원본 기준, 기동 중인 서비스, 잠금, 복구 증거를 확인한다 |
+| 복구 시험 | `links.py`, `restore_check.py` | DVC 캐시와 비추적 데이터 보존본이 필요하다 |
+
+## 복제 실행
+
+복제본이 준비된 경우에만 아래 형태로 실행한다.
+테스트 URI는 컨테이너 안의 `127.0.0.1:5500`이다.
+재개 단계는 복제본의 100에폭 종료본에서 한 번만 실행한다.
+운영 실행이나 운영 추적 서버로 바꾸지 않는다.
+
+```bash
+docker compose -f compose.yaml -f src/migrations/dataset_identity/isolate.yaml run --rm -T --no-deps lab python src/migrations/dataset_identity/index_check.py
+```
+
+## 복구 및 롤백
+
+1. 새 학습·평가를 중단하고 검수 중인 쓰기가 없는지 확인한다.
+2. `outputs/inventory/physical/`의 초기 목록과 UID별 `journal.json`을 확인한다.
+   초기 백업은 `outputs/inventory/recovery-b2242be/`에 있다.
+3. 작업 중 생긴 변경은 먼저 별도로 보존한다.
+   되돌릴 UID는 실제 이동 목록에서만 고른다. 여러 건은 이동 역순으로 처리한다.
+4. 아래 명령의 `<UID>`를 해당 값으로 바꾼다.
+
+```bash
+docker compose run --rm lab python src/migrations/dataset_identity/physical.py rollback '<UID>'
+```
+
+5. 원본 설정과 기존 링크를 확인한다. 생성한 파일은 UID별 `withdrawn/`으로 회수한다.
+   `rolled-back.json`에서 복구 후 해시를 확인한다.
+   `physical/stop`이 있으면 복구 실패 원인을 해결할 때까지 이동을 중단한다.
+6. 전체 전환을 취소할 때는 서비스 마운트와 실행 설정을 이전 버전과 대조한다.
+   사용자 수정이 있는 파일은 자동 덮어쓰지 않는다. 운영 DB는 복제본으로 교체하지 않는다.
+
+물리 이동을 반복하려면 원본 계획과 현행 상태부터 대조한다.
+`physical.py apply remaining`은 두 대표 단계가 검증된 뒤에만 쓴다.
+기존 작업이 끝난 UID는 건너뛴다.
+백업은 같은 호스트에 있다. 원격 보존 여부는 따로 확인한다.
