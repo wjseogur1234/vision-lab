@@ -14,7 +14,9 @@ def result_dir(run: Path) -> Path:
 
 
 def review_record(path: Path) -> dict:
-    record = json.loads(path.read_bytes())
+    raw = path.read_bytes()
+    record = json.loads(raw)
+    record["_record_sha256"] = hashlib.sha256(raw).hexdigest()
     if isinstance(record.get("dataset"), dict):
         record["dataset"] = record["dataset"]["name"]
     if "run_id" in record:
@@ -64,7 +66,50 @@ def evaluation_metadata(run: Path, record: dict, fixed: dict) -> dict:
     }
 
 
-def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selected=()):
+def matches_release(record, dataset, release):
+    name = record.get("dataset")
+    if not release:
+        return name == dataset
+    if release["status"] != "verified" or release["profile"] != "full":
+        return False
+    refs = (*release["aliases"], release["canonical_name"], release["release_key"], release["uid"])
+    if dataset not in refs or name not in refs:
+        return False
+    item = record.get("dataset_inputs", {}).get("evaluation")
+    if not item:
+        expected = release.get("verified_records", {}).get(record.get("run_id"))
+        return bool(
+            expected and expected == record.get("_record_sha256")
+            and name == dataset and record.get("dataset_hash") == release["dataset_hash"]
+        )
+    return (
+        item["uid"] == release["uid"]
+        and item["release_key"] == release["release_key"]
+        and item["dataset_digest"] == release["dataset_digest"]
+        and item["split_digest"] == release["split_digests"]["val"]
+    )
+
+
+def review_release(release, path):
+    """원본 Run의 전체 해시가 일치해야 과거 평가를 검수본에 연결한다."""
+    if not release:
+        return release
+    verified = {}
+    if path.is_file():
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            for row in csv.DictReader(stream):
+                if row["uid"] != release["uid"] or row["split"] != "val" or row["status"] != "verified":
+                    continue
+                if (
+                    row["release_key"] != release["release_key"]
+                    or row["split_digest"] != release["split_digests"]["val"]
+                    or verified.setdefault(row["run_id"], row["record_sha256"]) != row["record_sha256"]
+                ):
+                    raise ValueError("검수 입력 색인 충돌")
+    return {**release, "verified_records": verified}
+
+
+def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selected=(), *, release=None):
     """Find complete fixed-threshold validation results for the mounted labels."""
     runs = {}
     selected = set(selected)
@@ -84,7 +129,7 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
         if selected and not selected.intersection(keys):
             continue
         if (
-            record.get("dataset") != dataset
+            not matches_release(record, dataset, release)
             or record.get("split") != "val"
             or record.get("role") not in ("finetuned", "initial_baseline", "candidate", "current_best")
             or record.get("status") != "completed"
@@ -92,7 +137,10 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
             or record.get("annotation_sha256") != val_hash
         ):
             continue
-        metrics = json.loads((result_dir(run) / "metrics.json").read_bytes())
+        raw = (result_dir(run) / "metrics.json").read_bytes()
+        if release and hashlib.sha256(raw).hexdigest() != record.get("metrics_sha256"):
+            raise ValueError(f"검수용 평가 지표 해시 불일치: {run}")
+        metrics = json.loads(raw)
         fixed = metrics["fixed"]
         if (fixed["conf"], fixed["iou"]) != (0.25, 0.5):
             continue
@@ -118,7 +166,7 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
     return runs
 
 
-def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: dict):
+def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: dict, *, release=None):
     """Yield metadata, verified prediction fields and ranked image IDs per comparison."""
     for path in sorted(root.glob("*/run.json")):
         record = review_record(path)
@@ -126,7 +174,7 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
             record.get("kind") != "compare"
             or record.get("experiment_status") == "invalid"
             or record.get("status") != "completed"
-            or record.get("dataset") != dataset
+            or not matches_release(record, dataset, release)
             or record.get("split") != "val"
             or record.get("annotation_sha256") != val_hash
         ):

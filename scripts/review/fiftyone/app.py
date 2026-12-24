@@ -15,11 +15,12 @@ again.
 """
 import argparse
 import logging
+import os
 import sys
 from threading import Thread
 
 import fiftyone as fo
-from catalog import watch_catalog
+from catalog import check_registration, registration, watch_catalog
 from common import DATASET_NAME, LABEL_COUNTS, logger
 from ground_truth import check_dataset, import_dataset
 from results import import_results
@@ -28,29 +29,45 @@ from results import import_results
 def main():
     """Imports the dataset and validation results, then launches the App."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
-    parser.add_argument(
+    startup = parser.add_mutually_exclusive_group()
+    startup.add_argument(
+        "--preserve-existing", action="store_true",
+        help="기존 등록을 그대로 열고 자동 보강과 결과 가져오기를 건너뜁니다.",
+    )
+    startup.add_argument(
         "--rebuild",
         action="store_true",
         help="delete the saved dataset, including review tags, and import it again",
     )
     args = parser.parse_args()
+    if args.preserve_existing:
+        # 서버에서 열거나 다시 읽을 때 SDK가 last_loaded_at을 갱신하지 않도록 한다.
+        os.environ["FIFTYONE_SERVER"] = "1"
 
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(logging.Formatter("%(message)s"))
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
 
+    row = registration(DATASET_NAME)
+    if (args.preserve_existing or row and row.get("fiftyone")) and (
+        args.rebuild or not fo.dataset_exists(DATASET_NAME)
+    ):
+        raise ValueError("등록한 검수본은 복구 지점에서 복원하세요.")
     if args.rebuild and fo.dataset_exists(DATASET_NAME):
         logger.warning("Deleting '%s' to rebuild it", DATASET_NAME)
         fo.delete_dataset(DATASET_NAME)
 
     if fo.dataset_exists(DATASET_NAME):
         dataset = fo.load_dataset(DATASET_NAME)
+        check_registration(dataset, row)
+        if args.preserve_existing and not dataset.info.get("source"):
+            raise ValueError("기존 검수본의 원본 지문이 필요합니다.")
         check_dataset(dataset)
     else:
         dataset = import_dataset()
 
-    if dataset.app_config.color_scheme is None:
+    if not args.preserve_existing and dataset.app_config.color_scheme is None:
         dataset.app_config.color_scheme = fo.ColorScheme(
             color_by="field",
             fields=[
@@ -65,13 +82,14 @@ def main():
         )
         dataset.save()
 
-    import_results(dataset)
+    if not args.preserve_existing:
+        import_results(dataset, row)
     logger.info("Ready %d %s", len(dataset), dataset.list_saved_views())
 
     session = fo.launch_app(
         dataset, address="0.0.0.0", port=5151, remote=True
     )
-    Thread(target=watch_catalog, daemon=True).start()
+    Thread(target=watch_catalog, args=(args.preserve_existing,), daemon=True).start()
     session.wait(-1)
 
 

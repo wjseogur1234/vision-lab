@@ -3,9 +3,13 @@
 import logging
 import xml.etree.ElementTree as ET
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 from data import build_coco, child_frames, raw_manifest, resize, split_locations
+from data.identity import Identity
+from data.registry import Registry
+from data.release import check_destination, publish_release
 from utils.file_io import read_yaml
 
 logger = logging.getLogger(__name__)
@@ -116,7 +120,7 @@ def extract_child_frames(split_plan: Path, raw_dir: Path, output_dir: Path) -> t
 
 def build_coco_dataset(
     *,
-    name: str,
+    name: str | None,
     split_plan: dict,
     manifest: Path,
     raw_dir: Path,
@@ -134,13 +138,34 @@ def build_coco_dataset(
     overwrite: bool = False,
     splits_file: str | None = None,
     command: str = "",
+    profile: str = "full",
+    release: int = 1,
 ) -> dict:
     """검토한 분할 안으로 COCO 데이터셋과 학습 설정을 만든다."""
     if not 0 <= background_ratio < 1 or not 0 < fraction <= 1:
         raise InvalidPreparationOptions(
             "background_ratio는 [0, 1), fraction은 (0, 1] 범위여야 합니다."
         )
-    if not overwrite:
+    spec = None
+    if name is None:
+        if overwrite or not dataset_folder.startswith("101.") or source_category != 7:
+            raise InvalidPreparationOptions(
+                "신규 발급은 검증한 101 보행자 원본과 overwrite=false가 필요합니다."
+            )
+        combined = "child_zone" in split_plan
+        spec = Identity(
+            profile,
+            "multisource" if combined else "aihub101",
+            class_name,
+            release,
+            variant="mini" if profile == "smoke" else "",
+            split_tag=f"s{len(split_plan['splits'])}" + ("" if combined else "-location"),
+        )
+        name = spec.canonical_name
+        check_destination(spec, output_dir, config_dir)
+    elif Registry.load().candidates(name, profile) and overwrite:
+        raise InvalidPreparationOptions("등록된 릴리스를 덮어쓸 수 없습니다.")
+    elif not overwrite:
         available = build_coco.free_name(name, output_dir, config_dir)
         if available != name:
             logger.warning("%s이 이미 있어 %s로 만듭니다.", name, available)
@@ -171,27 +196,33 @@ def build_coco_dataset(
         manifest_fields,
         issue_fields,
     )
-    metadata = build_coco.write_dataset(
-        destination,
-        selected,
-        issues,
-        split_names,
-        class_name,
-        manifest_fields,
-        issue_fields,
-        provenance={
-            "command": command,
-            **source_info,
-            "splits_file": splits_file,
-            "image_root": image_root.as_posix(),
-            "classes": {1: class_name},
-            "background_ratio": background_ratio,
-            "fraction": fraction,
-            "seed": seed,
-        },
-        overwrite=overwrite,
-        image_sources=image_sources,
-    )
+
+    def build(folder):
+        return build_coco.write_dataset(
+            folder,
+            selected,
+            issues,
+            split_names,
+            class_name,
+            manifest_fields,
+            issue_fields,
+            provenance={
+                "command": command,
+                **source_info,
+                "splits_file": splits_file,
+                "image_root": image_root.as_posix(),
+                "classes": {1: class_name},
+                "background_ratio": background_ratio,
+                "fraction": fraction,
+                "seed": seed,
+            },
+            overwrite=overwrite,
+            image_sources=image_sources,
+        )
+
+    if spec:
+        return publish_release(spec, output_dir, config_dir, build)
+    metadata = build(destination)
     build_coco.write_config(
         config_dir / f"{name}.yaml",
         destination,
@@ -205,7 +236,7 @@ def build_coco_dataset(
 def resize_dataset(
     *,
     source: str,
-    name: str,
+    name: str | None,
     output_dir: Path,
     config_dir: Path,
     max_side: int,
@@ -213,8 +244,31 @@ def resize_dataset(
     workers: int,
     overwrite: bool = False,
     command: str = "",
+    release: int | None = None,
 ) -> dict:
     """보행자 데이터셋을 축소하고 학습 설정을 함께 저장한다."""
+    registry = Registry.load()
+    if name is None:
+        if overwrite:
+            raise InvalidPreparationOptions("신규 발급은 덮어쓸 수 없습니다.")
+        parent = registry.resolve(source, profile=output_dir.name)
+        identity = Identity(**parent.row["identity"])
+        if identity.target != "person" or identity.resolution:
+            raise InvalidPreparationOptions("축소 전 보행자 데이터가 필요합니다.")
+        spec = replace(
+            identity, resolution=f"long{max_side}", release=1 if release is None else release
+        )
+        check_destination(spec, output_dir, config_dir)
+        parent.verify()
+
+        def build(folder):
+            resize.resize_dataset(
+                parent.folder, folder, max_side, quality, workers, command=command
+            )
+
+        return publish_release(spec, output_dir, config_dir, build, parent=parent.row)
+    if overwrite and registry.candidates(name):
+        raise InvalidPreparationOptions("등록된 릴리스를 덮어쓸 수 없습니다.")
     destination = output_dir / name
     config_path = config_dir / f"{name}.yaml"
     if config_path.exists() and not overwrite:
@@ -232,8 +286,11 @@ def resize_dataset(
         config_path,
         destination,
         destination / "images",
-        [s for s in ("train", "val", "test")
-         if (destination / "annotations" / f"{s}.json").is_file()],
+        [
+            s
+            for s in ("train", "val", "test")
+            if (destination / "annotations" / f"{s}.json").is_file()
+        ],
         "person",
         generator="scripts/data/resize_dataset.py",
     )

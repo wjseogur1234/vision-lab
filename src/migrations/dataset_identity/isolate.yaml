@@ -1,0 +1,20 @@
+# 원본 실행·가중치·DB를 가린다. 복제 서버는 컨테이너 내부에서만 연다.
+services:
+  lab:
+    network_mode: none
+    ipc: private
+    shm_size: 8gb
+    environment:
+      MLFLOW_TRACKING_URI: http://127.0.0.1:5500
+      MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR: "false"
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      PYTHONDONTWRITEBYTECODE: "1"
+      GIT_OPTIONAL_LOCKS: "0"
+    volumes:
+      - .:/app:ro
+      - ./outputs/inventory/${MIGRATION_COPY:-isolated}/outputs:/app/outputs
+      - ./outputs/inventory/${MIGRATION_COPY:-isolated}/weights:/app/weights
+      - ./outputs/inventory/${MIGRATION_COPY:-isolated}/configs/data:/app/configs/data
+      - ./outputs/inventory/${MIGRATION_COPY:-isolated}/registry:/app/data/registry
+      - ./outputs/inventory/${MIGRATION_COPY:-isolated}/interim:/app/data/interim
+      - ./outputs/inventory/${MIGRATION_COPY:-isolated}/smoke:/app/data/processed/smoke

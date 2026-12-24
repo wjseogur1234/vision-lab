@@ -13,6 +13,32 @@ import yaml
 logger = logging.getLogger("fiftyone_review")
 ROOT = Path("/data/processed")
 CURATED = {f"detect-person-110-100k-640-2split-v{v}" for v in (2, 3)}
+REGISTRY = Path("/registry/datasets.yaml")
+
+
+def registration(ref):
+    """기존 등록 이름과 ID를 유지한다. 별칭이 모호하면 새로 등록하지 않는다."""
+    if not REGISTRY.is_file():
+        return None
+    doc = yaml.safe_load(REGISTRY.read_text())
+    rows = [
+        r for r in doc["releases"] if r["profile"] == "full"
+        and ref in (*r["aliases"], r.get("canonical_name"), r.get("release_key"), r["uid"])
+    ]
+    if not rows:
+        return None
+    if len(rows) != 1 or rows[0]["status"] != "verified":
+        raise ValueError(f"검수 데이터 연결 미확정: {ref}")
+    row = rows[0]
+    return {**row, **row.get("replicas", {}).get(ref, {})}
+
+
+def check_registration(dataset, row):
+    if not row or not row.get("fiftyone"):
+        return
+    saved = row["fiftyone"]
+    if dataset.name != saved["name"] or str(dataset._doc.id) != saved["registration_id"]:
+        raise ValueError(f"기존 검수 등록 ID 불일치: {dataset.name}")
 
 
 def add_review_views(dataset):
@@ -108,6 +134,18 @@ def samples(folder, files):
 
 
 def register(folder, name, files, signature):
+    row = registration(name)
+    if row and row.get("fiftyone"):
+        name = row["fiftyone"]["name"]
+        if not fo.dataset_exists(name):
+            raise ValueError(f"기존 검수 DB 복원 필요: {name}")
+        check_registration(fo.load_dataset(name), row)
+        return
+    if row:
+        name = "full-" + row["canonical_name"]
+    elif (folder / "release.yaml").is_file():
+        logger.warning("등록 검증 대기: %s", name)
+        return
     if name in CURATED:
         # Only the audit importer can create these versions with their review fields.
         if fo.dataset_exists(name):
@@ -144,12 +182,14 @@ def register(folder, name, files, signature):
             dataset.delete()
 
 
-def watch_catalog():
+def watch_catalog(preserve_existing=False):
     """Import one export at a time, retrying incomplete inputs on the next scan."""
     seen = {}
     while True:
         for manifest in sorted((ROOT / "full").glob("*/manifest.csv")):
             folder = manifest.parent
+            if folder.is_symlink():
+                continue
             name = folder.name
             try:
                 files = [folder / "annotations" / f"{s}.json" for s in ("train", "val", "test")]
@@ -158,9 +198,22 @@ def watch_catalog():
                     continue
                 inputs = [manifest, folder / "metadata.yaml", *files]
                 signature = {p.name: str(p.stat().st_mtime_ns) for p in inputs}
-                if seen.get(name) != signature:
+                revision = REGISTRY.stat().st_mtime_ns if REGISTRY.is_file() else None
+                marker = (signature, revision)
+                if seen.get(name) != marker:
+                    if preserve_existing:
+                        row = registration(name)
+                        if row and row.get("fiftyone"):
+                            saved = row["fiftyone"]["name"]
+                            dataset = fo.load_dataset(saved)
+                            check_registration(dataset, row)
+                            seen[name] = marker
+                            continue
+                        if fo.dataset_exists(name) or fo.dataset_exists("browse-full-" + name):
+                            seen[name] = marker
+                            continue
                     register(folder, name, files, signature)
-                    seen[name] = signature
+                    seen[name] = marker
             except Exception:
                 logger.exception("Catalog skipped %s", name)
         time.sleep(300)

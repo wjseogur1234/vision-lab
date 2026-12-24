@@ -10,7 +10,9 @@ hydra:
 registry: configs/eval/models.yaml
 model_id: yolo9_p2-s.04c4875f.best
 dataset_scope: full
-dataset: detect-person-all-640-2split-v2
+dataset_uid: null
+release_key: null
+dataset: multisource-person-long640-filtered-s2-v1
 dataset_dir: data/processed/${dataset_scope}/${dataset}
 split: val
 naming:

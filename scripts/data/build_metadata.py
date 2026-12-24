@@ -6,6 +6,7 @@ from pathlib import Path
 import hydra
 from scripts._common import CONFIG_PATH, command_line, exit_on_error, resolve_config
 
+from data.execution import bind_config
 from data.metadata import build_metadata
 
 logger = logging.getLogger(__name__)
@@ -13,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 @hydra.main(version_base=None, config_path=CONFIG_PATH, config_name="build_metadata")
 def main(cfg):
-    config = resolve_config(cfg)
+    config = bind_config(resolve_config(cfg), Path.cwd())
     with exit_on_error(logger, "메타데이터 생성 실패"):
         build = build_metadata(
             Path(config["dataset_dir"]),

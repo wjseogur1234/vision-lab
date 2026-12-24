@@ -9,7 +9,8 @@ experiment_name: null  # 기본값 <dataset>_compare
 run_a: ???
 run_b: ???
 dataset:
-  dir: data/processed/full/detect-person-all-640-2split-v2
+  ref: multisource-person-long640-filtered-s2-v1
+  dir: data/processed/full/${dataset.ref}
   split: val
 evaluation:
   confidence_threshold: 0.25

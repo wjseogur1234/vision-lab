@@ -3,8 +3,9 @@
 import argparse
 from pathlib import Path
 
+from data.execution import legacy_source
 from data.merge_validation import convert_dataset
-from utils.dataset_paths import SCOPES, dataset_path
+from utils.dataset_paths import SCOPES
 
 
 def main():
@@ -14,7 +15,7 @@ def main():
     args = parser.parse_args()
     for name in args.datasets:
         try:
-            source = dataset_path(name, args.scope)
+            source = legacy_source(name, args.scope)
         except ValueError as error:
             parser.error(str(error))
         summary = convert_dataset(

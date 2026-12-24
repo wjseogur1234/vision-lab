@@ -6,6 +6,7 @@ from pathlib import Path
 import hydra
 from scripts._common import CONFIG_PATH, command_line, exit_on_error, resolve_config
 
+from data.execution import bind_config, legacy_source
 from data.filter_validation import filter_dataset
 
 logger = logging.getLogger(__name__)
@@ -13,10 +14,10 @@ logger = logging.getLogger(__name__)
 
 @hydra.main(version_base=None, config_path=CONFIG_PATH, config_name="filter_validation")
 def main(cfg):
-    config = resolve_config(cfg)
+    config = bind_config(resolve_config(cfg), Path.cwd(), field="source")
     with exit_on_error(logger, "검증셋 생성 실패"):
         result = filter_dataset(
-            Path(config["source"]),
+            legacy_source(config["source"], allow_path=True),
             Path(config["config_dir"]),
             Path(config["policy"]),
             command=command_line(),

@@ -27,12 +27,14 @@ def _split_plan_path() -> str | None:
 @hydra.main(version_base=None, config_path=CONFIG_PATH, config_name="build_coco")
 def main(cfg):
     overrides = {arg.split("=", 1)[0] for arg in HydraConfig.get().overrides.task}
-    scope = dataset_scope(cfg.name)
+    scope = dataset_scope(cfg.name) if cfg.name else cfg.dataset_scope
     if "dataset_scope" not in overrides:
         cfg.dataset_scope = scope
     paths = ("manifest", "raw_dir", "output_dir", "config_dir", "frames_root")
     options = prep_options(cfg, paths=paths)
-    options.pop("dataset_scope")
+    options["profile"] = options.pop("dataset_scope")
+    if cfg.name and "release" in overrides:
+        raise InvalidPreparationOptions("기존 name과 신규 release를 함께 쓸 수 없습니다.")
     if "output_dir" in overrides and "frames_root" not in overrides:
         options["frames_root"] = options["output_dir"]
     with (

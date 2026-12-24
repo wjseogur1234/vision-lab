@@ -12,7 +12,9 @@ hydra:
     subdir: ""
 
 # configs/data/<data>.yaml
-data: person-2split
+data: aihub101-person-s2-location-v1
+dataset_uid: null
+release_key: null
 data_config_dir: configs/data
 raw_dir: data/raw
 # 기본 실험명은 <데이터셋>_<연구 목적>이다. 직접 지정하면 그 이름을 우선한다.

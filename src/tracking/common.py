@@ -121,6 +121,16 @@ def build_meta_dataset(
     )
 
 
+def input_tags(record: dict) -> dict[str, str]:
+    """분할과 사용 목적을 구분해 신규 Run에만 기록한다."""
+    prefixes = {"train": "train_data", "validation": "validation_data", "evaluation": "eval_data"}
+    return {
+        f"{prefixes[role]}.{key}": str(value)
+        for role, item in record.get("dataset_inputs", {}).items()
+        for key, value in item.items() if value is not None
+    }
+
+
 def log_dataset_input(
     dataset_dir: Path,
     dataset_name: str,
@@ -130,6 +140,7 @@ def log_dataset_input(
     context: str,
     dataset_source: str | None = None,
     split_hash: str | None = None,
+    identity: dict | None = None,
 ) -> MetaDataset:
     """현재 활성 MLflow Run에 Dataset 입력을 기록하고 MetaDataset을 반환한다."""
     ds = build_meta_dataset(dataset_dir, dataset_name, split, dataset_hash)
@@ -137,6 +148,7 @@ def log_dataset_input(
         "dataset.source": none_if_empty(dataset_source),
         "dataset.split_hash": none_if_empty(split_hash),
         "dataset.version": f"{dataset_name}@{dataset_hash}",
+        **{f"dataset.{k}": str(v) for k, v in (identity or {}).items() if v is not None},
     }
     mlflow.log_input(dataset=ds, context=context, tags=tags)
     return ds

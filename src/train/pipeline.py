@@ -99,6 +99,8 @@ def _run_attempt(
             "libreyolo_version": provenance.libreyolo_version(),
             "weights": weights_info,
         }
+        if config.get("dataset_inputs"):
+            attempt["dataset_inputs"] = config["dataset_inputs"]
         if checkpoint is None and (source_id := provenance.source_run_id(weights)):
             record["source_run_id"] = source_id
         rundir.write_record(run_dir, record)
@@ -181,6 +183,7 @@ def run_training(
     sweep_id: str | None = None,
     hydra_job_num: int | None = None,
     save_curves: Callable[[Path], None] | None = None,
+    bind_inputs: Callable | None = None,
 ) -> dict:
     """재개할 때는 기존 실행 폴더에서 학습 설정을 읽는다."""
     if config.get("resume") is not None:
@@ -189,9 +192,10 @@ def run_training(
         return run_resume(
             config["resume"], resume_args, repo_dir, save_curves=save_curves,
             log_checkpoints=config.get("tracking", {}).get("log_checkpoints") is True,
+            bind_inputs=bind_inputs,
         )
     return run_new(
-        config, overrides, repo_dir,
+        bind_inputs(config, repo_dir) if bind_inputs else config, overrides, repo_dir,
         sweep_id=sweep_id, hydra_job_num=hydra_job_num, save_curves=save_curves,
     )
 
@@ -258,12 +262,15 @@ def run_resume(
     *,
     save_curves: Callable[[Path], None] | None = None,
     log_checkpoints: bool = False,
+    bind_inputs: Callable | None = None,
 ) -> dict:
     """중단된 학습을 잇는다.
 
     train.epochs를 주면 그 epoch까지 늘리고, train.patience를 주면 조기 종료 기준을 바꾼다.
     """
     with resume.prepare(folder, overrides, repo_dir) as state:
+        # 검증은 보존본을 만들거나 세션에 재개 시도를 추가하기 전에 끝낸다.
+        config = bind_inputs(state.config, repo_dir, state.record) if bind_inputs else state.config
         rundir.preserve_initial_config(state.run_dir)
         attempt = session.add_resume(
             state.record,
@@ -272,6 +279,6 @@ def run_resume(
             extension=resume.extension_record(state, repo_dir),
         )
         return _run_attempt(
-            state.config, repo_dir, state.run_dir, state.record, attempt,
+            config, repo_dir, state.run_dir, state.record, attempt,
             resume_log_checkpoints=log_checkpoints, save_curves=save_curves,
         )

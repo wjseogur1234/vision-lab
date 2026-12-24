@@ -61,6 +61,11 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - type: bind
+        source: ./data/registry
+        target: /registry
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
         source: ./data/raw
         target: /data/raw
         read_only: true
@@ -71,12 +76,12 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/processed/full/detect-person-110-100k-640
+        source: ./data/processed/full/aihub110-person-100k-long640-s3-v1
         target: /dataset
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/processed/full/${REVIEW_DATASET:-detect-person-110-100k-640-2split-v2}/annotations
+        source: ./data/processed/full/${REVIEW_DATASET:-aihub110-person-100k-long640-filtered-s2-v1}/annotations
         target: /dataset/annotations
         read_only: true
         bind: {create_host_path: false}

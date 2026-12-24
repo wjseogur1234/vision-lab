@@ -125,6 +125,7 @@ def build_evaluation_tags(
             "source_checkpoint": none_if_empty(source.get("checkpoint")),
             "source_checkpoint_sha256": none_if_empty(source.get("sha256")),
             **common.dvc_tags(record),
+            **common.input_tags(record),
         })
     if diff_tags_map:
         standard.update(diff_tags_map)
@@ -253,6 +254,7 @@ def _log_eval_dataset(dataset_dir: Path, record: dict, split: str) -> MetaDatase
         context="validation" if split == "val" else "testing",
         dataset_source=record.get("dataset_source"),
         split_hash=record.get("split_hash"),
+        identity=record.get("dataset_inputs", {}).get("evaluation"),
     )
 
 
@@ -439,6 +441,7 @@ def log_comparison(uri: str, run: Path, record: dict, comparison: dict) -> None:
         "dataset": record["dataset"], "local.run_id": record["run_id"],
         "local.run_dir": record["run_dir"], "git_commit": record["git_commit"],
         **common.dvc_tags(record),
+        **common.input_tags(record),
     }
     client = mlflow.MlflowClient(tracking_uri=uri)
     for side, source in record["source_models"].items():

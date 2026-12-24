@@ -3,6 +3,8 @@
 import logging
 from pathlib import Path
 
+from data.execution import evaluation_input
+from data.registry import Registry
 from eval import slices as eval_slices
 from eval.detection_comparison import compare_images, verified_rows
 from tracking import layout, provenance, rundir, session
@@ -26,6 +28,15 @@ COMPARABLE_CONDITION_KEYS = (
 )
 
 
+def _same_dataset(a, b):
+    if a == b:
+        return True
+    registry = Registry.load()
+    if not registry.candidates(a) or not registry.candidates(b):
+        return False
+    return registry.lookup(a)["uid"] == registry.lookup(b)["uid"]
+
+
 def check_comparable(metrics_a: dict, metrics_b: dict) -> None:
     """두 평가 결과의 고정 평가 조건이 모두 일치하는지 검사한다(EV-8). 다르면 예외를 낸다."""
     cond_a = metrics_a.get("conditions")
@@ -37,7 +48,9 @@ def check_comparable(metrics_a: dict, metrics_b: dict) -> None:
     for key in COMPARABLE_CONDITION_KEYS:
         val_a = cond_a.get(key)
         val_b = cond_b.get(key)
-        if val_a != val_b:
+        if key == "dataset" and _same_dataset(val_a, val_b):
+            continue
+        if val_a != val_b or val_a in ("", "unknown") or (key in cond_a and val_a is None):
             diffs.append(f"{key}: {val_a!r} != {val_b!r}")
     if diffs:
         raise ValueError("평가 조건이 달라 비교할 수 없습니다: " + "; ".join(diffs))
@@ -179,7 +192,9 @@ def _validate_input(info, metrics, dataset, split, conf_fixed, iou_match):
 
     saved = info["dataset_info"]
     for key in ("name", "version", "split_hash"):
-        if saved[key] != dataset[key]:
+        if key == "name" and _same_dataset(saved[key], dataset[key]):
+            continue
+        if saved[key] != dataset[key] or saved[key] in ("", None, "unknown"):
             raise ValueError(f"데이터 버전 불일치: {key}")
     for ref in ("", "images"):
         left, right = saved["dvc"], dataset["dvc"]
@@ -206,7 +221,9 @@ def _validate_input(info, metrics, dataset, split, conf_fixed, iou_match):
         "conf_fixed": conf_fixed, "iou_match": iou_match,
         **{k: info["inference"][k] for k in ("conf", "iou", "max_det", "imgsz")},
     }
-    if any(metrics["conditions"].get(k) != v for k, v in expected.items()):
+    if not _same_dataset(metrics["conditions"].get("dataset"), dataset["name"]) or any(
+        metrics["conditions"].get(k) != v for k, v in expected.items() if k != "dataset"
+    ):
         raise ValueError("실행 기록과 평가 지표의 조건 불일치")
 
 
@@ -255,8 +272,24 @@ def compare_runs(
         raise FileNotFoundError(f"비교할 정답 파일이 없습니다: {annotation_path}")
     tags = provenance.collect(dataset_dir, Path.cwd())
     dataset = provenance.dataset_info(dataset_dir, Path.cwd(), tags)
+    inputs = evaluation_input(dataset_dir, Path.cwd(), split, info_a["class_map"])
     for info, metrics in ((info_a, metrics_a), (info_b, metrics_b)):
         _validate_input(info, metrics, dataset, split, conf_fixed, iou_match)
+        if inputs:
+            from tracking.run_inputs import checked_inputs, load_inputs
+
+            actual = inputs["evaluation"]
+            prior = info.get("dataset_inputs", {}).get("evaluation")
+            if prior:
+                if any(prior[k] != actual[k] for k in ("uid", "input_digest")):
+                    raise ValueError("평가 입력 지문 불일치")
+            else:
+                run = run_a_dir if info is info_a else run_b_dir
+                rows = checked_inputs(layout.metadata(run) / "run.json", info, load_inputs(Path.cwd()))
+                if not rows or any(r["uid"] != actual["uid"] for r in rows):
+                    raise ValueError("평가 입력 연결 미검증")
+            if metrics["counts"]["images"] != actual["images"]:
+                raise ValueError("부분 평가를 전체 평가와 비교할 수 없습니다.")
 
     comparison = compare_metrics(
         run_a_dir, run_b_dir, metrics_a, metrics_b, run_a_info=info_a, run_b_info=info_b,
@@ -287,6 +320,10 @@ def compare_runs(
             "run_a": _source(run_a_dir, info_a), "run_b": _source(run_b_dir, info_b),
         },
     }
+    if inputs:
+        if inputs["evaluation"]["profile"] == "smoke":
+            raise ValueError("정식 비교에서 smoke 입력을 제외합니다.")
+        record["dataset_inputs"] = inputs
     with rundir.lock(run), session.execution_log(run, phase="compare"):
         try:
             rundir.write_record(run, record)

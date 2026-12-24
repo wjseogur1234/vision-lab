@@ -10,6 +10,7 @@ from collections.abc import Callable
 from importlib.metadata import version
 from pathlib import Path
 
+from data.execution import evaluation_input
 from data.metadata import verify_metadata_inputs
 from eval import metrics as eval_metrics
 from eval import qualitative as eval_qual
@@ -91,6 +92,24 @@ def _evaluation_directory(
             raise ValueError(f"추론과 평가 데이터셋이 다릅니다: {stored} / {expected}")
         if previous.get("annotation_sha256") != provenance.short_sha256(expected):
             raise ValueError(f"추론 후 정답 파일이 바뀌었습니다: {expected}")
+        inputs = evaluation_input(
+            expected.parent.parent, repo_dir, split, previous.get("class_map", {}),
+        )
+        if inputs:
+            entry = inputs["evaluation"]
+            saved = previous.get("dataset_inputs", {}).get("evaluation")
+            if saved and any(saved.get(k) != entry[k] for k in ("uid", "input_digest")):
+                raise ValueError("기존 추론과 평가 입력이 다릅니다.")
+            if previous.get("inference_summary", {}).get("images") != entry["images"]:
+                raise ValueError("부분 추론을 전체 평가에 사용할 수 없습니다.")
+            if not saved:
+                from tracking.run_inputs import checked_inputs, load_inputs
+
+                rows = checked_inputs(
+                    layout.metadata(source) / "run.json", previous, load_inputs(repo_dir)
+                )
+                if not rows or any(r["uid"] != entry["uid"] for r in rows):
+                    raise ValueError("기존 예측과 릴리스의 연결이 검증되지 않았습니다.")
         original = layout.evaluation(source) / "predictions.json"
         if not original.is_file():
             original = original.with_suffix(".jsonl")
@@ -107,6 +126,8 @@ def _evaluation_directory(
             "dataset_hash", "split", "split_hash", "inference", "inference_summary", "predictions_sha256",
         ) if key in previous}
         record["annotation_file"] = rundir.relative_path(expected, repo_dir)
+        if inputs:
+            record["dataset_inputs"] = inputs
         current = provenance.collect(Path(config["dataset_dir"]), repo_dir)
         for key in ("git_commit", "git_dirty", "git_branch"):
             record[key] = current[key]
@@ -130,6 +151,9 @@ def _evaluation_directory(
     if run_inference is None:
         raise ValueError("run_dir이 없으면 run_inference 함수를 넘겨야 합니다.")
     inference = {key: config[key] for key in SHARED_INFERENCE_KEYS}
+    for key in ("dataset_scope", "dataset_uid", "release_key"):
+        if key in config:
+            inference[key] = config[key]
     inference.update(
         experiment_name=config.get("experiment_name"),
         run_kind="eval", naming=config.get("naming"), overrides=config.get("overrides", []),

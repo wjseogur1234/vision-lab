@@ -14,8 +14,9 @@ from pathlib import Path
 from PIL import Image
 from tqdm import tqdm
 
-from utils.file_io import read_json, read_yaml, write_csv
+from utils.file_io import read_json, read_yaml, sha256_file, write_csv
 
+from .dataset_input import resolve_image_root
 from .dataset_output import finalize_dataset, write_annotations
 
 logger = logging.getLogger(__name__)
@@ -85,6 +86,8 @@ def _write_resized_manifest(source, destination, sizes):
     for row in rows:
         new_width, new_height = sizes[row["file_name"]][1]
         row["width"], row["height"] = new_width, new_height
+        if "image_sha256" in row:
+            row["image_sha256"] = sha256_file(destination.parent / "images" / row["file_name"])
     write_csv(destination, fields, rows)
 
 
@@ -107,8 +110,12 @@ def resize_dataset(source_dir, destination, max_side, quality, workers, overwrit
         for path in sorted((source_dir / "annotations").glob("*.json"))
     }
     names = sorted({image["file_name"] for doc in documents.values() for image in doc["images"]})
+    if any(Path(n).is_absolute() or ".." in Path(n).parts for n in names):
+        raise ValueError("잘못된 이미지 상대 경로입니다.")
 
-    sizes = _resize_images(names, source_dir / "images", temporary / "images", max_side, quality, workers)
+    sizes = _resize_images(
+        names, resolve_image_root(source_dir, metadata), temporary / "images", max_side, quality, workers
+    )
 
     annotations_dir = temporary / "annotations"
     annotations_dir.mkdir(parents=True, exist_ok=True)
@@ -124,6 +131,7 @@ def resize_dataset(source_dir, destination, max_side, quality, workers, overwrit
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "command": command,
         "image_root": (destination / "images").as_posix(),
+        "manifest_sha256": sha256_file(temporary / "manifest.csv"),
         "resized_from": {
             "name": source_dir.name,
             "created": metadata.get("created"),

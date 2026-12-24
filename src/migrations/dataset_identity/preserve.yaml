@@ -1,0 +1,3 @@
+services:
+  fiftyone:
+    command: ["python", "/review/app.py", "--preserve-existing"]

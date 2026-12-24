@@ -117,6 +117,7 @@ class TaggedMLflowLogger(MLflowLogger):
                 context=ctx,
                 dataset_source=info.get("dataset_source"),
                 split_hash=info.get("split_hash"),
+                identity=info.get("inputs", {}).get("train" if split == "train" else "validation"),
             )
 
     def _log_external_model(self) -> None:
@@ -373,6 +374,7 @@ def make_run_loggers(
             **tags,
             **layout.model_tags(config, tags["model"]),
             **common.dvc_tags(record),
+            **common.input_tags(record),
             "experiment.name": record["experiment_name"],
             "task": record.get("task", "detect"),
             "kind": record.get("kind", "train"),
@@ -393,6 +395,7 @@ def make_run_loggers(
                 "dataset_hash": tags["dataset_hash"],
                 "dataset_source": tags["dataset_source"],
                 "split_hash": tags["split_hash"],
+                "inputs": record.get("dataset_inputs", {}),
             },
             "model_info": model_info,
             "model_id": model_info["tags"]["model.id"],

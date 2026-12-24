@@ -6,6 +6,7 @@ from pathlib import Path
 import hydra
 from scripts._common import CONFIG_PATH, command_line, exit_on_error, resolve_config
 
+from data.execution import legacy_source
 from data.review_train import build_reviewed
 
 logger = logging.getLogger(__name__)
@@ -16,7 +17,7 @@ def main(cfg):
     config = resolve_config(cfg)
     with exit_on_error(logger, "학습 라벨 보정 실패"):
         result = build_reviewed(
-            Path(config["source"]),
+            legacy_source(config["source"], allow_path=True),
             Path(config["audit"]),
             Path(config["config_dir"]),
             command=command_line(),

@@ -73,28 +73,56 @@ def source_run_id(weights: Path) -> str | None:
     return record.get("run_id") or None
 
 
-def _dataset_hash(dataset_dir: Path) -> str:
+def _shared_two_split(folder: Path) -> bool:
+    """물리 이동 후에도 공유 이미지의 두 분할은 종전 계산 방식을 유지한다."""
+    try:
+        metadata = read_yaml(folder / "metadata.yaml")
+        release = folder / "release.yaml"
+        spec = read_yaml(release) if release.is_file() else {}
+    except (OSError, UnicodeError, yaml.YAMLError):
+        return False
+    if not isinstance(metadata, dict) or not isinstance(spec, dict):
+        return False
+    if (folder / "annotations/test.json").exists():
+        return False
+    if spec:
+        shared = spec.get("shared_images") is True
+    else:
+        shared = bool(metadata.get("parent_dataset")) and (
+            metadata.get("image_root") == "data/raw" or (folder / "images").is_symlink()
+        )
+    return bool(shared and metadata.get("image_root")
+                and set(metadata.get("summary") or {}) == {"train", "val"})
+
+
+def dataset_hash_source(dataset_dir: Path) -> tuple[str, str]:
     pointer = dataset_dir.parent / f"{dataset_dir.name}.dvc"
-    if not pointer.exists() and re.search(r"-2split(?:-v[0-9]+)?$", dataset_dir.name):
+    if not pointer.exists() and not pointer.is_symlink() and (
+        re.search(r"-2split(?:-v[0-9]+)?$", dataset_dir.name) or _shared_two_split(dataset_dir)
+    ):
         # 원본 이미지 폴더를 공유하는 2분할 버전은 라벨과 manifest로 구분한다.
         digest = hashlib.sha256()
         for name in ("annotations/train.json", "annotations/val.json", "manifest.csv"):
             value = file_sha256(dataset_dir / name)
             if value is None:
-                return "unknown"
+                return "unknown", "missing-input"
             digest.update(value.encode())
-        return digest.hexdigest()[:12]
+        return digest.hexdigest()[:12], "train-val-manifest"
     try:
         document = read_yaml(pointer)
     except (OSError, UnicodeError, yaml.YAMLError):
-        return "unknown"
+        return "unknown", "invalid-pointer" if pointer.is_symlink() or pointer.exists() else "none"
     outputs = document.get("outs") if isinstance(document, dict) else None
     if not isinstance(outputs, list) or not outputs or not isinstance(outputs[0], dict):
-        return "unknown"
+        return "unknown", "invalid-pointer"
     md5 = outputs[0].get("md5")
     if isinstance(md5, str) and re.fullmatch(r"[0-9a-fA-F]{32}(?:\.dir)?", md5):
-        return md5[:12]
-    return "unknown"
+        return md5[:12], "dvc-md5"
+    return "unknown", "invalid-pointer"
+
+
+def _dataset_hash(dataset_dir: Path) -> str:
+    return dataset_hash_source(dataset_dir)[0]
 
 
 def _split_hash(splits_file: str, repo_dir: Path) -> str | None:
@@ -136,6 +164,7 @@ def dataset_info(folder: Path, repo: Path, tags: dict) -> dict:
         "name": tags["dataset"],
         "path": str(folder.relative_to(repo.resolve())) if folder.is_relative_to(repo.resolve()) else str(folder),
         "version": tags["dataset_hash"],
+        "hash_source": dataset_hash_source(folder)[1],
         "split_hash": tags["split_hash"],
         "dvc": reference,
         "annotations": {

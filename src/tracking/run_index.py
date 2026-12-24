@@ -7,10 +7,11 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from tracking.layout import metadata
+from tracking.run_inputs import checked_inputs, load_inputs
 from utils.file_io import read_json, write_csv
 
 
-def _entry(root: Path, run: Path) -> dict:
+def _entry(root: Path, run: Path, index: dict) -> dict:
     path = metadata(run) / "run.json"
     record = read_json(path)
     prov = record.get("provenance") or record
@@ -23,6 +24,11 @@ def _entry(root: Path, run: Path) -> dict:
     status = record.get("status") or execution.get("status")
     if record.get("experiment_status") == "invalid":
         status = "invalid"
+    inputs = list(record.get("dataset_inputs", {}).values()) or checked_inputs(path, record, index)
+    first = inputs[0] if inputs else {}
+    status_input = "unverified" if index else "legacy"
+    if any(r["status"] == "conflict" for r in index.get(record.get("run_id"), [])):
+        status_input = "conflict"
     return {
         "run_id": record.get("run_id") or record.get("id"),
         "run_name": run.name,
@@ -37,6 +43,11 @@ def _entry(root: Path, run: Path) -> dict:
         "dataset": dataset.get("name") if isinstance(dataset, dict) else dataset,
         "dataset_hash": prov.get("dataset_hash"),
         "split_hash": prov.get("split_hash"),
+        "dataset_uid": first.get("uid"),
+        "release_key": first.get("release_key"),
+        "input_status": "verified" if first else status_input,
+        "dataset_profile": first.get("profile"),
+        "input_digest": first.get("input_digest") if kind in ("eval", "compare") else None,
         "source_run_id": source.get("run_id") or record.get("source_run_id"),
         "source_checkpoint": source.get("checkpoint"),
         "source_checkpoint_path": source.get("checkpoint_path"),
@@ -59,7 +70,9 @@ def refresh_index(root: Path) -> Path:
                 run = path.parents[1] if path.parent.name == "metadata" else path.parent
                 if not run.is_symlink():
                     runs.add(run)
-        rows = [_entry(root, run) for run in sorted(runs)]
+        repo = root.resolve().parents[2] if root.parent.name == "runs" else root
+        index = load_inputs(repo)
+        rows = [_entry(root, run, index) for run in sorted(runs)]
         if not rows:
             raise ValueError(f"실행 기록이 없습니다: {root}")
         target = root / "experiments.csv"

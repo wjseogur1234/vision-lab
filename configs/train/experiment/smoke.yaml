@@ -2,8 +2,8 @@
 defaults:
   - override /tracking: none
 
-# configs/data/person-mini-2split.yaml → data/processed/smoke/person-mini-2split
-data: person-mini-2split
+# 기존 person-mini-2split의 장소 배정과 표본을 유지한다.
+data: aihub101-person-mini-s2-location-v2
 purpose: smoke
 train:
   epochs: 1

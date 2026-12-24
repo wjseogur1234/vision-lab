@@ -9,4 +9,4 @@ child_zone:
   source_manifest: data/interim/raw-manifests/110/manifest.csv
   dataset_folder: 110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터
   frames_per_video: 38
-  frames_folder: aihub110-frames
+  frames_folder: aihub110-frames-v1

@@ -1,6 +1,7 @@
 """완료된 검출 평가와 비교 기록에서 데이터셋별 보고서를 만든다."""
 
 import csv
+import json
 import logging
 import math
 import os
@@ -24,6 +25,7 @@ COLUMNS = (
     "model_id", "role", "dataset", *VERSION,
     "images", *SCORES, "mean_ms", "p95_ms", *PROTOCOL, "source_checkpoint",
     "source_checkpoint_sha256", "run_id", "mlflow_run_id", "record", "metrics",
+    "dataset_uid", "release_key", "input_status", "input_digest",
 )
 
 
@@ -64,10 +66,14 @@ def _result(root, folder, entry):
     if run.name == "metadata":
         run = run.parent
     info = read_json(record)
+    row_protocol = json.dumps(
+        [info.get("protocol"), info.get("class_map")], sort_keys=True, separators=(",", ":")
+    )
     metrics = layout.evaluation(run) / "metrics.json"
     row = dict(
         entry, model_id=info.get("model_id") or entry["model"], role=info.get("role"),
         record=os.path.relpath(record, folder), report_status=entry["status"],
+        protocol_group=row_protocol,
     )
     dataset = info.get("dataset")
     if isinstance(dataset, dict):
@@ -200,13 +206,17 @@ def _page(name, rows, comparison=False):
         if r["report_status"] != "completed":
             lines.append(f"- {r['report_status']} · {r['model_id'] or '비교'} · {_links(r)}")
             continue
+        if r.get("input_status") in {"unverified", "conflict"}:
+            lines.append(f"- 입력 확인 필요 · {r['run_name']} · {_links(r)}")
+            continue
+        identity = (r.get("dataset_uid"), r.get("input_digest"), r.get("protocol_group"))
         if comparison:
-            groups[(r["splits"], r["dataset_hash"])].append(r)
+            groups[(r["splits"], r["dataset_hash"], *identity)].append(r)
         else:
             key = tuple(r.get(k) for k in (*VERSION, *PROTOCOL))
             if any(x in (None, "", "unknown") for x in key):
                 key += (r["run_name"],)
-            groups[key].append(r)
+            groups[key + identity].append(r)
     if not groups:
         lines.append("완료된 결과가 없습니다.")
     for group in groups.values():
@@ -246,7 +256,7 @@ def publish_reports(root: Path, entries: list[dict]) -> None:
     datasets = defaultdict(list)
     for entry in entries:
         name = entry["dataset"]
-        if entry["kind"] not in ("eval", "compare") or not name:
+        if entry["kind"] not in ("eval", "compare") or not name or entry.get("dataset_profile") == "smoke":
             continue
         if Path(name).name != name or name in (".", "..", "cross-dataset"):
             logger.warning("보고서 폴더명 확인 필요 %r", name)
@@ -292,7 +302,9 @@ def publish_reports(root: Path, entries: list[dict]) -> None:
         index.append(f"| {name} | {len(valid)} | {count} | {running} | {sizes} | {links} |")
         # 같은 조건의 반복 평가는 가장 최근 완료본만 가로 표에 싣는다.
         for r in sorted(valid, key=lambda row: row["finished_at"] or row["run_name"]):
-            key = tuple(r.get(k) for k in columns)
+            if r.get("input_status") in {"unverified", "conflict"}:
+                continue
+            key = (*[r.get(k) for k in columns], r.get("protocol_group"))
             if any(r.get(k) in (None, "", "unknown") for k in (*columns, *VERSION)):
                 continue
             label = f"{name}@{r['dataset_hash']}/{r['split_hash']}/{r['annotation_sha256'][:12]}"
@@ -306,4 +318,14 @@ def publish_reports(root: Path, entries: list[dict]) -> None:
     _publish(
         reports / "cross-dataset/generalization.csv", _csv([*columns, *fields], cross.values())
     )
+    refs = [
+        row for rows in datasets.values() for row in rows
+        if row.get("input_status") == "verified"
+    ]
+    if refs or (reports / "dataset-inputs.csv").is_file():
+        _publish(reports / "dataset-inputs.csv", _csv(
+            ("dataset_uid", "release_key", "dataset", "run_id", "mlflow_run_id",
+             "kind", "run_name", "report_status"), refs,
+        ))
+        index.extend(["", "[릴리스별 실행 조회](dataset-inputs.csv)"])
     _publish(reports / "index.md", "\n".join(index) + "\n")

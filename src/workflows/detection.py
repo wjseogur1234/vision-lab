@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 from data.dataset_input import read_dataset_metadata, resolve_image_root
+from data.execution import bind_config, evaluation_input
 from eval import pipeline
 from eval.registry import get_model_spec, model_source, prediction_model_fields
 from infer.schema import ModelSpec, prediction_options
@@ -48,6 +49,12 @@ def _new_prediction_record(
     )
     record["dataset_info"] = provenance.dataset_info(Path(config["dataset_dir"]), repo_dir, prov)
     record["source_model"] = model_source(spec)
+    inputs = evaluation_input(
+        Path(config["dataset_dir"]), repo_dir, record["split"], record["class_map"],
+        config["inference"].get("limit"),
+    )
+    if inputs:
+        record["dataset_inputs"] = inputs
     return record
 
 
@@ -97,6 +104,7 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
     from infer.models import load
     from infer.pipeline import run_dataset_inference
 
+    config = bind_config(config, repo_dir)
     spec = get_model_spec(Path(config["registry"]), str(config["model_id"]))
     dataset_dir = Path(config["dataset_dir"])
     split = str(config["split"])
@@ -166,4 +174,6 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
 
 def run_evaluation_job(config: dict, repo_dir: Path) -> Path:
     """기존 예측을 평가한다. 실행 폴더를 지정하지 않으면 먼저 추론한다."""
-    return pipeline.run_evaluation_job(config, repo_dir, run_inference=run_inference_job)
+    return pipeline.run_evaluation_job(
+        bind_config(config, repo_dir), repo_dir, run_inference=run_inference_job,
+    )

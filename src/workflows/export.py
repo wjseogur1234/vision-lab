@@ -6,6 +6,8 @@ from pathlib import Path
 
 import torch
 
+from data.dataset_input import resolve_image_root
+from data.registry import Registry
 from eval.registry import get_model_spec, model_source
 from infer.export import write_verified
 from infer.schema import ModelSpec
@@ -108,7 +110,13 @@ def _images(options: dict, repo: Path) -> list[Path]:
         return [repo / p for p in paths]
 
     # 검증셋에서 정답이 가장 많은 장면, 중간 장면, 배경 장면을 재현 가능하게 선택한다.
-    root = repo / options["dataset_dir"]
+    ref = str(options["dataset_dir"])
+    registry = Registry.load(repo)
+    if registry.candidates(ref) or ref.startswith(("ds-", "full/", "smoke/")):
+        root = registry.resolve(ref).folder
+    else:
+        root = repo / ref
+    media = resolve_image_root(root)
     ann = read_json(root / "annotations/val.json")
     counts = Counter(a["image_id"] for a in ann["annotations"])
     images = ann["images"]
@@ -119,7 +127,7 @@ def _images(options: dict, repo: Path) -> list[Path]:
         images[len(images) // 2],
         min(images, key=lambda image: counts[image["id"]]),
     )
-    return list(dict.fromkeys(root / "images" / image["file_name"] for image in chosen))
+    return list(dict.fromkeys(media / image["file_name"] for image in chosen))
 
 
 def run_export(config: dict, repo: Path) -> dict:

@@ -11,6 +11,7 @@ from scripts._common import (
     resolve_config,
 )
 
+from data.execution import bind_training
 from eval.plots import save_training_curves
 from train.pipeline import run_training
 
@@ -31,6 +32,7 @@ def main(cfg):
         sweep_id=Path(hydra_config.sweep.dir).name if multirun else None,
         hydra_job_num=hydra_config.job.num if multirun else None,
         save_curves=save_training_curves,
+        bind_inputs=bind_training,
     )
 
     if result.get("epoch_metrics") == []:

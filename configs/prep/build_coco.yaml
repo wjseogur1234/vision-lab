@@ -5,7 +5,9 @@ defaults:
   - splits@split_plan: aihub101-ped-v2-2split.splits
   - _self_
 
-name: person-2split
+# name을 지정하는 기존 호출은 종전 생성 번호 정책을 사용한다.
+name: null
+release: 1
 manifest: data/interim/raw-manifests/101/manifest.csv
 raw_dir: data/raw
 dataset_folder: 101.교통문제_해결을_위한_CCTV_교통_데이터(시내도로)
