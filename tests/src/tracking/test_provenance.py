@@ -66,6 +66,17 @@ def test_collect_reads_metadata_split_hash_and_git_status(tmp_path: Path, splits
     assert dirty["git_dirty"] == "true"
 
 
+def test_processed_alias_uses_real_name_without_editing_metadata(tmp_path):
+    folder = tmp_path / "data/processed/full/standard-v1"
+    folder.mkdir(parents=True)
+    alias = folder.with_name("legacy")
+    alias.symlink_to(folder.name, target_is_directory=True)
+    metadata = folder / "metadata.yaml"
+    metadata.write_text("name: legacy\n")
+    assert collect(alias, tmp_path)["dataset"] == collect(folder, tmp_path)["dataset"] == folder.name
+    assert metadata.read_text() == "name: legacy\n"
+
+
 def test_collect_falls_back_to_unknown_without_git_or_metadata(tmp_path: Path):
     dataset_dir = tmp_path / "ped-mini"
     dataset_dir.mkdir()

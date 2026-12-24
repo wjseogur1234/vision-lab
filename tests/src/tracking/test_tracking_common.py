@@ -114,6 +114,18 @@ def test_ensure_experiment_reuses_group_created_by_concurrent_run(monkeypatch):
     select.assert_called_once_with("ds_baseline")
 
 
+@pytest.mark.parametrize("kind", ["train", "eval", "compare"])
+def test_experiment_kind_is_independent_of_mlflow_type(tmp_path, kind):
+    uri = f"sqlite:///{tmp_path / 'tracking.db'}"
+    client = mlflow.MlflowClient(tracking_uri=uri)
+    eid = common.ensure_experiment(uri, "group", kind=kind)
+    assert client.get_experiment(eid).tags["kind"] == kind
+    assert client.get_experiment(eid).tags["mlflow.experimentKind"] == EXPERIMENT_KIND
+    assert common.ensure_experiment(uri, "group", kind=kind) == eid
+    with pytest.raises(ValueError, match="기존 실험 종류"):
+        common.ensure_experiment(uri, "group", kind="eval" if kind == "train" else "train")
+
+
 def test_ensure_experiment_dataset_external_model_and_baseline_config(tmp_path: Path):
     tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     exp_id = common.ensure_experiment(tracking_uri, "person-detection/train")

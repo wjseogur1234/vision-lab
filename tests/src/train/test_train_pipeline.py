@@ -67,7 +67,7 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
         nonlocal run_dir
         run_dir = tmp_path / kwargs["tags"]["run_dir"]
         assert run_dir.parent == root
-        assert kwargs["run_name"] == run_dir.name
+        assert kwargs["run_name"] == f"{run_dir.name[:10]} yolox-s-{kwargs['tags']['run_id'][:8]}"
         assert kwargs["experiment"] == experiment
         return [FakeLogger(kwargs["on_run_start"])]
 
@@ -103,6 +103,8 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
     assert (run_dir / "artifacts/figures/loss_curve.png").is_file()
     assert (run_dir / "artifacts/figures/val_ap_curve.png").is_file()
     assert record["sweep_id"] == "sweep-test"
+    assert record["run_name"] == run_dir.name
+    assert record["mlflow_run_name"] == f"{run_dir.name[:10]} yolox-s-{record['run_id'][:8]}"
     assert record["hydra_job_num"] == 1
     assert record["experiment_name"] == experiment
     assert record["variant"] == "baseline"

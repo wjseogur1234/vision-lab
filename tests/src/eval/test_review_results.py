@@ -350,6 +350,25 @@ def test_invalid_review_timestamps_do_not_create_display_names(tmp_path, stamp):
         view_identity(tmp_path / stamp, {"id": "uuid", "run_name": stamp})
 
 
+def test_mlflow_display_title_keeps_fiftyone_timestamp(tmp_path):
+    from tracking.layout import mlflow_run_name
+
+    stamp = "2026-12-23-14-00-50-718733"
+    model = "yolox-s.ac01bdb4.best100"
+    title = mlflow_run_name(stamp, model)
+    assert title == "2026-12-23 yolox-s-ac01bdb4-best100"
+    row = {"id": "a", "run_name": stamp, "mlflow_run_name": title, "model_id": model}
+    assert view_identity(tmp_path / stamp, row)["run_name"] == stamp
+    with pytest.raises(ValueError, match="timestamp"):
+        view_identity(tmp_path / stamp, {**row, "model_id": "another"})
+    row.update(kind="compare", source_models={
+        "run_a": {"model_id": "yolox-s.pretrained"}, "run_b": {"model_id": model},
+    })
+    row["mlflow_run_name"] = mlflow_run_name(stamp, "yolox-s.pretrained", model)
+    assert row["mlflow_run_name"] == "2026-12-23 yolox-s-pretrained vs yolox-s-ac01bdb4-best100"
+    assert view_identity(tmp_path / stamp, row)["run_name"] == stamp
+
+
 def test_mismatched_folder_or_mlflow_name_rejected(tmp_path):
     stamp = "2026-12-20-08-10-11-123456"
     different = "2026-12-20-08-10-11-654321"
