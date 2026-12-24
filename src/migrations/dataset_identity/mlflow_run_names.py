@@ -4,6 +4,7 @@ import json
 import sqlite3
 import sys
 from contextlib import closing
+from pathlib import Path
 
 from mlflow import MlflowClient
 from src.migrations.dataset_identity.mlflow_names import (
@@ -21,10 +22,12 @@ from utils.file_io import read_json
 
 COPY = ROOT / "mlflow.db"
 RECORD = ROOT / "run-names.json"
+FULL = ROOT / "folder-names.json"
 
 
-def names():
+def names(full=False):
     mapping = {}
+    previous = read_json(RECORD) if full else {}
     with closing(sqlite3.connect(f"file:{AFTER}?mode=ro", uri=True)) as db:
         for rid, stamp in db.execute("select run_uuid,name from runs order by run_uuid"):
             tags = dict(db.execute("select key,value from tags where run_uuid=?", (rid,)))
@@ -45,7 +48,16 @@ def names():
                     ).fetchone()
                     require(result == (tags[side + ".model_id"],), rid)
                 title = mlflow_run_name(stamp, tags["run_a.model_id"], tags["run_b.model_id"])
-            mapping[rid] = {"before": stamp, "after": title}
+            short = stamp[:10] + title[len(stamp):]
+            if full:
+                folder = Path("outputs/runs/detect") / stamp
+                record = read_json(folder / "run.json")
+                require(Path(tags["local.run_dir"]).resolve() == folder.resolve(), rid)
+                require(record["mlflow"]["run_id"] == rid and record["run_name"] == stamp, rid)
+                require(previous[rid] == {"before": stamp, "after": short}, rid)
+                mapping[rid] = {"before": short, "after": title}
+            else:
+                mapping[rid] = {"before": stamp, "after": short}
     return mapping
 
 
@@ -96,17 +108,20 @@ def rename(path, uri, mapping, rollback=False):
 
 
 def main(action):
+    full = action.startswith("folder-")
+    action = action.removeprefix("folder-")
+    plan = FULL if full else RECORD
     if action == "rehearse":
-        mapping = names()
+        mapping = names(full)
         for rollback in (False, True, False):
             rename(COPY, "sqlite:///" + str(COPY.resolve()), mapping, rollback)
-        RECORD.write_text(json.dumps(mapping, indent=2))
+        plan.write_text(json.dumps(mapping, indent=2))
     elif action in ("apply", "rollback"):
-        mapping = read_json(RECORD)
-        require(mapping == names(), "변경 계획 불일치")
+        mapping = read_json(plan)
+        require(mapping == names(full), "변경 계획 불일치")
         rename(LIVE, "http://mlflow:5000", mapping, action == "rollback")
     elif action == "verify":
-        verify(LIVE, read_json(RECORD), "after")
+        verify(LIVE, read_json(plan), "after")
     else:
         raise ValueError(action)
 

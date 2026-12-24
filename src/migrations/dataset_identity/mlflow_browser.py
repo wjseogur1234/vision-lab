@@ -56,7 +56,8 @@ def main(stage):
     output = ROOT / stage
     output.mkdir(exist_ok=True)
     groups = json.loads((ROOT / "plan.json").read_text())["groups"]
-    names = json.loads((ROOT / "run-names.json").read_text()) if stage.startswith("titles-") else {}
+    plan = "folder-names.json" if stage.startswith("titles-folder-") else "run-names.json"
+    names = json.loads((ROOT / plan).read_text()) if stage.startswith("titles-") else {}
     runtime = Path("outputs/inventory/browser/runtime").absolute()
     libs = f"{runtime}/usr/lib/x86_64-linux-gnu:{runtime}/lib/x86_64-linux-gnu"
     with sync_playwright() as pw:
@@ -95,6 +96,15 @@ def main(stage):
                     for rid in group["runs"]:
                         link = table.locator(f'a[href="#/experiments/{eid}/runs/{rid}"]').first
                         assert link.inner_text(timeout=15000) == names[rid]["after"], rid
+                    if plan == "folder-names.json":
+                        header = table.locator(".ag-header-cell").filter(has_text="Run Name").first
+                        box = header.locator(".ag-header-cell-resize").bounding_box()
+                        x, y = box["x"] + 2, box["y"] + box["height"] / 2
+                        table.mouse.move(x, y)
+                        table.mouse.down()
+                        table.mouse.move(x + 600, y, steps=20)
+                        table.mouse.up()
+                        assert header.bounding_box()["width"] >= 750
                     table.wait_for_timeout(500)
                     table.screenshot(path=output / f"runs-{eid}.png")
                     table.close()
