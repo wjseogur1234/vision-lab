@@ -22,8 +22,10 @@ ROOT = Path(__file__).resolve().parents[3]
 def test_hydra_configs_compose():
     with initialize_config_dir(config_dir=str(ROOT / "configs/prep"), version_base=None):
         v_cfg = compose(config_name="validate_dataset")
-        assert v_cfg.dataset == "detect-person-all-640-2split-v2"
-        assert v_cfg.output_dir == "outputs/data/val/detect-person-all-640-2split-v2"
+        assert v_cfg.dataset == "multisource-person-long640-filtered-s2-v1"
+        assert v_cfg.output_dir == f"outputs/data/val/{v_cfg.dataset}"
+        legacy = compose(config_name="validate_dataset", overrides=["dataset=detect-person-all-640-2split-v2"])
+        assert legacy.dataset_dir == "data/processed/full/detect-person-all-640-2split-v2"
         m_cfg = compose(config_name="build_metadata")
         assert m_cfg.enrich_raw_meta is True
         assert v_cfg.splits == m_cfg.splits == ["train", "val"]
@@ -72,6 +74,10 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
         "categories": [{"id": 1, "name": "person"}],
     }
     (tmp_path / "annotations" / f"{split}.json").write_text(json.dumps(doc))
+    # 두 unknown은 비교 근거가 될 수 없다. 명시적 데이터 버전과 분할안을 둔다.
+    write_yaml(tmp_path / "splits.yaml", {"splits": {split: ["a.jpg"]}})
+    write_yaml(tmp_path / "metadata.yaml", {"splits_file": str(tmp_path / "splits.yaml")})
+    write_yaml(tmp_path.with_suffix(".dvc"), {"outs": [{"md5": "a" * 32 + ".dir"}]})
     with initialize_config_dir(config_dir=str(ROOT / "configs/eval"), version_base=None):
         cfg = compose(
             config_name="evaluate",

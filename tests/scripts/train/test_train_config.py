@@ -34,11 +34,13 @@ def test_training_output_defaults(monkeypatch, overrides, project):
 @pytest.mark.parametrize(
     ("overrides", "dataset", "tracking"),
     [
-        ([], "person-2split", "mlflow"),
-        (["experiment=baseline"], "person-2split", "mlflow"),
-        (["experiment=smoke"], "person-mini-2split", "none"),
+        ([], "aihub101-person-s2-location-v1", "mlflow"),
+        (["experiment=baseline"], "aihub101-person-s2-location-v1", "mlflow"),
+        (["experiment=smoke"], "aihub101-person-mini-s2-location-v2", "none"),
+        (["data=person-2split"], "person-2split", "mlflow"),
+        (["experiment=smoke", "data=person-mini-2split"], "person-mini-2split", "none"),
         (["experiment=smoke", "data=detect-person-all-mini"], "detect-person-all-mini", "none"),
-        (["experiment=smoke", "tracking=mlflow"], "person-mini-2split", "mlflow"),
+        (["experiment=smoke", "tracking=mlflow"], "aihub101-person-mini-s2-location-v2", "mlflow"),
     ],
 )
 def test_training_dataset_and_tracking(monkeypatch, overrides, dataset, tracking):
@@ -130,7 +132,8 @@ def test_default_preprocessing_dataset(monkeypatch):
     monkeypatch.chdir(root)
     with initialize_config_dir(config_dir=str(root / "configs/prep"), version_base=None):
         prep = compose(config_name="build_coco")
-    assert prep.name == "person-2split"
+    assert prep.name is None
+    assert prep.release == 1
     assert prep.class_name == "person"
     assert list(prep.split_plan.splits) == ["train", "val"]
 

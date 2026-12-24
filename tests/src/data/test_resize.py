@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import json
 
 import pytest
@@ -12,6 +13,7 @@ def test_target_size_keeps_ratio_and_never_enlarges():
     assert target_size(1920, 1080, 640) == (640, 360)
     assert target_size(1280, 720, 640) == (640, 360)
     assert target_size(300, 200, 640) == (300, 200)
+    assert target_size(320, 240, 640) == (320, 240)
 
 
 def test_scale_document_scales_boxes_and_rejects_size_mismatch():
@@ -44,7 +46,10 @@ def test_resize_dataset_writes_new_dataset_and_keeps_source(tmp_path):
     }
     for split in ("train", "val", "test"):
         (source / "annotations" / f"{split}.json").write_text(json.dumps(document))
-    (source / "manifest.csv").write_text("file_name,split,width,height\nd/a.jpg,train,1920,1080\n")
+    (source / "manifest.csv").write_text(
+        "file_name,split,width,height,sample_id,image_sha256\n"
+        f"d/a.jpg,train,1920,1080,stable,{hashlib.sha256(original).hexdigest()}\n"
+    )
     (source / "issues.csv").write_text("file_name,issue,detail\n")
     (source / "metadata.yaml").write_text("name: src\ncreated: x\ncommand: build\n")
 
@@ -58,6 +63,9 @@ def test_resize_dataset_writes_new_dataset_and_keeps_source(tmp_path):
     with (dest / "manifest.csv").open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream))
     assert (rows[0]["width"], rows[0]["height"]) == ("640", "360")
+    assert rows[0]["sample_id"] == "stable"
+    assert rows[0]["image_sha256"] == hashlib.sha256((dest / "images/d/a.jpg").read_bytes()).hexdigest()
+    assert metadata["manifest_sha256"] == hashlib.sha256((dest / "manifest.csv").read_bytes()).hexdigest()
     saved = yaml.safe_load((dest / "metadata.yaml").read_text())
     assert saved["name"] == "dst" and saved["resized_from"]["name"] == "src"
     assert metadata["resized_from"]["max_side"] == 640

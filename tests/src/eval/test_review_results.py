@@ -12,15 +12,45 @@ from eval.review_results import (
     comparison_selections,
     evaluation_metadata,
     find_review_runs,
+    matches_release,
     review_boxes,
+    review_record,
+    review_release,
     review_rows,
     view_identity,
 )
 from infer.schema import Detection, ImagePrediction, read_predictions_jsonl, write_predictions_jsonl
 from tracking.provenance import short_sha256
-from utils.file_io import sha256_file, write_json
+from utils.file_io import sha256_file, write_csv, write_json
 
 MODULE = Path(__file__).resolve().parents[3] / "src" / "eval" / "review_results.py"
+
+
+def test_review_match_requires_full_evidence_for_existing_run(tmp_path):
+    release = {
+        "aliases": ["legacy"], "profile": "full", "status": "verified",
+        "uid": "ds-1", "release_key": "full/aihub110-person/s2/v1",
+        "canonical_name": "aihub110-person-s2-v1", "dataset_hash": "123456789abc",
+        "dataset_digest": "a" * 64, "split_digests": {"val": "b" * 64},
+    }
+    path = tmp_path / "run.json"
+    write_json(path, {"run_id": "one", "dataset": "legacy", "dataset_hash": release["dataset_hash"]})
+    record = review_record(path)
+    assert not matches_release(record, "legacy", release)
+    row = {
+        "run_id": "one", "uid": "ds-1", "status": "verified", "split": "val",
+        "release_key": release["release_key"], "record_sha256": sha256_file(path),
+        "split_digest": release["split_digests"]["val"],
+    }
+    index = tmp_path / "index.csv"
+    write_csv(index, list(row), [row])
+    checked = review_release(release, index)
+    assert matches_release(record, "legacy", checked)
+    path.write_bytes(path.read_bytes() + b" ")
+    assert not matches_release(review_record(path), "legacy", checked)
+    write_csv(index, list(row), [row, dict(row, split_digest="c" * 64)])
+    with pytest.raises(ValueError, match="색인"):
+        review_release(release, index)
 
 
 def _image():
