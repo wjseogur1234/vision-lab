@@ -455,6 +455,27 @@ MLflow에는 변화량과 두 평가 실행의 ID가 남는다. 로컬만 쓰려
 FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 있는 개선·저하 사례를 저장된 보기에서 확인할 수 있다.
 두 평가 폴더와 원본 체크포인트가 필요하다. [검증 조건](docs/wiki/specs/evaluation/evaluation-protocol.md#10-비교-규칙)을 참고한다.
 
+## FiftyOne에서 가공 데이터셋 살펴보기
+
+아래 110 검수 서비스를 시작하면 같은 앱이 `data/processed/full`만
+탐색한다. 각 폴더의 `metadata.yaml`,
+`manifest.csv`, COCO `annotations/{train,val,test}.json`을 읽는다.
+이미지는 복사하지 않는다. 원본 해상도는 축소 전 데이터셋을 선택해 확인한다.
+
+1. 원격 접속 시 5151 포트를 전달하고 [앱](http://localhost:5151)을 연다.
+2. 데이터셋 메뉴에서 가공 폴더와 같은 이름을 고른다.
+   처음에는 등록에 시간이 걸린다. 새로고침하거나 `docker compose logs -f fiftyone`에서
+   `Catalog ready`와 `Catalog skipped`를 확인한다.
+3. Saved Views에서 분할을 선택하고 사이드바에서 `camera`, `weather`,
+   `num_persons` 등을 필터링한다. `ground_truth`로 사람 상자를 확인한다.
+4. 검수한 이미지에 샘플 태그 `reviewed`를 붙이면 `review-unreviewed` 보기에서 제외된다.
+   태그는 데이터셋별로 저장된다. 검수는 `review-`, 탐색은 `eda-`로 검색한다.
+   `review-needs-fix`는 `needs_fix` 태그를, `eda-background`는 사람이 없는 이미지를 보여준다.
+   110 전용 640 v2와 v3는 각 버전의 검수 서비스를 처음 실행할 때 등록된다.
+
+한 차례 등록을 마치면 5분 뒤 다시 탐색한다. 기존 데이터셋과 태그를 보존하므로
+입력을 바꿀 때는 새 버전 폴더로 내보낸다.
+
 ## AI Hub 110 검수 화면
 
 ### 보정된 v3 확인
@@ -466,7 +487,7 @@ REVIEW_DATASET=detect-person-110-100k-640-2split-v3 docker compose up -d --no-de
 ```
 
 [FiftyOne v3](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v3)에서
-저장 뷰 `corrected`를 열면 보정된 학습 이미지 12장이 보인다.
+저장 뷰 `review-corrected`를 열면 보정된 학습 이미지 12장이 보인다.
 추가 박스는 `ground_truth`에 포함된다. 이미지 66527에는 264954를 제외하고 275375를 넣었다.
 `candidates`와 `added_v1`은 v2 검수 화면에서 확인한다.
 학습에 적용하려면 학습 명령에 `data=detect-person-110-100k-640-2split-v3`를 명시한다.
@@ -487,8 +508,8 @@ docker compose logs -f fiftyone
 
 첫 등록이 끝나면 [FiftyOne](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v2)을 연다.
 저장된 보기에서 `train`, `val`로 분할을 선택한다.
-`pending-4`는 검수 번호 477, 494, 535, 550의 미보정 사례를 모은다.
-`added-v1`은 1차 보정 12장, `votes-4plus`는 4개 이상 모델이 동의한 후보를 보여준다.
+`review-pending-4`는 검수 번호 477, 494, 535, 550의 미보정 사례를 모은다.
+`review-added-v1`은 1차 보정 12장, `review-votes-4plus`는 4개 이상 모델이 동의한 후보를 보여준다.
 
 - `ground_truth`는 원본 COCO 사람 박스다.
 - `candidates`는 학습 이미지에서 기존 라벨과 겹치지 않은 모델 예측을 통합한 검수 후보이다.
@@ -526,8 +547,8 @@ train 70,000장과 val 27,389장을 표시한다.
 `REVIEW_RUNS`로 실행 UUID 또는 폴더명을 쉼표로 구분해 선택할 수 있다.
 `matches.jsonl`의 판정을 사용하며, `pred_<UUID 앞 8자>`에는 TP·FP, `eval_<UUID 앞 8자>_fn`에는 놓친 정답을 표시한다.
 FiftyOne의 **Saved Views**에서 로컬 폴더와 MLflow Run Name의 타임스탬프를 검색한다.
-평가 전체는 `<시각>`, 세부 판정은 `<시각>-tp`, `<시각>-fp`, `<시각>-fn`이다.
-비교 결과는 비교 실행 시각을 따서 `<시각>-improved`, `<시각>-degraded`로 표시한다.
+평가 전체는 `eval-<시각>`, 세부 판정은 `eval-<시각>-tp`, `eval-<시각>-fp`, `eval-<시각>-fn`이다.
+비교 결과는 비교 실행 시각을 따서 `compare-<시각>-improved`, `compare-<시각>-degraded`로 표시한다.
 뷰 설명에서 모델 ID, 실험명, 실행 UUID와 연결된 MLflow Run ID를 확인한다.
 기존 검수 뷰는 유지한다. [뷰 이름과 데이터 연결 규칙](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 참고한다.
 DB는 `fiftyone-state` 볼륨에 유지한다. 별도 내보내기가 필요할 때만 `outputs/fiftyone/`을 사용한다.
