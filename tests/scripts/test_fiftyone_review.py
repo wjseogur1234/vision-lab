@@ -71,6 +71,8 @@ def test_bind_mounts_are_read_only_and_never_created():
     assert {mount["target"] for mount in mounts} == {
         "/dataset", "/dataset/annotations", "/audit", "/review", "/review_results.py", "/eval",
         "/data/processed", "/data/raw", "/registry", "${RAW_DATA_DIR}",
+        "/data/processed/full/aihub101-person-s2-location-v1/images",
+        "/data/processed/full/aihub101-person-s3-location-v1/images",
     }
     for mount in mounts:
         assert mount["read_only"] is True, mount["target"]
@@ -82,6 +84,8 @@ def test_review_reads_training_tables_and_validation_runs_separately():
     sources = {mount["target"]: mount["source"] for mount in _bind_mounts()}
     assert sources["/dataset"] == "./data/processed/full/aihub110-person-100k-long640-s3-v1"
     assert sources["/registry"] == "./data/registry"
+    for split in ("s2", "s3"):
+        assert sources[f"/data/processed/full/aihub101-person-{split}-location-v1/images"] == "./data/raw"
     assert "aihub110-person-100k-long640-filtered-s2-v1" in sources["/dataset/annotations"]
     assert sources["/dataset/annotations"].startswith("./data/processed/full/")
     assert sources["/eval"] == "./outputs/runs/detect"

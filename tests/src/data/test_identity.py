@@ -302,6 +302,13 @@ def test_merged_alias_preserves_review_id_and_historical_pointer(export, release
     assert selected.folder == folder
     assert selected.row["fiftyone"]["registration_id"] == "old-id"
     assert registry.resolve(release["uid"]).row["fiftyone"]["registration_id"] == "primary-id"
+    history = release["alias_history"]["previous"]["fiftyone"]
+    history.update(previous_name="previous", name=folder.name + "-history-person")
+    assert Registry([release], tmp_path).resolve("previous").row["fiftyone"] == history
+    history["previous_name"] = "unrelated"
+    with pytest.raises(ValueError, match="출처 불일치"):
+        Registry([release], tmp_path)
+    history["previous_name"] = "previous"
     assert dataset_hash_source(old) == dataset_hash_source(folder) == ("a" * 12, "dvc-md5")
     assert read_yaml(previous_pointer)["outs"][0]["md5"] == "b" * 32 + ".dir"
     with pytest.raises(ValueError):
