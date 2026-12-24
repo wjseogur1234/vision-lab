@@ -44,7 +44,8 @@ releases:
   snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/aihub101-ped
   links: {}
   fiftyone:
-    name: aihub101-ped
+    name: aihub101-person-s3-location-v1
+    previous_name: aihub101-ped
     registration_id: 6b2ca715f4736bed46d6c92c
   source_ids:
   - aihub:101
@@ -91,7 +92,8 @@ releases:
       dataset_hash: 8798e7843585
       hash_source: dvc-md5
       fiftyone:
-        name: person
+        name: aihub101-person-s3-location-v1-history-person
+        previous_name: person
         registration_id: 6b2cac940c32f7fd3f77d209
       snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/person
 - identity:
@@ -137,7 +139,8 @@ releases:
   snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/aihub101-ped-2split
   links: {}
   fiftyone:
-    name: aihub101-ped-2split
+    name: aihub101-person-s2-location-v1
+    previous_name: aihub101-ped-2split
     registration_id: 6b2ca788b4361cbc96230f86
   source_ids:
   - aihub:101
@@ -177,7 +180,8 @@ releases:
       dataset_hash: 8b8296106e56
       hash_source: train-val-manifest
       fiftyone:
-        name: person-2split
+        name: aihub101-person-s2-location-v1-history-person
+        previous_name: person-2split
         registration_id: 6b2cacdf0c32f7fd3f7d62c0
       snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/person-2split
 - identity:
@@ -225,7 +229,8 @@ releases:
     images/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터: ../../../../raw/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터
     images/detect-person-110-100k-frames: ../../detect-person-110-100k-frames
   fiftyone:
-    name: detect-person-110-100k
+    name: aihub110-person-100k-s3-v1
+    previous_name: detect-person-110-100k
     registration_id: 6b2ca8270c32f7fd3f2399c4
   source_ids:
   - aihub:110
@@ -299,7 +304,8 @@ releases:
   links:
     images: ../detect-person-110-100k/images
   fiftyone:
-    name: detect-person-110-100k-2split
+    name: aihub110-person-100k-s2-v1
+    previous_name: detect-person-110-100k-2split
     registration_id: 6b2ca7d3b4361cbc9628a03d
   source_ids:
   - aihub:110
@@ -369,7 +375,8 @@ releases:
   snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k-640
   links: {}
   fiftyone:
-    name: detect-person-110-100k-640
+    name: aihub110-person-100k-long640-s3-v1
+    previous_name: detect-person-110-100k-640
     registration_id: 6b2ca88c0c32f7fd3f2afc8e
   source_ids:
   - aihub:110
@@ -446,7 +453,8 @@ releases:
   links:
     images: ../detect-person-110-100k-640/images
   fiftyone:
-    name: detect-person-110-100k-640-2split
+    name: aihub110-person-100k-long640-s2-v1
+    previous_name: detect-person-110-100k-640-2split
     registration_id: 6b2ca8f10c32f7fd3f325f57
   source_ids:
   - aihub:110
@@ -516,7 +524,8 @@ releases:
   links:
     images: ../detect-person-110-100k-640-2split/images
   fiftyone:
-    name: detect-person-110-100k-640-2split-v2
+    name: aihub110-person-100k-long640-filtered-s2-v1
+    previous_name: detect-person-110-100k-640-2split-v2
     registration_id: 6b2761b8cf24cdbb2bbeee5d
   source_ids:
   - aihub:110
@@ -590,7 +599,8 @@ releases:
   links:
     images: ../detect-person-110-100k-640/images
   fiftyone:
-    name: detect-person-110-100k-640-review-v1
+    name: aihub110-person-100k-long640-reviewed-s3-v1
+    previous_name: detect-person-110-100k-640-review-v1
     registration_id: 6b2caa150c32f7fd3f4832cd
   source_ids:
   - aihub:110
@@ -664,7 +674,8 @@ releases:
   links:
     images: ../detect-person-110-100k-640-review-v1/images
   fiftyone:
-    name: detect-person-110-100k-640-review-v1-2split
+    name: aihub110-person-100k-long640-reviewed-s2-v1
+    previous_name: detect-person-110-100k-640-review-v1-2split
     registration_id: 6b2caa760c32f7fd3f4f95a2
   source_ids:
   - aihub:110
@@ -734,7 +745,8 @@ releases:
   links:
     images: ../detect-person-110-100k-640-2split-v2/images
   fiftyone:
-    name: detect-person-110-100k-640-2split-v3
+    name: aihub110-person-100k-long640-reviewed-s2-v2
+    previous_name: detect-person-110-100k-640-2split-v3
     registration_id: 6b29ed3a3c0d19e2f4f4e38e
   source_ids:
   - aihub:110
@@ -808,7 +820,8 @@ releases:
   links:
     images: ../detect-person-all-640-2split/images
   fiftyone:
-    name: detect-person-all-640-2split-v2
+    name: multisource-person-long640-filtered-s2-v1
+    previous_name: detect-person-all-640-2split-v2
     registration_id: 6b2cac3c0c32f7fd3f7144d2
   source_ids:
   - aihub:101

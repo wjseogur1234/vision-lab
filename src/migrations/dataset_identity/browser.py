@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 root = Path("outputs/inventory")
 target = root / "browser"
 runtime = (target / "runtime").absolute()
-url = "http://vision-lab-review-proof:5151"
+url = os.environ.get("REVIEW_URL", "http://vision-lab-review-proof:5151")
 
 
 def main():
@@ -39,6 +39,9 @@ def main():
         results = {}
         with (root / "fiftyone.csv").open(encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))
+        if stage.startswith("names-"):
+            report = json.loads((root / "fo-names/report.json").read_text())
+            rows = [dict(row, dataset_name=name) for name, row in report["datasets"].items()]
         for row in rows:
             name = row["dataset_name"]
             page = browser.new_page(viewport={"width": 1600, "height": 960})
@@ -80,6 +83,8 @@ def main():
                     image = Image.open(io.BytesIO(canvas.screenshot(timeout=5000))).convert("RGB")
                     spread.append(round(max(ImageStat.Stat(image).stddev), 2))
                 assert spread and max(spread) > 5, spread
+                if stage.startswith("names-"):
+                    page.screenshot(path=target / f"{stage}-{name}.png")
                 assert media and all(v in [200, 206, 304] for v in media)
                 assert not errors, errors
                 results[name] = {

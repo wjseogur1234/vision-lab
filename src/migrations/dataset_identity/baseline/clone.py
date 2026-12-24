@@ -9,7 +9,10 @@ from pymongo import MongoClient
 
 
 def clone_database():
-    if not Path("/state/backup.bson").is_file() or Path("/state/.fiftyone/var/lib/mongo").exists():
+    snapshot = Path("/state/names-report.json").is_file() and Path("/state/clone/WiredTiger").is_file()
+    if Path("/state/.fiftyone/var/lib/mongo").exists() or not (
+        Path("/state/backup.bson").is_file() or snapshot
+    ):
         raise RuntimeError("검수 복제용 마운트가 아닙니다.")
     folder = Path("/state/clone")
     folder.mkdir(exist_ok=True)

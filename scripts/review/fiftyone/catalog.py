@@ -12,12 +12,17 @@ import yaml
 
 logger = logging.getLogger("fiftyone_review")
 ROOT = Path("/data/processed")
-CURATED = {f"detect-person-110-100k-640-2split-v{v}" for v in (2, 3)}
+CURATED = {
+    "aihub110-person-100k-long640-filtered-s2-v1",
+    "aihub110-person-100k-long640-reviewed-s2-v2",
+    "detect-person-110-100k-640-2split-v2",
+    "detect-person-110-100k-640-2split-v3",
+}
 REGISTRY = Path("/registry/datasets.yaml")
 
 
 def registration(ref):
-    """기존 등록 이름과 ID를 유지한다. 별칭이 모호하면 새로 등록하지 않는다."""
+    """표준 이름과 이전 검수 이름을 동일한 등록 ID로 연결한다."""
     if not REGISTRY.is_file():
         return None
     doc = yaml.safe_load(REGISTRY.read_text())
@@ -95,7 +100,9 @@ def enrich_curated(dataset, folder):
 
 def samples(folder, files):
     metadata = yaml.safe_load((folder / "metadata.yaml").read_text())
-    root = Path("/data/raw") if metadata.get("image_root") == "data/raw" else folder / "images"
+    root = folder / "images"
+    if metadata.get("image_root") == "data/raw" and not root.is_dir():
+        root = Path("/data/raw")
     with (folder / "manifest.csv").open(newline="", encoding="utf-8-sig") as stream:
         rows = {(r["split"], r["file_name"]): r for r in csv.DictReader(stream)}
 
@@ -145,7 +152,7 @@ def register(folder, name, files, signature):
         check_registration(fo.load_dataset(name), row)
         return
     if row:
-        name = "full-" + row["canonical_name"]
+        name = row["canonical_name"]
     elif (folder / "release.yaml").is_file():
         logger.warning("등록 검증 대기: %s", name)
         return

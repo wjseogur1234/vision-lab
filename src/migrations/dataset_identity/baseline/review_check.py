@@ -44,7 +44,7 @@ def main():
     from results import import_results
 
     assert DATASET_NAME in CURATED and VAL_HASH == "748a563912a4"
-    assert REVIEWED == DATASET_NAME.endswith("v3")
+    assert REVIEWED == EVAL_DATASET.endswith("v3")
     audited = json.loads(Path("/state/audit.json").read_bytes())
     expected = {r["dataset_name"]: r["registration_id"] for r in audited}
     assert set(fo.list_datasets()) == set(expected)
@@ -57,7 +57,7 @@ def main():
         assert registration(release["canonical_name"]) == release
         assert registration(release["uid"]) == release
         folder = Path("/") / release["path"]
-        assert yaml.safe_load((folder / "metadata.yaml").read_bytes())["name"] == DATASET_NAME
+        assert yaml.safe_load((folder / "metadata.yaml").read_bytes())["name"] == EVAL_DATASET
         register(folder, folder.name, [], {})
     raw = db.datasets.find_one({"name": DATASET_NAME})
     assert str(raw["_id"]) == expected[DATASET_NAME]

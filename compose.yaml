@@ -60,6 +60,17 @@ services:
         target: /data/processed
         read_only: true
         bind: {create_host_path: false}
+      # 101은 원본 이미지를 공유한다. 호스트의 images/는 빈 마운트 지점이다.
+      - type: bind
+        source: ./data/raw
+        target: /data/processed/full/aihub101-person-s2-location-v1/images
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./data/raw
+        target: /data/processed/full/aihub101-person-s3-location-v1/images
+        read_only: true
+        bind: {create_host_path: false}
       - type: bind
         source: ./data/registry
         target: /registry

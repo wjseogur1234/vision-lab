@@ -22,7 +22,7 @@ def main():
         for name in ("person", "person-2split", "aihub101-ped", "aihub101-ped-2split"):
             row, = [r for r in releases if name in r["aliases"]]
             source = row.get("replicas", {}).get(name) or row.get("alias_history", {}).get(name) or row
-            doc = db.datasets.find_one({"name": name})
+            doc = db.datasets.find_one({"name": source["fiftyone"]["name"]})
             assert str(doc["_id"]) == source["fiftyone"]["registration_id"]
             samples = db[doc["sample_collection_name"]]
             sha = hashlib.sha256()

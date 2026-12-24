@@ -11,6 +11,7 @@ from common import (
     AUDIT_DIR,
     DATASET_DIR,
     DATASET_NAME,
+    IMAGE_DIR,
     LABEL_COUNTS,
     PENDING_CASES,
     REBUILD_COMMAND,
@@ -171,7 +172,7 @@ def _iter_samples(split):
     for image in coco["images"]:
         image_id = image["id"]
         width, height = image["width"], image["height"]
-        filepath = DATASET_DIR / "images" / image["file_name"]
+        filepath = IMAGE_DIR / image["file_name"]
         if not filepath.is_file():
             raise FileNotFoundError(filepath)
 

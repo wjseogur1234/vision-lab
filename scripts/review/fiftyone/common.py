@@ -47,7 +47,14 @@ if REVIEWED:
         raise ValueError("Reviewed train requires the v2 validation split")
     SUFFIX, GT_COUNT = "-2split-v3", 375786
 EVAL_DATASET = "detect-person-110-100k-640" + SUFFIX
-DATASET_NAME = EVAL_DATASET if SUFFIX in ("-2split-v2", "-2split-v3") else "aihub-110-100k-640" + SUFFIX
+# 과거 Run 검색 키는 유지하고 검수 등록·미디어는 표준 이름을 쓴다.
+DATASET_NAME = {
+    "": "aihub110-person-100k-long640-s3-v1",
+    "-2split": "aihub110-person-100k-long640-s2-v1",
+    "-2split-v2": "aihub110-person-100k-long640-filtered-s2-v1",
+    "-2split-v3": "aihub110-person-100k-long640-reviewed-s2-v2",
+}[SUFFIX]
+IMAGE_DIR = Path("/data/processed/full") / DATASET_NAME / "images"
 LABEL_COUNTS = {"ground_truth": GT_COUNT}
 if not REVIEWED:
     LABEL_COUNTS.update(candidates=117827, added_v1=12)

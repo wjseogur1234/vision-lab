@@ -12,6 +12,7 @@ from common import (
     DATASET_DIR,
     EVAL_DATASET,
     EVAL_DIR,
+    IMAGE_DIR,
     RESULT_COLORS,
     SPLIT_SIZES,
     VAL_HASH,
@@ -233,7 +234,7 @@ def _get_val_sample_ids(val_view, images):
         raise ValueError("Unexpected validation split")
 
     for image_id, filepath in zip(image_ids, filepaths):
-        expected = DATASET_DIR / "images" / images[image_id]["file_name"]
+        expected = IMAGE_DIR / images[image_id]["file_name"]
         if Path(filepath) != expected:
             raise ValueError(
                 f"Unexpected filepath '{filepath}'; expected '{expected}'"

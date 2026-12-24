@@ -94,6 +94,7 @@ class Registry:
             # 통합된 옛 폴더는 별도 실경로로 선택하지 않는다.
             for alias, history in row.get("alias_history", {}).items():
                 old = dataset_path(alias, profile)
+                saved = history.get("fiftyone")
                 if (
                     alias not in row["aliases"]
                     or alias in row.get("replicas", {})
@@ -102,7 +103,10 @@ class Registry:
                     or history["dataset_digest"] != row["dataset_digest"]
                     or history["manifest_sha256"] != row["manifest_sha256"]
                     or not SHA256.fullmatch(history["metadata_sha256"])
-                    or (history.get("fiftyone") and history["fiftyone"]["name"] != alias)
+                    or (saved and (
+                        saved.get("previous_name", saved["name"]) != alias
+                        or saved["name"] == (row.get("fiftyone") or {}).get("name")
+                    ))
                 ):
                     raise ValueError("통합한 이전 이름의 출처 불일치")
                 paths.add(old)
