@@ -299,8 +299,8 @@ def test_review_view_names_use_the_original_timestamp_and_keep_uuid_fields(tmp_p
     }
     data = evaluation_metadata(run, record, {"conf": 0.25, "iou": 0.5})
     assert data["views"] == {
-        "all": run.name, "tp": run.name + "-tp",
-        "fp": run.name + "-fp", "fn": run.name + "-fn",
+        "all": "eval-" + run.name, "tp": f"eval-{run.name}-tp",
+        "fp": f"eval-{run.name}-fp", "fn": f"eval-{run.name}-fn",
     }
     assert data["run_id"] == uid
     assert data["model"] == record["model_id"]
@@ -353,7 +353,7 @@ def test_review_comparison_requires_both_imported_sources_and_valid_checksum(tmp
     [(meta, fields, groups)] = comparison_selections(tmp_path, "people", "aaa", versions)
     assert groups == {"improved": [8, 3], "degraded": [5]} and len(fields) == 4
     assert meta["views"] == {
-        "improved": run.name + "-improved", "degraded": run.name + "-degraded",
+        "improved": f"compare-{run.name}-improved", "degraded": f"compare-{run.name}-degraded",
     }
     assert meta["run_id"] == "cmp-uuid" and meta["mlflow_run_id"] == "ml-cmp"
     assert meta["experiment_name"] == "people_compare"

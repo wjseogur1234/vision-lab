@@ -14,7 +14,8 @@ REVIEW = ROOT / "scripts" / "review" / "fiftyone"
 
 # 모듈별로 import할 수 있는 같은 폴더의 모듈. import는 한 방향만 허용한다.
 ALLOWED_LOCAL_IMPORTS = {
-    "app": {"common", "ground_truth", "results"},
+    "app": {"common", "ground_truth", "results", "catalog"},
+    "catalog": set(),
     "ground_truth": {"common"},
     "results": {"common"},
     "common": set(),
@@ -68,7 +69,8 @@ def _bind_mounts():
 def test_bind_mounts_are_read_only_and_never_created():
     mounts = _bind_mounts()
     assert {mount["target"] for mount in mounts} == {
-        "/dataset", "/dataset/annotations", "/audit", "/review", "/review_results.py", "/eval"
+        "/dataset", "/dataset/annotations", "/audit", "/review", "/review_results.py", "/eval",
+        "/data/processed", "/data/raw", "${RAW_DATA_DIR}",
     }
     for mount in mounts:
         assert mount["read_only"] is True, mount["target"]
