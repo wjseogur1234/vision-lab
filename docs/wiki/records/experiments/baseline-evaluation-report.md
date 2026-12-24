@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.1.0"
+version: "0.1.1"
 tags: [evaluation, mlflow, fiftyone, outputs, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml", "wiki/records/datasets/dataset-migration-results.md"]
@@ -27,7 +27,7 @@ updated: 2026-12-24
 ## 재평가 전 저장 현황
 
 2026-12-21 한국 시각에 [실행 색인](../../../../outputs/runs/detect/experiments.csv),
-[MLflow](http://127.0.0.1:5000/#/experiments/9)와 [FiftyOne](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v2)을 대조했다.
+[MLflow](http://127.0.0.1:5000/#/experiments/9)와 [FiftyOne](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1)을 대조했다.
 두 서비스 모두 실행 중이었다. 아래 표와 용량은 점검 당시의 값이다.
 새 실행을 확인하려면 [세 곳에서 실행 찾기](../../specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)를 따른다.
 
@@ -113,7 +113,7 @@ outputs/
 
 ### FiftyOne 데이터와 저장 뷰
 
-[110 전용 v2](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v2) 한 개를 확인했다.
+[110 전용 v2](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1) 한 개를 확인했다.
 train 70,000장과 val 27,389장으로 총 97,389장이다.
 [기존 검수표](../../../../README.md#ai-hub-110-검수-화면)의 후보와 보정 기록을 아래 뷰에서 확인할 수 있다.
 

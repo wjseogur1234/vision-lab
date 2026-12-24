@@ -531,9 +531,9 @@ FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 
 이미지는 복사하지 않는다. 원본 해상도는 축소 전 데이터셋을 선택해 확인한다.
 
 1. 원격 접속 시 5151 포트를 전달하고 [앱](http://localhost:5151)을 연다.
-2. 기존 검수본은 메뉴에서 원래 이름을 고른다.
-   실제 폴더가 바뀌어도 `fiftyone.name`과 등록 ID를 유지한다.
-   새로 등록하는 검증 릴리스에는 `full-`을 붙인다.
+2. 메뉴에서 실제 폴더 이름을 고른다. 이전 주소는 새 이름으로 바꾼다.
+   101의 별도 검수 이력은 폴더 이름 뒤에 `-history-person`이 붙는다.
+   [등록 목록](data/registry/datasets.yaml)의 `previous_name`과 `registration_id`로 대조한다.
    처음에는 등록에 시간이 걸린다. 새로고침하거나 `docker compose logs -f fiftyone`에서
    `Catalog ready`와 `Catalog skipped`를 확인한다.
 3. Saved Views에서 분할을 선택하고 사이드바에서 `camera`, `weather`,
@@ -546,6 +546,14 @@ FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 
 한 차례 등록을 마치면 5분 뒤 다시 탐색한다. 기존 데이터셋과 태그를 보존하므로
 입력을 바꿀 때는 새 버전 폴더로 내보낸다.
 
+이미지 주소는 `/data/processed/full/<실제 폴더>/images/<파일명>`이다.
+101은 검수 컨테이너에서만 원본을 읽기 전용으로 연결한다.
+새 환경에서 101을 복원한 뒤 빈 마운트 지점이 없으면 서비스 시작 전에 준비한다.
+
+```bash
+docker compose run --rm lab mkdir -p data/processed/full/aihub101-person-s2-location-v1/images data/processed/full/aihub101-person-s3-location-v1/images
+```
+
 ## AI Hub 110 검수 화면
 
 ### 보정된 v3 확인
@@ -556,7 +564,7 @@ FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 
 REVIEW_DATASET=aihub110-person-100k-long640-reviewed-s2-v2 docker compose up -d --no-deps fiftyone
 ```
 
-[FiftyOne v3](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v3)에서
+[FiftyOne v3](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-reviewed-s2-v2)에서
 저장 뷰 `review-corrected`를 열면 보정된 학습 이미지 12장이 보인다.
 추가 박스는 `ground_truth`에 포함된다. 이미지 66527에는 264954를 제외하고 275375를 넣었다.
 `candidates`와 `added_v1`은 v2 검수 화면에서 확인한다.
@@ -577,7 +585,7 @@ docker compose logs -f fiftyone
 `fiftyone` 컨테이너가 [검수 앱](scripts/review/fiftyone/app.py)을 실행한다.
 `Ctrl+C`로 로그 확인을 끝내도 백그라운드 서비스는 계속 실행된다.
 
-첫 등록이 끝나면 [FiftyOne](http://127.0.0.1:5151/datasets/detect-person-110-100k-640-2split-v2)을 연다.
+첫 등록이 끝나면 [FiftyOne](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1)을 연다.
 저장된 보기에서 `train`, `val`로 분할을 선택한다.
 `review-pending-4`는 검수 번호 477, 494, 535, 550의 미보정 사례를 모은다.
 `review-added-v1`은 1차 보정 12장, `review-votes-4plus`는 4개 이상 모델이 동의한 후보를 보여준다.

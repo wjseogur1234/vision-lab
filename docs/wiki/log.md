@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0"
+version: "0.16.0"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,11 @@ updated: 2026-12-24
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-24] schema | FiftyOne 등록 이름과 이미지 경로 통일
+
+- [식별 지침](specs/data/dataset-identity.md)에 실제 폴더 이름과 이전 등록 이름의 대응을 기록했다.
+- [검수 화면](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 101의 두 검수 이력을 구분한다.
 
 ## [2026-12-24] schema | 위키 발행 버전과 내용 대조
 

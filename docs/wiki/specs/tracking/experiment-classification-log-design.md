@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.6.12"
+version: "0.6.13"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
 sources: ["../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
@@ -294,7 +294,7 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 > [!important] 기본 평가와 검수 앱의 데이터셋이 다르다
 > [평가 기본값](../../../../configs/detection.yaml)은 혼합 `multisource-person-long640-filtered-s2-v1`이다.
 > [기본 검수 설정](../../../../compose.yaml)은 110 전용 `aihub110-person-100k-long640-filtered-s2-v1`을 읽는다.
-> 화면에서는 [기존 등록 이름](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰) `detect-person-110-100k-640-2split-v2`를 고른다.
+> 화면에서는 [검수 등록 이름](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰) `aihub110-person-100k-long640-filtered-s2-v1`을 고른다.
 > 혼합 v2의 전체 결과와 110 슬라이스는 이 앱에 자동으로 표시되지 않는다.
 > 모델 판정을 검수하려면 110 전용 v2의 `val`을 따로 평가한다.
 

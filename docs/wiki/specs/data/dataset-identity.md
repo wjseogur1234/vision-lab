@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "1.3.0"
+version: "1.4.0"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
@@ -27,6 +27,7 @@ updated: 2026-12-24
 
 > [!note] 갱신됨 (2026-12-24)
 > 지침 1.3의 명명 형식은 유지한다.
+> 1.4부터 FiftyOne 화면 이름은 실제 폴더에 맞춘다. ADR-0013의 기존 이름 유지 방침은 이전 이름을 등록 목록에 보존하는 방식으로 변경했다.
 > 최초 검토 기준은 [b2242be](https://github.com/wjseogur1234/vision-lab/tree/b2242be8912fe7abd335706aeecafd83443e48e3)다.
 > 검증된 폴더 이동과 기존 실행 보존은 [ADR-0013](../adr/adr-0013-dataset-release-identity.md)을 따른다.
 > [전환 계획](../../plans/phase_2/data/dataset-migration-plan.md)과 [결과](../../records/datasets/dataset-migration-results.md)를 구분한다.
@@ -279,7 +280,7 @@ aihub110-video008-frame000021,val
 |---|---|
 | Hydra | 릴리스 키를 경로로 해석하고 metadata.yaml과 일치하는지 실행 전에 확인한다. |
 | DVC·Git | 실제 데이터와 포인터 이력을 보존한다. 외부 링크 대상까지 복원되는지 확인한다. |
-| FiftyOne | 기존 등록은 이름과 ID를 유지한다. 신규 검증 릴리스는 `full-`과 표준 이름을 붙인다. 검수 결과를 학습에 반영할 때는 ID 목록과 수정 라벨을 확정한다. |
+| FiftyOne | 실제 폴더 이름을 사용한다. 기존 등록 ID를 유지하고 이전 이름은 `previous_name`에 기록한다. 101의 별도 검수 이력에는 `-history-person`을 붙인다. 검수 결과를 학습에 반영할 때는 ID 목록과 수정 라벨을 확정한다. |
 | MLflow | 기존 Experiment 및 Run 명명 정책을 유지한다. 각 입력에 대해 릴리스 키, 전체 해시, 분할안 ID, 사용 분할과 복원 참조를 기록한다. |
 
 학습과 평가 데이터가 다르면 `train_data.release_key`와 `eval_data.release_key`처럼 구분한다. 모델 비교 시 평가에 사용한 이미지·정답·분할의 해시와 평가 설정을 대조한다. 전체 해시가 다르더라도 평가 부분만 동일할 수 있으므로 평가용 부분 해시를 별도로 기록한다. 평가 입력이나 지표 설정이 다르면 동일 조건 순위표에서 분리한다.

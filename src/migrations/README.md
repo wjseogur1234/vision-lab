@@ -1,6 +1,6 @@
 # 데이터셋 식별 체계 전환
 
-이 도구는 [지침 1.3](../../docs/wiki/specs/data/dataset-identity.md)과
+초기 전환은 [식별 지침](../../docs/wiki/specs/data/dataset-identity.md) 1.3과
 [계획 1.2](../../docs/wiki/plans/phase_2/data/dataset-migration-plan.md)의
 `b2242be` 작업 공간을 대상으로 한다. 같은 이름의 다른 데이터셋에 적용하지 않는다.
 실행 위치는 프로젝트 루트다. 모든 Python 명령은 `lab`에서 실행한다.
@@ -18,12 +18,36 @@
 | 이전 101 검수 등록 4개와 저장 뷰 | `person-consolidation/review-final.json` |
 | 현행 포인터와 공유 링크 복원 | `physical/restored-current.json` |
 | 기존 실행과 입력 연결 | `physical/postflight-current.json` |
+| 검수 이름과 ID, 경로 및 샘플 해시 | `fo-names/report.json` |
+| 운영 Chrome 화면과 응답 검사 | `browser/names-live.json` |
 
 - [릴리스 목록](../../data/registry/datasets.yaml)의 `path`가 현행 위치다.
 - [실행 색인](../../data/registry/run-inputs.csv)에서 역할과 사용 분할을 확인한다.
 - 로컬 `outputs/inventory/migration-progress.md`에서 실행과 판정을 확인한다.
 - `outputs/inventory/rename-plan.csv`에서 물리 이동 상태를 확인한다.
   `renamed`만 이전 폴더가 실제로 이동한 경우다.
+
+### FiftyOne 이름 전환과 복구
+
+지침 1.4의 후속 전환은 등록 ID와 샘플 ID를 그대로 둔다.
+`review_paths.py`는 운영 DB의 잠금 백업에서 분리한 `/work/clone`만 처리한다.
+`EXPECTED_DB_HASH`가 원본과 일치해야 한다. 원본과 대상 파일의 동일성 및 경로 외 샘플 해시를 확인한다.
+운영 앱을 멈춘 뒤 `review_switch.py apply`로 교체했다.
+볼륨 안의 `/state/before-review-names`는 교체 직전 원본이다.
+
+즉시 복구할 때는 앱을 중지하고 아래 명령으로 DB를 되돌린다.
+이후 검수가 추가되면 해시가 달라져 복구가 중단된다. 이때는 새 이력부터 별도 보존한다.
+
+```bash
+docker compose stop fiftyone
+docker compose run --rm -T --no-deps \
+  -v "$PWD/outputs/inventory/fo-names:/work:ro" \
+  -v "$PWD/src/migrations/dataset_identity:/migration:ro" \
+  fiftyone python /migration/review_switch.py rollback
+```
+
+복원 성공 후 이름 전환 직전 판본(`fa3e4ae`)의 등록 목록과 검수 코드, Compose 설정을 함께 사용한다.
+보존 모드로 시작해 이전 등록 ID와 저장 뷰를 대조한다.
   `physical/<UID>/verified.json`에는 이동한 inode와 전체 해시가 있다.
 - `held`의 원인과 재시도 조건은 `conflicts.csv`와 결과 보고서에 있다.
   전환 이후의 변경은 진행 기록에서 확인한다.

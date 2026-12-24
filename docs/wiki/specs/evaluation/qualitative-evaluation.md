@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.1.0"
+version: "0.2.0"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -170,7 +170,9 @@ FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 �
 `person`과 `aihub101-ped`는 같은 3분할을 읽는다.
 `person-2split`과 `aihub101-ped-2split`은 같은 2분할을 읽는다.
 각 등록의 검수 태그와 저장 뷰는 독립적으로 유지한다.
-검수 화면의 이름과 실제 폴더명은 다를 수 있다.
+검수 화면에서 실제 폴더 이름을 선택한다. 이전 이름은 `previous_name`에서 찾는다.
+101의 이전 `person`과 `person-2split` 등록에는 표준 폴더명 뒤에 `-history-person`을 붙였다.
+이미지는 `/data/processed/full/<실제 폴더>/images/`에서 읽는다.
 기존 등록본을 삭제하거나 새로 등록하지 않는다.
 목록의 UID와 평가 분할을 함께 확인한다.
 v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
