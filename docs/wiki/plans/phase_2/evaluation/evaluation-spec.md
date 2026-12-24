@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.13"
+version: "0.1.0"
 status: 진행
 tags: [requirements, evaluation, inference, metadata, api]
 phase: [2]
-sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "wiki/records/experiments/detection-v2-results.md", "../configs/detection.yaml"]
 created: 2026-12-11
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # 추론·평가 요구사항
@@ -19,15 +19,15 @@ Phase 2의 목표는 같은 검증 이미지에서 모델별 검출 결과를 �
 | 문서 | 다루는 것 |
 |---|---|
 | 이 페이지 | 추론·평가 시스템의 기능·비기능 요구사항 |
-| [baseline-spec](../../phase_1/baseline/baseline-spec.md) | 기준 모델, 학습 조건, 합격 기준 초안과 Orin Nano 30 fps 목표 |
+| [baseline-spec](../../phase_1/baseline/baseline-spec.md) | 기준 모델, 학습 조건, 합격 기준 제안과 Orin Nano 30 fps 목표 |
 | [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md) | 비교 조건의 값, 지표 정의, 모델 역할 |
 | [eval-inference-architecture](../../../specs/evaluation/eval-inference-architecture.md) | 모듈, 파일 형식 |
 | [mlflow-tracking-spec](../../../specs/tracking/mlflow-tracking-spec.md) | MLflow 이름, tag, 기록 항목 |
 
 ## 1. 범위
 
-- 기본 평가 데이터는 `detect-person-all-640-2split-v2`의 val이다.
-- 110 전용 검증은 `detect-person-110-100k-640-2split-v2`의 val로 분리한다.
+- 기본 평가 데이터는 `multisource-person-long640-filtered-s2-v1`의 val이다.
+- 110 전용 검증은 `aihub110-person-100k-long640-filtered-s2-v1`의 val로 분리한다.
 - 두 데이터셋은 [버전과 평가 범위](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)가 다르다.
 - [평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)은 모델 구조 5개와 가중치 9개다.
   COCO 사전 학습 4개와 학습 가중치 5개를 쓴다.
@@ -438,6 +438,8 @@ FP가 발생하면 실제 TN과 FP로 신뢰하한을 다시 구한다.
 - 비교 실행으로 같은 구조 4쌍과 P2 구조 1쌍을 검증한다.
 - 코드와 설계 문서의 파일 형식이 같다.
 
-> [!note] 갱신됨 (2026-12-20)
-> [코드 검토 기록](../../../records/experiments/evaluation-code-review.md)과 실제 모델 재평가를 구분한다.
-> 현재 v2에서는 데이터 검사까지 마쳤다. 위 완료 조건은 아직 충족하지 않았다.
+> [!note] 갱신됨 (2026-12-24)
+> [v2 평가 32건과 비교 22건](../../../records/experiments/detection-v2-results.md#실행별-합계-재확인)의 지표를 확인했다.
+> 가중치 9개와 추가 7개를 각 검증셋에서 평가했다.
+> [평가 코드 검토](../../../records/experiments/evaluation-code-review.md)와 실제 모델 재평가를 구분한다.
+> 오류 사례 검수와 후속 개선 실험 설계가 남아 있다.

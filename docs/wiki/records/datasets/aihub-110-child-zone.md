@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.2.0-draft.11"
+version: "0.2.0"
 tags: [dataset, aihub, cctv, bbox, video]
 phase: [0, 2]
-sources: ["wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/data/raw-manifest.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/data/raw-manifest.md", "wiki/GLOSSARY.md", "../data/registry/datasets.yaml"]
 created: 2026-11-16
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # AI Hub 110 — 어린이 보호구역 내 어린이 도로보행 위험행동 영상 데이터
@@ -20,6 +20,13 @@ updated: 2026-12-21
 
 합계 111,300장은 라벨과 연결한 전체 프레임 수다.
 [혼합 학습용 표본](#6-이-프로젝트에서의-쓰임)은 이 중 영상마다 38장을 골랐다.
+
+> [!note] 갱신됨 (2026-12-24)
+> [두 추출 폴더](dataset-migration-results.md#1-이전-이름과-현재-폴더)는 표본 선정 방식이 다르다.
+> `aihub110-frames-v1`은 MP4 89개에서 38장씩 추출한 3,382장이다.
+> `aihub110-frames-filtered-v1`은 110 전용으로 선별한 24,828장이다.
+> [등록 목록](../../../../data/registry/datasets.yaml)의 `frames`는 추출한 프레임 수다.
+> 원본 JPG와 연결된 프레임은 이 수에 포함되지 않는다.
 
 > [!note] 근거
 > 2026-11-20에 `data/raw/`의 파일을 확인했다.

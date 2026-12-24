@@ -1,30 +1,32 @@
 ---
 type: plan
-version: "0.0.0-draft.15"
+version: "0.1.0"
 status: 진행
 tags: [baseline, evaluation, acceptance, orin-nano, object-detection]
 phase: [1, 2]
-sources: ["wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "wiki/records/experiments/detection-v2-results.md"]
 created: 2026-12-11
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # 기준선 정의
 
 보행자 검출 모델을 고를 때는 검출 성능과 기기 속도를 함께 본다.
 기준 모델에 학습·평가 조건을 더한 것이 기준선이다.
-지금은 기존 가중치로 평가 절차를 검증한다.
+기존 가중치의 검증 결과를 바탕으로 오류 사례를 검수한다.
 
 | 판단할 일 | 근거 | 남은 일 |
 |---|---|---|
-| 다시 평가할 가중치 선택 | [첫 50에폭 최고점](#3-학습-조건과-평가용-가중치) | 같은 v2 검증셋에서 5종을 평가한다 |
+| 비교 가중치 구분 | [첫 50에폭과 전체 100에폭](#3-학습-조건과-평가용-가중치) | 보고할 때 최고점을 고른 구간을 표시한다 |
 | 기준 모델 선정 | [후보 2종](#21-후보-제안)의 기존 검증 결과 | v2 결과를 검토하고 `current_best`를 정한다 |
-| 배포 가능 여부 | [속도 목표](#42-속도-orin-nano)와 [합격 기준 초안](#5-합격-기준-제안) | 측정 조건을 정한 뒤 대상 기기에서 잰다 |
+| 배포 가능 여부 | [속도 목표](#42-속도-orin-nano)와 [합격 기준 제안](#5-합격-기준-제안) | 측정 조건을 정한 뒤 대상 기기에서 잰다 |
 
-> [!note] 갱신됨 (2026-12-20)
+> [!note] 갱신됨 (2026-12-24)
 > [학습 기록](../../../records/experiments/baseline-comparison-e50.md)은 기존 3분할의 검증 점수다.
 > [평가 보고서](../../../records/experiments/baseline-evaluation-report.md)는 v2 검사 결과와 과거 성능을 구분한다.
-> v2의 모델별 점수와 배포 후보는 아직 확정하지 않았다.
+> [혼합 v2 결과](../../../records/experiments/detection-v2-results.md#혼합-v2)에서 YOLO9-P2-S의 F1은 66.84%였다.
+> D-FINE-S의 재현율은 73.58%였다.
+> 제안한 네 하한을 모두 통과한 모델은 없다.
 
 > [!warning] 제안 범위
 > 후보 2개와 합격 기준은 초안이다.
@@ -70,12 +72,16 @@ updated: 2026-12-23
 
 | 학습 실행의 `weights/` | 쓰임 |
 |---|---|
-| `best-epoch-0050.pt` | 첫 50에폭 중 최고점. v2 평가에 고정한 가중치 |
+| `best-epoch-0050.pt` | 첫 50에폭 중 최고점. 기본 평가 목록의 학습 가중치 |
 | `last-epoch-0050.pt` | 50에폭 종료 시점의 상태 |
 | `best.pt` | 연장한 전체 100에폭 중 최고점 |
 | `last.pt` | 마지막 학습 상태. 학습 재개에 사용 |
 
-[현재 학습 설정](../../../../../configs/train/train.yaml)의 기본 데이터는 `person-2split`이다.
+[v2 대표 가중치](../../../records/experiments/detection-v2-results.md#2-대표-가중치와-목표-격차)는 전체 100에폭에서 골랐다.
+D-FINE-S와 RF-DETR-S는 두 구간의 최고점이 같다.
+나머지 3종은 [100에폭 최고점](../../../specs/data/dvc-tracking.md#12-100에폭-최고점-복원)을 따로 확인한다.
+
+[현재 학습 설정](../../../../../configs/train/train.yaml)의 기본 데이터는 `aihub101-person-s2-location-v1`이다.
 [baseline 설정](../../../../../configs/train/experiment/baseline.yaml)도 같다.
 기존 혼합 학습을 다시 실행할 필요는 없다.
 [평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)의 모델 ID로 가중치를 선택한다.
@@ -167,13 +173,14 @@ Phase 2의 지연 시간은 RTX 5070 Ti에서 쟀다.
 지금은 기준 모델도 기기 측정값도 없다.
 이 초안으로 합격 여부를 정할 수 없다.
 
-## 6. 현재 상태 (2026-12-20)
+## 6. 현재 상태 (2026-12-24)
 
 | 항목 | 상태 |
 |---|---|
 | 학습 | 5개 모델 모두 100에폭 완료 |
 | 데이터 | [혼합·110 전용 v2 검사 완료](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과) |
-| 정량·정성 평가 | v2 평가 실행 대기. [회귀 확인](../../../specs/evaluation/evaluation-protocol.md#101-회귀-확인)과 결과 검증이 먼저다 |
+| 정량 평가 | [두 검증셋의 지표 대조 완료](../../../records/experiments/detection-v2-results.md#실행별-합계-재확인) |
+| 정성 평가 | 두 후보의 미검출·오검출 차이를 [같은 장면에서 검수](../../../specs/evaluation/qualitative-evaluation.md#4-같은-장면에서-파인튜닝-전후를-비교한다)한다 |
 | 모델 내보내기 | [추론용 .pt 생성 및 검증](../../../specs/evaluation/eval-inference-architecture.md) 지원 |
 | ONNX·TensorRT 변환과 Orin Nano 측정 | 미실시 |
 

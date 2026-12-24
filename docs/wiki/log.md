@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.0-draft.118"
+version: "0.15.0"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,19 @@ updated: 2026-12-24
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-24] schema | 위키 발행 버전과 내용 대조
+
+- 첫 발행 문서는 `0.1.0`으로 올렸다. 기존 발행 예정 판본은 초안 접미사를 뺐다.
+- [목차](index.md)와 [프로젝트 개요](overview.md)에서 진행 상태와 발행 버전을 구분했다.
+- [식별 지침](specs/data/dataset-identity.md) 1.3.0, [전환 계획](plans/phase_2/data/dataset-migration-plan.md) 1.2.0과 [실행 지시문](plans/phase_2/data/codex-dataset-migration.md)을 연결했다.
+- [Phase 2 계획](plans/phase_2/roadmap/phase2-plan.md)과 [기준선](plans/phase_1/baseline/baseline-spec.md)에 [평가 32건과 비교 22건의 대조 결과](records/experiments/detection-v2-results.md#실행별-합계-재확인)를 반영했다.
+
+## [2026-12-24] ingest | 데이터셋 전환과 101 사본 통합
+
+- [전환 결과](records/datasets/dataset-migration-results.md)에 실제 이동, 확인용 표본 정리, 사본 통합과 보류 사유를 기록했다.
+- [용어집](GLOSSARY.md#표준-이름-읽기)에 출처, 저장 해상도, 구성, 분할과 릴리스 번호를 정리했다.
+- [DVC 복구](specs/data/dvc-tracking.md#복구-순서), [학습 설정](specs/training/training-architecture.md#9-configuration-관리-구조), [이전 실행 조회](specs/tracking/mlflow-tracking-spec.md), [FiftyOne 등록](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 현재 경로와 대조했다.
 
 ## [2026-12-24] ingest | 데이터셋 릴리스와 실행 입력
 

@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.11"
+version: "0.1.0"
 tags: [metadata, schema, slice-evaluation, dataset]
 phase: [2]
-sources: ["../src/data/metadata.py", "../src/eval/pipeline.py", "../src/eval/comparison.py", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
+sources: ["../src/data/metadata.py", "../src/eval/pipeline.py", "../src/eval/comparison.py", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md", "../configs/prep/build_metadata.yaml", "../src/data/execution.py"]
 created: 2026-12-11
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 메타데이터 스키마
@@ -57,9 +57,11 @@ data/processed/full/metadata/<데이터셋>/
 └── build.json     스키마 버전, 생성 명령, 입력 파일 해시, 행 수
 ```
 
-- 기본 경로는 `data/processed/full/metadata/detect-person-all-640-2split-v2/`다.
+- [기본 경로](../../../../configs/prep/build_metadata.yaml)는 `data/processed/full/metadata/multisource-person-long640-filtered-s2-v1/`이다.
+  기존 혼합 v2 표는 `metadata/detect-person-all-640-2split-v2/`에 있다.
+  두 이름은 같은 표를 연다. [등록된 경로 해석](../../../../src/data/execution.py)을 따른다.
 - 표본은 `dataset_scope=smoke`로 생성하고 `data/processed/smoke/metadata/<데이터셋>/`에서 읽는다.
-- 이 폴더는 데이터셋 폴더 밖에 둔다. 데이터셋 폴더(`data/processed/full/<데이터셋>/`)는 DVC가 추적한다.
+- 이 폴더는 데이터셋 폴더 밖에 둔다. 가공본별 DVC 추적 여부는 [등록 목록](../../../../data/registry/datasets.yaml)의 `dvc_pointer`에서 확인한다.
 - 이 폴더는 DVC로 추적하지 않는다. 스크립트로 다시 만든다.
 - CSV는 UTF-8, 쉼표 구분, 첫 줄 열 이름이다.
 - 행의 키는 `file_name`(이미지)과 `(split, ann_id)`(상자)다.

@@ -1,9 +1,12 @@
 ---
 type: spec
-version: "0.0.0-draft.18"
+version: "0.1.0"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
+  - ../scripts/review/fiftyone/catalog.py
+  - ../scripts/review/fiftyone/app.py
+  - ../src/migrations/dataset_identity/preserve.yaml
   - wiki/GLOSSARY.md
   - wiki/plans/phase_2/evaluation/evaluation-spec.md
   - wiki/specs/tracking/mlflow-tracking-spec.md
@@ -163,15 +166,22 @@ FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 �
 ### FiftyOne 저장 뷰
 
 [등록 목록](../../../../data/registry/datasets.yaml)의 `fiftyone`에서 이름과 등록 ID를 찾는다.
-같은 콘텐츠의 별도 검수본은 `replicas`에도 있다.
+통합한 101 폴더의 기존 등록은 `alias_history`에 있다.
+`person`과 `aihub101-ped`는 같은 3분할을 읽는다.
+`person-2split`과 `aihub101-ped-2split`은 같은 2분할을 읽는다.
+각 등록의 검수 태그와 저장 뷰는 독립적으로 유지한다.
 검수 화면의 이름과 실제 폴더명은 다를 수 있다.
 기존 등록본을 삭제하거나 새로 등록하지 않는다.
 목록의 UID와 평가 분할을 함께 확인한다.
 v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
-`--preserve-existing`은 자동 입력 보강을 건너뛴다.
+[보존 모드](../../../../src/migrations/dataset_identity/preserve.yaml)의 `--preserve-existing`은 자동 보강과 새 결과 가져오기를 건너뛴다.
 등록 ID가 다르면 백업과 대조한다.
 
-[검수 앱](../../../../scripts/review/fiftyone/results.py)은 시작할 때 완료된 검증 결과를 연결한다.
+[검수 앱](../../../../scripts/review/fiftyone/results.py)은 일반 모드로 시작할 때 완료된 검증 결과를 연결한다.
+[전체 목록](../../../../scripts/review/fiftyone/catalog.py)은 `full/`의 실제 폴더만 탐색한다.
+호환 링크와 확인용 표본은 자동 등록에서 제외한다.
+화면의 `review-`는 검수, `eval-`은 평가, `compare-`는 비교 결과를 뜻한다.
+[폴더와 등록 이름](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)을 대조한다.
 [기본 서비스](../../../../compose.yaml)는 110 전용 v2의 라벨과 이미지를 연다.
 혼합 v2의 평가를 이 데이터셋에 연결하지 않는다.
 [실행 선택](../../../../README.md#데이터-버전과-모델-판정)은 `REVIEW_RUNS`로 제한할 수 있다.

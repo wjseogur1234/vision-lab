@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.10"
+version: "0.1.0"
 status: 진행
 tags: [api, inference, design]
 phase: [2]
-sources: ["wiki/specs/evaluation/eval-inference-architecture.md", "wiki/plans/phase_2/evaluation/evaluation-spec.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/evaluation/eval-inference-architecture.md", "wiki/plans/phase_2/evaluation/evaluation-spec.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/GLOSSARY.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-12-11
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # 추론 API 설계
@@ -75,6 +75,7 @@ API 계층은 다음 인터페이스로 엔진을 호출하도록 제안한다.
 
 - 프로토콜은 HTTP/1.1, 본문은 JSON(UTF-8)이다. 검출 요청만 `multipart/form-data`다.
 - 경로 앞의 `v1`은 응답 형식 버전이다. 형식이 호환되지 않게 바뀌면 `v2`를 만든다.
+  모델 ID와 [데이터셋 릴리스](../../../specs/data/dataset-identity.md#2-이름을-정하는-규칙)는 독립적으로 관리한다.
 
 ## 4. 검출 요청 `POST /v1/detect`
 

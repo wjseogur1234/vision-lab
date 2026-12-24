@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.5.0-draft.30"
+version: "0.5.0"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
-sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
 created: 2026-11-29
 updated: 2026-12-24
 ---
@@ -26,11 +26,11 @@ updated: 2026-12-24
 
 - `scripts/train/run_training.py`로 실행하는 모든 학습에 적용한다.
 - 기본 학습과 `experiment=baseline`은 `tracking=mlflow`를 사용한다.
-  `experiment=baseline`은 `person-2split`을 기본 100에폭 학습한다.
+  `experiment=baseline`은 `aihub101-person-s2-location-v1`을 기본 100에폭 학습한다.
   결과는 `outputs/runs/detect/<timestamp>/`에 저장한다.
 - [P2 기준 가중치 생성](../../../../configs/train/experiment/p2_baseline.yaml)은 `experiment=p2_baseline`으로 실행한다.
   `<실행 폴더>/weights/initial.pt`에 0에폭 가중치를 저장한다. 기본 추적은 `none`이다.
-- 스모크 학습은 기본 설정에서 `person-mini-2split`로 1에폭 실행한다.
+- 스모크 학습은 [직접 생성한 표본](../../../../README.md#한-에폭으로-동작-확인)으로 1에폭 실행한다.
   `tracking=none`만 허용한다. MLflow를 켜면 학습 전에 중단한다.
   결과는 `outputs/runs/detect/<timestamp>/`에 저장한다.
   [스모크 설정](../../../../configs/train/experiment/smoke.yaml) · [학습 시작 조건](../../../../src/train/pipeline.py)
@@ -250,6 +250,13 @@ MLflow의 입력 태그에는 `dataset.`을 붙인다.
 `status`는 현재 릴리스와의 연결 판정이다.
 중복 이미지가 분할을 넘으면 새 키를 비워 둔다.
 [조회 도구](../../../../scripts/eval/find_dataset_runs.py)로 사유를 확인한다.
+
+기존 혼합 학습 5건의 원래 파일 주소에는 `full/`이 없다.
+[경로 해석기](../../../../src/utils/dataset_paths.py)가 로컬 파일 주소와 상대 경로를 해석한다.
+새 입력은 실제 데이터셋 경로로 기록한다.
+기존 MLflow 주소는 유지한다.
+외부 도구에서는 [조회 명령](../../../../README.md#데이터셋과-과거-실행-찾기)의 `current_path`를 연다.
+실제 폴더가 없으면 이 값은 `null`이다.
 
 ### 5.3 Artifacts
 

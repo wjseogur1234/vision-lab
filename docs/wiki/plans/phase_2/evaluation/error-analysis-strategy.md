@@ -1,21 +1,23 @@
 ---
 type: plan
-version: "0.0.0-draft.11"
+version: "0.1.0"
 status: 대기
 tags: [error-analysis, qualitative, improvement-strategy, person-detection]
 phase: [2]
-sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/records/experiments/detection-v2-results.md"]
 created: 2026-12-11
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # Phase 2 오류 분석 및 성능 개선 전략
 
-> [!note] 갱신됨 (2026-12-20)
+> [!note] 갱신됨 (2026-12-24)
 > 1절의 수치와 2절의 관찰은 **기존 3분할**의 `detect-person-all-640`에서 얻었다.
 > 당시의 예측·비교 파일은 삭제했다. 번호는 보고서에서만 대조한다.
-> [혼합 v2 검증셋](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)의 성능은 아직 측정하지 않았다.
-> 제안한 개선 폭은 목표값이다. 실행 전 v2에서 현상을 다시 확인한다.
+> [v2 정량 분석](../../../records/experiments/detection-v2-results.md#출처와-밀집도)에서 5종 모두 10명 이상 장면의 재현율이 가장 낮았다.
+> 미검출 건수는 2~9명 장면에서 가장 많았다.
+> 두 구간을 따로 뽑아 정답 상자와 예측을 대조한다.
+> 제안한 개선 폭은 목표값이다. 후속 학습은 아직 시작하지 않았다.
 
 Phase 3 전에 어떤 개선 실험을 할지 정한다.
 이 단계에서는 새로 학습하거나 라벨을 고치지 않는다.
@@ -191,7 +193,7 @@ Phase 3 전에 어떤 개선 실험을 할지 정한다.
   - 장소 단위 분할(`v2`)이 장소 수와 이미지 수 균형만 맞추고 날씨·해상도·군중 비율을 제약 조건에 넣지 않았다.
 - **개선 전략**:
   - 장소·촬영 묶음 누출 금지 원칙을 유지하면서, `propose_splits.py`의 다목적 최적화 제약에 `foggy`, `HD`, `crowd`, `road_type` 비율을 넣은 분할안(`v3`)을 검토한다.
-  - 단, 기존 Phase 1·2 비교 연속성을 위해 `v2` 기준선은 보존하고 `v3`는 새 데이터셋 버전으로 분리한다.
+  - 기존 v2 기준선은 보존한다. 배정이 달라지면 [별도 릴리스](../../../specs/data/dataset-identity.md#3-변경-판단표)로 관리한다.
 - **실험 설계**:
   - 새 배정안을 검토할 때는 기존 v2를 유지한다. 후보별 `train`과 `val` 분포를 비교한다.
   - MLflow 태그는 `change.target=dataset`, `change.method=stratified_location_split_v3`.

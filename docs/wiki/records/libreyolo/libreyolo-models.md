@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.2.0-draft.19"
+version: "0.2.0"
 tags: [libreyolo, object-detection]
 phase: [1]
-sources: ["wiki/records/libreyolo/libreyolo-model-reference.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation/evaluation-protocol.md"]
+sources: ["wiki/records/libreyolo/libreyolo-model-reference.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/evaluation/evaluation-protocol.md", "../configs/eval/models.yaml", "wiki/records/experiments/detection-v2-results.md"]
 created: 2026-11-19
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # LibreYOLO 모델
@@ -43,6 +43,11 @@ CCTV 보행자 검출 모델을 새로 학습하려면 [설정 모델 7종](#pha
 > 기존 P2 학습에서는 전이 직후 파일을 남기지 않았다.
 > [학습 5건](../experiments/baseline-comparison-e50.md)은 100에폭까지 연장했다.
 > 평가용 모델은 첫 50에폭 최고점으로 고정했다.
+
+> [!note] 갱신됨 (2026-12-24)
+> 학습 설정은 모델 7종이다.
+> [기본 평가 레지스트리](../../../../configs/eval/models.yaml)는 가중치 9개를 가리킨다.
+> [실제 v2 평가](../experiments/detection-v2-results.md#실행별-합계-재확인)에는 학습 구간이 다른 가중치 7개도 포함했다.
 
 ## Phase 1 설정 모델
 

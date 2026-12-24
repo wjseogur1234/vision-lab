@@ -1,19 +1,20 @@
 ---
 type: plan
-version: "0.0.0-draft.18"
+version: "0.1.0"
 status: 진행
 tags: [plan, evaluation, inference, roadmap]
 phase: [2]
-sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_2/evaluation/error-analysis-strategy.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_2/evaluation/error-analysis-strategy.md", "wiki/GLOSSARY.md", "wiki/records/experiments/detection-v2-results.md", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-11
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Phase 2 통합 개발 계획
 
-다음 작업은 **같은 예측을 다시 평가해 지표가 일치하는지 확인하는 것**이다.
-두 v2 검증셋의 [데이터 검사](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)는 끝났다.
-[실행 순서](#3-실행-순서)의 2단계부터 진행한다.
+다음 작업은 **두 모델의 오류 사례를 이미지로 검수하는 것**이다.
+[혼합·110 전용 v2 평가](../../../records/experiments/detection-v2-results.md)를 마쳤다.
+YOLO9-P2-S와 D-FINE-S가 다르게 판정한 장면을 먼저 본다.
+[실행 순서](#3-실행-순서)의 5단계에서 정량 분석과 육안 검수를 구분한다.
 
 2026-12-11에 추론·API와 테스트·평가 계획을 Phase 2로 합쳤다.
 구현 범위는 [요구사항](../evaluation/evaluation-spec.md)에서 확인한다.
@@ -69,7 +70,13 @@ updated: 2026-12-22
 | 5 | 조건별 정량·정성 분석 | 표본 수와 함께 슬라이스를 검토한다. 사례별 판정과 사람의 해석을 구분한다 |
 | 6 | 보고와 후속 설계 | 한계와 미확인 사항을 남긴다. API는 설계까지만 다룬다 |
 
-2~5단계의 v2 실측은 남아 있다.
+> [!note] 갱신됨 (2026-12-24)
+> 두 검증셋에서 평가 32건과 비교 22건을 마쳤다.
+> [지표 합계 대조](../../../records/experiments/detection-v2-results.md#실행별-합계-재확인)와 조건별 정량 분석을 마쳤다.
+> [전환 회귀 시험](../../../records/datasets/dataset-migration-results.md#4-실행-기록과-복원-검증)에서는 YOLOX-S 한 건을 재현했다.
+> 사례별 원인 검수와 다음 실험 선정은 진행할 일이다.
+
+평가를 반복할 때는 2단계부터 입력과 지표를 확인한다.
 2단계에서 합계가 다르면 [예측 재사용 조건](../../../specs/evaluation/eval-inference-architecture.md#기존-예측-재사용)을 대조한다.
 같은 가중치와 라벨, 같은 신뢰도·IoU 기준을 썼는지 확인한다.
 원인을 확인할 때까지 모델 간 차이로 해석하지 않는다.
@@ -97,16 +104,17 @@ updated: 2026-12-22
 
 ## 5. 문서 목록
 
-| 문서 | 내용 | 상태 |
-|---|---|---|
-| 이 페이지 | 통합 계획, 순서, 완료 조건 | 초안 |
-| [evaluation-spec](../evaluation/evaluation-spec.md) | 기능·비기능 요구사항 | 초안 |
-| [eval-inference-architecture](../../../specs/evaluation/eval-inference-architecture.md) | 모듈, 의존 관계, 데이터 흐름, 파일 형식 | 초안 |
-| [metadata-schema](../../../specs/data/metadata-schema.md) | 메타데이터 표 정의 | 초안 |
-| [evaluation-protocol](../../../specs/evaluation/evaluation-protocol.md) | 비교 조건, 지표 정의, 모델 역할 | 초안 |
-| [inference-api-spec](../inference/inference-api-spec.md) | 추론 API 설계 | 초안 |
-| [mlflow-tracking-spec](../../../specs/tracking/mlflow-tracking-spec.md) | 7절 평가 Run 규칙 추가 | 초안 갱신 |
-| [baseline-spec](../../phase_1/baseline/baseline-spec.md) | 기준 모델과 합격 기준. 모델 역할과의 대응 | 초안 |
+| 문서 | 확인할 내용 |
+|---|---|
+| [데이터셋 전환](../data/dataset-migration-plan.md) | 입력 연결, 폴더 이동과 보류 조건 |
+| [평가 요구사항](../evaluation/evaluation-spec.md) | 기능·비기능 요구사항과 납품 기준 제안 |
+| [추론·평가 구조](../../../specs/evaluation/eval-inference-architecture.md) | 모듈, 데이터 흐름과 파일 형식 |
+| [메타데이터](../../../specs/data/metadata-schema.md) | 조건별 평가에 쓰는 표와 생성 기록 |
+| [평가 프로토콜](../../../specs/evaluation/evaluation-protocol.md) | 비교 조건, 지표와 모델 역할 |
+| [추론 API](../inference/inference-api-spec.md) | 구현 전 설계와 열린 조건 |
+| [MLflow](../../../specs/tracking/mlflow-tracking-spec.md) | 실행별 입력과 지표 조회 |
+| [기준선](../../phase_1/baseline/baseline-spec.md) | 기준 모델 후보와 기기 측정 조건 |
+| [v2 결과](../../../records/experiments/detection-v2-results.md) | 실제 가중치별 결과와 오류 분포 |
 
 ## 6. 위험과 가정
 

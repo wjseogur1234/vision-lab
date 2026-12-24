@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.4"
+version: "0.1.0"
 status: 대기
 tags: [aihub-110, finetuning, person-detection]
 phase: [0, 1, 2]
-sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/training/training-logging-design.md", "wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-comparison-e50.md", "../configs/eval/models.yaml"]
+sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/training/training-logging-design.md", "wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-comparison-e50.md", "../configs/eval/models.yaml", "wiki/records/experiments/detection-v2-results.md"]
 created: 2026-12-15
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # AI Hub 110 단계별 파인튜닝
@@ -24,6 +24,10 @@ EXP-03은 혼합 학습 모델의 가중치만 가져와 새 학습을 시작한
 > [!note] 갱신됨 (2026-12-20)
 > EXP-00의 두 후보는 100에폭 학습을 마쳤다.
 > EXP-03의 110 추가 학습은 대기 중이다.
+
+[v2 평가 결과](../../../records/experiments/detection-v2-results.md#6-전체-가중치별-정량-평가)에서 같은 모델의 `best`와 `best100`을 구분한다.
+YOLO9-P2-S의 첫 50에폭 최고점은 30에폭이다.
+전체 100에폭 최고점인 80에폭과 구분한다.
 
 첫 비교는 [현재 평가 레지스트리](../../../../../configs/eval/models.yaml)의 EXP-00과 시작점을 맞춘다.
 두 후보 모두 `weights/best-epoch-0050.pt`를 읽는다.

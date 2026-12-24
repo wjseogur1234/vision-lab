@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.0.0-draft.8"
+version: "0.1.0"
 tags: [evaluation, inference, libreyolo, code-review]
 phase: [2]
-sources: ["wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/qualitative-evaluation.md", "../src/infer/models.py", "../src/infer/pipeline.py", "../src/workflows/detection.py", "../src/eval/pipeline.py", "../src/eval/metrics.py", "../src/eval/comparison.py", "../src/eval/qualitative.py", "wiki/records/experiments/baseline-evaluation-report.md", "../src/eval/detection_comparison.py", "../src/eval/review_results.py", "../tests/scripts/eval/test_eval_configs.py"]
+sources: ["wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/qualitative-evaluation.md", "../src/infer/models.py", "../src/infer/pipeline.py", "../src/workflows/detection.py", "../src/eval/pipeline.py", "../src/eval/metrics.py", "../src/eval/comparison.py", "../src/eval/qualitative.py", "wiki/records/experiments/baseline-evaluation-report.md", "../src/eval/detection_comparison.py", "../src/eval/review_results.py", "../tests/scripts/eval/test_eval_configs.py", "wiki/records/experiments/detection-v2-results.md", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-19
 updated: 2026-12-24
 ---
@@ -17,7 +17,9 @@ updated: 2026-12-24
 > 당시에는 v2 재평가 전이었다.
 
 > [!note] 갱신됨 (2026-12-24)
-> [v2 정량 평가와 오류 분석](detection-v2-results.md)에서 모델 5종의 평가 결과를 확인한다.
+> [이미지별 판정 합계](detection-v2-results.md#실행별-합계-재확인)는 평가 32건 모두 저장된 지표와 일치했다.
+> [격리 재평가](../datasets/dataset-migration-results.md#4-실행-기록과-복원-검증)에서도 YOLOX-S 한 건의 판정이 일치했다.
+> 지연 시간 측정 비용과 미검출 원인은 별도 검토 대상이다.
 
 지금 평가를 준비한다면 [비교 전 확인 사항](#현재-비교-전에-확인할-사항)부터 본다.
 수정 결과를 검토한다면 [검증 방법과 통과 기준](#4-유지할-구조와-검증-방법-cb-04-cb-07)을 본다.

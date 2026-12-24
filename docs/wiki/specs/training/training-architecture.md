@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.3.0-draft.54"
+version: "0.3.0"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
-sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../configs/train/train.yaml", "../configs/train/experiment/smoke.yaml"]
 created: 2026-11-26
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Phase 1 학습 구조 설계
@@ -279,9 +279,9 @@ flowchart TB
     end
     subgraph SSD[SSD · 프로젝트 폴더]
       DR[data/raw/&lt;데이터셋&gt;<br/>링크]
-      FR[data/processed/full/aihub110-frames/<br/>110 추출 프레임]
+      FR[data/processed/full/aihub110-frames-v1/<br/>110 추출 프레임]
       DI[data/processed/full/&lt;합친 이름&gt;/images/<br/>폴더 링크]
-      RS[data/processed/full/&lt;이름&gt;-640/images/<br/>해상도 축소본]
+      RS[data/processed/full/&lt;축소본 이름&gt;/images/<br/>해상도 축소본]
       DP[data/processed/full/&lt;이름&gt;/<br/>annotations/*.json<br/>metadata.yaml]
       DY[configs/data/&lt;이름&gt;.yaml]
     end
@@ -313,12 +313,14 @@ flowchart TB
     MT --> ML
 ```
 
-이미지를 읽는 경로는 데이터셋 YAML의 루트에 따라 3가지다(2026-12-09 확인).
+이미지 경로는 데이터셋 YAML의 루트에 따라 세 가지다.
+아래 예시는 이미지의 저장 위치를 나타낸다.
+공유본의 `images/`는 [원본 폴더](../data/dvc-tracking.md#2분할-v2)에 연결된다.
 
 | # | 데이터셋 | 이미지 루트 | 읽는 장치 | 근거 |
 |---|---|---|---|---|
-| ① | `person`, `person-mini`, `aihub101-ped*` | `/app/data/raw` | HDD | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
-| ② | `detect-person-all`, `detect-person-all-mini` | 각각 `data/processed/full/<이름>/images/`, `data/processed/smoke/<이름>/images/` | 원본은 HDD, 110 추출 프레임은 SSD | [ADR-0007](../adr/adr-0007-video-frames-image-root.md), 제안 |
+| ① | `aihub101-person-s2-location-v1`, `aihub101-person-s3-location-v1` | `/app/data/raw` | HDD | [ADR-0001](../adr/adr-0001-coco-json-labels.md) |
+| ② | `detect-person-all` | `data/processed/full/<이름>/images/` | 원본은 HDD, 110 추출 프레임은 SSD | [ADR-0007](../adr/adr-0007-video-frames-image-root.md), 제안 |
 | ③ | `detect-person-all-640` | `data/processed/full/<이름>/images/` | SSD만 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
 
 - ①과 ②는 원본을 복사하지 않는다. 링크를 따라 읽는다.
@@ -339,7 +341,7 @@ flowchart TB
 docker compose run --rm lab python scripts/train/run_training.py experiment=baseline --cfg job --resolve
 ```
 
-출력에서 `model.id=yolox-s`, `data=person-2split`, `train.epochs=100`을 확인한다.
+출력에서 `model.id=yolox-s`, `data=aihub101-person-s2-location-v1`, `train.epochs=100`을 확인한다.
 예를 들어 `experiment=baseline` 뒤에 `train.epochs=1`을 넣으면 목표 에폭이 1로 바뀐다.
 설정 출력으로는 데이터 파일이 실제로 있는지 알 수 없다.
 [데이터 검사](../../../../src/train/checks.py)는 학습 실행 시에 한다.
@@ -347,7 +349,7 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=base
 | 설정 | 기본값 |
 |---|---|
 | `model`, `tracking` | `yolox-s`, `mlflow` |
-| `data`, `data_config_dir` | `person-2split`, `configs/data` |
+| `data`, `data_config_dir` | `aihub101-person-s2-location-v1`, `configs/data` |
 | `task`, `project` | `detect`, `outputs/runs/detect` |
 | `experiment_name`, `resume` | 둘 다 `null` |
 | `workers_start`, `seed` | `forkserver`, `0` |
@@ -391,7 +393,7 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 
 - 설정 그룹은 `model`, `tracking`, `experiment` 3개다.
 - 설정 값은 아래 순서로 뒤의 값이 앞의 값을 덮어쓴다.
-  1. `train.yaml`과 `model`/`tracking` 기본값 (`yolox-s`, `mlflow`, `person-2split`, 100 epoch)
+  1. `train.yaml`과 `model`/`tracking` 기본값 (`yolox-s`, `mlflow`, `aihub101-person-s2-location-v1`, 100 epoch)
   2. `experiment` 그룹(`smoke`, `baseline`, `p2_baseline`).
   3. 명령줄에서 지정한 값. 스모크 학습에 `tracking=mlflow`를 지정하면 학습 전에 중단한다.
   4. 재개(`resume=<실행 폴더>`)는 위 조합을 쓰지 않는다. 해당 폴더의 `.hydra/config.yaml`을 그대로 복원한다.
@@ -402,9 +404,10 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 - 재개는 `resume=<실행 폴더>`로 요청한다.
   저장된 `.hydra/config.yaml`에서 학습 인자를 복원한다.
 - `train:` 아래 키는 LibreYOLO `train()` 키워드와 같은 이름을 쓴다. 스크립트가 해석하지 않고 넘긴다.
-- `experiment/smoke.yaml`은 `person-mini-2split`을 1에폭 학습한다. 목적은 `smoke`다.
+- [스모크 설정](../../../../configs/train/experiment/smoke.yaml)은 `aihub101-person-mini-s2-location-v2`를 지정한다.
+  이전 표본은 정리했다. [새 표본](../../../../README.md#한-에폭으로-동작-확인)의 이름을 `data`로 지정해 1에폭 학습한다.
   추적은 `none`만 허용한다. 결과 루트는 `outputs/runs/detect/`다.
-- `experiment/baseline.yaml`은 `person-2split`을 학습한다. 목적은 `baseline`이다.
+- `experiment/baseline.yaml`은 `aihub101-person-s2-location-v1`을 학습한다. 목적은 `baseline`이다.
   기본값은 100에폭, `mlflow`, `outputs/runs/detect/`이다.
 - [P2 기준 가중치 설정](../../../../configs/train/experiment/p2_baseline.yaml)은 가중치를 옮긴 뒤 0에폭에서 끝난다.
   `experiment=p2_baseline`으로 선택한다. 기본 데이터는 `detect-person-all-640-2split`이다. 기본 추적은 `none`이다.
@@ -413,7 +416,10 @@ log_system_metrics: true          # CPU·GPU 사용량을 System metrics에 기�
 - `--cache`는 설정에 두지 않는다. `false`로 고정한다(원본이 읽기 전용).
 - 전처리와 학습은 `configs/common.yaml`을 공유한다.
   학습은 defaults에서 상위 폴더의 파일을 직접 읽는다.
-- 학습 데이터셋은 `data=<이름>`으로 바꾼다. 예: `data=detect-person-all-mini`.
+- 학습의 `data`에는 표준 이름, 이전 이름, UID나 릴리스 키를 지정한다.
+  `data=person-2split`과 `data=full/aihub101-person/s2-location/v1`은 같은 입력을 읽는다.
+  [입력 검증](../../../../src/data/execution.py)은 등록된 데이터의 YAML과 이미지 루트, 라벨, 클래스를 대조한다.
+  재개할 때는 저장한 학습·검증 입력의 UID와 지문도 확인한다.
 
 > [!note] 갱신됨 (2026-12-07)
 > 이전에는 `hydra.searchpath`에 `file://configs`를 지정했다.

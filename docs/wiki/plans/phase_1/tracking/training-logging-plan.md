@@ -1,15 +1,15 @@
 ---
 type: plan
-version: "0.0.0-draft.21"
+version: "0.1.0"
 status: 완료
 tags: [training, logging, implementation-plan, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/training/training-logging-design.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/plans/phase_1/tracking/training-naming-plan.md", "wiki/GLOSSARY.md"]
 created: 2026-12-05
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
-# 학습 실행 기록 1차 구현 계획 (초안)
+# 학습 실행 기록 1차 구현과 검증
 
 설계 `0.1.0-draft.12`를 기준으로 [W1~W10](#9-진행-현황)을 마쳤다.
 [스모크 검증](#54-실행-결과-2026-12-05) 뒤 1차 규격 `0.1.0`을 발행했다.

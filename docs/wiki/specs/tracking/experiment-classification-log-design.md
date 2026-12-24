@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.6.11"
+version: "0.6.12"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
-sources: ["../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
+sources: ["../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
 created: 2026-12-11
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
@@ -292,10 +292,11 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 실제 저장 용량, 등록 모델과 뷰 개수는 [재평가 전 저장 현황](../../records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)에 있다.
 
 > [!important] 기본 평가와 검수 앱의 데이터셋이 다르다
-> [평가 기본값](../../../../configs/detection.yaml)은 혼합 `detect-person-all-640-2split-v2`다.
-> [검수 앱](../../../../scripts/review/fiftyone/common.py)은 110 전용 `detect-person-110-100k-640-2split-v2`를 연다.
+> [평가 기본값](../../../../configs/detection.yaml)은 혼합 `multisource-person-long640-filtered-s2-v1`이다.
+> [기본 검수 설정](../../../../compose.yaml)은 110 전용 `aihub110-person-100k-long640-filtered-s2-v1`을 읽는다.
+> 화면에서는 [기존 등록 이름](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰) `detect-person-110-100k-640-2split-v2`를 고른다.
 > 혼합 v2의 전체 결과와 110 슬라이스는 이 앱에 자동으로 표시되지 않는다.
-> 지금 앱에서 검수하려면 110 전용 v2의 `val`을 따로 평가한다.
+> 모델 판정을 검수하려면 110 전용 v2의 `val`을 따로 평가한다.
 
 | 확인할 일 | 어디서 보는가 | 저장 위치 |
 |---|---|---|
@@ -391,7 +392,7 @@ docker compose --profile review ps --format "table {{.Service}}\t{{.State}}\t{{.
 | 로컬에만 평가 결과가 있다 | `tracking.kind`, `run.json`의 상태와 `mlflow.run_id`, `log.txt`를 확인한다. MLflow 사용 시 [평가 목적](mlflow-tracking-spec.md#74-description)을 `tracking.description.objective`에 입력한다 |
 | MLflow에서 학습 가중치에 `pretrained`가 표시된다 | [평가 기본값](../../../../configs/eval/evaluate.yaml)의 `tracking.change_method`가 `pretrained`다. 모델 ID에 맞게 [`tracking.change_target`과 `tracking.change_method`](mlflow-tracking-spec.md#73-확장-tags)를 지정한다 |
 | FiftyOne에 검수용 뷰만 있다 | 110 전용 `val` 평가가 완료됐는지 확인한다. [연결 코드](../../../../src/eval/review_results.py)가 데이터셋 이름, 라벨 해시, 이미지 수, 고정 신뢰도 0.25와 짝짓기 IoU 0.50을 확인한다 |
-| 새 평가 뷰가 없다 | [검수 앱](../../../../README.md#데이터-버전과-모델-판정)을 다시 시작해 결과를 읽는다. `REVIEW_RUNS`로 제한했다면 해당 평가 UUID 또는 폴더명을 확인한다 |
+| 새 평가 뷰가 없다 | [검수 앱](../../../../README.md#데이터-버전과-모델-판정)의 데이터셋, `REVIEW_RUNS`와 평가 UUID를 대조한다. `--preserve-existing`으로 시작하면 새 결과를 가져오지 않는다. |
 | 개선·악화 뷰가 없다 | 양쪽 평가가 연결됐는지, `comparison.csv`에 해당 방향의 `rank`가 있는지 확인한다 |
 
 ## 8. Experiment Lineage Structure

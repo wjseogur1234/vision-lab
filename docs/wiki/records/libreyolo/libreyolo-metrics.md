@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.13"
+version: "0.1.0"
 tags: [metrics, libreyolo, yolox, coco, mlflow, training]
 phase: [1]
-sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-architecture.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-architecture.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/experiments/detection-v2-results.md"]
 created: 2026-12-07
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # LibreYOLO 학습 지표
@@ -13,6 +13,9 @@ updated: 2026-12-21
 모델을 비교할 때는 같은 검증셋의 `val/mAP50-95`를 본다.
 로컬에서는 `progress.json`의 `val_map50_95`를 찾는다.
 아래 예시는 보행자 검출 모델 `yolox-s`의 기록이다.
+[기존 학습 지표](../experiments/baseline-comparison-e50.md)는 3분할의 검증 15,055장에서 측정했다.
+[v2 독립 평가](../experiments/detection-v2-results.md)는 두 검증셋에서 별도로 측정했다.
+같은 모델이라도 분할과 가중치를 먼저 대조한다.
 
 > [!note] 근거
 > `lab` 이미지의 LibreYOLO 1.8.0 소스를 2026-12-07에 확인했다.

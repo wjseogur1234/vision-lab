@@ -89,8 +89,10 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 [등록 목록](data/registry/datasets.yaml)의 `path`가 실제 위치다.
 입력과 명시한 경로가 다르면 실행을 중단한다.
 학습 설정은 [학습 YAML](configs/data/)에서 읽는다.
-`experiment=smoke`는 `aihub101-person-mini-s2-location-v2`를 사용한다.
-기존 `person-mini-2split`과 같은 입력이다. 두 용도에서 같은 YAML 이름을 공유하지 않는다.
+[표준 이름 읽기](docs/wiki/GLOSSARY.md#표준-이름-읽기)에서 `multisource`, `long640` 등의 뜻을 확인한다.
+[이전 이름 대응표](docs/wiki/records/datasets/dataset-migration-results.md)에 보류한 혼합본도 기록했다.
+스모크 설정의 기본값은 이전 표본 이름이다. 확인용 데이터와 YAML은 정리했다.
+실제 스모크 학습에는 [새 표본](#원본에서-새로-만들기)의 이름을 지정한다.
 COCO 생성과 분할 통합, 크기 변환은 이름에 독립된 `mini` 토큰이 있는 표본을 기본적으로 smoke에 둔다.
 분할 통합과 크기 변환은 `--scope smoke`로도 지정할 수 있다. 110 공유 프레임은 full에서 읽는다.
 과거 실행의 `run.json`과 MLflow에 기록된 경로와 해시는 당시 값으로 보존한다.
@@ -98,6 +100,11 @@ COCO 생성과 분할 통합, 크기 변환은 이름에 독립된 `mini` 토큰
 옮긴 폴더의 예전 위치에는 상대 링크를 유지한다.
 새 폴더와 기존 링크는 같은 데이터를 가리킨다.
 기존 경로로 파일을 수정하면 새 폴더에도 반영되므로 읽기 전용으로 사용한다.
+101의 `person`과 `person-2split`은 각각 `aihub101-person-s3-location-v1`과
+`aihub101-person-s2-location-v1`에 연결된다. 이전 FiftyOne 등록 ID는 별도로 유지한다.
+혼합 학습본은 `data/processed/full/detect-person-all-640`에서 읽는다.
+이전 MLflow 파일 URI는 프로젝트 경로 해석기로 변환한다.
+외부 도구에서는 실행 조회 결과의 `current_path`를 사용한다.
 데이터셋 내부의 `images/` 링크와 복원 절차는
 [DVC 규격](docs/wiki/specs/data/dvc-tracking.md#2분할-v2)을 따른다.
 
@@ -111,6 +118,16 @@ COCO 생성과 분할 통합, 크기 변환은 이름에 독립된 `mini` 토큰
 docker compose run --rm lab python src/migrations/dataset_identity/audit_dataset_identity.py full/aihub110-person/100k-long640-filtered-s2/v1
 docker compose run --rm lab python scripts/eval/find_dataset_runs.py full/aihub110-person/100k-long640-filtered-s2/v1
 ```
+
+이전 혼합 학습의 원래 경로와 현재 경로는 다음 명령으로 대조한다.
+
+```bash
+docker compose run --rm lab python scripts/eval/find_dataset_runs.py detect-person-all-640
+```
+
+`original_path`는 당시 입력 경로다.
+`current_path`는 `data/processed/full/detect-person-all-640`이다.
+`status=conflict`인 행은 `reason`을 확인한다. 새 키로 자동 연결하지 않는다.
 
 이력은 [실행 입력 색인](data/registry/run-inputs.csv)과 원본 Run으로 확인한다.
 실행의 `dataset_hash`와 `split_hash`는 기존 의미를 유지한다.
@@ -146,15 +163,23 @@ docker compose run --rm lab python scripts/data/build_raw_manifest.py 'dataset=[
 
 새 구성에서는 `name`을 생략한다. `release`는 양의 정수다.
 폴더와 학습 YAML 중 하나라도 있으면 발급을 중단한다.
-아래 명령은 첫 생성용이다. 기존 릴리스는 그대로 조회한다.
+이 저장소의 101 표본 2분할은 과거에 v1과 v2를 사용했다.
+아래 예시는 비어 있는 v3를 사용한다.
+같은 버전이 이미 있으면 기존 결과와 생성 조건을 먼저 확인한다.
 
 ```bash
-docker compose run --rm lab python scripts/data/build_coco.py dataset_scope=smoke fraction=0.065 release=1
+docker compose run --rm lab python scripts/data/build_coco.py dataset_scope=smoke fraction=0.065 release=3
 ```
 
+결과 폴더는 `data/processed/smoke/aihub101-person-mini-s2-location-v3/`다.
+학습 설정은 `configs/data/aihub101-person-mini-s2-location-v3.yaml`이다.
 새 결과의 `release.yaml`에는 빌드 ID와 입력 지문을 기록한다.
 원본과 복원본을 대조한 뒤 등록 목록에 반영한다.
-아래처럼 `name`을 지정하면 기존 생성 방식을 쓴다.
+
+<details>
+<summary>이전 방식으로 생성할 때만 name 지정</summary>
+
+`name`을 지정하면 이전 생성 방식을 쓴다. `release`는 함께 지정하지 않는다.
 
 ```bash
 docker compose run --rm lab python scripts/data/build_coco.py dataset_scope=smoke name=person-mini-2split fraction=0.065
@@ -166,12 +191,15 @@ docker compose run --rm lab python scripts/data/build_coco.py dataset_scope=smok
 이 경우 [학습](#학습) 명령에도 `data=person-mini-2split-v2`처럼 실제 이름을 지정한다.
 원본 출처는 가공 폴더의 `metadata.yaml`에 남는다. [이름 규칙](docs/wiki/specs/adr/adr-0005-processed-dataset-names.md)
 
-**전체 기준선 학습용 데이터**가 필요하면 다음 명령으로 별도 생성한다.
+기존 `person-2split` 방식의 생성 명령도 같은 번호 정책을 따른다.
 
 ```bash
 docker compose run --rm lab python scripts/data/build_coco.py name=person-2split splits@split_plan=aihub101-ped-v2-2split.splits
 ```
 
+</details>
+
+기준선 학습은 [기본 101 릴리스](#기준선-학습)를 사용한다.
 새 장소 배정안을 검토할 때만 다음 명령을 실행한다.
 
 ```bash
@@ -245,9 +273,11 @@ done
 
 [101 표본](#원본에서-새로-만들기)과 YOLOX-S 초기 가중치를 준비한다.
 스모크 학습은 MLflow 없이 로컬에서 학습과 저장을 확인하는 실행이다.
+`data`에는 생성한 표본 이름을 넣는다. 아래는 v3를 생성한 경우다.
 
 ```bash
-docker compose run --rm lab python scripts/train/run_training.py experiment=smoke
+docker compose run --rm lab python scripts/train/run_training.py \
+  experiment=smoke data=aihub101-person-mini-s2-location-v3
 ```
 
 종료 로그의 저장 경로에서 `run.json`의 `status`가 `completed`인지 확인한다.
@@ -363,7 +393,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 mkdir -p outputs/mlflow
 docker compose up -d mlflow
 docker compose run --rm lab python scripts/eval/evaluate.py \
-  model_id=yolox-s.ac01bdb4.best dataset=detect-person-all-640-2split-v2 split=val \
+  model_id=yolox-s.ac01bdb4.best dataset=multisource-person-long640-filtered-s2-v1 split=val \
   tracking.description.objective=v2-validation \
   tracking.change_target=finetuning tracking.change_method=vanilla_finetune
 ```
@@ -376,7 +406,7 @@ docker compose run --rm lab python scripts/eval/evaluate.py \
 
 설정만 확인할 때는 평가 명령 끝에 `--cfg job --resolve`를 붙인다.
 MLflow를 쓰지 않을 때는 `tracking.kind=none`을 지정한다.
-110 검수용 평가는 `dataset=detect-person-110-100k-640-2split-v2`로 바꾼다.
+110 검수용 평가는 `dataset=aihub110-person-100k-long640-filtered-s2-v1`로 바꾼다.
 모델을 바꿀 때는 [평가 태그](docs/wiki/specs/tracking/mlflow-tracking-spec.md#73-확장-tags)도 목적에 맞춘다.
 같은 검증셋을 쓸 때는 [메타데이터를 고정](docs/wiki/specs/data/metadata-schema.md#비교할-메타데이터-고정)한다.
 [기존 예측 재집계](docs/wiki/specs/evaluation/eval-inference-architecture.md#기존-예측-재사용)와
@@ -477,7 +507,7 @@ RUN_A="outputs/runs/detect/$name_a"
 RUN_B="outputs/runs/detect/$name_b"
 docker compose run --rm lab python scripts/eval/compare_models.py \
   run_a="$RUN_A" run_b="$RUN_B" \
-  dataset.dir=data/processed/full/detect-person-all-640-2split-v2 dataset.split=val \
+  dataset.ref=multisource-person-long640-filtered-s2-v1 dataset.split=val \
   comparison.max_improved=10 comparison.max_degraded=10
 ```
 
@@ -489,7 +519,7 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 `metrics.json`에서 전체 지표를, `comparison.csv`에서 이미지별 판정과 새로 찾거나 놓친 정답 ID를 읽는다.
 MLflow에는 변화량과 두 평가 실행의 ID가 남는다. 로컬만 쓰려면 `tracking.kind=none`을 지정한다.
 
-110 검수에는 두 입력을 모두 110 v2로 평가하고 `dataset.dir=data/processed/full/detect-person-110-100k-640-2split-v2`를 지정한다.
+110 검수에는 두 입력을 모두 110 v2로 평가하고 `dataset.ref=aihub110-person-100k-long640-filtered-s2-v1`을 지정한다.
 FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 있는 개선·저하 사례를 저장된 보기에서 확인할 수 있다.
 두 평가 폴더와 원본 체크포인트가 필요하다. [검증 조건](docs/wiki/specs/evaluation/evaluation-protocol.md#10-비교-규칙)을 참고한다.
 

@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.8.0-draft.72"
+version: "0.8.0"
 tags: [wiki, index]
-sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
 updated: 2026-12-24
 ---
@@ -16,7 +16,8 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 |---|---|---|
 | 학습한 모델을 다시 평가한다 | [검증셋 준비](plans/phase_0/data/dataset-split-plan.md#현재-검증셋을-준비하는-방법) → [기존 가중치 평가](../../README.md#기존-가중치-평가) | [평가 지표](GLOSSARY.md#평가-지표) |
 | 같은 실행의 지표와 이미지 판정을 찾는다 | [outputs·MLflow·FiftyOne 연결 방식](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) | [재평가 전 저장 현황](records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황) |
-| 전체 데이터와 작동 확인용 표본을 찾는다 | [full과 smoke](../../README.md#가공-데이터-경로) | [DVC 포인터](specs/data/dvc-tracking.md#1-추적-대상) |
+| 데이터셋 이름과 이전 경로를 찾는다 | [표준 이름 읽기](GLOSSARY.md#표준-이름-읽기) → [이전 이름 대응표](records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더) | [실행별 입력](../../README.md#데이터셋과-과거-실행-찾기) |
+| 전체 데이터를 복구하거나 표본을 만든다 | [가공 데이터 경로](../../README.md#가공-데이터-경로) | [DVC 복구](specs/data/dvc-tracking.md#복구-순서) · [표본 생성](../../README.md#원본에서-새로-만들기) |
 | 새 모델을 학습한다 | [데이터 준비](overview.md#원자료에서-학습할-때) → [학습 명령](../../README.md#학습) | [실행 기록 조회](plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인) |
 | 두 모델의 차이를 분석한다 | [비교 조건](specs/evaluation/evaluation-protocol.md#10-비교-규칙) → [비교 명령](../../README.md#두-평가-실행-비교) | [수치 비교](specs/evaluation/quantitative-evaluation.md) · [이미지 검토](specs/evaluation/qualitative-evaluation.md) |
 
@@ -58,11 +59,11 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 ### Phase 2 — 추론, 평가, API
 
 #### 통합 계획 (`roadmap`)
-- **진행** [phase2-plan](plans/phase_2/roadmap/phase2-plan.md) — v2 지표 검증, 가중치 재평가와 후속 분석 순서
+- **진행** [phase2-plan](plans/phase_2/roadmap/phase2-plan.md) — v2 정량 평가 결과, 오류 사례 검수와 후속 분석 순서
 
 #### 데이터 (`data`)
-- **진행** [dataset-migration-plan](plans/phase_2/data/dataset-migration-plan.md) — 데이터셋 복구·식별·호환성 검증 단계와 보류 기준
-- **진행** [codex-dataset-migration](plans/phase_2/data/codex-dataset-migration.md) — 전환 도구의 실행 범위와 진행 기록
+- **진행** [dataset-migration-plan](plans/phase_2/data/dataset-migration-plan.md) — 0~7단계의 식별·복원·물리 이동과 보류 기준
+- **진행** [codex-dataset-migration](plans/phase_2/data/codex-dataset-migration.md) — 기존 기록 보호, 중단 조건과 작업 재개 순서
 
 #### 평가와 오류 분석 (`evaluation`)
 - **진행** [evaluation-spec](plans/phase_2/evaluation/evaluation-spec.md) — 추론·평가 요구사항, KISA 시험 방식과 모델·솔루션 성능 목표, 특이도 시험 설계
@@ -88,7 +89,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 - [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md) — 추론·평가 실행, 독립 비교, 추론용 모델 내보내기와 검증
 - [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개, v2 검증과 이전 test, 자동 검사와 수동 확인, 지표 계산
 - [quantitative-evaluation](specs/evaluation/quantitative-evaluation.md) — 정량 평가 방법. 전체·환경별 성능 비교와 검토 대상 선정
-- [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — FiftyOne 타임스탬프 뷰, 사례 선별, 상자 대조와 실패 원인 검증
+- [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — FiftyOne 등록과 검수·평가 뷰, 상자 대조와 실패 원인 검증
 
 ### 실험 기록
 - [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 실험 그룹과 실행명, 경량 아티팩트와 선택적 가중치 업로드
@@ -125,7 +126,8 @@ ADR은 결정 당시의 근거를 보존한다.
 - [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 재평가 전 저장 현황, 모델 ID, v2 공통 표본과 과거 3분할 결과
 - [evaluation-code-review](records/experiments/evaluation-code-review.md) — 추론·평가 코드의 임계값·지연 측정 수정 결과와 미검증 항목
 
-### 원본 데이터셋
+### 데이터셋
+- [dataset-migration-results](records/datasets/dataset-migration-results.md) — 이전 이름 대응표, 표준본 13개와 보류 4개, 실행·검수 기록 대조
 - [aihub-101-cctv](records/datasets/aihub-101-cctv.md) — AI Hub 101 CCTV 이미지와 COCO 라벨, 보행자 범주 ID 7
 - [aihub-095-accident](records/datasets/aihub-095-accident.md) — AI Hub 095 사고 영상과 영상 단위 라벨, 상자 라벨 없음
 - [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md) — AI Hub 110 어린이 보호구역 영상과 VOC XML, 프레임 대응

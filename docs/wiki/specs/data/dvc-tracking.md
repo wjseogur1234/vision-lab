@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.0.0-draft.35"
+version: "0.1.0"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
-sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
+sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "../data/registry/datasets.yaml", "../src/migrations/dataset_identity/restore_check.py", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-05
 updated: 2026-12-24
 ---
@@ -15,7 +15,7 @@ Git에는 `.dvc` 포인터를 올린다.
 실제 파일을 복원하려면 해당 버전이 DVC 캐시에 있어야 한다.
 현재 이 프로젝트에는 DVC 원격 저장소가 없다.
 
-### 이름 변경 후 포인터 찾기
+## 이름 변경 후 포인터 찾기
 
 [릴리스 목록](../../../../data/registry/datasets.yaml)에서 `dvc_pointer`를 확인한다.
 기존 경로는 `original_pointer`에 보관한다.
@@ -25,11 +25,31 @@ Git에는 `.dvc` 포인터를 올린다.
 포인터 커밋 전에는 `pointer_commit`을 비워 둔다.
 이전 포인터의 커밋은 `original_pointer_commit`으로 찾는다.
 
-이전 포인터 표는 당시 복구 기준을 나타낸다.
-현행 포인터를 별도 위치에 먼저 복원한다.
-비추적 데이터는 목록의 `snapshot_ref`에서 복구한다.
-외부 이미지와 원본 링크가 모두 있어야 한다.
-복구 폴더를 준비한 다음 링크를 확인한다.
+### 101 사본 통합
+
+| 호환 링크 | 현재 실제 폴더 |
+|---|---|
+| `person`, `aihub101-ped` | `aihub101-person-s3-location-v1` |
+| `person-2split`, `aihub101-ped-2split` | `aihub101-person-s2-location-v1` |
+
+같은 행의 두 이름은 UID와 입력 지문이 같다.
+이전 이름별 생성 정보는 `alias_history`에서 찾는다.
+이전 `person.dvc` 파일과 Git 이력을 보존한다.
+이 포인터는 현행 DVC 탐색에서 제외한다.
+이전 객체는 별도 작업 공간에서 복원한다.
+현재 호환 링크 위에 옛 폴더를 체크아웃하지 않는다.
+`person-2split`은 독립 DVC 포인터가 없었다.
+이전 두 학습 YAML은 파일 그대로 유지한다.
+각 YAML의 `path`가 호환 링크를 가리킨다.
+
+### 복구 순서
+
+1. [등록 목록](../../../../data/registry/datasets.yaml)의 현행 포인터를 별도 작업 공간에 복원한다.
+   이전 데이터 포인터는 현재 호환 링크와 충돌한다.
+2. 비추적 등록본은 `snapshot_ref`에서 복구한다.
+   [보류한 폴더](../../records/datasets/dataset-migration-results.md#2-기존-이름을-유지한-혼합본)와 공유 이미지 원본도 준비한다.
+3. 원본 이미지와 [혼합 원본의 링크](#11-폴더-링크-처리-2026-12-07-확인)를 확인한다.
+4. 해당 작업 공간에서 다음 명령으로 등록된 링크를 확인한다.
 
 ```bash
 docker compose run --rm lab python src/migrations/dataset_identity/links.py
@@ -57,7 +77,7 @@ docker compose run --rm lab python src/migrations/dataset_identity/links.py --ap
 ## 1. 추적 대상
 
 전체 데이터와 포인터는 `data/processed/full/`에 둔다. 작동 확인용 표본은 `data/processed/smoke/`에 둔다.
-실제 데이터셋 이름은 유지하며 학습 YAML은 `configs/data/`에서 관리한다.
+이전 이름은 `full/` 안에 호환 링크로 남긴다. 학습 YAML은 `configs/data/`에서 관리한다.
 루트 호환 링크는 사용하지 않는다. 데이터셋 내부의 이미지 공유 링크는 유지한다.
 가공본의 `metadata.yaml` 및 학습 YAML에서 경로를 고치면 DVC 해시가 달라진다.
 이전 실행은 당시 포인터와 해시를 기록하므로 해당 Git 버전과 함께 확인한다.
@@ -118,7 +138,14 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 이 파일과 현재 재개용 `last.pt`는 위 포인터에 포함되지 않는다.
 이관한 학습 실행 기록은 로컬 실행 폴더와 MLflow의 `run.json`에서 확인한다.
 
-| 포인터 파일 | 대상 | 크기 |
+### 가공 데이터 포인터
+
+아래 표는 전환 전 포인터와 당시에 추적한 크기다.
+복구할 때는 [표준 이름](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)의 포인터를 먼저 확인한다.
+`person.dvc`와 `aihub101-ped.dvc`는 [101 표준본](../../../../data/processed/full/aihub101-person-s3-location-v1.dvc)으로 통합했다.
+[추출 프레임](../../../../data/processed/full/aihub110-frames-v1.dvc)과 [110 이미지 원본](../../../../data/processed/full/aihub110-person-100k-long640-s3-v1.dvc)도 경로가 바뀌었다.
+
+| 이전 포인터 파일 | 대상 | 크기 |
 |---|---|---|
 | `data/processed/full/person.dvc` | 기준 데이터셋. 파일 6개 | 99,248,917 B |
 | `configs/data/person.yaml.dvc` | 기준 데이터셋 YAML | 289 B |
@@ -139,7 +166,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 
 | 구분 | 추적 여부 | 이유 |
 |---|---|---|
-| 위 표와 [v2 목록](#2분할-v2)의 가공본·YAML·110 추출 프레임 | 추적한다 | 학습 재현의 기준 데이터다 |
+| 현행 가공본 포인터 8개와 학습 YAML 포인터 11개 | 추적한다 | [2분할 v2](#2분할-v2)와 [110 검수 반영본](#110-학습-라벨-보정-v3)도 포함한다 |
 | 외부 원본 4개, 평가용 최고점 5개, 종료본 5개, 연장 후 최고점 3개 | 추적한다 | 원본과 최고점은 비교 평가에 쓴다. 종료본은 연장 직전의 학습 상태다 |
 | 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
 | 표본 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
@@ -158,7 +185,13 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 - 링크 대상 원본은 바뀌지 않는다. inode와 권한이 그대로였다.
 - 링크가 끊겨 있으면 `dvc add`가 실패한다(`No such file or directory`).
 - `dvc checkout`으로 복원하면 `images/` 링크는 생기지 않는다.
-  복원한 뒤에는 링크를 다시 만들어야 한다. 등록된 경로는 [링크 도구](../../../../src/migrations/dataset_identity/links.py)를 쓴다.
+  복원한 뒤에는 링크를 다시 만들어야 한다.
+- [링크 도구](../../../../src/migrations/dataset_identity/links.py)는 등록된 경로를 처리한다.
+  보류 중인 `detect-person-all`의 내부 링크는 별도로 복원한다.
+  [복원 시험 코드](../../../../src/migrations/dataset_identity/restore_check.py)는
+  `outputs/inventory/trees/detect-person-all.json`의 `links`를 읽는다.
+  `images/` 아래의 101·110 원본은 각각 `data/raw/`로 연결된다.
+  `aihub110-frames`는 `../../aihub110-frames`를 거쳐 표준본을 읽는다.
 
 확인 방법은 다음과 같다.
 
@@ -282,7 +315,9 @@ done'
 ```
 
 혼합과 110 전용 순서로 각 원본의 `images` 경로가 나온다.
-중간에 `-2split` 링크를 거쳐도 최종 폴더가 같으면 된다.
+위 두 필터링본만 복원할 때는 최종 폴더가 같은지 확인한다.
+전체 복원은 등록 목록의 `links`와 링크 문자열까지 같아야 한다.
+이때는 원래 `-2split` 중간 폴더도 함께 복원한다.
 검사가 멈추면 원본 복원 여부와 기존 링크의 대상을 확인한다.
 
 ## 2. 명령
@@ -309,6 +344,10 @@ docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/run
 - 원격 저장소를 정하면 `dvc push`로 올리고 `dvc pull`로 복원한다.
 
 ## 3. 현재 상태
+
+- 2026-12-24에 [사본 통합 후 복원 시험](../../records/datasets/dataset-migration-results.md#4-실행-기록과-복원-검증)을 마쳤다.
+  가공본·설정 포인터 19개와 비추적 보존본으로 실제 폴더 17개를 복원했다.
+  링크 도구로 호환·공유 링크 23개를 만들었다. 가중치는 이 집계에서 제외했다.
 
 - 2026-12-22에 full 데이터 9개와 학습 YAML 7개를 빈 작업 폴더에서 복원했다. 파일 203,725개의 SHA-256을 대조했다. 가중치 포인터 17개를 포함해 총 33개다.
 
@@ -342,7 +381,9 @@ docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/run
 필수 입력이 빠지거나 계산 근거가 없으면 `unknown`이다.
 이 대체값으로 DVC 복원 가능 여부를 판단할 수 없다.
 
-- `person`의 태그는 `8798e7843585`다. `person-mini`는 `unknown`이다.
+- 과거 `person`의 태그는 `8798e7843585`다.
+  통합 후 새 실행은 표준본의 `e0262ad50dda`를 쓴다.
+  `person-2split`의 파일 기반 값은 `8b8296106e56`이다.
 - `detect-person-all`의 태그는 `4f795902b605`다. `detect-person-all-mini`는 `unknown`이다.
 - `detect-person-all-640`의 태그는 `269afce45384`다.
   폴더 이름을 바꾸면서 `metadata.yaml`의 `name`을 갱신했다. 이전 실행에는 당시 해시가 남는다.
@@ -359,6 +400,6 @@ docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/run
 - [ ] 현재 제외한 표본 데이터셋과 나머지 후보 가중치 2개를 추적할지.
 - [x] `detect-person-all/images/` 링크 처리. DVC는 링크를 따라가지 않는다(1.1절).
 - [x] 640 해상도 [2분할 v2](#2분할-v2)의 공유 이미지 링크 복원 절차.
-- [ ] 원본 해상도 `detect-person-all/images/` 내부의 여러 링크를 복원하는 방법.
+- [x] 원본 해상도 `detect-person-all/images/`의 내부 링크 복원. 별도 보관한 링크 목록이 필요하다.
 
 관련 페이지: [dataset-split-plan](../../plans/phase_0/data/dataset-split-plan.md), [overview](../../overview.md)

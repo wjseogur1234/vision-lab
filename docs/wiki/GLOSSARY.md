@@ -1,8 +1,11 @@
 ---
 type: glossary
-version: "0.0.0-draft.17"
+version: "0.1.0"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
+  - wiki/specs/data/dataset-identity.md
+  - wiki/records/datasets/dataset-migration-results.md
+  - ../configs/detection.yaml
   - wiki/overview.md
   - wiki/records/datasets/aihub-101-cctv.md
   - wiki/specs/data/raw-manifest.md
@@ -20,7 +23,7 @@ sources:
   - wiki/specs/data/metadata-schema.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # vision-lab 용어집
@@ -118,9 +121,35 @@ AI Hub가 배포한 이미지·영상과 라벨의 묶음이다.
 원본에서 학습·평가용으로 선별한 이미지와 라벨의 묶음이다.
 분할마다 이미지와 정답 상자를 COCO JSON에 기록한다.
 
-**`person` 데이터셋**\
-AI Hub 101만으로 만든 보행자 검출용 데이터셋이다.
-같은 이름으로 다시 만들면 `person-v2`부터 번호를 붙인다.
+**`person` 클래스와 이전 폴더 이름**\
+클래스 `person`은 출처와 관계없이 사람을 뜻한다.
+이전 폴더 `person`은 AI Hub 101의 3분할 별칭이다.
+`person-2split`은 같은 출처의 2분할 별칭이다.
+
+### 표준 이름 읽기
+
+`multisource-person-long640-filtered-s2-v1`은 [기본 평가 설정](../../configs/detection.yaml)에 쓰는 이름이다.
+
+| 표기 | 뜻 |
+|---|---|
+| `aihub101`, `aihub110` | 출처 한 곳을 사용한다. |
+| `multisource` | 여러 출처를 합쳤다. 현재 혼합본은 101 시내도로와 110 어린이 보호구역을 포함한다. |
+| `person`, `frames` | 사람 검출용 데이터와 추출 프레임을 구분한다. |
+| `100k` | 목표 표본 수가 10만 장이다. 실제 장수는 필터링 후 달라질 수 있다. |
+| `long640` | 저장 이미지의 긴 변이 최대 640픽셀이다. 1920×1080은 640×360으로 줄인다. 320×240은 그대로 둔다. |
+| `filtered`, `reviewed` | 선별한 구성과 검수 결과를 반영한 구성을 구분한다. |
+| `s2`, `s3` | 2분할은 학습·검증, 3분할은 학습·검증·시험이다. `location`은 장소 단위 배정이다. |
+| `v1` | 같은 출처·대상·구성의 첫 릴리스다. 이전 이름의 번호와 다를 수 있다. |
+
+**데이터셋 식별자와 지문**\
+`dataset_id`는 출처와 대상을 묶은 이름이다.
+릴리스 키는 프로필·데이터셋 ID·구성·버전을 합친 조회 키다.
+UID는 확정된 데이터 한 벌을 식별한다.
+별칭은 이전 이름에서 같은 UID를 찾을 때 쓴다.
+지문은 이미지·라벨·분할이 같은지 대조하는 값이다.
+[등록 목록](../../data/registry/datasets.yaml)에서 출처는 `source_ids`, 전체 지문은 `dataset_digest`로 확인한다.
+
+### 이전 이름 읽기
 
 **혼합 데이터셋 (`detect-person-all`)**\
 AI Hub 101의 이미지와 110의 영상 프레임을 합친 데이터셋이다.
@@ -128,14 +157,15 @@ AI Hub 101의 이미지와 110의 영상 프레임을 합친 데이터셋이다.
 
 **표본 데이터셋 (`-mini`)**\
 동작 확인을 위해 이미지 수를 줄인 데이터셋이다.
-`person-mini`와 `detect-person-all-mini`는 각각 전체의 약 6.5%다.
+기존 `person-mini`와 `detect-person-all-mini`는 각각 전체의 약 6.5%였다.
+확인용 표본은 필요할 때 [다시 만든다](../../README.md#원본에서-새로-만들기).
 
 **해상도 축소본 (`detect-person-all-640`)**\
 혼합 데이터셋의 이미지와 상자를 640×360에 맞춰 줄인 복사본이다.
 이미지 수와 분할은 그대로다.\
 _피할 표현_ `-mini`와 `-640`을 통틀어 ‘축소본’
 
-[데이터셋 구성](overview.md#43-저장-방식) · [이름과 버전](specs/adr/adr-0005-processed-dataset-names.md#결정) · [혼합 데이터셋](plans/phase_0/data/dataset-split-plan.md#64-detect-person-all-구성) · [해상도 축소본](specs/adr/adr-0008-resized-ssd-training-copy.md)
+[데이터셋 구성](overview.md#43-저장-방식) · [이름과 버전](specs/data/dataset-identity.md#2-이름을-정하는-규칙) · [이전 이름 대응표](records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더) · [혼합 데이터셋](plans/phase_0/data/dataset-split-plan.md#64-detect-person-all-구성) · [해상도 축소본](specs/adr/adr-0008-resized-ssd-training-copy.md)
 
 ## 학습과 실험 기록
 

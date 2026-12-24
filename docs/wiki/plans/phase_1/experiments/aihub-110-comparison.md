@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.0.0-draft.5"
+version: "0.1.0"
 status: 대기
 tags: [aihub-110, comparison, person-detection]
 phase: [0, 1, 2]
-sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/plans/phase_1/experiments/aihub-110-mixed.md", "wiki/plans/phase_1/experiments/aihub-110-finetuning.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/tracking/mlflow-tracking-spec.md"]
+sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/plans/phase_1/experiments/aihub-110-mixed.md", "wiki/plans/phase_1/experiments/aihub-110-finetuning.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/detection-v2-results.md"]
 created: 2026-12-15
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # AI Hub 110 비교 기준
@@ -24,8 +24,8 @@ updated: 2026-12-22
 
 프로젝트 기준 모델과 주 데이터는 아직 확정하지 않았다.
 
-> [!note] 갱신됨 (2026-12-20)
-> 현재는 EXP-00의 학습을 마쳤고 v2 재평가를 기다리고 있다.
+> [!note] 갱신됨 (2026-12-24)
+> EXP-00은 학습과 [v2 평가](../../../records/experiments/detection-v2-results.md#6-전체-가중치별-정량-평가)를 마쳤다.
 > EXP-01~04는 후속 연구 계획이다. 추가 학습은 시작하지 않았다.
 > 12월 15일 계획의 기존 3분할과 중복 제거 절차를 [2분할 v2](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)에 맞췄다.
 
@@ -45,7 +45,8 @@ EXP-00은 [학습 5건](../../../records/experiments/baseline-comparison-e50.md#
 [기존 평가 보고서](../../../records/experiments/baseline-evaluation-report.md)에서 두 모델의 강점이 달랐다.
 아래 값은 당시 혼합 val의 110 구간 2,128장에 대한 기록이다.
 AP는 신뢰도 하한 0.001, 정밀도·재현율·F1은 0.25에서 구했다.
-v2의 성능은 아직 측정하지 않았다.
+v2에서 EXP-00을 대조할 때는 첫 50에폭의 `best`를 고른다.
+`best100`은 전체 100에폭 중 최고점이다.
 
 | EXP-00 모델 | AP50-95 | 정밀도 | 재현율 | F1 |
 |---|---:|---:|---:|---:|
@@ -54,7 +55,7 @@ v2의 성능은 아직 측정하지 않았다.
 
 ## 2. 데이터와 학습량
 
-1. [혼합 v2](../../../../../data/processed/full/detect-person-all-640-2split-v2.dvc)의 train 70,169장을 출처별로 구분한다.
+1. [혼합 v2](../../../../../data/processed/full/multisource-person-long640-filtered-s2-v1.dvc)의 train 70,169장을 출처별로 구분한다.
    101은 60,327장, 110은 9,842장이다.
    EXP-04는 이 중 101만 쓴다. 별도 `person` 데이터셋은 장소 배정이 다르다.
 2. 기존 혼합 3분할의 110 이미지에서 파일 해시가 같은 쌍을 다시 확인했다.

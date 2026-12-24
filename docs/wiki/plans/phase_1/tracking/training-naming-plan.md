@@ -1,18 +1,20 @@
 ---
 type: plan
-version: "0.0.0-draft.13"
+version: "0.1.0"
 status: 완료
 tags: [training, mlflow, dvc, hydra]
 phase: [1]
-sources: ["wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-06
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 학습 이름 규칙 2차 구현과 검증
 
 기존 학습을 찾으려면 [실행 색인](../../../../../outputs/runs/detect/experiments.csv)에서 모델과 데이터셋을 고른다.
 같은 모델이 여러 번 나오면 `run_id`로 구분한다.
+데이터셋 이름이 바뀐 경우 [이전 이름 대응표](../../../records/datasets/dataset-migration-results.md)를 먼저 본다.
+[실행 입력 조회](../../../../../README.md#데이터셋과-과거-실행-찾기)에서 `original_path`와 `current_path`를 대조한다.
 번호로 폴더를 찾던 방식은 [2차 검증 이력](#2026-12-06-검증-기록)에 남겨 두었다.
 
 > [!note] 갱신됨 (2026-12-20)

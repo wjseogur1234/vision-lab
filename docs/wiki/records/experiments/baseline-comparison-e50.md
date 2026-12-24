@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.0.0-draft.15"
+version: "0.1.0"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 phase: [1]
-sources: ["wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/data/dvc-tracking.md", "../configs/eval/models.yaml"]
+sources: ["wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/data/dvc-tracking.md", "../configs/eval/models.yaml", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-11
 updated: 2026-12-24
 ---
@@ -18,6 +18,8 @@ updated: 2026-12-24
 
 > [!note] 갱신됨 (2026-12-24)
 > [v2 정량 평가와 오류 분석](detection-v2-results.md)에서 모델 5종의 평가 결과를 확인한다.
+> [학습 입력 20행](../datasets/dataset-migration-results.md#4-실행-기록과-복원-검증)은 원래 3분할을 참조한다.
+> 기존 학습 점수와 v2의 검증 점수는 분할과 선택 구간을 구분해 읽는다.
 
 ## 1. 요약
 

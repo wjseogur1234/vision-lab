@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.2.0-draft.8"
+version: "0.2.0"
 tags: [dataset, manifest, preprocessing]
 phase: [0]
-sources: ["wiki/records/datasets/aihub-095-accident.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/datasets/aihub-095-accident.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/GLOSSARY.md", "../src/data/release.py", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-24
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # 원본 대응표 (raw manifest) — AI Hub 095·101·110
@@ -19,7 +19,10 @@ updated: 2026-12-21
 | `missing_label` | 라벨이 없어 사람 수를 모른다. 배경 이미지로 세지 않는다 |
 | 095의 `matched`, `num_persons` 빈칸 | 사고 영상과 JSON이 연결됐다. 이 형식에는 사람 상자가 없다 |
 
-`source_split`은 AI Hub의 원본 분할이다.
+원본 대응표의 `source_split`은 AI Hub가 배포한 분할이다.
+가공본의 `manifest.csv`는 선택한 이미지와 실제 `split`을 기록한다.
+신규 표준본은 [생성 단계](../../../../src/data/release.py)에서 `sample_id`와 `image_sha256`도 기록한다.
+[데이터셋 지문](dataset-identity.md#콘텐츠-확인과-복원)은 실제 이미지와 정답을 대조한다.
 가공한 학습·검증 분할과 상자 수는 [분할 계획 5.4절](../../plans/phase_0/data/dataset-split-plan.md#54-결과-구조)에서 확인한다.
 
 ## 생성

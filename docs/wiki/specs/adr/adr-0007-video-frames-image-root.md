@@ -1,13 +1,13 @@
 ---
 type: adr
-version: "0.0.0-draft.8"
+version: "0.1.0"
 status: 제안
 superseded_by:
 tags: [dataset, aihub-110, video-frame, image-root, coco]
 phase: [0]
-sources: ["wiki/specs/adr/adr-0001-coco-json-labels.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/data/raw-manifest.md"]
+sources: ["wiki/specs/adr/adr-0001-coco-json-labels.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/data/raw-manifest.md", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-07
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # ADR-0007 110 영상 프레임 추출과 데이터셋 이미지 루트
@@ -18,6 +18,11 @@ updated: 2026-12-21
 
 영상에서 프레임을 복구하고 영상당 38장을 쓰는 조건은 사용자가 정했다.
 검토할 부분은 원본과 추출 프레임을 한 이미지 루트에서 읽는 링크 구조다.
+
+> [!note] 갱신됨 (2026-12-24)
+> 아래 경로는 2026-12-07에 구현한 시점의 기록이다.
+> [현재 경로](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)는 `data/processed/full/aihub110-frames-v1/`이다.
+> [복원 시험](../data/dvc-tracking.md#11-폴더-링크-처리-2026-12-07-확인)에서 이전 프레임 이름과 링크를 확인했다.
 
 ## 맥락
 

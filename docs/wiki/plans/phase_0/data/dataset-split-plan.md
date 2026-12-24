@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.3.0-draft.20"
+version: "0.3.0"
 status: 진행
 tags: [dataset, split, preprocessing, coco]
 phase: [0]
-sources: ["wiki/specs/data/raw-manifest.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/data/raw-manifest.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "../configs/prep/build_coco.yaml"]
 created: 2026-11-16
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
@@ -24,6 +24,10 @@ updated: 2026-12-22
 > [검증 결과](../../../records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)
 
 ## 현재 검증셋을 준비하는 방법
+
+기존 보고서의 혼합 v2는 `multisource-person-long640-filtered-s2-v1`이다.
+110 전용 v2는 `aihub110-person-100k-long640-filtered-s2-v1`이다.
+[이전 이름과 현재 경로](../../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)를 대조한다.
 
 | 시작점 | 절차 | 보존할 항목 |
 |---|---|---|
@@ -274,28 +278,32 @@ COCO에는 `bbox: [10, 20, 20, 60]`과 `area: 1200`을 적는다.
 ### 5.4 결과 구조
 
 ```text
-data/processed/full/person-2split/
+data/processed/full/aihub101-person-s2-location-v1/
 ├── annotations/{train,val}.json
 ├── manifest.csv     이미지 1장이 1행
 ├── issues.csv       버린 항목과 이유
 └── metadata.yaml    생성 명령, 인수, 분할별 수
 
 configs/data/
-└── person-2split.yaml                   LibreYOLO에 넘기는 데이터셋 YAML
+└── aihub101-person-s2-location-v1.yaml  LibreYOLO에 넘기는 데이터셋 YAML
 
 configs/prep/splits/
 └── aihub101-ped-v2-2split.splits.yaml   장소별 분할 목록. Git에 올린다
 ```
 
-생성 명령은 다음과 같다.
+위 구조는 [기존 101 표준본](../../../specs/data/dvc-tracking.md#101-사본-통합)이다.
+릴리스와 같은 폴더에 다시 생성하지 않는다.
+아래 명령으로 생성 설정만 확인한다.
 
 ```bash
-docker compose run --rm lab python scripts/data/build_coco.py name=person-2split
+docker compose run --rm lab python scripts/data/build_coco.py --cfg job --resolve
 ```
 
-- [변환 설정](../../../../../configs/prep/build_coco.yaml)의 기본 이름은 `person-2split`이다.
-- 표본은 `name=person-mini-2split fraction=0.065`로 지정한다.
-  원본 폴더는 `metadata.yaml`의 `dataset_folder`에서 확인한다. [ADR-0005](../../../specs/adr/adr-0005-processed-dataset-names.md)
+- [기본 설정](../../../../../configs/prep/build_coco.yaml)은 `name=null`, `release=1`이다.
+  새로 생성하면 `release.yaml`에 생성 작업 ID와 지문을 기록한다.
+- 표본은 [스모크 생성 예시](../../../../../README.md#원본에서-새로-만들기)를 따른다.
+  이전 `name=person-mini-2split` 방식의 자동 번호는 릴리스 버전과 구분한다.
+  원본 폴더는 `metadata.yaml`의 `dataset_folder`에서 확인한다.
 - `fraction`은 양성 이미지를 뽑는 비율이다. 기본값은 1.0이다.
 - `background_ratio`, `seed` 기본값은 0.1, 0이다.
 

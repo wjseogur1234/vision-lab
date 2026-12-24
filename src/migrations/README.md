@@ -8,6 +8,17 @@
 
 ## 현재 상태 확인
 
+[전환 결과와 대응표](../../docs/wiki/records/datasets/dataset-migration-results.md)에서 이전 이름과 현재 폴더를 찾는다.
+초기 `rename-plan.csv`에는 이후 제거한 표본과 통합한 사본도 나온다.
+정리 후의 검증 기록은 `outputs/inventory/` 아래에 있다.
+
+| 확인할 대상 | 상대 경로 |
+|---|---|
+| 전체 19개 이름과 실제 폴더 17개 | `person-consolidation/current-full.csv` |
+| 이전 101 검수 등록 4개와 저장 뷰 | `person-consolidation/review-final.json` |
+| 현행 포인터와 공유 링크 복원 | `physical/restored-current.json` |
+| 기존 실행과 입력 연결 | `physical/postflight-current.json` |
+
 - [릴리스 목록](../../data/registry/datasets.yaml)의 `path`가 현행 위치다.
 - [실행 색인](../../data/registry/run-inputs.csv)에서 역할과 사용 분할을 확인한다.
 - 로컬 `outputs/inventory/migration-progress.md`에서 실행과 판정을 확인한다.
@@ -15,7 +26,22 @@
   `renamed`만 이전 폴더가 실제로 이동한 경우다.
   `physical/<UID>/verified.json`에는 이동한 inode와 전체 해시가 있다.
 - `held`의 원인과 재시도 조건은 `conflicts.csv`와 결과 보고서에 있다.
-  동일 콘텐츠의 별도 사본은 UID가 같다. 검수 등록과 기존 포인터는 각각 보존한다.
+  전환 이후의 변경은 진행 기록에서 확인한다.
+
+### 101 사본 통합 후 확인
+
+이전 전환 계획에서 보류한 `person`과 `person-2split`은 각각 3분할과 2분할 표준본의 상대 링크다.
+검수 등록 네 개의 ID와 View는 유지한다. [이전 포인터](../../docs/wiki/specs/data/dvc-tracking.md#101-사본-통합)는 별도 공간에서만 복원한다.
+`outputs/inventory/person-consolidation/`에 통합 전후 증거와 복귀 자료를 둔다.
+
+```bash
+docker compose run --rm lab python src/migrations/dataset_identity/consolidate_person.py
+```
+
+위 명령은 조회와 원본 대조만 수행한다.
+사본 통합만 되돌릴 때는 검수·학습 쓰기를 먼저 멈춘다.
+그 뒤 같은 명령에 `--rollback`을 붙인다. 최초 마이그레이션의 폴더 롤백보다 먼저 실행한다.
+`originals/`의 두 폴더와 `journal.json`이 필요하다.
 
 ```bash
 docker compose run --rm lab python src/migrations/dataset_identity/links.py
@@ -33,7 +59,8 @@ docker compose run --rm lab python scripts/eval/find_dataset_runs.py full/aihub1
 | 실행 회귀 | `isolate.py`, `isolated_runs.py`, `index_check.py`, `compare_check.py`, `rollback_check.py`, `build_check.py` | 별도 실행·체크포인트·DB·아티팩트와 격리 마운트가 필요하다 |
 | 입력과 배치 | `lineage.py`, `frames.py`, `verify_runs.py`, `batches.py`, `check_batch.py` | 복원 지문과 실제 분할을 대조한다. A~D 발행은 이동 전에 끝낸다 |
 | 물리 이동 | `plan.py`, `rehearse.py`, `physical.py`, `stage.py` | 원본 기준, 기동 중인 서비스, 잠금, 복구 증거를 확인한다 |
-| 복구 시험 | `links.py`, `restore_check.py` | DVC 캐시와 비추적 데이터 보존본이 필요하다 |
+| 복구 시험 | `links.py`, `restore_check.py`, `postflight.py` | DVC 캐시와 비추적 데이터 보존본이 필요하다 |
+| 101 사본 통합 | `person_check.py`, `baseline/person_review.py`, `consolidate_person.py` | 통합 전 조사, 검수 DB 대조, 링크 생성과 복구를 구분한다 |
 
 ## 복제 실행
 

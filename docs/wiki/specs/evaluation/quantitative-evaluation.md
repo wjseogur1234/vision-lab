@@ -1,9 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.17"
+version: "0.1.0"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
+  - ../configs/eval/compare.yaml
+  - wiki/records/experiments/detection-v2-results.md
   - wiki/GLOSSARY.md
   - wiki/plans/phase_2/evaluation/evaluation-spec.md
   - wiki/specs/tracking/mlflow-tracking-spec.md
@@ -13,7 +15,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 정량적 평가 방법
@@ -160,7 +162,8 @@ P2가 YOLO9-S보다 1,270개 덜 놓쳤다.
 [두 모델의 실측값](../../records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교) · [군중 장면 집계](../../plans/phase_2/evaluation/error-analysis-strategy.md#12-정성정량-교차-관찰)
 
 위 수치는 이전 3분할에서 측정했다.
-새 비교에는 v2의 평가 실행 두 개가 필요하다.
+새 비교에는 같은 v2 검증셋의 평가 실행 두 개가 필요하다.
+[전체 가중치별 결과](../../records/experiments/detection-v2-results.md#6-전체-가중치별-정량-평가)에서 두 실행을 고른다.
 컨테이너에서 읽을 수 있는 상대 경로를 `RUN_A`와 `RUN_B`에 넣는다.
 [비교 명령](../../../../README.md#두-평가-실행-비교)의 기본값으로 검토 순위도 남긴다.
 
@@ -170,7 +173,8 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 ```
 
 110 전용 v2는 두 입력 모두 110 전용으로 평가한다.
-비교할 때도 `dataset.dir=data/processed/full/detect-person-110-100k-640-2split-v2`를 지정한다.
+비교할 때는 `dataset.ref=aihub110-person-100k-long640-filtered-s2-v1`을 지정한다.
+[비교 설정](../../../../configs/eval/compare.yaml)의 `dataset.dir`은 이 값으로 결정된다.
 
 ## 6. 결과를 기록한다
 

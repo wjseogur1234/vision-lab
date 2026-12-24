@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.0.0-draft.32"
+version: "0.1.0"
 tags: [evaluation, mlflow, fiftyone, outputs, baseline, benchmark, val, test, person-detection]
 phase: [2]
-sources: ["../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml"]
+sources: ["../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-11
 updated: 2026-12-24
 ---
@@ -18,6 +18,7 @@ updated: 2026-12-24
 | 지금 확인할 내용 | 확인 결과 | 근거 |
 |---|---|---|
 | 학습 중 검증 | 기존 val 15,055장으로 모델마다 10회 측정 | [50·100에폭 비교](baseline-comparison-e50.md#1-요약) |
+| 데이터셋 조회 | 표준 이름과 기존 이름으로 과거 실행을 찾는다 | [이전 이름 대응표](../datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더) |
 | 실행 현황 | 학습 5건, v2 평가 32건, 비교 22건 | [전체 가중치별 결과](detection-v2-results.md#6-전체-가중치별-정량-평가) |
 | 검증 데이터 | 혼합 29,730장, 110 전용 27,389장 | [v2 데이터 검사](#2분할-v2-검증-결과) |
 | 평가 코드 | 기존 test 임계값과 지연 표본 검사 적용 | [코드 검토](evaluation-code-review.md#1-개선-우선순위) |

@@ -1,9 +1,9 @@
 ---
 type: record
-version: "0.0.0-draft.1"
+version: "0.1.0"
 tags: [evaluation, detection, metadata, baseline, error-analysis]
 phase: [2]
-sources: ["wiki/plans/phase_2/evaluation/evaluation-spec.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-evaluation-report.md", "../outputs/runs/detect/experiments.csv", "../outputs/reports/detect-person-all-640-2split-v2/summary.csv", "../outputs/reports/detect-person-110-100k-640-2split-v2/summary.csv"]
+sources: ["wiki/plans/phase_2/evaluation/evaluation-spec.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-evaluation-report.md", "../outputs/runs/detect/experiments.csv", "../outputs/reports/detect-person-all-640-2split-v2/summary.csv", "../outputs/reports/detect-person-110-100k-640-2split-v2/summary.csv", "../data/registry/run-inputs.csv", "../configs/eval/models.yaml"]
 created: 2026-12-24
 updated: 2026-12-24
 ---
@@ -33,6 +33,25 @@ D-FINE-S는 미검출이 가장 적었지만 오검출이 가장 많았다.
 - [모델 최소 기준 제안](../../plans/phase_2/evaluation/evaluation-spec.md#필수-보고와-선택-분석)을 적용했다.
   AP50-95는 필수 보고 항목이다. 특이도는 신호 주기 단위의 솔루션 검수에서 다룬다.
   표의 성능은 %, 차이는 반올림 전 수치로 구한 %p다.
+
+### 실행별 합계 재확인
+
+2026-12-24에 [입력 색인](../../../../data/registry/run-inputs.csv)과 결과 파일을 대조했다.
+평가 32건과 비교 22건의 `metrics.json` 해시가 일치했다.
+각 평가의 `per_image.csv`에서 같은 이미지 ID가 두 번 나오지 않았다.
+각 행은 `gt = tp + fn`, `pred = tp + fp`를 만족했다.
+TP·FP·FN 합계는 실행별 `metrics.json`의 `fixed`와 요약 표에 일치했다.
+
+| 검증셋 | 평가당 이미지 | 평가 실행 | 확인한 이미지별 판정 행 |
+|---|---:|---:|---:|
+| [혼합 v2](../../../../outputs/reports/detect-person-all-640-2split-v2/summary.csv) | 29,730장 | 16건 | 475,680행 |
+| [110 전용 v2](../../../../outputs/reports/detect-person-110-100k-640-2split-v2/summary.csv) | 27,389장 | 16건 | 438,224행 |
+
+총 913,904행은 같은 검증 이미지를 가중치별로 반복 집계한 수다.
+[기본 모델 목록](../../../../configs/eval/models.yaml)에 있는 가중치는 9개다.
+각 검증셋의 추가 7건은 전체 100에폭 최고점 3건과
+D-FINE-S·RF-DETR-S의 50·100에폭 종료본 4건이다.
+추가 가중치는 [원래 실행과 해당 설정](../datasets/dataset-migration-results.md#4-실행-기록과-복원-검증)에서 찾는다.
 
 ## 2. 대표 가중치와 목표 격차
 

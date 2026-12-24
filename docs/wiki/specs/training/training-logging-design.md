@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.3.0-draft.23"
+version: "0.3.0"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
-sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/train/pipeline.py", "../data/registry/run-inputs.csv"]
 created: 2026-12-04
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 학습 실행 기록 설계
@@ -28,7 +28,10 @@ MLflow는 현재 SQLite 구성을 사용한다.
 
 1차 규격 `0.1.0`은 W9 검증 후 발행했다.
 2차 규격 `0.2.0`은 2026-12-06에 발행했다.
-`0.3.0-draft.1`은 스모크 결과 루트를 반영한 초안이다.
+3차 규격 `0.3.0`은 실행별 시각 폴더와 입력 식별자를 다룬다.
+등록된 데이터로 학습하면 시도마다 `dataset_inputs`를 남긴다.
+[학습·검증 입력](../../../../src/data/execution.py)의 UID와 실제 사용 지문을 구분한다.
+이전 실행은 [실행 입력 색인](../../../../data/registry/run-inputs.csv)에서 조회한다.
 [W9 검증 결과](../../plans/phase_1/tracking/training-logging-plan.md#54-실행-결과-2026-12-05) · [2차 검증 결과](#2차-검증-결과) · [MLflow 기록 규격](../tracking/mlflow-tracking-spec.md)
 
 > [!note] 갱신됨 (2026-12-12)

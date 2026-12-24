@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.32"
+version: "0.1.0"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
-sources: ["../src/eval/comparison.py", "../src/eval/pipeline.py", "../src/eval/detection_comparison.py", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md"]
+sources: ["../src/eval/comparison.py", "../src/eval/pipeline.py", "../src/eval/detection_comparison.py", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md", "wiki/records/experiments/detection-v2-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-12-11
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 평가 프로토콜
@@ -18,7 +18,7 @@ updated: 2026-12-22
 3. [비교 규칙](#10-비교-규칙)에서 자동 검사와 직접 대조할 항목을 구분한다.
 4. [정량 평가](quantitative-evaluation.md#6-결과를-기록한다)에 두 실행의 ID와 조건을 남긴다.
 
-[요구사항](../../plans/phase_2/evaluation/evaluation-spec.md) · [합격 기준 초안](../../plans/phase_1/baseline/baseline-spec.md) · [코드 구조](eval-inference-architecture.md)
+[요구사항](../../plans/phase_2/evaluation/evaluation-spec.md) · [합격 기준 제안](../../plans/phase_1/baseline/baseline-spec.md) · [코드 구조](eval-inference-architecture.md)
 
 ## 1. 지표 이름
 
@@ -62,7 +62,8 @@ updated: 2026-12-22
 같은 구조의 기준 가중치와 학습 가중치를 1쌍으로 묶는다.
 파인튜닝 전후 비교는 COCO 사전 학습 4쌍만 보고한다.
 [P2 성능 비교](../../records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교)는 학습한 `yolo9-s.063b4606.best`를 기준으로 한다.
-가중치 9개의 경로와 해시는 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 확인한다.
+기본 가중치 9개의 경로와 해시는 [모델 레지스트리](../../../../configs/eval/models.yaml)에서 확인한다.
+[v2 평가 기록](../../records/experiments/detection-v2-results.md#실행별-합계-재확인)은 추가 가중치 7개의 결과도 포함한다.
 
 | 모델 ID | 역할 | 가중치 | 비교할 기준 가중치 |
 |---|---|---|---|
@@ -142,7 +143,7 @@ LibreYOLO 1.8.0의 COCO 학습 검증 로그에서
 
 | 항목 | 값 | 비고 |
 |---|---|---|
-| 데이터셋 | `detect-person-all-640-2split-v2` | `dataset_hash`를 함께 기록한다 |
+| 데이터셋 | `multisource-person-long640-filtered-s2-v1` | 이전 이름은 `detect-person-all-640-2split-v2`다 |
 | 분할 | v2 val 29,730장 | 4절 |
 | 이미지 | 640×360 축소본 | [ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md) |
 | 입력 크기 (`imgsz`) | 640 | `rfdetr-s` 기본값 512를 쓰지 않는다 |
@@ -268,17 +269,21 @@ LibreYOLO 추론 결과의 `speed`는 비어 있어 프로젝트에서 직접 �
 P2의 A는 학습한 YOLO9-S, B는 학습한 YOLO9-P2-S다.
 [두 검증셋의 공통 표본](../../records/experiments/baseline-evaluation-report.md#두-검증셋의-110-표본-중복)을 고려해 혼합과 110 전용은 따로 비교한다.
 
+등록된 데이터는 [UID와 입력 지문](../data/dataset-identity.md#72-평가-비교)을 대조한다.
+이전 실행은 [입력 색인](../../../../data/registry/run-inputs.csv)에서 연결 근거를 확인한다.
+이름만 같고 라벨이 달라진 경우 비교를 중단한다.
+
 **도구가 자동으로 검사하는 항목**
 
 | 항목 | 확인 범위 | 조건이 맞지 않을 때 |
 |---|---|---|
-| [실행과 가중치](../../../../src/eval/comparison.py#L143) | 서로 다른 UUID, `kind=eval`, `status=completed`, 무효 여부, 지표 파일 해시. 각 체크포인트를 해당 원본 경로·해시와 대조한다 | 비교 중단 |
-| [데이터와 라벨](../../../../src/eval/comparison.py#L180) | 데이터 이름·버전, 분할과 해시, DVC 포인터의 내용 해시, 공유 이미지 포인터, COCO 라벨 해시, 클래스 대응 | 비교 중단 |
+| [실행과 가중치](../../../../src/eval/comparison.py#L153) | 서로 다른 UUID, `kind=eval`, `status=completed`, 무효 여부, 지표 파일 해시. 각 체크포인트를 해당 원본 경로·해시와 대조한다 | 비교 중단 |
+| [데이터와 라벨](../../../../src/eval/comparison.py#L173) | 데이터 이름·버전, 분할과 해시, DVC 포인터의 내용 해시, 공유 이미지 포인터, COCO 라벨 해시, 클래스 대응 | 비교 중단 |
 | [추론과 판정](../../../../src/eval/comparison.py#L15) | 입력 크기, 예측 수집 신뢰도, 추론 IoU, 검출 상한, 고정 신뢰도, 짝짓기 IoU | 비교 중단 |
 | [평가 프로토콜](../../../../src/eval/pipeline.py#L273) | 평가기 이름, `metrics.py` 해시, `faster-coco-eval` 버전, 스윕 범위, `override_best_conf`를 포함한 `protocol` 전체 | 비교 중단 |
 | [이미지별 판정](../../../../src/eval/detection_comparison.py#L25) | 예측·짝짓기와 이미지별 표를 대조한다. TP·FP·FN 합계, 정답 수와 고정 기준 예측 수를 검증한다 | 비교 중단 |
 | [조건별 결과](../data/metadata-schema.md#비교할-메타데이터-고정) | 양쪽에 슬라이스가 있을 때 메타데이터와 결과 파일 해시를 확인한다 | 불일치하면 비교 실패. 한쪽이라도 없으면 조건별 비교 생략 |
-| [지연 시간](../../../../src/eval/comparison.py#L46) | 측정 장비, 지연 측정 배치, 준비 횟수, 실제 장수, 분할, 표본 해시 | 지연 비교만 생략하고 `latency_skip_reason` 기록 |
+| [지연 시간](../../../../src/eval/comparison.py#L59) | 측정 장비, 지연 측정 배치, 준비 횟수, 실제 장수, 분할, 표본 해시 | 지연 비교만 생략하고 `latency_skip_reason` 기록 |
 
 **보고 전에 직접 확인할 항목**
 
@@ -315,6 +320,7 @@ v2는 다음 순서로 검증한다.
 
 합계가 맞아도 짝짓기나 AP 산식의 정확성까지 입증되지는 않는다.
 [평가 코드 검토](../../records/experiments/evaluation-code-review.md#1-개선-우선순위)를 함께 확인한다.
+[v2 판정 합계 대조](../../records/experiments/detection-v2-results.md#실행별-합계-재확인)와 [격리 재평가](../../records/datasets/dataset-migration-results.md#4-실행-기록과-복원-검증)는 별도 검증이다.
 
 이전 학습 검증과 대조할 때만 다음 기준을 쓴다.
 
