@@ -266,6 +266,48 @@ def test_historical_pointer_and_revision_must_belong_together(release, tmp_path)
         registry.lookup("previous", pointer_commit="prior", dvc_pointer="new.dvc")
 
 
+def test_merged_alias_preserves_review_id_and_historical_pointer(export, release, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    old = export.with_name("previous")
+    folder = export.rename(export.with_name(release["canonical_name"]))
+    current_pointer = folder.with_suffix(".dvc")
+    previous_pointer = old.with_suffix(".dvc")
+    for ptr, value in ((current_pointer, "a"), (previous_pointer, "b")):
+        write_yaml(ptr, {"outs": [{"path": ptr.stem, "md5": value * 32 + ".dir"}]})
+    release.update(
+        path=str(folder.relative_to(tmp_path)),
+        dvc_pointer=str(current_pointer.relative_to(tmp_path)),
+        pointer_md5="a" * 32 + ".dir",
+        pointer_sha256=sha256_file(current_pointer),
+        pointer_commit="current",
+        fiftyone={"name": export.name, "registration_id": "primary-id"},
+        alias_history={"previous": {
+            "path": str(old.relative_to(tmp_path)),
+            "dataset_digest": release["dataset_digest"],
+            "manifest_sha256": release["manifest_sha256"],
+            "metadata_sha256": "c" * 64,
+            "dvc_pointer": str(previous_pointer.relative_to(tmp_path)),
+            "pointer_commit": "prior",
+            "fiftyone": {"name": "previous", "registration_id": "old-id"},
+        }},
+    )
+    registry = Registry([release], tmp_path)
+    with pytest.raises(ValueError, match="호환 링크"):
+        registry.resolve(old.name)
+    materialize(registry, apply=True)
+    assert old.samefile(folder) and export.samefile(folder)
+    selected = registry.resolve(
+        old.name, pointer_commit="prior", dvc_pointer=str(previous_pointer.relative_to(tmp_path))
+    )
+    assert selected.folder == folder
+    assert selected.row["fiftyone"]["registration_id"] == "old-id"
+    assert registry.resolve(release["uid"]).row["fiftyone"]["registration_id"] == "primary-id"
+    assert dataset_hash_source(old) == dataset_hash_source(folder) == ("a" * 12, "dvc-md5")
+    assert read_yaml(previous_pointer)["outs"][0]["md5"] == "b" * 32 + ".dir"
+    with pytest.raises(ValueError):
+        registry.lookup(old.name, pointer_commit="current", dvc_pointer=str(previous_pointer.relative_to(tmp_path)))
+
+
 def test_input_binding_and_comparison(tmp_path, monkeypatch, export, release):
     monkeypatch.chdir(tmp_path)
     release["split_id"] = "fixture-v1"

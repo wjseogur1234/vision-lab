@@ -41,6 +41,17 @@ def test_scope_and_custom_paths(tmp_path):
         dataset_path("person", "../outside")
 
 
+def test_mlflow_input_resolves_without_link_at_processed_root(tmp_path):
+    dataset = "detect-person-all-640"
+    expected = tmp_path / "data/processed/full" / dataset
+    expected.mkdir(parents=True)
+    for ref in (f"file:///app/data/processed/{dataset}", expected.as_uri(), f"data/processed/{dataset}"):
+        assert recorded_path(ref, tmp_path).samefile(expected)
+    assert not (tmp_path / "data/processed" / dataset).exists()
+    with pytest.raises(ValueError):
+        recorded_path("file://another-host/app/data/processed/demo", tmp_path)
+
+
 @pytest.mark.parametrize("scope", ["full", "smoke"])
 def test_evaluation_and_preparation_agree(scope):
     args = [f"dataset_scope={scope}", "dataset=sample"]
