@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.14"
+version: "0.0.0-draft.15"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/data/dvc-tracking.md", "../configs/eval/models.yaml"]
 created: 2026-12-11
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 기준선 모델 5종의 첫 50에폭과 100에폭 연장 결과
@@ -14,7 +14,10 @@ updated: 2026-12-22
 > 12월 11일의 첫 50에폭 기록에 12월 15일까지의 연장 결과를 추가했다.
 > 같은 실행 5건을 51에폭에서 재개해 모두 100에폭까지 학습했다.
 > 아래 값은 **기존 3분할의 val 15,055장**에서 얻은 학습 중 검증값이다.
-> [2분할 v2 재평가](baseline-evaluation-report.md#비교-기준)는 아직 실행하지 않았다.
+> 당시에는 v2 재평가 전이었다.
+
+> [!note] 갱신됨 (2026-12-24)
+> [v2 정량 평가와 오류 분석](detection-v2-results.md)에서 모델 5종의 평가 결과를 확인한다.
 
 ## 1. 요약
 

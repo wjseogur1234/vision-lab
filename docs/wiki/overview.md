@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.6.0-draft.49"
+version: "0.6.0-draft.50"
 tags: [overview]
 sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md"]
 created: 2026-11-16
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Overview — vision-lab
@@ -45,7 +45,7 @@ AI Hub 101과 110의 사람 상자를 한 클래스로 합친다.
 | 준비 | 프로젝트 구성, Docker 환경 | 완료 |
 | Phase 0 | 데이터셋 구조, 전처리, 불러오기 | 거의 완료. 분할 안 최종 검토가 남았다 |
 | Phase 1 | 학습, 실험 관리 | 5종 모두 50에폭에서 100에폭까지 연장 완료. 대표 모델 선정 대기 |
-| Phase 2 | 추론, 평가 검증, 체크포인트 비교, API 설계 | 3분할 비교를 기록했다. 새 2분할 v2의 데이터 검사를 마쳤다. 모델 재평가는 대기 중이다. [평가 보고서](records/experiments/baseline-evaluation-report.md) · [API 설계](plans/phase_2/inference/inference-api-spec.md) |
+| Phase 2 | 추론, 평가 검증, 체크포인트 비교, API 설계 | v2 정량 평가와 비교를 마쳤다. 오류 사례 검수가 남았다. [평가 보고서](records/experiments/baseline-evaluation-report.md) · [API 설계](plans/phase_2/inference/inference-api-spec.md) |
 | Phase 3 | vision task 확장 (Tracking, Segmentation) | 시작 전 |
 
 <details>
@@ -67,10 +67,10 @@ AI Hub 101과 110의 사람 상자를 한 클래스로 합친다.
   YOLOX-S·YOLO9-S·P2의 최고점은 80~90에폭으로 바뀌었다.
   D-FINE-S·RF-DETR-S의 최고점은 30에폭이다.
 - [기준선 그룹](http://127.0.0.1:5000/#/experiments/9)은 `detect-person-all-640_baseline`이다.
-  [현재 평가](records/experiments/baseline-evaluation-report.md#평가에-사용할-체크포인트)는 첫 50에폭의 최고점 `weights/best-epoch-0050.pt`를 사용한다.
+  [첫 50에폭 비교](records/experiments/baseline-evaluation-report.md#평가에-사용할-체크포인트)는 첫 50에폭의 최고점 `weights/best-epoch-0050.pt`를 사용한다.
   [DVC](specs/data/dvc-tracking.md#1-추적-대상)에는 외부 원본 4개와 최고점·종료본 각 5개를 등록했다.
 - Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](plans/phase_2/roadmap/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
-- 기존 3분할에서 모델 4종의 파인튜닝 전후를 비교했다. 2분할 v2의 모델 평가는 대기 중이다.
+- 기존 3분할에서 모델 4종의 파인튜닝 전후를 비교했다. [v2 정량 평가와 오류 분석](records/experiments/detection-v2-results.md)은 5종의 대표 가중치를 비교한다.
   [P2 비교](records/experiments/baseline-evaluation-report.md#7-yolo9-s와-yolo9-p2-s-비교)는 학습한 YOLO9-S를 기준으로 삼았다.
   [모델별 파인튜닝 전후 비교](records/experiments/baseline-evaluation-report.md#6-모델별-파인튜닝-전후-비교)
 
@@ -321,7 +321,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 ### 5.3 확인한 성능
 
 [학습 중 검증 결과](records/experiments/baseline-comparison-e50.md)와 [과거 3분할 평가](records/experiments/baseline-evaluation-report.md#기존-3분할-실험)를 구분한다.
-[2분할 v2](records/experiments/baseline-evaluation-report.md#2분할-v2-검증-결과)는 데이터 검사 결과만 있다.
+[v2 정량 평가와 오류 분석](records/experiments/detection-v2-results.md)에서 혼합 검증셋의 F1은 YOLO9-P2-S, 재현율은 D-FINE-S가 가장 높았다. 모델 5종 모두 최소 기준에 미달했다.
 아래 표는 초기 동작 확인 기록이다.
 
 | 실행 | 데이터 | epoch | val mAP50 | val mAP50-95 | 시간 |

@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.15.0-draft.116"
+version: "0.15.0-draft.117"
 tags: [wiki, log]
 sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Log
@@ -13,6 +13,12 @@ updated: 2026-12-23
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-24] ingest | 보행자 검출 5종의 v2 정량 평가
+
+- 생성: [v2 정량 평가와 오류 분석](records/experiments/detection-v2-results.md)에 혼합·110 전용 32건의 지표, 목표 격차와 오류 분포를 기록했다.
+- 갱신: [평가 이력](records/experiments/baseline-evaluation-report.md), [학습 비교](records/experiments/baseline-comparison-e50.md), [코드 검토](records/experiments/evaluation-code-review.md)에 후속 결과를 연결했다.
+- 갱신: [overview](overview.md), [index](index.md)에 최신 검증 결과를 연결했다.
 
 ## [2026-12-23] ingest | 객체 검출과 알람 평가의 지표 적용 범위
 

@@ -1,24 +1,24 @@
 ---
 type: record
-version: "0.0.0-draft.31"
+version: "0.0.0-draft.32"
 tags: [evaluation, mlflow, fiftyone, outputs, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml"]
 created: 2026-12-11
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # 보행자 검출 모델 비교 기준과 검증 현황
 
-> [!note] 갱신됨 (2026-12-20)
-> **기준선 5종의 100에폭 학습과 2분할 v2 데이터 검사를 마쳤다.**
-> v2 모델 평가는 아직 실행하지 않았다. 대표 모델과 운영 임계값은 미정이다.
+> [!note] 갱신됨 (2026-12-24)
+> [v2 정량 평가와 오류 분석](detection-v2-results.md)에서 모델 5종의 평가 결과를 확인한다.
+> 12월 20일 데이터 검사 후 22~23일에 재평가를 마쳤다. 대표 모델과 운영 임계값은 미정이다.
 > 이 문서의 [과거 평가 이력](#과거-평가-이력)은 3분할 당시의 결과다.
 
 | 지금 확인할 내용 | 확인 결과 | 근거 |
 |---|---|---|
 | 학습 중 검증 | 기존 val 15,055장으로 모델마다 10회 측정 | [50·100에폭 비교](baseline-comparison-e50.md#1-요약) |
-| 현재 남은 실행 | `train` 5건, `eval`·`infer`·`compare`·`smoke` 각각 0건 | [재평가 전 저장 현황](#재평가-전-저장-현황) |
+| 실행 현황 | 학습 5건, v2 평가 32건, 비교 22건 | [전체 가중치별 결과](detection-v2-results.md#6-전체-가중치별-정량-평가) |
 | 검증 데이터 | 혼합 29,730장, 110 전용 27,389장 | [v2 데이터 검사](#2분할-v2-검증-결과) |
 | 평가 코드 | 기존 test 임계값과 지연 표본 검사 적용 | [코드 검토](evaluation-code-review.md#1-개선-우선순위) |
 | 모델 선정 | `current_best: null`, `champion` 미지정 | [모델 설정](../../../../configs/eval/models.yaml) · [MLflow](http://127.0.0.1:5000/) |
@@ -132,7 +132,7 @@ train 70,000장과 val 27,389장으로 총 97,389장이다.
 
 혼합 데이터 70,169장으로 학습했다.
 이전 val 15,055장에서 첫 50에폭 중 검증 mAP50–95가 가장 높은 시점을 골랐다.
-v2에서 비교할 때는 아래 조건을 고정한다.
+아래는 첫 50에폭 구간의 비교 조건이다. 이후 100에폭 구간과 두 모델의 종료본도 평가했다.
 
 | 대조할 항목 | 조건 | 확인할 곳 |
 |---|---|---|
@@ -328,7 +328,7 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 [평가 프로토콜](../../specs/evaluation/evaluation-protocol.md#4-val과-test)에 따라
 동일한 v2 val 전체에서 정량 지표를 다시 산출한다.
 
-재평가하면 [개별 평가와 비교 그룹](#비교-실행의-입력)에 새 실행이 기록된다.
+[개별 평가와 비교 그룹](#비교-실행의-입력)에 v2 실행을 기록했다.
 MLflow에서 학습 중 `val/mAP50-95`와 독립 평가의 `eval/val/AP50-95`를 구분한다.
 [기존 검수 뷰](#fiftyone-데이터와-저장-뷰)는 그대로 유지한다.
 110 전용 v2의 판정은 [검수 앱](../../specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 다시 시작한 뒤 확인한다.

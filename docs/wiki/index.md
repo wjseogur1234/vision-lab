@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.8.0-draft.70"
+version: "0.8.0-draft.71"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Index
@@ -114,6 +114,7 @@ ADR은 결정 당시의 근거를 보존한다.
 실험 결과를 인용할 때는 데이터 분할과 측정일을 함께 확인한다. 라이브러리 조사에는 확인 당시의 버전이 적혀 있다.
 
 ### 실험 결과
+- [detection-v2-results](records/experiments/detection-v2-results.md) — v2 정량 평가 32건, 모델별 목표 격차와 메타데이터별 오류 분석
 - [baseline-comparison-e50](records/experiments/baseline-comparison-e50.md) — 학습 5건의 첫 50에폭과 전체 100에폭 비교, 에폭별 mAP와 실행 ID
 - [baseline-evaluation-report](records/experiments/baseline-evaluation-report.md) — 재평가 전 저장 현황, 모델 ID, v2 공통 표본과 과거 3분할 결과
 - [evaluation-code-review](records/experiments/evaluation-code-review.md) — 추론·평가 코드의 임계값·지연 측정 수정 결과와 미검증 항목

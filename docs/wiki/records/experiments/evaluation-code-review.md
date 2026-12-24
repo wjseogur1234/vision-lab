@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 tags: [evaluation, inference, libreyolo, code-review]
 phase: [2]
 sources: ["wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/qualitative-evaluation.md", "../src/infer/models.py", "../src/infer/pipeline.py", "../src/workflows/detection.py", "../src/eval/pipeline.py", "../src/eval/metrics.py", "../src/eval/comparison.py", "../src/eval/qualitative.py", "wiki/records/experiments/baseline-evaluation-report.md", "../src/eval/detection_comparison.py", "../src/eval/review_results.py", "../tests/scripts/eval/test_eval_configs.py"]
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # LibreYOLO 추론·평가 코드 리뷰
@@ -14,7 +14,10 @@ updated: 2026-12-22
 > 최초 검토는 `da71b08` 기준이다. 12월 19일에 두 P1 항목을 구현했다.
 > `ac3ce23` 기준으로 코드와 실행 기록을 다시 대조했다.
 > [혼합·110 전용 v2](baseline-evaluation-report.md#2분할-v2-검증-결과)는 데이터 검사를 마쳤다.
-> 전체 모델 재평가와 성능 차이 검증은 대기 중이다.
+> 당시에는 v2 재평가 전이었다.
+
+> [!note] 갱신됨 (2026-12-24)
+> [v2 정량 평가와 오류 분석](detection-v2-results.md)에서 모델 5종의 평가 결과를 확인한다.
 
 지금 평가를 준비한다면 [비교 전 확인 사항](#현재-비교-전에-확인할-사항)부터 본다.
 수정 결과를 검토한다면 [검증 방법과 통과 기준](#4-유지할-구조와-검증-방법-cb-04-cb-07)을 본다.
