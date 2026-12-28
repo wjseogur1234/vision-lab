@@ -1,6 +1,7 @@
 """평가 Run용 MLflow 3.18.0 실험 기록 모듈 (TASK-08, ADR-0009)."""
 
 import logging
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -122,6 +123,7 @@ def build_evaluation_tags(
             "task": record.get("task", "detect"), "kind": "eval", "split": record["split"],
             "source_run_id": none_if_empty(source.get("run_id")),
             "source_mlflow_run_id": train_run_id,
+            "source_prediction_run_id": none_if_empty(record.get("source_prediction_run_id")),
             "source_checkpoint": none_if_empty(source.get("checkpoint")),
             "source_checkpoint_sha256": none_if_empty(source.get("sha256")),
             **common.dvc_tags(record),
@@ -368,6 +370,9 @@ def log_evaluation_run(
                 tracking_uri, record, str(lm_id), mlflow_run_id
             )
 
+        # 모델 생성·등록 뒤 확정된 ID까지 아티팩트에 포함한다.
+        if record.get("schema_version") == 2:
+            rundir.write_record(Path(run_dir), record)
         if log_artifacts:
             _log_eval_artifacts(Path(run_dir))
         mlflow.end_run(status=status)
@@ -429,12 +434,60 @@ def record_mlflow(
         dataset_dir=dataset_dir,
         register_model=bool(tracking_cfg.get("register_model", False)),
     )
-    record["mlflow_run_id"] = mlflow_run_id
-    rundir.write_record(run_dir, record)
+    if record.get("schema_version") != 2:
+        record["mlflow_run_id"] = mlflow_run_id
+        rundir.write_record(run_dir, record)
     return mlflow_run_id
 
 
-def log_comparison(uri: str, run: Path, record: dict, comparison: dict) -> None:
+@contextmanager
+def inference_run(run: Path, record: dict, options: dict, *, dataset_dir: Path):
+    """독립 추론만 별도 Run을 연다. 평가 내부 추론은 평가의 로그를 공유한다."""
+    if record["kind"] != "infer" or options.get("kind", "none") == "none":
+        yield
+        return
+    if options["kind"] != "mlflow":
+        raise ValueError(f"지원하지 않는 tracking kind입니다: {options['kind']}")
+    uri = options["uri"]
+    if uri.startswith(("http://", "https://")):
+        common.check_server(uri)
+    eid = common.ensure_experiment(uri, record["experiment_name"], kind="infer")
+    name = layout.mlflow_run_name(run.name, record["model_id"])
+    source = record.get("source_model") or {}
+    tags = {
+        "local.run_id": record["run_id"], "local.run_dir": record["run_dir"],
+        "task": "detect", "kind": "infer", "dataset": record["dataset"],
+        "split": record["split"], "model.id": record["model_id"],
+        "experiment.name": record["experiment_name"], "experiment.objective": "infer",
+        "model.logged_id": none_if_empty(record.get("logged_model_id")),
+        "source_run_id": none_if_empty(source.get("run_id")),
+        "train.run_id": none_if_empty(record.get("train_mlflow_run_id")),
+        "source_checkpoint": none_if_empty(source.get("checkpoint")),
+        "source_checkpoint_sha256": none_if_empty(source.get("sha256")),
+        **common.dvc_tags(record), **common.input_tags(record),
+    }
+    with mlflow.start_run(experiment_id=eid, run_name=name, tags=tags) as active:
+        record.update(mlflow_run_id=active.info.run_id, mlflow_experiment_id=eid,
+                      mlflow_run_name=name)
+        mlflow.log_params(record["inference"])
+        common.log_dataset_input(
+            dataset_dir, record["dataset"], record["split"], record["dataset_hash"],
+            context="inference", dataset_source=record["dataset_source"],
+            split_hash=record["split_hash"],
+            identity=record.get("dataset_inputs", {}).get("evaluation"),
+        )
+        if record.get("logged_model_id"):
+            mlflow.log_input(model=LoggedModelInput(model_id=record["logged_model_id"]))
+        yield
+        mlflow.set_tag("inference.device", record["inference"]["device"])
+        mlflow.log_metrics({
+            f"infer/{key}": value for key, value in record["inference_summary"].items()
+        })
+
+
+def log_comparison(
+    uri: str, run: Path, record: dict, comparison: dict, *, log_artifacts: bool = True
+) -> None:
     """원본 두 실행을 참조하고 변화량만 별도 비교 실행의 지표로 기록한다."""
     exp_id = common.ensure_experiment(uri, record["experiment_name"], kind="compare")
     tags = {
@@ -470,7 +523,8 @@ def log_comparison(uri: str, run: Path, record: dict, comparison: dict) -> None:
             for section in ("coco", "fixed", "latency")
             for metric, v in comparison.get(section, {}).items() if v["delta"] is not None
         })
-        mlflow.log_artifact(str(run / "metrics.json"))
+        if log_artifacts:
+            mlflow.log_artifact(str(run / "metrics.json"))
 
 
 def mark_run_invalid(tracking_uri: str, mlflow_run_id: str, reason: str) -> None:

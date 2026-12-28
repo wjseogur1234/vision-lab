@@ -12,6 +12,7 @@ from tempfile import NamedTemporaryFile
 from urllib.parse import quote
 
 from tracking import layout
+from tracking.lineage import render_lineage
 from utils.file_io import read_csv, read_json, sha256_file
 
 logger = logging.getLogger(__name__)
@@ -253,6 +254,10 @@ def publish_reports(root: Path, entries: list[dict]) -> None:
     reports = root.parent.parent / "reports"
     if reports.is_symlink():
         raise ValueError("보고서 폴더는 심볼릭 링크를 사용할 수 없습니다.")
+    try:
+        _publish(reports / "lineage.md", render_lineage(root, entries))
+    except Exception:
+        logger.exception("통합 실험 색인 갱신 실패")
     datasets = defaultdict(list)
     for entry in entries:
         name = entry["dataset"]
@@ -271,7 +276,7 @@ def publish_reports(root: Path, entries: list[dict]) -> None:
         datasets[name].append(_result(root, folder, entry))
 
     index = ["# 보행자 검출 정량 평가 색인", "",
-             ("[전체 실행](../runs/detect/experiments.csv) · "
+             ("[학습 → 평가 → 비교](lineage.md) · [전체 실행](../runs/detect/experiments.csv) · "
              "[데이터셋별 정량 평가 결과 (AP50 및 AP50–95)](cross-dataset/generalization.csv)"), "",
              "검증 지표와 조건별 성능은 정량 평가 결과입니다. 검수 사례는 정성 평가에 사용할 자료입니다.", "",
              "평가와 비교는 집계 가능한 완료 건수입니다. 진행 중인 실행은 각 표에서 확인하세요.",

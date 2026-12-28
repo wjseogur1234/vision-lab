@@ -3,3 +3,8 @@ defaults:
   - /../common@_here_
   - /../detection@_here_
   - _self_
+
+tracking:
+  kind: mlflow
+  uri: http://mlflow:5000
+  log_artifacts: true

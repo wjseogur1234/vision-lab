@@ -8,7 +8,8 @@ from data.execution import bind_config, evaluation_input
 from eval import pipeline
 from eval.registry import get_model_spec, model_source, prediction_model_fields
 from infer.schema import ModelSpec, prediction_options
-from tracking import layout, provenance, rundir, session
+from tracking import layout, mlflow_views, provenance, rundir, session
+from tracking.eval import inference_run
 from utils.file_io import read_json, write_json, write_yaml
 
 logger = logging.getLogger(__name__)
@@ -124,7 +125,12 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
     experiment = layout.experiment_name(config, run_kind, dataset=dataset)
     run_dir, fields = layout.allocate(Path(config["output_root"]), experiment, run_kind)
     result = layout.evaluation(run_dir)
-    with rundir.lock(run_dir), session.execution_log(run_dir, phase="inference"):
+    tracking = config.get("tracking") or {}
+    with (
+        rundir.lock(run_dir),
+        mlflow_views.on_finish(run_dir, tracking),
+        session.execution_log(run_dir, phase="inference"),
+    ):
         record: dict | None = None
         try:
             snapshot = layout.configuration(run_dir)
@@ -137,30 +143,32 @@ def run_inference_job(config: dict, repo_dir: Path) -> Path:
             record.update(fields, task="detect", splits=[split])
             record["id"] = record["run_id"]
             record["mlflow_run_name"] = run_dir.name
-            session.write_metadata(run_dir, record)
-            rundir.write_record(run_dir, record)
+            with inference_run(run_dir, record, tracking, dataset_dir=dataset_dir):
+                session.write_metadata(run_dir, record)
+                rundir.write_record(run_dir, record)
 
-            logger.info("모델 적재: %s (%s)", spec.model_id, spec.weights)
-            detector = load(spec, device=str(config["device"]))
-            record["inference"]["device"] = detector.device
+                logger.info("모델 적재: %s (%s)", spec.model_id, spec.weights)
+                detector = load(spec, device=str(config["device"]))
+                record["inference"]["device"] = detector.device
 
-            pred_path = result / "predictions.json"
-            summary = run_dataset_inference(
-                detector,
-                annotation_file,
-                image_root,
-                pred_path,
-                **options,
-                batch_size=int(inf_cfg["batch"]),
-                limit=inf_cfg.get("limit"),
-            )
-            record["predictions_sha256"] = provenance.short_sha256(pred_path)
-            record["inference_summary"] = summary
-
-            if lat_ann is not None:
-                _record_latency(
-                    detector, config.get("latency") or {}, lat_ann, image_root, options, run_dir / "profiling"
+                pred_path = result / "predictions.json"
+                summary = run_dataset_inference(
+                    detector,
+                    annotation_file,
+                    image_root,
+                    pred_path,
+                    **options,
+                    batch_size=int(inf_cfg["batch"]),
+                    limit=inf_cfg.get("limit"),
                 )
+                record["predictions_sha256"] = provenance.short_sha256(pred_path)
+                record["inference_summary"] = summary
+
+                if lat_ann is not None:
+                    _record_latency(
+                        detector, config.get("latency") or {}, lat_ann, image_root,
+                        options, run_dir / "profiling",
+                    )
 
             session.finish_run(run_dir, record, status="predicted")
             logger.info("추론 완료: %s (%d장)", run_dir, summary["images"])

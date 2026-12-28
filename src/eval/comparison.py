@@ -7,7 +7,7 @@ from data.execution import evaluation_input
 from data.registry import Registry
 from eval import slices as eval_slices
 from eval.detection_comparison import compare_images, verified_rows
-from tracking import layout, provenance, rundir, session
+from tracking import layout, mlflow_views, provenance, rundir, session
 from tracking.eval import log_comparison
 from tracking.schema import BEST_CONF_KEYS, COCO_KEYS, FIXED_KEYS, LATENCY_KEYS, NEGATIVE_KEYS
 from utils.file_io import read_json, sha256_file, write_csv, write_json, write_yaml
@@ -324,7 +324,11 @@ def compare_runs(
         if inputs["evaluation"]["profile"] == "smoke":
             raise ValueError("정식 비교에서 smoke 입력을 제외합니다.")
         record["dataset_inputs"] = inputs
-    with rundir.lock(run), session.execution_log(run, phase="compare"):
+    with (
+        rundir.lock(run),
+        mlflow_views.on_finish(run, settings["tracking"]),
+        session.execution_log(run, phase="compare"),
+    ):
         try:
             rundir.write_record(run, record)
             write_yaml(run / ".hydra/config.yaml", settings)
@@ -350,7 +354,10 @@ def compare_runs(
             record["comparison_sha256"] = sha256_file(run / "comparison.csv")
             record["metrics_sha256"] = sha256_file(run / "metrics.json")
             if settings["tracking"]["kind"] == "mlflow":
-                log_comparison(settings["tracking"]["uri"], run, record, comparison)
+                log_comparison(
+                    settings["tracking"]["uri"], run, record, comparison,
+                    log_artifacts=settings["tracking"].get("log_artifacts", True),
+                )
             logger.info("비교 완료: %s (ΔAP50-95=%s)", run, comparison["coco"]["AP50-95"]["delta"])
             session.finish_run(run, record)
             return run

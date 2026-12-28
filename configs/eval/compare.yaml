@@ -25,3 +25,4 @@ tracking:
   kind: mlflow
   experiment: null
   uri: http://mlflow:5000
+  log_artifacts: true

@@ -88,7 +88,7 @@ def ensure_experiment(tracking_uri: str | None, experiment_name: str, *, kind: s
     """MLflow의 공식 실험 유형과 프로젝트의 작업 종류를 분리한다."""
     tags = {"mlflow.experimentKind": EXPERIMENT_KIND}
     if kind is not None:
-        if kind not in {"train", "eval", "compare"}:
+        if kind not in {"train", "infer", "eval", "compare"}:
             raise ValueError(f"알 수 없는 실험 종류: {kind}")
         tags["kind"] = kind
     if tracking_uri:

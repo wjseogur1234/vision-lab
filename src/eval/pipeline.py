@@ -17,7 +17,7 @@ from eval import qualitative as eval_qual
 from eval import slices as eval_slices
 from eval.inputs import EvaluationInputs, load_evaluation_inputs, load_test_subsets
 from infer.schema import prediction_options
-from tracking import common, layout, provenance, rundir, session
+from tracking import common, layout, mlflow_views, provenance, rundir, session
 from tracking import eval as eval_tracking
 from tracking.eval import record_mlflow
 from utils.dataset_paths import recorded_path
@@ -162,9 +162,8 @@ def _evaluation_directory(
     inference.update(
         experiment_name=config.get("experiment_name"),
         run_kind="eval", naming=config.get("naming"), overrides=config.get("overrides", []),
-        tracking={
-            key: config["tracking"].get(key) for key in ("experiment", "experiment_objective")
-        },
+        # 추론 도중 실패해도 같은 eval 실행에 종료 상태와 로그를 연결한다.
+        tracking=config["tracking"],
     )
     return run_inference(inference, repo_dir)
 
@@ -337,7 +336,10 @@ def run_evaluation_job(
             )
 
         result = layout.evaluation(run_dir)
-        with session.execution_log(run_dir, phase="eval"):
+        with (
+            mlflow_views.on_finish(run_dir, tracking_cfg),
+            session.execution_log(run_dir, phase="eval"),
+        ):
             try:
                 session.start_evaluation(run_dir, record)
                 inputs = load_evaluation_inputs(run_dir, repo_dir, dataset_dir, record)
@@ -389,7 +391,7 @@ def run_evaluation_job(
             except (Exception, KeyboardInterrupt) as error:
                 logger.exception("평가 실패: %s", run_dir)
                 session.finish_run(run_dir, record, error=error)
-                if tracking_kind == "mlflow":
+                if tracking_kind == "mlflow" and not record.get("mlflow_run_id"):
                     try:
                         log_result(failed=True)
                     except Exception:

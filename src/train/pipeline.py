@@ -9,7 +9,7 @@ import math
 from collections.abc import Callable
 from pathlib import Path
 
-from tracking import common, layout, provenance, rundir, session
+from tracking import common, layout, mlflow_views, provenance, rundir, session
 from tracking import train as train_tracking
 from tracking.progress import sync_progress
 from train import checks, resume, runner
@@ -74,7 +74,10 @@ def _run_attempt(
     save_curves: Callable[[Path], None] | None = None,
 ) -> dict:
     checkpoint = attempt.get("checkpoint")
-    with session.training_attempt(run_dir, record, attempt) as progress:
+    with (
+        mlflow_views.on_finish(run_dir, config["tracking"]),
+        session.training_attempt(run_dir, record, attempt) as progress,
+    ):
         if checkpoint is None:
             logger.info("실행 시작: %s", record["run_dir"])
             write_yaml(layout.configuration(run_dir) / "config.yaml", config, sort_keys=True)
