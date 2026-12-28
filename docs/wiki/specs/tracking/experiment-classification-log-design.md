@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.7.1"
+version: "0.8.0"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
-sources: ["../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
+sources: ["../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
 created: 2026-12-11
-updated: 2026-12-24
+updated: 2026-12-28
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
@@ -15,6 +15,10 @@ updated: 2026-12-24
 두 실행의 조건이 달라졌다면 [설정 차이](#9-configuration-diff-specification)를 확인한다.
 [실험과 실행](../../GLOSSARY.md#학습과-실험-기록)의 구분은 3절, 실행명은 4절에서 다룬다.
 6절은 MLflow 3.18.0의 Datasets와 Models(`LoggedModel`, `Model Registry`) 연동을 설명한다.
+
+> [!note] 갱신됨 (2026-12-28)
+> MLflow에서 [실행 로그와 연관 실행](mlflow-tracking-spec.md#실행-로그와-연관-실행)을 연다.
+> 단독 추론도 기본으로 기록한다. 스모크의 로컬 전용 규칙은 유지한다.
 
 > [!note] 갱신됨 (2026-12-20)
 > 1절과 10절의 초기 설계는 당시의 진단과 도입 이력이다.
@@ -77,7 +81,7 @@ MLflow의 `experiment.type`은 학습·평가 분류 태그다.
 | `eval` | `scripts/eval/evaluate.py` | `experiment.type=evaluation` | 가중치 한 개의 추론과 평가 |
 | `compare` | `scripts/eval/compare_models.py` | `kind=compare` | 두 평가 실행의 변화량 |
 | `smoke` | `scripts/train/run_training.py experiment=smoke` | 없음 | 1에폭 동작 확인 |
-| `infer` | `scripts/infer/run_inference.py` | 없음 | 단독 추론·지연 측정 |
+| `infer` | `scripts/infer/run_inference.py` | `kind=infer` | 단독 추론·지연 측정 |
 
 전처리와 품질 검사는 검출 실행 목록에 넣지 않는다.
 
@@ -136,7 +140,7 @@ MLflow의 `experiment.type`은 학습·평가 분류 태그다.
 
 MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름은 실행 폴더명과 모델명으로 구성한다.
 실험을 검색할 때는 `experiment.type`, `experiment.objective`, `model.role`을 함께 확인한다.
-스모크와 단독 추론은 로컬에만 기록한다.
+스모크는 로컬에만 기록한다. 단독 추론은 `tracking.kind=none`으로 MLflow 기록을 끈다.
 
 ### 3.2 Run 생성 및 상태 수명주기
 
@@ -144,6 +148,7 @@ MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름�
 |---|---|
 | 새 학습 | 학습 한 번에 `train` 실행 한 건을 만든다 |
 | 기존 학습 재개 | 원래 실행에 시도를 추가한다. MLflow를 썼다면 기존 `mlflow.run_id`를 유지한다 |
+| 단독 추론 | 별도 `infer` 실행을 만든다. 평가 내부 추론은 해당 평가와 같은 실행이다 |
 | 독립 평가 | 모델 하나, 분할 하나, 추론·평가·후처리 조건 한 조합마다 `eval` 실행을 만든다 |
 | 평가 비교 | 두 평가의 변화량을 계산할 때마다 `compare` 실행을 새로 만든다 |
 
@@ -216,12 +221,12 @@ MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름�
 
 | MLflow 영역 | 기록 책임 | 기록하지 않는 것 |
 |---|---|---|
-| **Datasets (`log_input`)** | 학습·평가 입력 데이터셋 메타데이터(이름, 해시 digest, 경로 URI, `context`) — 6.1절 | 이미지·COCO JSON 원문 복사 |
+| **Datasets (`log_input`)** | 학습·추론·평가 입력 데이터셋 메타데이터(이름, 해시 digest, 경로 URI, `context`) — 6.1절 | 이미지·COCO JSON 원문 복사 |
 | **Models (`LoggedModel` · Registry)** | External 모델 개체(`m-...`), 버전, 승격 Alias(`@champion`, `@challenger`, `@baseline-*`), 데이터셋별 평가 지표 연결 — 6.2절 | 불필요한 임시 체크포인트(`last.pt`) |
 | **Tags** | Taxonomy 분류, 필터·검색 키, 계보 ID, 상태, Diff 요약, 코드·로컬 역참조, Description | 수치 지표, 긴 JSON, 대용량 리스트 |
 | **Parameters** | 재현에 필요한 불변 입력값 — 학습 하이퍼파라미터(`epochs`, `batch` 등), 모델·가중치 해시(`model.*`), 추론·평가 프로토콜(`inference.*`, `eval.*`), 실행 환경(`env.*`) | 런타임 결과 지표, 상태값 |
-| **Metrics** | 에폭별 `train/*`, `val/*`, `lr/*`와 별도 수집한 `system/*`. 평가는 `eval/<split>/*`와 `eval/latency/*`, 비교는 `delta/*` | 문자열, 해시, 불리언 |
-| **Artifacts** | [학습 설정·진행 이력·최고점](mlflow-tracking-spec.md#53-artifacts), [평가 요약·차트·사례 표](mlflow-tracking-spec.md#77-artifacts), 비교 요약 `metrics.json` | `predictions.json`, `matches.jsonl`, `per_image.csv`, `comparison.csv`, `last.pt`, `log.txt` |
+| **Metrics** | 에폭별 `train/*`, `val/*`, `lr/*`와 별도 수집한 `system/*`. 추론은 `infer/*`, 평가는 `eval/<split>/*`와 `eval/latency/*`, 비교는 `delta/*` | 문자열, 해시, 불리언 |
+| **Artifacts** | [학습 설정·진행 이력·최고점](mlflow-tracking-spec.md#53-artifacts), [평가 요약·차트·사례 표](mlflow-tracking-spec.md#77-artifacts), `log.txt`, `run.json`, 단독 추론의 예측, 평가·비교 결과표 | `last.pt`, 기본 설정에서 평가의 `predictions.json`과 `matches.jsonl` |
 
 ---
 
@@ -328,7 +333,7 @@ flowchart LR
 | `train` | `progress.json`, `weights/`, `artifacts/figures/` | 에폭별 `train/loss`, 검증한 에폭의 `val/mAP50-95`, 시스템 지표 | 학습 중 검증은 별도 뷰를 만들지 않는다 |
 | `eval` | `metrics.json`, `predictions.json`, `matches.jsonl`, `per_image.csv`, 조건별 `slices.csv` | `eval/val/AP50-95`, `eval/val/fixed/f1` 등 | 110 검증셋의 정검출(TP)·오검출(FP)·미검출(FN) |
 | `compare` | `metrics.json`, `comparison.csv`, 조건별 `slices_delta.csv` | `delta/coco/AP50-95` 등과 두 평가의 ID | 두 평가가 연결된 110 검증셋의 개선·악화 사례 |
-| `infer` | `predictions.json` | 로컬 전용 | [평가로 재사용](../evaluation/eval-inference-architecture.md#기존-예측-재사용)한 뒤 판정 확인 |
+| `infer` | `predictions.json` | `infer/*` 지표와 예측 파일 | [평가로 재사용](../evaluation/eval-inference-architecture.md#기존-예측-재사용)한 뒤 판정 확인 |
 | `smoke` | 학습 동작 확인용 로그와 가중치 | 로컬 전용 | 해당 없음 |
 
 모든 실행에서 설정은 `.hydra/`, 유형과 분할은 `run.json`의 `kind`와 `splits`, 로그는 `log.txt`에서 확인한다.
@@ -348,8 +353,8 @@ MLflow에는 각각 `figures/`와 `curves/`로 올린다.
 MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 호스트에서는 두 서비스 모두 `127.0.0.1`로 접속한다.
 
-- **MLflow**는 학습·평가·비교의 지표와 [선별한 아티팩트](mlflow-tracking-spec.md#77-artifacts)를 보관한다.
-  원본 예측과 짝짓기 파일은 해당 로컬 실행에 남긴다.
+- **MLflow**는 학습·추론·평가·비교의 [실행 로그와 연관 링크](mlflow-tracking-spec.md#실행-로그와-연관-실행), 지표와 결과 파일을 보관한다.
+  평가의 원본 예측과 판정은 [설정에 따라 추가한다](mlflow-tracking-spec.md#77-artifacts).
 - **FiftyOne**은 [앱 시작 시](../../../../scripts/review/fiftyone/app.py) 로컬 실행을 읽는다.
   `outputs/runs/detect/`는 `/eval`, 110 학습 검수표는 `/audit`에 읽기 전용으로 연결한다.
   [검수 도구](../../../../src/eval/review_results.py)는 `predictions.json`의 상자에 `matches.jsonl`의 판정을 연결한다.
@@ -518,7 +523,7 @@ flowchart LR
 ### 10.3 검증 기준 (Definition of Done)
 
 - 이관 당시에는 학습과 평가용 실험을 구분했다. 현재는 4절을 따른다.
-- 스모크 학습과 단독 추론은 로컬에만 기록된다.
+- 스모크 학습은 로컬에만 기록된다. 단독 추론의 기본 기록 대상은 MLflow다.
 - MLflow에서 데이터셋과 LoggedModel 연결을 확인한다. 버전을 등록한 경우에는 `person-detector`도 확인한다.
 - 9종 `change.target`과 `experiment.objective`, `experiment.status=valid` 조합으로 MLflow 필터링이 동작한다.
 - 평가 Run에서 `train.run_id`, `baseline.run_id`, `current_best.run_id`, `model.logged_id`가 정확히 연결된다.

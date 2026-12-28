@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.18.0"
+version: "0.20.0"
 tags: [wiki, log]
-sources: ["wiki/AGENTS.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-24
+updated: 2026-12-28
 ---
 
 # Log
@@ -13,6 +13,18 @@ updated: 2026-12-24
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-28] schema | MLflow에서 실행 로그와 연관 실행 조회
+
+- [MLflow 기록 규격](specs/tracking/mlflow-tracking-spec.md#실행-로그와-연관-실행)에 기본 업로드와 기존 Run 동기화 절차를 추가했다.
+- [단독 추론](specs/evaluation/eval-inference-architecture.md#4-데이터-흐름)과 [실행 분류](specs/tracking/experiment-classification-log-design.md#71-로그-계층-구조)의 기록 범위를 갱신했다.
+- [기준 원본](specs/tracking/ssot-spec.md#mlflow-실행-링크-복원)에 링크 복원 범위를 명시했다.
+
+## [2026-12-28] schema | 실험 로그의 기준 원본과 복원 범위
+
+- 생성: [ssot-spec](specs/tracking/ssot-spec.md)
+- 갱신: [목차](index.md#실험-기록)
+- 실행 상태, 입력 검증과 지표 집계를 구분했다. 색인으로 다시 만드는 파일과 별도 보존할 기록을 정리했다.
 
 ## [2026-12-24] schema | MLflow Run Name에 실행 폴더명 전체 표시
 

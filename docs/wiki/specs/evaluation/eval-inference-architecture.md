@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.1.0"
+version: "0.2.0"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
-sources: ["../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/data/fingerprint.py", "../src/data/registry.py"]
+sources: ["../src/tracking/mlflow_views.py", "../src/tracking/eval.py", "../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/data/fingerprint.py", "../src/data/registry.py"]
 created: 2026-12-11
-updated: 2026-12-24
+updated: 2026-12-28
 ---
 
 # Phase 2 추론·평가 구조 설계
@@ -291,7 +291,9 @@ flowchart TD
   기본 결과 경로는 `outputs/runs/detect/<timestamp>/`이다.
 - `run_dir`을 지정하면 기존 예측을 읽어 새 `eval` 실행에 결과를 저장한다.
 - 기존 3분할의 test 평가 Run은 `test.json`으로 추론한다. `test-101`, `test-110` 지표는 같은 Run 안에서 함께 계산한다.
-- MLflow Run은 `evaluate`가 연다. `run_inference`만 돌리면 MLflow 기록은 없다.
+- 단독 추론은 별도 MLflow Run을 연다. 평가 내부 추론은 평가와 같은 Run을 쓴다.
+  기존 예측을 쓰면 [원본 실행 링크](../tracking/mlflow-tracking-spec.md#실행-로그와-연관-실행)를 표시한다.
+  `tracking.kind=none`이면 로컬에만 기록한다.
 - 새 평가와 예측 재사용은 같은 [실험명 규칙](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)을 적용한다.
   기본 평가는 `<dataset>_baseline-eval`, 비교는 `<dataset>_compare`에 기록한다.
 

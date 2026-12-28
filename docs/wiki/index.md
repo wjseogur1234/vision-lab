@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.8.0"
+version: "0.10.0"
 tags: [wiki, index]
-sources: ["wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
+sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
-updated: 2026-12-24
+updated: 2026-12-28
 ---
 
 # Index
@@ -92,7 +92,8 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 - [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — FiftyOne 등록과 검수·평가 뷰, 상자 대조와 실패 원인 검증
 
 ### 실험 기록
-- [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 실험 그룹과 실행명, 경량 아티팩트와 선택적 가중치 업로드
+- [ssot-spec](specs/tracking/ssot-spec.md) — 실험 로그의 기준 원본, 값이 다를 때의 판단 순서와 색인 복원 범위
+- [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 실행 로그와 결과물, 연관 실행 탐색과 기존 Run 동기화
 - [experiment-classification-log-design](specs/tracking/experiment-classification-log-design.md) — outputs·MLflow·FiftyOne 조회, 실험 분류와 설정 차이
 
 ### 결정

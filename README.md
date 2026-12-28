@@ -6,6 +6,7 @@ AI Hub 101(시내도로)과 110(어린이 보호구역)의 사람 상자를 `per
 
 | 하려는 일 | 시작할 곳 | 결과 확인 |
 |---|---|---|
+| 실행 로그·결과물·연관 실행 확인 | [MLflow에서 실행 찾기](#mlflow에서-실행-찾기) | [기존 5개 실험의 전체 실행](http://127.0.0.1:5000/#/compare-experiments/s?experiments=%5B%2210%22%2C%2211%22%2C%2212%22%2C%2213%22%2C%229%22%5D) |
 | 처음 설치하고 설정 확인 | [환경 구성](#환경-구성) → [빠른 시작](#빠른-시작) | 학습할 모델, 데이터셋, 에폭 수 |
 | 101 원본으로 한 에폭 학습 | [원본에서 새로 만들기](#원본에서-새로-만들기) → [학습](#학습) | `progress.json`, `weights/` |
 | 보관한 모델로 검증 | [DVC 데이터 관리](#dvc-데이터-관리) → [기존 가중치 평가](#기존-가중치-평가) | `metrics.json`, `per_image.csv` |
@@ -413,19 +414,52 @@ MLflow를 쓰지 않을 때는 `tracking.kind=none`을 지정한다.
 [기존 예측 재집계](docs/wiki/specs/evaluation/eval-inference-architecture.md#기존-예측-재사용)와
 [지표 검증](docs/wiki/specs/evaluation/evaluation-protocol.md#101-회귀-확인) 후 같은 조건의 두 평가를 비교한다.
 
+### MLflow에서 실행 찾기
+
+```bash
+docker compose up -d mlflow
+docker compose run --rm lab python scripts/tracking/sync_mlflow.py
+```
+
+두 번째 명령은 변경 예정 건수와 **전체 실행** 주소를 출력한다.
+새 실행이 끝나면 터미널에도 해당 Run과 전체 목록의 주소가 나온다.
+
+1. **전체 실행**에서 Run을 연다. `tags.kind = 'compare'`로 비교만 찾을 수 있다.
+2. **Overview → Description**에서 **실행 로그**나 **결과물**을 연다.
+   로그는 실행 종료 후에 올라간다. 진행 중인 학습은 **Metrics**에서 확인한다.
+3. 설명이 접혀 있으면 **Show more**를 누른다.
+   비교의 **입력 (A)**와 **입력 (B)**에서 각 평가로 이동한다.
+   평가의 **입력**에서 원본 학습을 찾는다. 반대 방향은 **후속**을 따른다.
+   기존 예측으로 평가했다면 **입력 (예측)**도 표시된다.
+
+기존 Run에 빠진 파일과 링크는 다음 명령으로 보완한다.
+대상은 로컬 실행 UUID와 MLflow Run ID를 대조할 수 있는 실행이다.
+
+```bash
+docker compose run --rm lab python scripts/tracking/sync_mlflow.py --apply
+```
+
+단독 추론도 기본으로 MLflow에 기록한다.
+로컬 전용으로 실행하려면 학습은 `tracking=none`, 추론·평가·비교는 `tracking.kind=none`을 쓴다.
+`tracking.log_artifacts=false`면 파일을 올리지 않는다.
+평가의 대용량 `predictions.json`과 `matches.jsonl`은 `tracking.log_predictions=true`로 추가한다.
+기존 평가에 추가하려면 위 명령에 `--include-raw`를 붙인다.
+[기록 범위와 재동기화](docs/wiki/specs/tracking/mlflow-tracking-spec.md#실행-로그와-연관-실행)를 참고한다.
+
 ### MLflow 실험 그룹
 
 [기준선 실험](http://127.0.0.1:5000/#/experiments/9) `detect-person-all-640_baseline`에 학습 5건을 모았다.
 Run Name은 실행 폴더명 전체와 모델명으로 구성한다. 예: `2026-12-23-14-00-50-718733 yolox-s-ac01bdb4-best100`.
 첫 공백 앞의 값을 `outputs/runs/detect/`에서 찾는다. 비교는 폴더명 뒤에 `모델 A vs 모델 B`를 쓴다.
 [Experiments](http://localhost:5000/#/experiments)의 **Tags** 열에서 작업을 구분한다.
-`kind=train`은 학습과 학습 중 검증, `kind=eval`은 독립 평가, `kind=compare`는 두 평가의 비교다.
+`kind=train`은 학습과 학습 중 검증, `kind=infer`는 단독 추론, `kind=eval`은 독립 평가, `kind=compare`는 두 평가의 비교다.
 MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epochs` 파라미터를 함께 확인한다.
 
 | 실행 | 연구 목적 설정 | 기본 실험명 예시 |
 |---|---|---|
 | 학습 | `tracking.experiment_objective=baseline_train` | `detect-person-all-640_baseline` |
 | 제거 실험 | `tracking.experiment_objective=ablation` | `detect-person-all-640_ablation` |
+| 단독 추론 | `kind=infer` | `multisource-person-long640-filtered-s2-v1_infer` |
 | 독립 평가 | `tracking.experiment_objective=baseline_eval` | `multisource-person-long640-filtered-s2-v1_baseline-eval` |
 | 두 평가 비교 | `kind=compare` | `multisource-person-long640-filtered-s2-v1_compare` |
 
@@ -469,6 +503,18 @@ MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epo
 
 예를 들어 YOLOX-S의 [실행 정보](outputs/runs/detect/2026-12-08-15-11-23-000000/run.json)에서
 학습 데이터 버전과 재개 이력을 확인할 수 있다.
+
+### 학습에서 평가와 비교까지 추적하기
+
+[통합 실험 색인](outputs/reports/lineage.md)에서 학습 모델과 시작 시각을 찾는다.
+학습 아래 표에서 가중치와 평가 데이터 분할을 확인하고 비교 열의 A 또는 B를 누르면
+두 평가와 비교 결과를 함께 볼 수 있다. 시각 링크는 해당 실행의 `run.json`을 연다.
+비교 번호는 색인 안에서만 사용한다. 실행을 인용할 때는 UUID를 사용한다.
+
+평가의 `source_run_id`와 비교의 `eval_a`, `eval_b`를 실행 목록의 `run_id`에 연결한다.
+학습을 특정할 수 없는 평가는 사전 학습 가중치와 함께 별도로 표시한다.
+실행을 저장하거나 아래 색인 복원 명령을 실행하면 자동으로 갱신된다.
+수동 메모는 [실험 기록](outputs/runs/detect/EXPERIMENTS.md)에 남긴다.
 
 ### 데이터셋별 평가 색인
 
@@ -521,7 +567,7 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 정답 상자가 없는 장면은 오검출(FP)이 줄면 개선으로 분류한다.
 기존 예측을 읽어 결과를 `outputs/runs/detect/<timestamp>/`에 `kind=compare`로 저장한다.
 `metrics.json`에서 전체 지표를, `comparison.csv`에서 이미지별 판정과 새로 찾거나 놓친 정답 ID를 읽는다.
-MLflow에는 변화량과 두 평가 실행의 ID가 남는다. 로컬만 쓰려면 `tracking.kind=none`을 지정한다.
+MLflow에는 변화량, 두 평가 링크와 비교 결과표가 남는다. 로컬만 쓰려면 `tracking.kind=none`을 지정한다.
 
 110 검수에는 두 입력을 모두 110 v2로 평가하고 `dataset.ref=aihub110-person-100k-long640-filtered-s2-v1`을 지정한다.
 FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 있는 개선·저하 사례를 저장된 보기에서 확인할 수 있다.
@@ -722,7 +768,7 @@ Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
 - `src/`에 처리 로직을 둔다. 함수는 일반 Python 값을 받는다.
 - [`src/tracking/`](src/tracking/)에서 실행 폴더와 출처, MLflow 기록을 관리한다.
   [tracking.session](src/tracking/session.py)이 실행 상태와 `log.txt`를 관리한다.
-  MLflow 기록에는 `tracking.train`과 `tracking.eval`을 쓴다.
+  MLflow 기록에는 `tracking.train`과 `tracking.eval`을 쓴다. [실행 종료 처리](src/tracking/mlflow_views.py)가 로그와 연관 링크를 추가한다.
   서버 연결과 모델 등록은 `tracking.common`을 공유한다.
 - `tests/src/`에서 처리 결과를 검사한다. `tests/scripts/`에서 명령과 설정을 검사한다.
 
