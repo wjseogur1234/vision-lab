@@ -4,6 +4,37 @@ from tracking.run_index import build_index
 from utils.file_io import read_csv, write_json
 
 
+def test_lineage_links_both_inputs_and_rejects_ambiguous_ids(tmp_path):
+    root = tmp_path / "runs/detect"
+    train = {"kind": "train", "run_id": "t", "model": "model"}
+    write_json(root / "training/run.json", train)
+    write_json(root / "fine/run.json", {
+        "kind": "eval", "run_id": "e1", "status": "failed",
+        "source_model": {"run_id": "t", "checkpoint": "epoch.pt"},
+    })
+    write_json(root / "base/run.json", {"kind": "eval", "run_id": "e2"})
+    write_json(root / "pair/run.json", {
+        "kind": "compare", "run_id": "c",
+        "source_models": {"run_a": {"evaluation_run_id": "e2"},
+                          "run_b": {"evaluation_run_id": "e1"}},
+    })
+    build_index(root)
+    page = tmp_path / "reports/lineage.md"
+    first = page.read_text()
+    training, other = first.split("## 사전 학습")
+    assert "epoch.pt" in training and "failed" in training and "[C1 B](#c1)" in training
+    assert "[C1 A](#c1)" in other and "../runs/detect/pair/run.json" in other
+    assert "(lineage.md)" in (page.parent / "index.md").read_text()
+    build_index(root)
+    assert page.read_text() == first
+    write_json(root / "duplicate/run.json", train)
+    write_json(root / "another/run.json", {"kind": "eval", "run_id": "e2"})
+    build_index(root)
+    updated = page.read_text()
+    assert updated.count("연결된 평가 없음") == 2
+    assert "평가 연결 불가" in updated and "[C1 A]" not in updated
+
+
 def test_run_index_separates_training_and_evaluation(tmp_path):
     train = tmp_path / "train/run-002__model"
     write_json(train / "run.json", {

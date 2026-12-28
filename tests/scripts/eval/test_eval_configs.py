@@ -32,6 +32,7 @@ def test_hydra_configs_compose():
 
     with initialize_config_dir(config_dir=str(ROOT / "configs/infer"), version_base=None):
         i_cfg = compose(config_name="inference")
+        assert i_cfg.tracking.kind == "mlflow" and i_cfg.tracking.log_artifacts
         assert i_cfg.inference.imgsz == 640
         assert i_cfg.inference.iou == 0.6
         assert i_cfg.output_root == "outputs/runs/detect"
@@ -46,9 +47,11 @@ def test_hydra_configs_compose():
         assert e_cfg.output_root == i_cfg.output_root
         assert e_cfg.dataset == v_cfg.dataset == m_cfg.dataset
         assert e_cfg.tracking.experiment is None
+        assert e_cfg.tracking.log_predictions is False
         c_cfg = compose(config_name="compare")
         assert c_cfg.output_root == "outputs/runs/detect"
         assert c_cfg.task == "detect" and c_cfg.kind == "compare"
+        assert c_cfg.tracking.log_artifacts is True
         assert c_cfg.dataset.split == "val" and c_cfg.evaluation.confidence_threshold == 0.25
         assert c_cfg.comparison.aggregate_metric == "map50_95"
         assert c_cfg.comparison.sample_metric == "f1"
