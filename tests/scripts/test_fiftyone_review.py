@@ -69,7 +69,8 @@ def _bind_mounts():
 def test_bind_mounts_are_read_only_and_never_created():
     mounts = _bind_mounts()
     assert {mount["target"] for mount in mounts} == {
-        "/dataset", "/dataset/annotations", "/audit", "/review", "/review_results.py", "/eval",
+        "/dataset", "/dataset/annotations", "/audit", "/review", "/review_results.py",
+        "/run_archive.py", "/run_catalog.py", "/tracking/run_identity.py", "/mlflow-artifacts",
         "/data/processed", "/data/raw", "/registry", "${RAW_DATA_DIR}",
         "/data/processed/full/aihub101-person-s2-location-v1/images",
         "/data/processed/full/aihub101-person-s3-location-v1/images",
@@ -88,9 +89,13 @@ def test_review_reads_training_tables_and_validation_runs_separately():
         assert sources[f"/data/processed/full/aihub101-person-{split}-location-v1/images"] == "./data/raw"
     assert "aihub110-person-100k-long640-filtered-s2-v1" in sources["/dataset/annotations"]
     assert sources["/dataset/annotations"].startswith("./data/processed/full/")
-    assert sources["/eval"] == "./outputs/runs/detect"
+    assert sources["/tracking/run_identity.py"] == "./src/tracking/run_identity.py"
+    assert sources["/mlflow-artifacts"] == "./outputs/mlflow/artifacts"
+    assert "/eval" not in sources
+    service = yaml.safe_load((ROOT / "compose.yaml").read_text())["services"]["fiftyone"]
+    assert service["environment"]["MLFLOW_TRACKING_URI"] == "http://mlflow:5000"
     assert sources["/audit"] == (
-        "./outputs/data/train/detect-person-110-100k-640/train-review-v1"
+        "./outputs/fiftyone/audit/train/detect-person-110-100k-640/train-review-v1"
     )
 
 

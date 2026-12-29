@@ -244,9 +244,10 @@ def test_review_rows_match_the_evaluator_output(tmp_path):
         assert sum(len(boxes[kind]) for boxes in rows.values()) == metrics["fixed"][kind]
 
 
-def test_review_results_imports_only_the_standard_library():
-    """fiftyone 컨테이너에는 이 파일만 연결한다. 프로젝트나 외부 패키지를 import하면 App이 멈춘다."""
-    tree = ast.parse(MODULE.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("module", [MODULE, MODULE.parents[1] / "tracking/run_identity.py"])
+def test_review_modules_use_only_mounted_files_and_standard_library(module):
+    """검수 컨테이너에 연결한 모듈의 의존성을 확인한다."""
+    tree = ast.parse(module.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
             assert node.level == 0, "상대 import는 쓸 수 없습니다."
@@ -256,6 +257,8 @@ def test_review_results_imports_only_the_standard_library():
         else:
             continue
         for name in names:
+            if module == MODULE and name == "tracking.run_identity":
+                continue
             assert name.split(".")[0] in sys.stdlib_module_names, name
 
 

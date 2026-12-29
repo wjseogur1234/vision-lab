@@ -23,7 +23,7 @@ def test_hydra_configs_compose():
     with initialize_config_dir(config_dir=str(ROOT / "configs/prep"), version_base=None):
         v_cfg = compose(config_name="validate_dataset")
         assert v_cfg.dataset == "multisource-person-long640-filtered-s2-v1"
-        assert v_cfg.output_dir == f"outputs/data/val/{v_cfg.dataset}"
+        assert v_cfg.output_dir == f"outputs/fiftyone/audit/val/{v_cfg.dataset}"
         legacy = compose(config_name="validate_dataset", overrides=["dataset=detect-person-all-640-2split-v2"])
         assert legacy.dataset_dir == "data/processed/full/detect-person-all-640-2split-v2"
         m_cfg = compose(config_name="build_metadata")
@@ -35,7 +35,7 @@ def test_hydra_configs_compose():
         assert i_cfg.tracking.kind == "mlflow" and i_cfg.tracking.log_artifacts
         assert i_cfg.inference.imgsz == 640
         assert i_cfg.inference.iou == 0.6
-        assert i_cfg.output_root == "outputs/runs/detect"
+        assert i_cfg.output_root == "outputs/workspace/detect"
 
     with initialize_config_dir(config_dir=str(ROOT / "configs/eval"), version_base=None):
         e_cfg = compose(config_name="evaluate")
@@ -47,9 +47,9 @@ def test_hydra_configs_compose():
         assert e_cfg.output_root == i_cfg.output_root
         assert e_cfg.dataset == v_cfg.dataset == m_cfg.dataset
         assert e_cfg.tracking.experiment is None
-        assert e_cfg.tracking.log_predictions is False
+        assert e_cfg.tracking.log_predictions is True
         c_cfg = compose(config_name="compare")
-        assert c_cfg.output_root == "outputs/runs/detect"
+        assert c_cfg.output_root == "outputs/workspace/detect"
         assert c_cfg.task == "detect" and c_cfg.kind == "compare"
         assert c_cfg.tracking.log_artifacts is True
         assert c_cfg.dataset.split == "val" and c_cfg.evaluation.confidence_threshold == 0.25

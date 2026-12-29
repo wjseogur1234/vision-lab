@@ -8,10 +8,10 @@ from hydra import compose, initialize_config_dir
 @pytest.mark.parametrize(
     ("overrides", "project"),
     [
-        ([], "outputs/runs/detect"),
-        (["experiment=smoke"], "outputs/runs/detect"),
-        (["experiment=smoke", "tracking=mlflow"], "outputs/runs/detect"),
-        (["experiment=baseline"], "outputs/runs/detect"),
+        ([], "outputs/workspace/detect"),
+        (["experiment=smoke"], "outputs/workspace/detect"),
+        (["experiment=smoke", "tracking=mlflow"], "outputs/workspace/detect"),
+        (["experiment=baseline"], "outputs/workspace/detect"),
         (["experiment=smoke", "project=outputs/custom"], "outputs/custom"),
         (["project=outputs/custom"], "outputs/custom"),
     ],
@@ -27,7 +27,7 @@ def test_training_output_defaults(monkeypatch, overrides, project):
     assert config.project == project
     assert config.resume is None
     assert config.naming.variant is None
-    assert config.hydra.sweep.dir.startswith("outputs/inventory/sweeps/detect/")
+    assert config.hydra.sweep.dir.startswith("outputs/workspace/sweeps/detect/")
     assert config.hydra.sweep.subdir == ""
 
 
