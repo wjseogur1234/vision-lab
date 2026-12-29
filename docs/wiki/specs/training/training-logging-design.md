@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.3.1"
+version: "0.3.2"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
-sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/train/pipeline.py", "../data/registry/run-inputs.csv"]
+sources: ["../src/tracking/common.py", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/train/pipeline.py", "../data/registry/run-inputs.csv"]
 created: 2026-12-04
 updated: 2026-12-29
 ---
@@ -63,7 +63,8 @@ MLflow는 현재 SQLite 구성을 사용한다.
 
 ## 실행 식별
 
-`run_name`은 폴더와 MLflow 화면에 표시할 이름이다.
+`run_name`은 작업 폴더명이다. 한국 시각을 마이크로초까지 쓴다.
+MLflow의 Run Name은 `<run_name> <모델 키>`다.
 새 학습 폴더를 확보하면 `run_id`에 UUID를 부여한다.
 같은 폴더 이름을 다시 사용해도 새 UUID를 부여한다.
 학습을 재개할 때는 기존 `run_id`를 유지한다.
@@ -73,7 +74,7 @@ MLflow는 현재 SQLite 구성을 사용한다.
 | 항목 | 기록 기준 |
 |---|---|
 | `schema_version` | 새 실행은 `2`다. 기존 1판 재개도 지원한다. |
-| `run_id`, `run_name` | 프로젝트의 실행 ID와 표시 이름이다. |
+| `run_id`, `run_name` | 프로젝트의 실행 UUID와 작업 폴더명이다. |
 | `task`, `run_dir` | 작업 종류와 저장소 루트 기준 상대 경로다. |
 | `mlflow.run_id` | 학습과 재개에 쓰는 MLflow Run ID다. Run을 열기 전과 `tracking=none`에서는 `null`이다. |
 | `execution` | 최초 시도의 시작·종료 시각, 상태, 실패 단계를 기록한다. |
@@ -310,8 +311,9 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 
 ## MLflow 연결
 
-최종 실행명을 MLflow Run 이름으로 쓴다.
-프로젝트 `run_id`와 `run_dir`을 MLflow 태그로 기록한다.
+[기본 학습 실험명](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)은 `train_<데이터셋 약칭>`이다.
+모델이나 에폭이 다른 새 학습은 같은 데이터셋의 실험에 Run을 추가한다.
+프로젝트 `run_id`와 `run_dir`은 `local.run_id`와 `local.run_dir` 태그로 확인한다.
 MLflow Run을 열면 발급된 ID를 `run.json`에 기록한다.
 재개 시 `mlflow.run_id`로 같은 MLflow Run을 다시 연다.
 `run.json`에서 각 재개의 시작 에폭과 결과를 확인한다.

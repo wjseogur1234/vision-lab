@@ -1,16 +1,18 @@
 ---
 type: plan
-version: "1.2.0"
+version: "1.2.1"
 status: 진행
 tags: [dataset, migration, compatibility]
 phase: [2]
 sources:
+  - ../src/tracking/run_archive.py
+  - ../scripts/eval/index_runs.py
   - wiki/specs/data/dataset-identity.md
   - wiki/specs/adr/adr-0013-dataset-release-identity.md
   - wiki/records/datasets/dataset-migration-results.md
   - ../src/migrations/README.md
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 데이터셋 식별 체계 적용 계획
@@ -57,7 +59,7 @@ updated: 2026-12-24
 | 우선순위 | 확인한 구현 | 작업 및 합격 기준 |
 |---|---|---|
 | 1 | `src/utils/dataset_paths.py`의 dataset_scope, dataset_path, recorded_path | 기존 mini 토큰 추론과 과거 /app 경로·metadata·DVC 경로 해석을 유지한다. UID와 릴리스 키는 별도 조회 후 실제 폴더명과 명시적 scope로 넘긴다. 슬래시가 든 키를 폴더명 검증 함수에 바로 전달하지 않는다. |
-| 2 | `scripts/eval/index_runs.py` → `src/tracking/run_index.py` → `src/tracking/dataset_reports.py` | 먼저 복사한 출력 루트에서 build_index를 호출한다. CLI는 outputs/runs/detect를 직접 지정하므로 원본 조사에 실행하지 않는다. 기존 dataset·dataset_hash·source_checkpoint_sha256 필드는 보존하고 UID와 연결 상태를 별도 열에 추가한다. 기존 보고서 링크와 미연결 Run 수를 대조한다. |
+| 2 | `scripts/eval/index_runs.py` → `src/tracking/run_index.py` → `src/tracking/dataset_reports.py` | 먼저 복사한 출력 루트에서 build_index를 호출한다. [색인 명령](../../../../../scripts/eval/index_runs.py)은 `outputs/workspace/detect/`의 링크를 복원하고 색인을 갱신한다. 원본을 조사할 때는 실행하지 않는다. 기존 dataset·dataset_hash·source_checkpoint_sha256 필드는 보존하고 UID와 연결 상태를 별도 열에 추가한다. 기존 보고서 링크와 미연결 Run 수를 대조한다. |
 | 3 | `scripts/train/run_training.py` → `src/train/pipeline.py`의 run_new, run_resume, _attempt_provenance | 신규 실행과 재개 모두 실제 입력을 기록한다. 과거 Run을 수정하지 않는 재개 시험은 실행 폴더·체크포인트·MLflow 저장소의 격리된 복제본에서 수행한다. |
 | 4 | `scripts/eval/evaluate.py` → `src/workflows/detection.py`의 run_evaluation_job | 기존 dataset_info와 함께 실제 평가 입력, UID, 부분집합 해시를 저장한다. 전체 split과 limit 적용 결과의 혼합을 검사한다. |
 | 5 | `scripts/eval/compare_models.py` → `src/eval/comparison.py`의 check_comparable, _validate_input | dataset 이름 비교와 입력 재검증 양쪽을 점검한다. 검증된 별칭만 메모리에서 동일한 참조로 변환한다. 원본 metrics 파일과 기존 해시의 의미를 유지하고 정답·가중치·DVC·평가 조건 검사를 우회하지 않는다. |

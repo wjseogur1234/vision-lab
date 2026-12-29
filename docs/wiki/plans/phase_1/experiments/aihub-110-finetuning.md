@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.1.0"
+version: "0.1.1"
 status: 대기
 tags: [aihub-110, finetuning, person-detection]
 phase: [0, 1, 2]
-sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/training/training-logging-design.md", "wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-comparison-e50.md", "../configs/eval/models.yaml", "wiki/records/experiments/detection-v2-results.md"]
+sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/training/training-logging-design.md", "wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-comparison-e50.md", "../configs/eval/models.yaml", "wiki/records/experiments/detection-v2-results.md"]
 created: 2026-12-15
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # AI Hub 110 단계별 파인튜닝
@@ -37,8 +37,8 @@ YOLO9-P2-S의 첫 50에폭 최고점은 30에폭이다.
 
 | 모델 ID | 학습 실행 (KST) | 선택 에폭 | SHA-256 앞 12자 |
 |---|---|---:|---|
-| `yolo9_p2-s.04c4875f.best` | [2026-12-08-21-29-38-000000](../../../../../outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt.dvc) | 30 | `c82c2c6db0ca` |
-| `dfine-s.7670b377.best` | [2026-12-09-18-50-12-000000](../../../../../outputs/runs/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) | 30 | `4c88bd05b16d` |
+| `yolo9_p2-s.04c4875f.best` | [2026-12-08-21-29-38-000000](../../../../../outputs/workspace/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt.dvc) | 30 | `c82c2c6db0ca` |
+| `dfine-s.7670b377.best` | [2026-12-09-18-50-12-000000](../../../../../outputs/workspace/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) | 30 | `4c88bd05b16d` |
 
 [연장 결과](../../../records/experiments/baseline-comparison-e50.md#1-요약)에서 P2의 전체 최고점은 80에폭이다.
 P2의 `weights/best.pt`를 쓰면 출발점도 달라진다. 별도 변형으로 구분한다.

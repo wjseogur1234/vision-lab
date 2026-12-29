@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.1.0"
+version: "0.1.1"
 status: 진행
 tags: [plan, evaluation, inference, roadmap]
 phase: [2]
 sources: ["wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_2/evaluation/error-analysis-strategy.md", "wiki/GLOSSARY.md", "wiki/records/experiments/detection-v2-results.md", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-11
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # Phase 2 통합 개발 계획
@@ -36,10 +36,10 @@ YOLO9-P2-S와 D-FINE-S가 다르게 판정한 장면을 먼저 본다.
 
 ## 2. 확정한 결정 (2026-12-11 사용자 승인)
 
-> [!note] 갱신됨 (2026-12-20)
+> [!note] 갱신됨 (2026-12-29)
 > 아래 표는 2026-12-11 승인 당시의 기록이다.
-> [실행 이름과 결과 경로](../../../specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)는 2026-12-20 기준을 따른다.
-> 새 평가의 기본 결과 경로는 `outputs/runs/detect/`이다.
+> 새 평가는 [작업과 데이터셋](../../../specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 조회한다.
+> [작업 폴더](../../../specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)는 `outputs/workspace/detect/<시각>/`이다.
 > 2026-12-18에 P2의 비교 기준을 학습한 YOLO9-S로 변경했다.
 > [평가 대상](../../../specs/evaluation/evaluation-protocol.md#3-평가-대상)은 구조 5개, 가중치 9개다.
 

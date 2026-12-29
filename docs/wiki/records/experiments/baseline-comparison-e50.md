@@ -1,14 +1,18 @@
 ---
 type: record
-version: "0.1.0"
+version: "0.1.1"
 tags: [training, baseline, comparison, libreyolo, object-detection]
 phase: [1]
 sources: ["wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/data/dvc-tracking.md", "../configs/eval/models.yaml", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-11
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 기준선 모델 5종의 첫 50에폭과 100에폭 연장 결과
+
+> [!note] 갱신됨 (2026-12-29)
+> 기존 학습 5건의 실험명은 `detect-person-all-640_baseline`이었다.
+> [현재 실험명](../../specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)은 `train_mix-legacy`다. 실험 ID와 Run ID는 같다.
 
 > [!note] 갱신됨 (2026-12-20)
 > 12월 11일의 첫 50에폭 기록에 12월 15일까지의 연장 결과를 추가했다.
@@ -54,8 +58,8 @@ updated: 2026-12-24
 
 ### 실행과 가중치 찾기
 
-[MLflow 실험 9](http://127.0.0.1:5000/#/experiments/9)의 이름은 `detect-person-all-640_baseline`이다.
-Run Name과 폴더명은 한국 시각이다. 시각 링크는 로컬 `progress.json`을 연다.
+[train_mix-legacy](http://127.0.0.1:5000/#/experiments/9)에서 학습 Run을 연다.
+Run Name의 첫 공백 앞 시각이 폴더명이다. 시각 링크는 `progress.json`을 연다.
 구 학습 번호는 [이전 평가표](baseline-evaluation-report.md#기존-3분할-실험) 대조용이다.
 
 다음 예시는 로컬에 보존된 P2의 두 구간 최고점을 찾는다.
@@ -67,7 +71,7 @@ docker compose run --rm -T lab python - <<'PY'
 import json
 from pathlib import Path
 
-run = Path("outputs/runs/detect/2026-12-08-21-29-38-000000")
+run = Path("outputs/workspace/detect/2026-12-08-21-29-38-000000")
 with (run / "progress.json").open(encoding="utf-8") as stream:
     rows = [json.loads(line) for line in stream]
 for limit in (50, 100):
@@ -79,11 +83,11 @@ PY
 
 | 모델 | 실행 시각 (KST) | 평가 모델 ID | Registry 버전 | 구 학습 번호 |
 |---|---|---|---:|---|
-| `yolox-s` | [2026-12-08-15-11-23-000000](../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/progress.json) | `yolox-s.ac01bdb4.best` | 1 | `run-002` |
-| `yolo9_p2-s` | [2026-12-08-21-29-38-000000](../../../../outputs/runs/detect/2026-12-08-21-29-38-000000/progress.json) | `yolo9_p2-s.04c4875f.best` | 2 | `run-003` |
-| `yolo9-s` | [2026-12-09-08-49-21-000000](../../../../outputs/runs/detect/2026-12-09-08-49-21-000000/progress.json) | `yolo9-s.063b4606.best` | 3 | `run-004` |
-| `dfine-s` | [2026-12-09-18-50-12-000000](../../../../outputs/runs/detect/2026-12-09-18-50-12-000000/progress.json) | `dfine-s.7670b377.best` | 4 | `run-005` |
-| `rfdetr-s` | [2026-12-10-07-08-43-000000](../../../../outputs/runs/detect/2026-12-10-07-08-43-000000/progress.json) | `rfdetr-s.a36bda31.best` | 5 | `run-007` |
+| `yolox-s` | [2026-12-08-15-11-23-000000](../../../../outputs/workspace/detect/2026-12-08-15-11-23-000000/progress.json) | `yolox-s.ac01bdb4.best` | 1 | `run-002` |
+| `yolo9_p2-s` | [2026-12-08-21-29-38-000000](../../../../outputs/workspace/detect/2026-12-08-21-29-38-000000/progress.json) | `yolo9_p2-s.04c4875f.best` | 2 | `run-003` |
+| `yolo9-s` | [2026-12-09-08-49-21-000000](../../../../outputs/workspace/detect/2026-12-09-08-49-21-000000/progress.json) | `yolo9-s.063b4606.best` | 3 | `run-004` |
+| `dfine-s` | [2026-12-09-18-50-12-000000](../../../../outputs/workspace/detect/2026-12-09-18-50-12-000000/progress.json) | `dfine-s.7670b377.best` | 4 | `run-005` |
+| `rfdetr-s` | [2026-12-10-07-08-43-000000](../../../../outputs/workspace/detect/2026-12-10-07-08-43-000000/progress.json) | `rfdetr-s.a36bda31.best` | 5 | `run-007` |
 
 | 실행 폴더의 파일 | 선택 기준 | 용도 |
 |---|---|---|

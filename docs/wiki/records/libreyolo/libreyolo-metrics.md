@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.1.0"
+version: "0.1.1"
 tags: [metrics, libreyolo, yolox, coco, mlflow, training]
 phase: [1]
 sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-architecture.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/experiments/detection-v2-results.md"]
 created: 2026-12-07
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # LibreYOLO 학습 지표
@@ -167,7 +167,7 @@ run-003의 장당 추론 시간은 0.36 ms, 전체 검증 시간은 장당 27.8 
 
 ### 시스템 사용량과 학습 에폭 대조
 
-[이관한 YOLOX-S 실행의 자원 기록](../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/profiling/resources.jsonl)에서 첫 표본을 읽은 예시다.
+[이관한 YOLOX-S 실행의 자원 기록](../../../../outputs/workspace/detect/2026-12-08-15-11-23-000000/profiling/resources.jsonl)에서 첫 표본을 읽은 예시다.
 새 학습에서 시스템 지표 수집을 켰다면 [MLflow에서 사용량을 확인한다](../../specs/training/training-architecture.md#현재-학습-실행의-기록-형식).
 
 | 지표 | 첫 표본 | 확인할 내용 |

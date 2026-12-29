@@ -1,21 +1,25 @@
 ---
 type: plan
-version: "0.1.0"
+version: "0.1.1"
 status: 완료
 tags: [training, mlflow, dvc, hydra]
 phase: [1]
-sources: ["wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md"]
+sources: ["wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-06
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 학습 이름 규칙 2차 구현과 검증
 
-기존 학습을 찾으려면 [실행 색인](../../../../../outputs/runs/detect/experiments.csv)에서 모델과 데이터셋을 고른다.
+기존 학습을 찾으려면 [실행 색인](../../../../../outputs/workspace/detect/experiments.csv)에서 모델과 데이터셋을 고른다.
 같은 모델이 여러 번 나오면 `run_id`로 구분한다.
 데이터셋 이름이 바뀐 경우 [이전 이름 대응표](../../../records/datasets/dataset-migration-results.md)를 먼저 본다.
 [실행 입력 조회](../../../../../README.md#데이터셋과-과거-실행-찾기)에서 `original_path`와 `current_path`를 대조한다.
 번호로 폴더를 찾던 방식은 [2차 검증 이력](#2026-12-06-검증-기록)에 남겨 두었다.
+
+> [!note] 갱신됨 (2026-12-29)
+> 현재 경로와 [실험명](../../../specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)을 조회 절차에 반영했다.
+> 이전 실험명은 색인의 `recorded_experiment_name`에서 확인한다.
 
 > [!note] 갱신됨 (2026-12-20)
 > 이관 전 [ADR-0011](../../../specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md)의 번호와 현재 타임스탬프를 구분한다.
@@ -23,7 +27,7 @@ updated: 2026-12-24
 
 ## 실제 실행 기록 확인
 
-학습·스모크·추론·평가·비교의 루트는 `outputs/runs/detect/`다.
+학습·스모크·추론·평가·비교의 루트는 `outputs/workspace/detect/`다.
 [실행명 규칙](../../../specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 한국 시각으로 폴더를 만든다.
 
 ### 로컬에서 설정과 가중치 확인
@@ -38,12 +42,12 @@ updated: 2026-12-24
 로컬에 이 실행이 없으면 `R`에 색인에서 찾은 학습 폴더를 넣는다.
 
 ```bash
-R=outputs/runs/detect/2026-12-08-15-11-23-000000
+R=outputs/workspace/detect/2026-12-08-15-11-23-000000
 docker compose run --rm lab cat "$R/run.json"
 docker compose run --rm lab tail -n 1 "$R/progress.json"
 ```
 
-예시의 [마지막 행](../../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/progress.json)에는 `epoch=100`과 `best_epoch=90`이 있다.
+예시의 [마지막 행](../../../../../outputs/workspace/detect/2026-12-08-15-11-23-000000/progress.json)에는 `epoch=100`과 `best_epoch=90`이 있다.
 학습은 100에폭에서 끝났고 검증 최고점은 90에폭이었다.
 
 | 확인할 값 | 실행 폴더 안의 파일 |
@@ -75,16 +79,17 @@ docker compose run --rm lab tail -n 1 "$R/progress.json"
 
 ### MLflow에서 같은 실행 확인
 
-1. `run.json`의 `experiment_name`을 [로컬 MLflow](http://127.0.0.1:5000)에서 찾는다.
-   기존 혼합 학습 5건은 `detect-person-all-640_baseline`에 있다.
-2. Run Name과 폴더명, Run ID와 `mlflow.run_id`를 각각 대조한다.
-   `run_id`는 프로젝트가 부여한 별도 UUID다.
-3. 모델은 태그로 확인한다. 예를 들어 `tags.model = 'yolox-s'`로 검색한다.
+1. [실행별 위치](../../../../../outputs/reports/index.md#실행별-위치)에서 모델명 링크를 연다.
+   [자동 색인](../../../specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다)의 `mlflow_url`로도 연다.
+2. MLflow에서 직접 찾을 때는 `experiment_name`과 `mlflow_run_name`을 쓴다.
+   기존 혼합 학습 5건은 [train_mix-legacy](http://127.0.0.1:5000/#/experiments/9)에 있다.
+   Run Name의 첫 공백 앞 시각은 폴더명과 같다.
+3. MLflow Run ID와 `run.json`의 `mlflow.run_id`를 대조한다.
+   로컬 UUID인 `run_id`는 `local.run_id` 태그와 대조한다.
 4. `val/mAP50-95`는 학습 중 검증 지표다.
-   [별도 평가 지표](../../../specs/tracking/mlflow-tracking-spec.md#76-metrics)와 구분한다.
+   [별도 평가 지표](../../../specs/tracking/mlflow-tracking-spec.md#76-metrics)는 `eval_<데이터셋 약칭>`에서 찾는다.
 
-스모크와 단독 추론은 로컬에서만 확인한다.
-학습과 평가의 [기본 실험명](../../../specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)은 데이터셋과 연구 목적을 조합한다.
+스모크는 로컬에만 기록한다. 단독 추론은 기본으로 `infer_<데이터셋 약칭>`에 기록한다.
 
 ## 2026-12-06 검증 기록
 

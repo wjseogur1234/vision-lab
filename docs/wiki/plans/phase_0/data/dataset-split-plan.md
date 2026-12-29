@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.3.0"
+version: "0.3.1"
 status: 진행
 tags: [dataset, split, preprocessing, coco]
 phase: [0]
-sources: ["wiki/specs/data/raw-manifest.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "../configs/prep/build_coco.yaml"]
+sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/data/raw-manifest.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "../configs/prep/build_coco.yaml"]
 created: 2026-11-16
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 데이터셋 분할 계획 — AI Hub 101 Bbox와 110
@@ -545,7 +545,7 @@ data/processed/full/detect-person-all/
 - [x] 101은 장소별로 나눈다. 110은 촬영 묶음별로 나눈다.
 - [x] 클래스: 보행자 1개(`person`)로 정했다.
 - [x] 결과는 `data/processed/`, 중간 파일은 `data/interim/`에 둔다. 원본 해상도 이미지는 링크로 읽는다.
-  - 학습 결과는 `outputs/runs/`에 둔다. 기록 규격은 [mlflow-tracking-spec](../../../specs/tracking/mlflow-tracking-spec.md)을 따른다.
+  - 학습 작업 폴더는 `outputs/workspace/detect/<시각>/`에 둔다. 기록 규격은 [mlflow-tracking-spec](../../../specs/tracking/mlflow-tracking-spec.md)을 따른다.
 - [ ] `v2` 장소 배정 안(4.1절) 최종 검토와 고정.
   - 큰 장소 6곳 이상 조건(`min_locations=6`, `min_person_images=500`)과 `AY` 카메라 `train` 고정은 반영했다.
   - 부천 시내 인접 장소를 한 묶음으로 볼지 정한다(4.3절).

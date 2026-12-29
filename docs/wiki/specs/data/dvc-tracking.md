@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.1.1"
+version: "0.1.2"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "../data/registry/datasets.yaml", "../src/migrations/dataset_identity/restore_check.py", "wiki/records/datasets/dataset-migration-results.md"]
@@ -223,7 +223,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 
 ```bash
 docker compose run --rm lab sh -eu -c '
-  cd outputs/runs/detect
+  cd outputs/workspace/detect
   dvc checkout 2026-12-08-15-11-23-000000/weights/best-epoch-0100.pt.dvc \
     2026-12-08-21-29-38-000000/weights/best-epoch-0100.pt.dvc \
     2026-12-09-08-49-21-000000/weights/best-epoch-0100.pt.dvc \

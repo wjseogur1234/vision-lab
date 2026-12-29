@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.3.1"
+version: "0.4.1"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
-sources: ["wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../configs/train/train.yaml", "../configs/train/experiment/smoke.yaml"]
+sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/tracking/ssot-spec.md", "../src/tracking/layout.py", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../configs/train/train.yaml", "../configs/train/experiment/smoke.yaml"]
 created: 2026-11-26
 updated: 2026-12-29
 ---
@@ -497,7 +497,9 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 
 데이터 검사 전에 설정과 실행 로그를 저장한다.
 검사에서 실패한 실행의 상태는 `run.json`에서 확인한다.
-기본 설정은 MLflow에도 지표와 경량 아티팩트를 기록한다. 가중치는 로컬 `weights/`에 둔다. 스모크 학습은 로컬에만 기록한다.
+기본 학습은 MLflow에 지표와 로그를 게시한다.
+[게시 검증](../tracking/experiment-classification-log-design.md#실행-기록을-게시하는-순서)을 마친 파일은 작업 폴더에서 링크로 연다.
+가중치는 기본으로 로컬 `weights/`에 둔다. 스모크 학습은 로컬에만 기록한다.
 재개 지표는 같은 MLflow Run에 추가한다.
 [학습 실행 기록 설계](training-logging-design.md) · [아티팩트 규격](../tracking/mlflow-tracking-spec.md#53-artifacts)
 
@@ -578,7 +580,7 @@ mlflow:
 
 ### 10.3 experiment 이름과 tag
 
-- 기준선 학습은 `<dataset>_baseline`, 독립 평가는 `<dataset>_baseline-eval`에 기록한다.
+- 기준선 학습은 `train_<데이터셋 약칭>`, 독립 평가는 `eval_<데이터셋 약칭>`에 기록한다.
 - 스모크 학습은 로컬에만 기록한다. 재개하면 기존 실행 ID를 유지한다.
 - `dataset`, `dataset_source`, `purpose` 태그로 데이터와 목적을 구분한다.
 - 모델별 검색 예시는 `tags.model = 'yolox-s'`다.
