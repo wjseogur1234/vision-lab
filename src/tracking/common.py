@@ -15,7 +15,7 @@ from mlflow.data import dataset_source_registry
 from mlflow.data.meta_dataset import MetaDataset
 
 from tracking.config_diff import compute_config_diff, diff_tags, write_config_diff
-from tracking.layout import configuration
+from tracking.layout import configuration, experiment_tags
 from tracking.schema import (
     EXPERIMENT_KIND,
     REGISTERED_MODEL_NAME,
@@ -91,6 +91,7 @@ def ensure_experiment(tracking_uri: str | None, experiment_name: str, *, kind: s
         if kind not in {"train", "infer", "eval", "compare"}:
             raise ValueError(f"알 수 없는 실험 종류: {kind}")
         tags["kind"] = kind
+        tags.update(experiment_tags(experiment_name, kind))
     if tracking_uri:
         mlflow.set_tracking_uri(tracking_uri)
     client = mlflow.MlflowClient(tracking_uri=tracking_uri)
@@ -112,6 +113,9 @@ def ensure_experiment(tracking_uri: str | None, experiment_name: str, *, kind: s
         exp_id = existing.experiment_id
         if kind and existing.tags.get("kind") not in (None, kind):
             raise ValueError(f"기존 실험 종류와 다릅니다: {experiment_name}")
+        for key, value in tags.items():
+            if key.startswith("dataset.") and existing.tags.get(key) not in (None, value):
+                raise ValueError(f"기존 실험의 데이터셋 태그가 다릅니다: {experiment_name} / {key}")
         for key, value in tags.items():
             if existing.tags.get(key) != value:
                 client.set_experiment_tag(exp_id, key, value)

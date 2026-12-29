@@ -3,11 +3,12 @@
 import re
 import uuid
 from datetime import datetime, timedelta
+from functools import cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from tracking import run_identity
-from tracking.schema import OBJECTIVE_NAMES
+from utils.file_io import read_yaml
 
 KST = ZoneInfo("Asia/Seoul")
 STAMP = run_identity.STAMP
@@ -21,28 +22,84 @@ def token(value: object) -> str:
     return text
 
 
+# 숫자만 다른 분할이나 검수본도 서로 다른 릴리스다. 약칭은 실험 표시에만 쓴다.
+DATASET_ALIASES = {
+    "detect-person-all-640": "mix-legacy",
+    "multisource-person-long640-filtered-s2-v1": "mix-f1",
+    "aihub110-person-100k-long640-filtered-s2-v1": "110-f1",
+    "aihub110-person-100k-long640-reviewed-s2-v1": "110-r1",
+    "aihub110-person-100k-long640-reviewed-s2-v2": "110-r2",
+    "aihub110-person-100k-long640-reviewed-s3-v1": "110-r1-s3",
+    "aihub110-person-100k-long640-s2-v1": "110-640-s2",
+    "aihub110-person-100k-long640-s3-v1": "110-640-s3",
+    "aihub110-person-100k-s2-v1": "110-orig-s2",
+    "aihub110-person-100k-s3-v1": "110-orig-s3",
+    "aihub101-person-s2-location-v1": "101-s2",
+    "aihub101-person-s3-location-v1": "101-s3",
+}
+
+
+@cache
+def _release_names() -> tuple[dict, dict]:
+    """이전 데이터셋 이름과 버전 정보는 프로젝트 등록 목록에서 가져온다."""
+    if len(set(DATASET_ALIASES.values())) != len(DATASET_ALIASES):
+        raise ValueError("데이터셋 실험 약칭 중복")
+    names = {name: name for name in DATASET_ALIASES}
+    identities = {}
+    path = Path(__file__).resolve().parents[2] / "data/registry/datasets.yaml"
+    if path.is_file():
+        for row in read_yaml(path)["releases"]:
+            name = row.get("canonical_name")
+            if name not in DATASET_ALIASES or row["profile"] != "full" or row["status"] != "verified":
+                continue
+            identities[name] = row["identity"]
+            for ref in row["aliases"]:
+                if names.setdefault(ref, name) != name:
+                    raise ValueError(f"데이터셋 별칭 충돌: {ref}")
+    return names, identities
+
+
+def experiment_tags(name: str, kind: str) -> dict[str, str]:
+    """자동 실험명에 대응하는 고정 정보만 기록한다. 연구 목적은 Run마다 다르다."""
+    prefix = kind + "_"
+    if not name.startswith(prefix):
+        return {}
+    alias = name[len(prefix):]
+    dataset = next((ds for ds, short in DATASET_ALIASES.items() if short == alias), None)
+    if not dataset:
+        return {}
+    tags = {"dataset.alias": alias, "dataset.name": dataset}
+    _, identities = _release_names()
+    if identity := identities.get(dataset):
+        tags["dataset.version"] = f"v{identity['release']}"
+        for key in ("source", "variant", "resolution", "split_tag"):
+            if value := identity[key]:
+                if key == "resolution":
+                    value = str(value).removeprefix("long")
+                tags[f"dataset.{key}"] = value
+    return tags
+
+
 def experiment_name(
     config: dict, kind: str, *, dataset: str, model: str | None = None, role: str | None = None
 ) -> str:
-    """데이터셋과 연구 목적으로 묶는다. 이전 호출의 model과 role은 그룹을 나누지 않는다."""
+    """작업과 데이터셋으로 묶는다. 모델, 연구 목적과 평가 조건은 Run에 남긴다."""
     tracking = config.get("tracking") or {}
+    names, _ = _release_names()
     for explicit in (config.get("experiment_name"), tracking.get("experiment")):
         if explicit is not None and str(explicit).strip():
-            return str(explicit).strip()
+            custom = str(explicit).strip()
+            reserved = experiment_tags(custom, kind).get("dataset.name")
+            if reserved and names.get(token(dataset)) != reserved:
+                raise ValueError(f"다른 데이터셋의 실험명입니다: {custom}")
+            return custom
 
-    objective = tracking.get("experiment_objective") or config.get("experiment_objective")
-    if kind == "train":
-        purpose = config.get("purpose")
-        if purpose == "initial_baseline":
-            objective = "p2-init"
-        elif not objective:
-            objective = "baseline_train" if not purpose or purpose == "manual" else purpose
-    elif kind == "eval":
-        objective = objective or "baseline_eval"
-    else:
-        objective = kind
-    purpose_name = OBJECTIVE_NAMES.get(objective, objective)
-    result = f"{token(dataset)}_{token(purpose_name)}"
+    ref = token(dataset)
+    canonical = names.get(ref, ref)
+    alias = DATASET_ALIASES.get(canonical, canonical)
+    if canonical not in DATASET_ALIASES and alias in DATASET_ALIASES.values():
+        raise ValueError(f"예약된 실험 약칭입니다. 데이터셋 전체 이름을 사용하세요: {ref}")
+    result = f"{token(kind)}_{alias}"
     if len(result) > 200:
         raise ValueError(f"실험명이 너무 깁니다: {result}")
     return result

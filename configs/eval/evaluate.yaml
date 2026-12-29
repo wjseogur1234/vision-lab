@@ -31,7 +31,7 @@ tracking:
   experiment: null  # experiment_name 미지정 시 사용할 수동 실험명
   log_artifacts: true
   log_predictions: true  # MLflow에 예측과 판정을 게시해 FiftyOne과 공유한다
-  experiment_objective: baseline_eval  # <dataset>_baseline-eval
+  experiment_objective: baseline_eval  # Run의 연구 목적. 기본 실험명은 eval_<데이터셋 약칭>
   change_target: none
   change_method: pretrained
   change_scope: single

@@ -5,7 +5,7 @@ defaults:
 
 task: detect
 kind: compare
-experiment_name: null  # 기본값 <dataset>_compare
+experiment_name: null  # 기본값 compare_<데이터셋 약칭>
 run_a: ???
 run_b: ???
 dataset:
