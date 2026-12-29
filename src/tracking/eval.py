@@ -9,7 +9,7 @@ import mlflow
 from mlflow.data.meta_dataset import MetaDataset
 from mlflow.entities import LoggedModelInput
 
-from tracking import common, layout, rundir
+from tracking import common, layout, run_archive, rundir
 from tracking.schema import (
     ALLOWED_CHANGE_TARGETS,
     ALLOWED_EXPERIMENT_STATUS,
@@ -373,7 +373,7 @@ def log_evaluation_run(
         # 모델 생성·등록 뒤 확정된 ID까지 아티팩트에 포함한다.
         if record.get("schema_version") == 2:
             rundir.write_record(Path(run_dir), record)
-        if log_artifacts:
+        if log_artifacts and not run_archive.managed(Path(run_dir), tracking_uri):
             _log_eval_artifacts(Path(run_dir))
         mlflow.end_run(status=status)
 
@@ -523,7 +523,7 @@ def log_comparison(
             for section in ("coco", "fixed", "latency")
             for metric, v in comparison.get(section, {}).items() if v["delta"] is not None
         })
-        if log_artifacts:
+        if log_artifacts and not run_archive.managed(run, uri):
             mlflow.log_artifact(str(run / "metrics.json"))
 
 

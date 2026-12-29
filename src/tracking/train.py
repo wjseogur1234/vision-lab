@@ -8,7 +8,7 @@ import mlflow
 from libreyolo.training import MLflowLogger
 from libreyolo.training.loggers.base import epoch_metrics
 
-from tracking import common, layout, rundir
+from tracking import common, layout, run_archive, rundir
 from tracking.progress import compact_exports, sync_progress, validation_metrics
 from tracking.schema import format_logged_model_name, none_if_empty
 from utils.file_io import sha256_file
@@ -93,6 +93,8 @@ class TaggedMLflowLogger(MLflowLogger):
         if self._run_active and self.dataset_info is not None:
             self._log_training_datasets()
         if self._run_active and self.log_artifacts:
+            if run_archive.managed(Path(event.save_dir), self.tracking_uri):
+                return  # 종료 후 확정된 설정과 지표를 한 번에 게시한다.
             if self.config is not None:
                 mlflow.log_dict(self.config, "config.yaml")
             save_dir = Path(event.save_dir)
@@ -169,7 +171,7 @@ class TaggedMLflowLogger(MLflowLogger):
                 sync_progress(save_dir)
                 compact_exports(save_dir)
                 metrics_path = save_dir / "progress.json"
-            if metrics_path.is_file():
+            if metrics_path.is_file() and not run_archive.managed(save_dir, self.tracking_uri):
                 mlflow.log_artifact(str(metrics_path))
             if self.log_checkpoints and best_path.is_file():
                 mlflow.log_artifact(str(best_path), artifact_path="checkpoints")
@@ -178,7 +180,7 @@ class TaggedMLflowLogger(MLflowLogger):
                 tags = self.model_info.setdefault("tags", {})
                 tags["model.weights_sha256"] = sha256_file(best_path)
             self._log_external_model()
-        if self.resume_run_id is None:
+        if self.resume_run_id is None and not run_archive.managed(save_dir, self.tracking_uri):
             # 기본 로거가 같은 best.pt를 아티팩트 루트에 한 번 더 올리지 않도록 한다.
             enabled = self.log_checkpoints
             try:
@@ -192,7 +194,7 @@ class TaggedMLflowLogger(MLflowLogger):
 
     def upload_final_artifacts(self, run_id: str, run_dir: Path) -> None:
         """학습기 종료 후 확정된 파일을 원래 Run에 올린다."""
-        if not self.log_artifacts:
+        if not self.log_artifacts or run_archive.managed(run_dir, self.tracking_uri):
             return
         client = mlflow.MlflowClient(tracking_uri=self.tracking_uri)
         client.log_artifact(run_id, str(run_dir / "run.json"))

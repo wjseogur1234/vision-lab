@@ -38,11 +38,11 @@ weights/?*
 # 실행별 최고점과 종료본의 DVC 포인터만 Git으로 관리한다.
 outputs/**/?*
 !outputs/.gitkeep
-!outputs/runs/
-!outputs/runs/detect/
-!outputs/runs/detect/????-??-??-??-??-??-??????/
-!outputs/runs/detect/*/weights/
-!outputs/runs/detect/*/weights/last-epoch-*.pt.dvc
-!outputs/runs/detect/*/weights/best-epoch-*.pt.dvc
+!outputs/workspace/
+!outputs/workspace/detect/
+!outputs/workspace/detect/????-??-??-??-??-??-??????/
+!outputs/workspace/detect/*/weights/
+!outputs/workspace/detect/*/weights/last-epoch-*.pt.dvc
+!outputs/workspace/detect/*/weights/best-epoch-*.pt.dvc
 mlruns/
 mlflow.db

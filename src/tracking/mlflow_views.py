@@ -6,14 +6,15 @@ import logging
 import os
 import re
 from collections import Counter, defaultdict
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
 from mlflow import MlflowClient
 
-from tracking import common, layout, rundir
+from tracking import common, layout, run_archive, rundir
+from tracking.run_identity import browser_url, run_route
 from utils.file_io import read_json, read_yaml, sha256_file
 
 logger = logging.getLogger(__name__)
@@ -38,16 +39,9 @@ def experiments_route(ids) -> str:
     return f"#/compare-experiments/s?experiments={value}"
 
 
-def browser_url(uri: str, route: str) -> str:
-    """Compose에서 사용하는 내부 주소를 호스트에서 열 수 있는 주소로 바꾼다."""
-    if uri.rstrip("/") == "http://mlflow:5000":
-        uri = "http://127.0.0.1:5000"
-    return f"{uri.rstrip('/')}/{route}"
-
-
 def _route(record: dict) -> str:
     tracking = record["mlflow"]
-    return f"#/experiments/{tracking['experiment_id']}/runs/{tracking['run_id']}"
+    return run_route(tracking["experiment_id"], tracking["run_id"])
 
 
 def _sources(record):
@@ -157,10 +151,22 @@ def _description(old, record, home, files, related, *, log_artifacts):
 def _records(root):
     entries = []
     for path in sorted(root.glob("*/run.json")):
-        if path.is_symlink() or path.parent.is_symlink():
+        if path.parent.is_symlink():
+            continue
+        if path.is_symlink() and (
+            root.resolve() != run_archive.ROOT.resolve()
+            or not path.resolve().is_relative_to(run_archive.STORE.resolve())
+        ):
             continue
         record = read_json(path)
         tracking = record.get("mlflow") or {}
+        if path.is_symlink():
+            eid, mid = tracking["experiment_id"], tracking["run_id"]
+            expected = run_archive.location(
+                run_archive.STORE, eid, mid, f"mlflow-artifacts:/{eid}/{mid}/artifacts"
+            )
+            if path.resolve() != expected.absolute() / "run.json":
+                raise ValueError(f"잘못된 MLflow 실행 링크: {path}")
         if (record.get("schema_version") != 2 or record.get("kind") not in RESULTS
                 or record.get("status") not in ("completed", "failed", "cancelled")
                 or not tracking.get("run_id") or not tracking.get("experiment_id")):
@@ -184,6 +190,17 @@ def _checked_run(client, record):
             or tags.get("kind") != record["kind"]):
         raise ValueError(f"MLflow 실행 정보 불일치: {record['run_name']}")
     return run
+
+
+def _sync_workspace_tags(client, run, folder, *, apply):
+    """기존 이관 경로와 정확히 일치하는 태그만 갱신한다. 원본 기록은 유지한다."""
+    old = f"outputs/runs/detect/{folder.name}"
+    current = (run_archive.ROOT / folder.name).as_posix()
+    keys = [key for key in ("local.run_dir", "run_dir") if run.data.tags.get(key) == old]
+    if apply:
+        for key in keys:
+            client.set_tag(run.info.run_id, key, current)
+    return len(keys)
 
 
 def _options(folder):
@@ -232,7 +249,19 @@ def publish(root, uri, *, apply=False, include_raw=False, current=None, options=
             mid = run.info.run_id
             available = {f.path for f in client.list_artifacts(mid) if not f.is_dir}
             cfg = options if uid == current and options is not None else _options(folder)
-            if not current or uid == current:
+            managed = run_archive.managed(folder, uri)
+            upload = not current or uid == current
+            if managed and upload and cfg.get("log_artifacts", True) and cfg.get("kind") != "none":
+                with nullcontext() if current else rundir.lock(folder):
+                    count, files = run_archive.archive(
+                        client, run, folder, apply=apply, options=cfg, include_raw=include_raw,
+                    )
+                if count:
+                    counts["files"] += count
+                available.update(files)
+                if changed := _sync_workspace_tags(client, run, folder, apply=apply):
+                    counts["paths"] += changed
+            elif upload:
                 for path in _files(folder, record, cfg, include_raw):
                     if path.name in available and not (current and _refresh(record, path)):
                         continue
@@ -260,6 +289,11 @@ def publish(root, uri, *, apply=False, include_raw=False, current=None, options=
                 if apply:
                     client.set_tag(mid, NOTE, note)
                 counts["notes"] += 1
+        if apply and uri == run_archive.URI and root.resolve() == run_archive.ROOT.resolve():
+            # run.json 저장 시점에는 아직 게시 전이다. 링크가 생긴 뒤 UI 정보를 반영한다.
+            from tracking.run_index import refresh_index
+
+            refresh_index(root)
         return home, counts
     finally:
         os.close(fd)

@@ -20,7 +20,7 @@ comparison:
   sample_metric: f1
   max_improved: 10
   max_degraded: 10
-output_root: outputs/runs/${task}
+output_root: outputs/workspace/${task}
 tracking:
   kind: mlflow
   experiment: null

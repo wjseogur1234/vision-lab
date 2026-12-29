@@ -18,7 +18,6 @@ logger = logging.getLogger("fiftyone_review")
 
 DATASET_DIR = Path("/dataset")
 AUDIT_DIR = Path("/audit")
-EVAL_DIR = Path("/eval")
 
 
 # 검수표의 image_id는 이 110 train에만 대응한다.

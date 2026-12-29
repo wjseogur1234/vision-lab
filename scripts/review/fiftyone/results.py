@@ -4,6 +4,7 @@ Attaches per-model TP/FP/FN validation results to the review dataset.
 import os
 from collections import defaultdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import fiftyone.core.fields as fof
 import fiftyone.core.labels as fol
@@ -11,7 +12,6 @@ import fiftyone.core.utils as fou
 from common import (
     DATASET_DIR,
     EVAL_DATASET,
-    EVAL_DIR,
     IMAGE_DIR,
     RESULT_COLORS,
     SPLIT_SIZES,
@@ -31,6 +31,7 @@ from review_results import (
     review_release,
     review_rows,
 )
+from run_catalog import project_review
 
 
 def _check_names(dataset, previous, names):
@@ -110,9 +111,9 @@ def _evaluation_views(dataset, val_view, version, legacy):
         _save_view(dataset, names[result], subset, version, legacy=old, color=color)
 
 
-def _comparison_views(dataset, val_view, sample_ids, release=None):
+def _comparison_views(dataset, val_view, sample_ids, root, release=None):
     for version, fields, groups in comparison_selections(
-        EVAL_DIR, EVAL_DATASET, VAL_HASH, dataset.info.get("evaluations", {}), release=release,
+        root, EVAL_DATASET, VAL_HASH, dataset.info.get("evaluations", {}), release=release,
     ):
         uid = version["run_id"]
         records = dataset.info.get("comparisons", {})
@@ -133,13 +134,19 @@ def _comparison_views(dataset, val_view, sample_ids, release=None):
 
 
 def import_results(dataset, release=None):
-    """Attach only matching results, keeping saved fields when local runs are removed."""
-    if not EVAL_DIR.is_dir():
-        raise FileNotFoundError(f"Missing evaluation mount: {EVAL_DIR}")
+    """MLflow가 게시한 평가를 읽고 임시 링크만 제거한다."""
+    uri = os.environ["MLFLOW_TRACKING_URI"]
+    with TemporaryDirectory(prefix="review-") as temporary:
+        root = Path(temporary)
+        project_review(root, uri, Path("/mlflow-artifacts"))
+        _import_results(dataset, root, release)
+
+
+def _import_results(dataset, root, release):
     release = review_release(release, Path("/registry/run-inputs.csv"))
     selected = [s.strip() for s in os.getenv("REVIEW_RUNS", "").split(",") if s.strip()]
     runs = find_review_runs(
-        EVAL_DIR, EVAL_DATASET, VAL_HASH, SPLIT_SIZES["val"], selected, release=release,
+        root, EVAL_DATASET, VAL_HASH, SPLIT_SIZES["val"], selected, release=release,
     )
     tracking = {
         **dataset.info.get("run_tracking", {}),
@@ -152,13 +159,15 @@ def import_results(dataset, release=None):
         dataset.info["run_tracking"] = tracking
         dataset.save()
     if not runs:
-        logger.info("No matching local validation results for %s", EVAL_DATASET)
+        logger.info("No matching MLflow validation results for %s", EVAL_DATASET)
         return
 
     images, annotations = _load_val_annotations()
     val_view = dataset.match(F("split") == "val")
     sample_ids = _get_val_sample_ids(val_view, images)
-    for run_dir in runs.values():
+    logger.info("MLflow · %d matching validation runs for %s", len(runs), EVAL_DATASET)
+    for index, run_dir in enumerate(runs.values(), start=1):
+        logger.info("MLflow · %d/%d %s", index, len(runs), run_dir.name)
         record, expected = _load_eval_run(run_dir, release)
         uid = record["id"]
         key = "eval_" + uid[:8]
@@ -191,7 +200,7 @@ def import_results(dataset, release=None):
             dataset.info["evaluations"] = {**versions, key: version}
             dataset.save()
 
-    _comparison_views(dataset, val_view, sample_ids, release)
+    _comparison_views(dataset, val_view, sample_ids, root, release)
 
 
 def _load_val_annotations():

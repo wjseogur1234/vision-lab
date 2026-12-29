@@ -11,9 +11,9 @@ meta:
   role: finetuned
   source:
     run_id: ac01bdb4-d9cb-490c-9e0e-6421dfdf79f9
-    run_dir: outputs/runs/detect/2026-12-08-15-11-23-000000
+    run_dir: outputs/workspace/detect/2026-12-08-15-11-23-000000
     checkpoint: weights/last.pt  # 50에폭 당시 실행 내 경로. 보관본은 preserved_path에 있다.
-    preserved_path: outputs/runs/detect/2026-12-08-15-11-23-000000/weights/last-epoch-0050.pt
+    preserved_path: outputs/workspace/detect/2026-12-08-15-11-23-000000/weights/last-epoch-0050.pt
     checkpoint_epoch_index: 49
     is_ema_weights: true
     sha256: ddabcb4460aeb7d3a1565d72fd220c1636ef93cf0cb8646fa04a177e21d48207

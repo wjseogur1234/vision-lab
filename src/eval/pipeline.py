@@ -74,7 +74,9 @@ def _evaluation_directory(
 ) -> Path:
     """재사용하는 원본의 예측과 설정은 수정하지 않는다."""
     if config.get("run_dir"):
-        source = Path(config["run_dir"])
+        from tracking.run_catalog import resolve
+
+        source = resolve(config["run_dir"])
         if not source.is_dir():
             raise FileNotFoundError(f"평가 실행 폴더가 없습니다: {source}")
         previous = rundir.read_record(source)

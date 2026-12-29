@@ -6,7 +6,7 @@ defaults:
 dataset_scope: full
 dataset: multisource-person-long640-filtered-s2-v1
 dataset_dir: data/processed/${dataset_scope}/${dataset}
-output_dir: outputs/data/val/${dataset}
+output_dir: outputs/fiftyone/audit/val/${dataset}
 splits: [train, val]
 overwrite: false
 check_image_decode: true

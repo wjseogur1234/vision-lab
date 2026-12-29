@@ -11,9 +11,9 @@ meta:
   role: finetuned
   source:
     run_id: ac01bdb4-d9cb-490c-9e0e-6421dfdf79f9
-    run_dir: outputs/runs/detect/2026-12-08-15-11-23-000000
+    run_dir: outputs/workspace/detect/2026-12-08-15-11-23-000000
     checkpoint: weights/best.pt
-    preserved_path: outputs/runs/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0050.pt
+    preserved_path: outputs/workspace/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0050.pt
     checkpoint_epoch_index: 39
     is_ema_weights: true
     sha256: 2e1f5ef2d4447bbcb1044993ad60b9ff1335f267377e4071f5857bfa0a734a2c

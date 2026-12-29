@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from tracking import common, layout, provenance, rundir
+from tracking import common, layout, provenance, run_catalog, rundir
 from tracking.config_diff import differing_keys
 from utils.file_io import read_jsonl, read_yaml
 
@@ -237,7 +237,11 @@ def check_files(run_dir: Path) -> None:
 
 
 def check_location(record: dict, rel_path: str) -> None:
-    if record.get("run_dir") != rel_path:
+    saved = record.get("run_dir")
+    if saved != rel_path and not (
+        isinstance(saved, str) and saved.startswith("outputs/runs/")
+        and rel_path == "outputs/workspace/" + saved.removeprefix("outputs/runs/")
+    ):
         raise ValueError(
             f"실행 폴더가 저장된 경로와 다릅니다: {record.get('run_dir')} → {rel_path}"
         )
@@ -319,7 +323,7 @@ def prepare(folder: str, overrides: list[str], repo_dir: Path) -> Iterator[Resum
             values = check_overrides(overrides)
             if not isinstance(folder, str) or not folder.strip():
                 raise TypeError("resume에는 실행 폴더 경로를 지정하세요.")
-            run_dir = (repo_dir / folder).resolve()
+            run_dir = (repo_dir / run_catalog.resolve(folder)).resolve()
             locks.enter_context(rundir.lock(run_dir))
             state = _load_state(run_dir, repo_dir, values)
         except Exception as error:

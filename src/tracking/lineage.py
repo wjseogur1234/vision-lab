@@ -1,6 +1,7 @@
 """실행 UUID로 학습, 평가, 비교를 연결하는 Markdown 색인."""
 
 from collections import Counter, defaultdict
+from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
@@ -8,7 +9,8 @@ from tracking import layout
 
 
 def _text(value):
-    return " ".join(str(value or "—").split()).replace("|", "&#124;")
+    text = escape(" ".join(str(value or "—").split()), quote=False)
+    return text.replace("|", "&#124;").replace("[", "&#91;").replace("]", "&#93;")
 
 
 def _links(root, row):
@@ -16,8 +18,10 @@ def _links(root, row):
     folder = record.parent
     if folder.name == "metadata":
         folder = folder.parent
-    prefix = "../runs/detect/"
+    prefix = f"../{root.parent.name}/detect/"
     links = [f"[{_text(row['run_name'])}]({prefix}{quote(record.as_posix())})"]
+    if row.get("mlflow_url"):
+        links.append(f"[MLflow]({row['mlflow_url']})")
     run = root / folder
     results = layout.evaluation(run)
     for label, path in (
@@ -31,6 +35,32 @@ def _links(root, row):
         if path.is_file():
             links.append(f"[{label}]({prefix}{quote(path.relative_to(root).as_posix())})")
     return " · ".join(links)
+
+
+def render_runs(root: Path, entries: list[dict]) -> list[str]:
+    """모든 실행을 한 행씩 표시한다. 이름을 바꿔도 MLflow 링크는 ID를 따른다."""
+    lines = [
+        "", "## 실행별 위치", "",
+        "시각은 로컬 실행 기록을, 모델명은 MLflow 실행을 엽니다.",
+        ("[FiftyOne](http://127.0.0.1:5151)의 Saved Views에서 검색어를 찾으세요. "
+         "검색어는 검수 후보에 표시되며 가져오기 여부는 앱에서 확인합니다."), "",
+        "| 시각 · run.json | 종류 | 모델 · MLflow | 데이터셋 / 분할 | 상태 | FiftyOne 검색어 |",
+        "|---|---|---|---|---|---|",
+    ]
+    for row in reversed(entries):
+        stamp = _text(row["run_name"])
+        path = f"../{root.parent.name}/detect/{quote(row['record'])}"
+        model = _text(row["model"])
+        if url := row.get("mlflow_url"):
+            title = (row.get("mlflow_run_name") or "").removeprefix(stamp + " ")
+            label = _text(title or row["model"] or "MLflow")
+            model = f"[{label}]({url})"
+        lines.append(
+            f"| [{stamp}]({path}) | {_text(row['kind'])} | {model} | "
+            f"{_text(row['dataset'])} / {_text(row['splits'])} | {_text(row['status'])} | "
+            f"{_text(row.get('fiftyone_search'))} |"
+        )
+    return lines
 
 
 def render_lineage(root: Path, entries: list[dict]) -> str:
@@ -66,8 +96,8 @@ def render_lineage(root: Path, entries: list[dict]) -> str:
     lines = [
         "# 학습 → 평가 → 비교", "",
         (
-            "[평가 보고서](index.md) · [전체 실행](../runs/detect/experiments.csv) · "
-            "[연구 기록](../runs/detect/EXPERIMENTS.md)"
+            f"[평가 보고서](index.md) · [전체 실행](../{root.parent.name}/detect/experiments.csv) · "
+            f"[연구 기록](../{root.parent.name}/detect/EXPERIMENTS.md)"
         ), "",
         f"학습 {len(trains)}건 · 평가 {sum(map(len, groups.values()))}건 · 비교 {len(pairs)}건", "",
         "시각을 누르면 실행 기록이 열립니다. 비교 열의 A와 B는 평가의 입력 순서입니다.", "",

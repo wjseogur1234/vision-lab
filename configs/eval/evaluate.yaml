@@ -1,4 +1,4 @@
-# python scripts/eval/evaluate.py run_dir=outputs/runs/detect/<timestamp> ...
+# python scripts/eval/evaluate.py run_dir=outputs/workspace/detect/<timestamp> ...
 # run_dir=null이면 추론부터 실행한다.
 defaults:
   - /../common@_here_
@@ -30,7 +30,7 @@ tracking:
   uri: http://mlflow:5000
   experiment: null  # experiment_name 미지정 시 사용할 수동 실험명
   log_artifacts: true
-  log_predictions: false  # 대용량 predictions.json과 matches.jsonl은 선택해서 업로드
+  log_predictions: true  # MLflow에 예측과 판정을 게시해 FiftyOne과 공유한다
   experiment_objective: baseline_eval  # <dataset>_baseline-eval
   change_target: none
   change_method: pretrained

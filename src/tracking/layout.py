@@ -6,20 +6,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from tracking import run_identity
 from tracking.schema import OBJECTIVE_NAMES
 
 KST = ZoneInfo("Asia/Seoul")
-STAMP = "%Y-%m-%d-%H-%M-%S-%f"
-
-
-def mlflow_run_name(stamp: str, model_id: str, other: str | None = None) -> str:
-    """실행 폴더명 전체와 모델 키를 표시한다. 비교는 A, B 순서를 지킨다."""
-    if datetime.strptime(stamp, STAMP).strftime(STAMP) != stamp:
-        raise ValueError(f"실행 폴더 시각 형식 오류: {stamp}")
-    models = [model_id] if other is None else [model_id, other]
-    if any(not model or not model.strip() for model in models):
-        raise ValueError("표시할 모델 ID가 필요합니다.")
-    return stamp + " " + " vs ".join(model.strip().replace(".", "-") for model in models)
+STAMP = run_identity.STAMP
+mlflow_run_name = run_identity.mlflow_run_name
 
 
 def token(value: object) -> str:

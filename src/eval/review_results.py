@@ -3,10 +3,15 @@
 import csv
 import hashlib
 import json
-from datetime import datetime
 from pathlib import Path
 
-_TIMESTAMP = "%Y-%m-%d-%H-%M-%S-%f"
+from tracking.run_identity import (
+    REVIEW_ROLES,
+    REVIEW_THRESHOLDS,
+    mlflow_run_name,
+    review_prefix,
+    valid_stamp,
+)
 
 
 def result_dir(run: Path) -> Path:
@@ -27,10 +32,8 @@ def review_record(path: Path) -> dict:
 def view_identity(run: Path, record: dict) -> dict:
     """Keep the original run identity, independent of the time of import."""
     stamp = record.get("run_name", run.name)
-    try:
-        when = datetime.strptime(stamp, _TIMESTAMP)
-    except (TypeError, ValueError) as error:
-        raise ValueError(f"Invalid review timestamp: {stamp}") from error
+    if not valid_stamp(stamp) or stamp != run.name:
+        raise ValueError(f"Inconsistent review timestamp: {stamp} / {run.name}")
     # 이전 시각 단독 표기와 날짜만 붙인 모델명도 읽는다.
     sources = record.get("source_models") or {}
     models = [sources.get(side, {}).get("model_id") for side in ("run_a", "run_b")] if (
@@ -38,13 +41,9 @@ def view_identity(run: Path, record: dict) -> dict:
     ) else [record.get("model_id")]
     titles = {None, stamp}
     if all(models):
-        label = " vs ".join(m.strip().replace(".", "-") for m in models)
-        titles.update((f"{when.date()} {label}", f"{stamp} {label}"))
-    if (
-        stamp != when.strftime(_TIMESTAMP)
-        or stamp != run.name
-        or record.get("mlflow_run_name") not in titles
-    ):
+        title = mlflow_run_name(stamp, *models)
+        titles.update((title, stamp[:10] + title[len(stamp):]))
+    if record.get("mlflow_run_name") not in titles:
         raise ValueError(f"Inconsistent review timestamp: {stamp} / {run.name}")
     return {
         "run_id": record.get("run_id") or record["id"],
@@ -57,7 +56,7 @@ def view_identity(run: Path, record: dict) -> dict:
 def evaluation_metadata(run: Path, record: dict, fixed: dict) -> dict:
     """Map display names back to the model and the UUID-based sample fields."""
     identity = view_identity(run, record)
-    stamp = identity["run_name"]
+    prefix = review_prefix("eval", identity["run_name"])
     short = identity["run_id"][:8]
     return {
         **identity,
@@ -69,8 +68,8 @@ def evaluation_metadata(run: Path, record: dict, fixed: dict) -> dict:
         "conf": fixed["conf"],
         "iou": fixed["iou"],
         "views": {
-            "all": f"eval-{stamp}",
-            **{key: f"eval-{stamp}-{key}" for key in ("tp", "fp", "fn")},
+            "all": prefix,
+            **{key: f"{prefix}-{key}" for key in ("tp", "fp", "fn")},
         },
     }
 
@@ -133,6 +132,8 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
         if record.get("kind", record.get("run_kind", "eval")) != "eval":
             continue
         keys = {str(run.relative_to(root)), record.get("id", "")}
+        if mid := (record.get("mlflow") or {}).get("run_id"):
+            keys.add(mid)
         if path.parent == run:
             keys.add(run.name.split("__", 1)[0])
         if selected and not selected.intersection(keys):
@@ -140,7 +141,7 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
         if (
             not matches_release(record, dataset, release)
             or record.get("split") != "val"
-            or record.get("role") not in ("finetuned", "initial_baseline", "candidate", "current_best")
+            or record.get("role") not in REVIEW_ROLES
             or record.get("status") != "completed"
             or record.get("experiment_status") == "invalid"
             or record.get("annotation_sha256") != val_hash
@@ -151,7 +152,7 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
             raise ValueError(f"검수용 평가 지표 해시 불일치: {run}")
         metrics = json.loads(raw)
         fixed = metrics["fixed"]
-        if (fixed["conf"], fixed["iou"]) != (0.25, 0.5):
+        if (fixed["conf"], fixed["iou"]) != REVIEW_THRESHOLDS:
             continue
         if metrics["counts"]["images"] != size or any(
             metrics["conditions"].get(key) != record.get(key)
@@ -230,12 +231,12 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
             if not ranked:
                 continue
             identity = view_identity(path.parent, record)
-            stamp = identity["run_name"]
+            prefix = review_prefix("compare", identity["run_name"])
             metadata = {
                 **identity,
                 "comparison_sha256": record["comparison_sha256"],
                 "sources": sources,
-                "views": {key: f"compare-{stamp}-{key}" for key in ranked},
+                "views": {key: f"{prefix}-{key}" for key in ranked},
             }
             yield metadata, fields, ranked
 

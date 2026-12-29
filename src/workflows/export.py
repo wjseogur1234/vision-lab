@@ -142,7 +142,7 @@ def run_export(config: dict, repo: Path) -> dict:
         record, checkpoint, variant=config["variant"], include_batch=config["include_batch"]
     )
     folder = (repo / config["output_dir"]).resolve()
-    for protected in ("weights", "data", "outputs/runs", "outputs/mlflow", ".dvc"):
+    for protected in ("weights", "data", "outputs/runs", "outputs/workspace", "outputs/mlflow", ".dvc"):
         if folder.is_relative_to((repo / protected).resolve()):
             raise ValueError(f"내보내기 경로를 변경하세요. 보호 대상 폴더입니다: {folder}")
     target = folder / filename

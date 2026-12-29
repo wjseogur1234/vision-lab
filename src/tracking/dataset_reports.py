@@ -12,7 +12,7 @@ from tempfile import NamedTemporaryFile
 from urllib.parse import quote
 
 from tracking import layout
-from tracking.lineage import render_lineage
+from tracking.lineage import render_lineage, render_runs
 from utils.file_io import read_csv, read_json, sha256_file
 
 logger = logging.getLogger(__name__)
@@ -138,10 +138,6 @@ def _result(root, folder, entry):
             row.update({key: timing.get(key) for key in ("mean_ms", "p95_ms")})
         except (OSError, ValueError, AttributeError):
             logger.warning("지연 시간 누락 %s", latency)
-    tracking = info.get("mlflow") or {}
-    if tracking.get("experiment_id") and tracking.get("run_id"):
-        row["mlflow"] = (f"http://127.0.0.1:5000/#/experiments/{tracking['experiment_id']}"
-                         f"/runs/{tracking['run_id']}")
     return row
 
 
@@ -150,8 +146,8 @@ def _links(row):
     if row["report_status"] == "completed":
         links.append(_link("지표", row["metrics"]))
         links.extend(row.get("charts", []))
-        if row.get("mlflow"):
-            links.append(f"[MLflow]({row['mlflow']})")
+        if row.get("mlflow_url"):
+            links.append(f"[MLflow]({row['mlflow_url']})")
     return " · ".join(links)
 
 
@@ -275,8 +271,8 @@ def publish_reports(root: Path, entries: list[dict]) -> None:
             continue
         datasets[name].append(_result(root, folder, entry))
 
-    index = ["# 보행자 검출 정량 평가 색인", "",
-             ("[학습 → 평가 → 비교](lineage.md) · [전체 실행](../runs/detect/experiments.csv) · "
+    index = ["# 보행자 검출 실험 색인", "",
+             (f"[학습 → 평가 → 비교](lineage.md) · [전체 실행](../{root.parent.name}/detect/experiments.csv) · "
              "[데이터셋별 정량 평가 결과 (AP50 및 AP50–95)](cross-dataset/generalization.csv)"), "",
              "검증 지표와 조건별 성능은 정량 평가 결과입니다. 검수 사례는 정성 평가에 사용할 자료입니다.", "",
              "평가와 비교는 집계 가능한 완료 건수입니다. 진행 중인 실행은 각 표에서 확인하세요.",
@@ -333,4 +329,5 @@ def publish_reports(root: Path, entries: list[dict]) -> None:
              "kind", "run_name", "report_status"), refs,
         ))
         index.extend(["", "[릴리스별 실행 조회](dataset-inputs.csv)"])
+    index.extend(render_runs(root, entries))
     _publish(reports / "index.md", "\n".join(index) + "\n")

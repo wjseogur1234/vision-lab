@@ -7,7 +7,7 @@ from data.execution import evaluation_input
 from data.registry import Registry
 from eval import slices as eval_slices
 from eval.detection_comparison import compare_images, verified_rows
-from tracking import layout, mlflow_views, provenance, rundir, session
+from tracking import layout, mlflow_views, provenance, run_catalog, rundir, session
 from tracking.eval import log_comparison
 from tracking.schema import BEST_CONF_KEYS, COCO_KEYS, FIXED_KEYS, LATENCY_KEYS, NEGATIVE_KEYS
 from utils.file_io import read_json, sha256_file, write_csv, write_json, write_yaml
@@ -246,7 +246,7 @@ def compare_runs(
     run_b_dir: Path,
     *,
     dataset_dir: Path,
-    output_root: Path = Path("outputs/runs/detect"),
+    output_root: Path = Path("outputs/workspace/detect"),
     split: str | None = None,
     conf_fixed: float = 0.25,
     iou_match: float = 0.50,
@@ -256,7 +256,7 @@ def compare_runs(
     overrides: list[str] | None = None,
 ) -> Path:
     """독립적으로 완료한 평가 A와 B를 검증하고 B − A를 새 실행에 쓴다."""
-    run_a_dir, run_b_dir = Path(run_a_dir), Path(run_b_dir)
+    run_a_dir, run_b_dir = run_catalog.resolve(run_a_dir), run_catalog.resolve(run_b_dir)
     info_a, metrics_a, lat_a = load_completed_run(run_a_dir)
     info_b, metrics_b, lat_b = load_completed_run(run_b_dir)
     if info_a["run_id"] == info_b["run_id"]:

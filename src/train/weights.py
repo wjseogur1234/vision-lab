@@ -26,7 +26,10 @@ _PUBLISHED = {
 def _saved_last(repo: Path, model: str) -> Path:
     """이전 50에폭 종료본은 학습 실행의 DVC 포인터와 대조한다."""
     candidates = []
-    for pointer in (repo / "outputs/runs/detect").glob("*/weights/last-epoch-0050.pt.dvc"):
+    root = repo / "outputs/workspace/detect"
+    if not root.is_dir():
+        root = repo / "outputs/runs/detect"
+    for pointer in root.glob("*/weights/last-epoch-0050.pt.dvc"):
         meta = read_yaml(pointer)["meta"]
         if meta["architecture"] == model and meta["role"] == "finetuned":
             candidates.append((pointer.with_suffix(""), meta["source"]["sha256"]))

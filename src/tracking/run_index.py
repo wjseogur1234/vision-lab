@@ -6,9 +6,106 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from tracking import run_archive, run_catalog
 from tracking.layout import metadata
+from tracking.run_identity import (
+    REVIEW_ROLES,
+    REVIEW_THRESHOLDS,
+    browser_url,
+    review_prefix,
+    run_route,
+    valid_stamp,
+)
 from tracking.run_inputs import checked_inputs, load_inputs
-from utils.file_io import read_json, write_csv
+from utils.file_io import read_json, read_yaml, write_csv
+
+logger = logging.getLogger(__name__)
+
+
+def _review_uid(repo: Path) -> str | None:
+    ref = os.getenv("REVIEW_DATASET")
+    if not ref:
+        return None
+    try:
+        registry = read_yaml(repo / "data/registry/datasets.yaml")
+        if registry["schema_version"] != 1:
+            raise ValueError("지원하지 않는 릴리스 목록")
+        matches = [
+            row for row in registry["releases"]
+            if row["profile"] == "full"
+            and ref in (row.get("canonical_name"), *row["aliases"])
+        ]
+        if len(matches) != 1 or matches[0]["status"] != "verified":
+            raise ValueError("검수 릴리스 미확정")
+        return matches[0]["uid"]
+    except (OSError, ValueError, KeyError, TypeError):
+        logger.warning("검수 데이터셋 확인 보류: %s", ref)
+        return None
+
+
+def _review_candidate(row, path, base, review_uid):
+    kind = row["kind"]
+    if (not review_uid or row["dataset_uid"] != review_uid or row["splits"] != "val"
+            or row["status"] != "completed" or kind not in run_catalog.REVIEW_FILES
+            or not valid_stamp(row["run_name"])):
+        return False
+    record = read_json(path)
+    if record.get("run_name") != row["run_name"]:
+        return False
+    if kind == "eval":
+        protocol = record.get("protocol") or {}
+        if (record.get("role") not in REVIEW_ROLES
+                or (protocol.get("conf_fixed"), protocol.get("iou_match")) != REVIEW_THRESHOLDS):
+            return False
+    for name in run_catalog.REVIEW_FILES[kind]:
+        link = path.parent / name
+        if not link.is_symlink() or not link.is_file() or link.resolve() != base.resolve() / name:
+            return False
+    return True
+
+
+def _attach_ui(root: Path, rows: list[dict], repo: Path) -> None:
+    """게시한 원본의 ID와 실제 작업 링크를 대조한 뒤 웹 UI 연결을 표시한다."""
+    linked = [row for row in rows if (root / row["record"]).is_symlink()]
+    if not linked or root.resolve() != run_archive.ROOT.resolve():
+        return
+    try:
+        listings = run_catalog.listings(run_archive.URI)
+    except (OSError, ValueError, KeyError):
+        logger.warning("MLflow 연결 실패. 웹 UI 연결과 유효 상태 확인 보류")
+        return
+    review_uid = _review_uid(repo)
+    candidates = []
+    for row in linked:
+        mid = row["mlflow_run_id"]
+        item = listings.get(mid)
+        path = root / row["record"]
+        if not item or item["invalid"]:
+            row["status"] = "invalid"
+            continue
+        eid = item["experiment_id"]
+        try:
+            base = run_archive.location(run_archive.STORE, eid, mid, item["artifact_uri"])
+            if (item["local_id"] != row["run_id"] or not row["run_id"]
+                    or item["kind"] != row["kind"] or str(row["mlflow_experiment_id"]) != eid
+                    or path.resolve() != base.resolve() / "run.json"):
+                raise ValueError("실행 ID 또는 링크 불일치")
+        except (OSError, ValueError) as error:
+            logger.warning("MLflow 연결 제외 %s (%s)", path, error)
+            row["status"] = "invalid"
+            continue
+        row["mlflow_run_name"] = item["title"]
+        row["mlflow_url"] = browser_url(run_archive.URI, run_route(eid, mid))
+        if item["finished"] and _review_candidate(row, path, base, review_uid):
+            candidates.append(row)
+    evaluations = set()
+    for row in candidates:
+        if row["kind"] == "eval":
+            row["fiftyone_search"] = review_prefix("eval", row["run_name"])
+            evaluations.add(row["run_id"])
+    for row in candidates:
+        if row["kind"] == "compare" and {row["eval_a"], row["eval_b"]} <= evaluations:
+            row["fiftyone_search"] = review_prefix("compare", row["run_name"])
 
 
 def _entry(root: Path, run: Path, index: dict) -> dict:
@@ -29,6 +126,12 @@ def _entry(root: Path, run: Path, index: dict) -> dict:
     status_input = "unverified" if index else "legacy"
     if any(r["status"] == "conflict" for r in index.get(record.get("run_id"), [])):
         status_input = "conflict"
+    tracking = record.get("mlflow") or {}
+    model = record.get("model") or prov.get("model") or record.get("model_id")
+    if kind == "compare" and pair:
+        models = [pair.get(side, {}).get("model_id") for side in ("run_a", "run_b")]
+        if all(models):
+            model = " vs ".join(models)
     return {
         "run_id": record.get("run_id") or record.get("id"),
         "run_name": run.name,
@@ -39,7 +142,7 @@ def _entry(root: Path, run: Path, index: dict) -> dict:
         "status": status,
         "created_at": record.get("created_at") or record.get("created"),
         "finished_at": record.get("finished_at") or execution.get("ended_at"),
-        "model": record.get("model") or prov.get("model") or record.get("model_id"),
+        "model": model,
         "dataset": dataset.get("name") if isinstance(dataset, dict) else dataset,
         "dataset_hash": prov.get("dataset_hash"),
         "split_hash": prov.get("split_hash"),
@@ -52,10 +155,14 @@ def _entry(root: Path, run: Path, index: dict) -> dict:
         "source_checkpoint": source.get("checkpoint"),
         "source_checkpoint_path": source.get("checkpoint_path"),
         "source_checkpoint_sha256": source.get("sha256"),
-        "mlflow_run_id": (record.get("mlflow") or {}).get("run_id") or record.get("mlflow_run_id"),
+        "mlflow_run_id": tracking.get("run_id") or record.get("mlflow_run_id"),
         "eval_a": pair.get("run_a", {}).get("evaluation_run_id"),
         "eval_b": pair.get("run_b", {}).get("evaluation_run_id"),
         "record": path.relative_to(root).as_posix(),
+        "mlflow_experiment_id": tracking.get("experiment_id") or record.get("mlflow_experiment_id"),
+        "mlflow_run_name": None,
+        "mlflow_url": None,
+        "fiftyone_search": None,
     }
 
 
@@ -70,9 +177,10 @@ def refresh_index(root: Path) -> Path:
                 run = path.parents[1] if path.parent.name == "metadata" else path.parent
                 if not run.is_symlink():
                     runs.add(run)
-        repo = root.resolve().parents[2] if root.parent.name == "runs" else root
+        repo = root.resolve().parents[2] if root.parent.name in ("runs", "workspace") else root
         index = load_inputs(repo)
         rows = [_entry(root, run, index) for run in sorted(runs)]
+        _attach_ui(root, rows, repo)
         if not rows:
             raise ValueError(f"실행 기록이 없습니다: {root}")
         target = root / "experiments.csv"
@@ -86,14 +194,14 @@ def refresh_index(root: Path) -> Path:
         note = root / "EXPERIMENTS.md"
         if not note.exists():
             note.write_text("# 실험 기록\n\n[실행 목록](experiments.csv)\n", encoding="utf-8")
-        if root.name == "detect" and root.parent.name == "runs":
+        if root.name == "detect" and root.parent.name in ("runs", "workspace"):
             # 보고서 생성 오류가 학습과 평가의 저장 상태를 바꾸지 않도록 격리한다.
             try:
                 from tracking.dataset_reports import publish_reports
 
                 publish_reports(root, rows)
             except Exception:
-                logging.getLogger(__name__).exception("데이터셋 보고서 갱신 실패")
+                logger.exception("데이터셋 보고서 갱신 실패")
         return target
     finally:
         os.close(fd)

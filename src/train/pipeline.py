@@ -12,6 +12,7 @@ from pathlib import Path
 from tracking import common, layout, mlflow_views, provenance, rundir, session
 from tracking import train as train_tracking
 from tracking.progress import sync_progress
+from tracking.run_archive import checkout
 from train import checks, resume, runner
 from utils.file_io import write_yaml
 
@@ -274,6 +275,7 @@ def run_resume(
     with resume.prepare(folder, overrides, repo_dir) as state:
         # 검증은 보존본을 만들거나 세션에 재개 시도를 추가하기 전에 끝낸다.
         config = bind_inputs(state.config, repo_dir, state.record) if bind_inputs else state.config
+        checkout(state.run_dir)
         rundir.preserve_initial_config(state.run_dir)
         attempt = session.add_resume(
             state.record,
