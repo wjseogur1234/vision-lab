@@ -34,21 +34,23 @@ def _pages(uri, key, **params):
 
 
 def _runs(uri, mid=None):
-    ids = [e["experiment_id"] for e in _pages(uri, "experiments", max_results=100)]
-    if not ids:
+    experiments = {
+        e["experiment_id"]: e.get("name") for e in _pages(uri, "experiments", max_results=100)
+    }
+    if not experiments:
         return
     expr = f"tags.`{run_archive.TAG}` != ''"
     if mid:
         if not re.fullmatch("[0-9a-f]{32}", mid):
             raise ValueError("잘못된 MLflow Run ID")
         expr += f" AND attributes.run_id = '{mid}'"
-    for row in _pages(uri, "runs", experiment_ids=ids, filter=expr, max_results=100):
+    for row in _pages(uri, "runs", experiment_ids=list(experiments), filter=expr, max_results=100):
         info = row["info"]
         tags = {item["key"]: item["value"] for item in row["data"]["tags"]}
         kind = tags.get("kind")
         if info["lifecycle_stage"] != "active" or info["status"] == "RUNNING":
             continue
-        yield info, tags, kind
+        yield {**info, "experiment_name": experiments[info["experiment_id"]]}, tags, kind
 
 
 def published(uri, store, *, review=False, mid=None):
@@ -77,6 +79,7 @@ def listings(uri):
             "finished": info["status"] == "FINISHED",
             "title": info.get("run_name") or tags.get("mlflow.runName"),
             "experiment_id": info["experiment_id"],
+            "experiment_name": info.get("experiment_name"),
             "artifact_uri": info["artifact_uri"],
         }
         for info, tags, kind in _runs(uri)

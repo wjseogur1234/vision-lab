@@ -94,6 +94,8 @@ def _attach_ui(root: Path, rows: list[dict], repo: Path) -> None:
             logger.warning("MLflow 연결 제외 %s (%s)", path, error)
             row["status"] = "invalid"
             continue
+        if item.get("experiment_name"):
+            row["experiment_name"] = item["experiment_name"]
         row["mlflow_run_name"] = item["title"]
         row["mlflow_url"] = browser_url(run_archive.URI, run_route(eid, mid))
         if item["finished"] and _review_candidate(row, path, base, review_uid):
@@ -160,6 +162,7 @@ def _entry(root: Path, run: Path, index: dict) -> dict:
         "eval_b": pair.get("run_b", {}).get("evaluation_run_id"),
         "record": path.relative_to(root).as_posix(),
         "mlflow_experiment_id": tracking.get("experiment_id") or record.get("mlflow_experiment_id"),
+        "recorded_experiment_name": record.get("experiment_name"),
         "mlflow_run_name": None,
         "mlflow_url": None,
         "fiftyone_search": None,
