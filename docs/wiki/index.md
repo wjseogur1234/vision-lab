@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.13.0"
+version: "0.14.1"
 tags: [wiki, index]
-sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
+sources: ["wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
 updated: 2026-12-29
 ---
@@ -16,6 +16,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 |---|---|---|
 | 학습한 모델을 다시 평가한다 | [검증셋 준비](plans/phase_0/data/dataset-split-plan.md#현재-검증셋을-준비하는-방법) → [기존 가중치 평가](../../README.md#기존-가중치-평가) | [평가 지표](GLOSSARY.md#평가-지표) |
 | 같은 실행의 지표와 이미지 판정을 찾는다 | [실험 디렉토리 트리와 MLflow·FiftyOne 흐름도](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) | [실행별 위치](../../outputs/reports/index.md#실행별-위치) · [색인 열의 기준](specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다) |
+| RF-DETR-S의 50·100에폭 결과를 대조한다 | [학습·평가·비교 Run 열기](specs/tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교) | [전체 가중치별 결과](records/experiments/detection-v2-results.md#6-전체-가중치별-정량-평가) |
 | 데이터셋 이름과 이전 경로를 찾는다 | [표준 이름 읽기](GLOSSARY.md#표준-이름-읽기) → [이전 이름 대응표](records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더) | [실행별 입력](../../README.md#데이터셋과-과거-실행-찾기) |
 | 전체 데이터를 복구하거나 표본을 만든다 | [가공 데이터 경로](../../README.md#가공-데이터-경로) | [DVC 복구](specs/data/dvc-tracking.md#복구-순서) · [표본 생성](../../README.md#원본에서-새로-만들기) |
 | 새 모델을 학습한다 | [데이터 준비](overview.md#원자료에서-학습할-때) → [학습 명령](../../README.md#학습) | [실행 기록 조회](plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인) |
@@ -92,22 +93,22 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 - [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — FiftyOne 등록과 검수·평가 뷰, 상자 대조와 실패 원인 검증
 
 ### 실험 기록
-- [ssot-spec](specs/tracking/ssot-spec.md) — MLflow 원본, 작업 링크와 색인 복원 범위
-- [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 실행 로그와 결과물, 연관 실행 탐색과 기존 Run 동기화
+- [ssot-spec](specs/tracking/ssot-spec.md) — MLflow 원본, 작업 폴더 링크, 색인의 현재 이름과 기록된 이름
+- [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 작업·데이터셋별 실험명, Run 기록과 기존 실험 이관
 - [experiment-classification-log-design](specs/tracking/experiment-classification-log-design.md) — outputs·MLflow·FiftyOne 조회, 실험 분류와 설정 차이
 
 ### 결정
 
 ADR은 결정 당시의 근거를 보존한다.
-실험과 실행의 식별 기준은 ADR-0012에 기록했다.
+실험과 실행의 식별 기준은 ADR-0014에 기록했다.
 현재 실행명과 실험 그룹은 [MLflow 기록 규격](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)을 따른다.
 
 - [adr-0001-coco-json-labels](specs/adr/adr-0001-coco-json-labels.md) — 라벨 형식 COCO JSON, 이미지 복사 없음 (승인)
 - [adr-0002-scripts-by-output-stage](specs/adr/adr-0002-scripts-by-output-stage.md) — 실행 스크립트 산출물 단계 분리, Hydra는 scripts만 (승인)
 - [adr-0007-video-frames-image-root](specs/adr/adr-0007-video-frames-image-root.md) — 110 MP4 프레임 추출, 합친 데이터셋의 이미지 루트 링크 (제안)
 - [adr-0008-resized-ssd-training-copy](specs/adr/adr-0008-resized-ssd-training-copy.md) — 640×360 해상도 축소본과 SSD 저장 방식 (승인)
-- [adr-0012-experiment-and-run-identity](specs/adr/adr-0012-experiment-and-run-identity.md) — 데이터셋·연구 목적별 실험 그룹, 시각별 실행과 ID 연결 (승인)
 - [adr-0013-dataset-release-identity](specs/adr/adr-0013-dataset-release-identity.md) — 데이터셋 릴리스와 실행별 입력 분리 (승인)
+- [adr-0014-task-first-experiments](specs/adr/adr-0014-task-first-experiments.md) — 작업과 데이터셋 약칭으로 실험 묶기 (승인)
 
 ### 이전 결정
 - [adr-0003-training-run-naming](specs/adr/adr-0003-training-run-naming.md) — 최초 학습 실행 폴더 이름. ADR-0004가 대체
@@ -117,6 +118,7 @@ ADR은 결정 당시의 근거를 보존한다.
 - [adr-0009-experiment-classification-and-log-separation](specs/adr/adr-0009-experiment-classification-and-log-separation.md) — 학습·평가 실험 분리와 로그 분류. ADR-0012가 대체
 - [adr-0010-local-folder-matches-mlflow-run-name](specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md) — 로컬 실행 폴더명과 MLflow Run Name 1:1 일치. ADR-0011이 대체
 - [adr-0011-detect-output-hierarchy-and-run-naming](specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md) — 실행 유형별 폴더와 번호 규칙. ADR-0012가 대체
+- [adr-0012-experiment-and-run-identity](specs/adr/adr-0012-experiment-and-run-identity.md) — 데이터셋·연구 목적별 그룹. ADR-0014가 대체
 
 ## 기록 — 실험 결과, 데이터셋·라이브러리 조사
 실험 결과를 인용할 때는 데이터 분할과 측정일을 함께 확인한다. 라이브러리 조사에는 확인 당시의 버전이 적혀 있다.

@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.6.0"
+version: "0.7.1"
 tags: [overview]
-sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/records/experiments/detection-v2-results.md", "wiki/specs/adr/adr-0013-dataset-release-identity.md", "../configs/train/train.yaml", "../configs/detection.yaml"]
+sources: ["wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/records/experiments/detection-v2-results.md", "wiki/specs/adr/adr-0013-dataset-release-identity.md", "../configs/train/train.yaml", "../configs/detection.yaml"]
 created: 2026-11-16
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # Overview — vision-lab
@@ -34,7 +34,7 @@ AI Hub 101과 110의 사람 상자를 한 클래스로 합친다.
 | 라벨 형식 | COCO JSON. 해상도 축소본은 이미지와 상자를 함께 줄인다 |
 | 분할 기준 | 101은 장소, 110은 촬영 묶음. 양성 이미지 수 기준 목표는 train 70%, val 30% |
 | 기준 모델 | 미정. 후보 `yolo9_p2-s`, `dfine-s` ([baseline-spec](plans/phase_1/baseline/baseline-spec.md)). 기본 학습 설정은 `yolox-s` |
-| 실험 기록 | MLflow에서 데이터셋과 연구 목적으로 묶고, 시각과 ID로 실행을 찾는다 |
+| 실험 기록 | MLflow에서 작업과 데이터셋으로 묶고, 시각과 ID로 실행을 찾는다 |
 | 이미지 검수 | FiftyOne에서 전체 가공본의 이미지와 라벨을 확인한다. 모델 판정은 선택한 110 검수본과 일치할 때 연결한다 |
 | 데이터 버전 | DVC로 가공 데이터와 가중치를 추적한다 |
 | 실행 환경 | Docker `lab`에서 학습·평가, `fiftyone`에서 검수, `mlflow`에서 실험 기록 조회 |
@@ -67,7 +67,7 @@ AI Hub 101과 110의 사람 상자를 한 클래스로 합친다.
   [학습 비교표](records/experiments/baseline-comparison-e50.md#1-요약)는 기존 val 기준이다.
   YOLOX-S·YOLO9-S·P2의 최고점은 80~90에폭으로 바뀌었다.
   D-FINE-S·RF-DETR-S의 최고점은 30에폭이다.
-- [기준선 그룹](http://127.0.0.1:5000/#/experiments/9)은 `detect-person-all-640_baseline`이다.
+- [기준선 그룹](http://127.0.0.1:5000/#/experiments/9)은 `train_mix-legacy`이다.
   [첫 50에폭 비교](records/experiments/baseline-evaluation-report.md#평가에-사용할-체크포인트)는 첫 50에폭의 최고점 `weights/best-epoch-0050.pt`를 사용한다.
   [DVC](specs/data/dvc-tracking.md#1-추적-대상)에는 외부 원본 4개와 최고점·종료본 각 5개를 등록했다.
 - Phase 2 계획과 결정 7건(Run 이름, MLflow tag, 모델 역할, 사전 학습 모델 범위, val·test 정책, 고정 기준값, 메타데이터 범위)을 사용자가 승인했다(2026-12-11). [phase2-plan 2절](plans/phase_2/roadmap/phase2-plan.md#2-확정한-결정-2026-12-11-사용자-승인)
@@ -121,8 +121,7 @@ flowchart LR
     PD --> TR[train]
     PR --> TR
     DR --> TR
-    TR --> OUT[outputs/runs/detect/&lt;timestamp&gt;/]
-    TR --> MF[(MLflow)]
+    TR --> OUT[outputs/workspace/detect/&lt;timestamp&gt;/]
 ```
 
 | 순서 | 작업 또는 스크립트 | 만드는 것 | 자세한 문서 |
@@ -247,9 +246,9 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 
 | 실행 목적 | 설정 | 데이터, 에폭 | 로컬 결과 루트 | 기본 추적 |
 |---|---|---|---|---|
-| 스모크 학습 | `experiment=smoke` | 직접 생성한 표본, 1에폭 | `outputs/runs/detect/` | `none`. 서버가 필요 없다 |
-| 기준선 학습 | `experiment=baseline` | `aihub101-person-s2-location-v1`, 기본 100에폭 | `outputs/runs/detect/` | `mlflow` |
-| [P2 기준 가중치 생성](../../configs/train/experiment/p2_baseline.yaml) | `experiment=p2_baseline` | `detect-person-all-640-2split`, 0에폭 | `outputs/runs/detect/` | `none` |
+| 스모크 학습 | `experiment=smoke` | 직접 생성한 표본, 1에폭 | `outputs/workspace/detect/` | `none`. 서버가 필요 없다 |
+| 기준선 학습 | `experiment=baseline` | `aihub101-person-s2-location-v1`, 기본 100에폭 | `outputs/workspace/detect/` | `mlflow` |
+| [P2 기준 가중치 생성](../../configs/train/experiment/p2_baseline.yaml) | `experiment=p2_baseline` | `detect-person-all-640-2split`, 0에폭 | `outputs/workspace/detect/` | `none` |
 
 작동 확인용 표본은 2026-12-24에 정리했다.
 [101 표본 생성](../../README.md#원본에서-새로-만들기) 후 초기 가중치를 준비한다.
@@ -261,7 +260,7 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 예를 들어 혼합 축소본은 `data=detect-person-all-640`이다.
 
 - `p2_baseline`은 가중치를 옮긴 직후의 상태를 저장한다. 50에폭 학습과 구분한다.
-- 스모크 학습은 실험명에 `smoke`를 포함한다.
+- 스모크 학습은 `purpose=smoke`로 구분한다.
 - 스모크는 로컬에서 `tracking=none`으로 실행한다. `tracking=mlflow`를 지정하면 실행이 중단된다. [스모크 설정](../../configs/train/experiment/smoke.yaml)
 - 과거에 로컬에만 기록한 실행은 MLflow에 자동 등록되지 않는다.
 - MLflow 추적 시 시스템 지표도 수집한다. 에폭별 학습 지표와 별개다.
@@ -272,7 +271,7 @@ AI Hub 101의 원본 Validation 카메라는 모두 Training에도 있다.
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
-  resume="outputs/runs/detect/<timestamp>"
+  resume="outputs/workspace/detect/<timestamp>"
 ```
 
 중단된 학습은 실행 폴더의 설정과 `weights/last.pt`로 재개한다.
@@ -292,7 +291,25 @@ docker compose run --rm lab python scripts/train/run_training.py \
 ### 5.2 결과와 기록
 
 [outputs·MLflow·FiftyOne 연결 방식](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)에서 같은 실행을 찾는다.
+[RF-DETR-S 50·100에폭 예시](specs/tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교)에서 학습 1건과 평가 2건, 비교 1건을 연다.
 [재평가 전 저장 현황](records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)은 2026-12-21에 확인한 기록이다.
+
+```mermaid
+flowchart LR
+    T[학습] -->|가중치| E[평가]
+    T -->|가중치| I[단독 추론]
+    I -.예측 재사용.-> E
+    E -->|평가 A와 B| C[비교]
+    T & I & E & C --> W["실행별 작업 폴더<br/>workspace/detect/"]
+    W -->|파일 게시| M[(MLflow)]
+    M -->|검증셋 평가와 비교| F[FiftyOne]
+    W --> R["실행별 위치<br/>reports/index.md"]
+    M -->|Run 링크| R
+```
+
+기본 환경에서 게시한 파일의 [기준 원본](specs/tracking/ssot-spec.md)은 MLflow에 있다.
+검증을 마친 파일은 작업 폴더에서 상대 링크로 연다.
+가중치와 미게시 파일은 작업 폴더에 남는다.
 
 > [!important] 기본 평가 대상은 혼합 v2다.
 > FiftyOne의 [기본 검수 설정](../../compose.yaml)은 110 전용 v2를 읽는다.
@@ -301,24 +318,25 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 | 기록 | 위치 | 내용 |
 |---|---|---|
-| 학습·스모크 | `outputs/runs/detect/<timestamp>/` | 학습 로그, 검증 지표, `weights/`와 `artifacts/figures/` |
-| 단독 추론 | `outputs/runs/detect/<timestamp>/` | `predictions.json`과 추론 출처 |
-| 평가 | `outputs/runs/detect/<timestamp>/` | 예측, 판정, 지표와 사례 표 |
-| 비교 | `outputs/runs/detect/<timestamp>/` | 두 평가의 출처, `metrics.json`과 `comparison.csv` |
-| 학습 데이터 검수 | `outputs/data/train/<데이터셋>/` | FiftyOne 검수표 |
-| 데이터 검증 | `outputs/data/val/<데이터셋>/` | 데이터 품질과 분할 간 누출 검사 |
-| 학습·평가·추론 스윕 | `outputs/inventory/sweeps/detect/<스윕 ID>/` | `multirun.yaml` |
-| [MLflow](http://127.0.0.1:5000) | `outputs/mlflow/` | 학습·평가·비교 설정, 지표, 태그와 경량 아티팩트. 가중치 업로드는 선택 사항 |
+| 학습·스모크 | `outputs/workspace/detect/<timestamp>/` | 학습 로그, 검증 지표, `weights/`와 `artifacts/figures/` |
+| 단독 추론 | `outputs/workspace/detect/<timestamp>/` | `predictions.json`과 추론 출처 |
+| 평가 | `outputs/workspace/detect/<timestamp>/` | 예측, 판정, 지표와 사례 표 |
+| 비교 | `outputs/workspace/detect/<timestamp>/` | 두 평가의 출처, `metrics.json`과 `comparison.csv` |
+| 학습 데이터 검수 | `outputs/fiftyone/audit/train/<데이터셋>/` | FiftyOne 검수표 |
+| 데이터 검증 | `outputs/fiftyone/audit/val/<데이터셋>/` | 데이터 품질과 분할 간 누출 검사 |
+| 학습·평가·추론 스윕 | `outputs/workspace/sweeps/detect/<스윕 ID>/` | `multirun.yaml` |
+| [MLflow](http://127.0.0.1:5000) | `outputs/mlflow/` | 학습·추론·평가·비교의 설정, 지표, 태그와 게시한 파일 |
+| [실행별 위치](../../outputs/reports/index.md#실행별-위치) | `outputs/reports/` | 작업 폴더와 MLflow 링크, FiftyOne 검색어, [연관 실행](../../outputs/reports/lineage.md) |
 | [FiftyOne](http://127.0.0.1:5151) | Docker 볼륨 `fiftyone-state` | 데이터셋별 검수 태그와 저장 뷰, 110 검증 결과 |
 | 모델 내보내기 | `outputs/models/` | `dry_run=false`로 검증을 통과한 추론용 가중치 |
 
-- MLflow는 데이터셋과 연구 목적으로 실행을 묶는다. 혼합 학습 5건은 `detect-person-all-640_baseline`에 있다.
-- Run Name과 실행 폴더명은 동일하다. 한국 시각을 마이크로초까지 기록한다.
+- MLflow는 작업과 데이터셋으로 실행을 묶는다. 혼합 학습 5건은 `train_mix-legacy`에 있다.
+- Run Name은 실행 폴더명으로 시작한다. 한국 시각을 마이크로초까지 기록한다.
 - 실행 ID와 상태는 `run.json`에서 확인한다. 로그는 `log.txt`에 합친다. 학습과 검증 이력은 `progress.json`에서 확인한다.
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.
-- MLflow에서 로컬 실험명과 실행명으로 조회한다.
+- [색인](specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다)의 `experiment_name`과 `mlflow_run_name`으로 조회한다. `recorded_experiment_name`은 실행 당시 이름이다.
 - 태그에는 Git 커밋, 데이터셋과 출처, 데이터·분할 해시, 모델과 목적을 남긴다.
-- `outputs/runs/detect/experiments.csv`는 자동 색인이다. `EXPERIMENTS.md`는 수동 기록이다.
+- `outputs/workspace/detect/experiments.csv`는 자동 색인이다. `EXPERIMENTS.md`는 수동 기록이다.
 - `outputs/`, `data/processed/`의 실행 자료와 로컬 서비스 링크는 해당 환경에서만 열린다.
 - 기록 규격: [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md)
 - 학습 실행 기록: [training-logging-design](specs/training/training-logging-design.md)
@@ -355,8 +373,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 | 학습용 해상도 축소본(640×360)은 SSD에 둔다 | [ADR-0008](specs/adr/adr-0008-resized-ssd-training-copy.md) |
 | 장소 배정은 지역 탐색 유지. sklearn 분할은 쓰지 않음 | [dataset-split-plan 4.4절](plans/phase_0/data/dataset-split-plan.md#44-배정-도구-비교-2026-12-07) |
 | 전처리 스크립트는 산출물 단계별 | [ADR-0002](specs/adr/adr-0002-scripts-by-output-stage.md) |
-| 한국 시각으로 실행명과 폴더명 통일 | [실행명 규칙](specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙) · [ADR-0012](specs/adr/adr-0012-experiment-and-run-identity.md#결정) |
-| 데이터셋·연구 목적별 Experiment와 로컬 스모크 | [실험명 규칙](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙) · [ADR-0012](specs/adr/adr-0012-experiment-and-run-identity.md#맥락) |
+| 작업·데이터셋으로 실험을 묶고 실행 시각으로 구분 | [실험명과 실행명](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙) · [ADR-0014](specs/adr/adr-0014-task-first-experiments.md#결정) |
 | 데이터셋의 출처·구성·릴리스와 생성 작업 ID를 구분한다 | [ADR-0013](specs/adr/adr-0013-dataset-release-identity.md) |
 | MLflow 서버 + SQLite, `forkserver` worker | [training-architecture 10절](specs/training/training-architecture.md#10-libreyolo-연동-지점) |
 | git 수정 상태여도 학습 허용, tag로 기록 | [mlflow-tracking-spec 5.2절](specs/tracking/mlflow-tracking-spec.md#52-필수-tags) |

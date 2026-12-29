@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.4"
+version: "0.0.0-draft.5"
 tags: [ssot, experiment-tracking, logging, lineage, reproducibility]
 phase: [1, 2]
 sources:
@@ -10,7 +10,7 @@ sources:
   - ../scripts/tracking/migrate_outputs.py
   - ../src/tracking/mlflow_views.py
   - ../scripts/tracking/sync_mlflow.py
-  - wiki/specs/adr/adr-0012-experiment-and-run-identity.md
+  - wiki/specs/adr/adr-0014-task-first-experiments.md
   - wiki/specs/tracking/mlflow-tracking-spec.md
   - wiki/specs/training/training-logging-design.md
   - wiki/specs/data/dataset-identity.md
@@ -64,10 +64,13 @@ updated: 2026-12-29
 | `experiments.csv` 열 | 기준과 용도 |
 |---|---|
 | `run_name`, `record` | 작업 폴더명과 색인 기준 상대 경로다 |
+| `experiment_name` | 색인을 만들 때 서버에서 확인한 [실험명](mlflow-tracking-spec.md#3-experiment-이름-규칙)이다. 확인할 수 없으면 기록된 이름을 쓴다 |
+| `recorded_experiment_name` | `run.json`에 남은 실험명이다. 이름을 바꾼 뒤에도 실행 당시 기록을 보존한다 |
 | `mlflow_experiment_id`, `mlflow_run_id` | 실행 기록에서 읽은 실험 ID와 Run ID다 |
 | `mlflow_run_name`, `mlflow_url` | 색인 갱신 시 서버에서 확인한 이름과 실행 주소다. 로컬 UUID, 종류, 실험 ID, Run ID와 작업 링크를 대조한다 |
 | `fiftyone_search` | [저장 뷰 검색어](../../../../src/tracking/run_identity.py)다. 평가에는 `eval-<시각>`, 비교에는 `compare-<시각>`을 쓴다 |
 
+실험명은 바뀔 수 있다. 같은 실행인지는 ID로 확인한다.
 기본 Compose에서 게시한 실행에 웹 링크를 표시한다.
 서버를 조회할 수 없으면 웹 링크와 검색어를 비운다.
 검수 후보는 `REVIEW_DATASET`의 릴리스 ID와 `val` 분할을 대조한다.
@@ -92,7 +95,7 @@ updated: 2026-12-29
 
 [통합 색인](../../../../outputs/reports/lineage.md)은 학습·평가·비교만 연결한다.
 [연결 코드](../../../../src/tracking/lineage.py)는 식별자가 없거나 중복되면 연결을 보류한다.
-[식별 기준](../adr/adr-0012-experiment-and-run-identity.md#결정)과 [예측 재사용](../evaluation/eval-inference-architecture.md#기존-예측-재사용)을 따른다.
+[식별 기준](../adr/adr-0014-task-first-experiments.md#결정)과 [예측 재사용](../evaluation/eval-inference-architecture.md#기존-예측-재사용)을 따른다.
 
 ## 2. 정보별 기준 원본
 

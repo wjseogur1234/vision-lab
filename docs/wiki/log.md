@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.23.0"
+version: "0.24.1"
 tags: [wiki, log]
-sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
 updated: 2026-12-29
 ---
@@ -13,6 +13,19 @@ updated: 2026-12-29
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-29] schema | 실험 조회 경로와 기록 당시 이름 구분
+
+- [개요](overview.md#52-결과와-기록)와 [용어집](GLOSSARY.md#학습과-실험-기록)에 작업 폴더, Run Name과 저장 뷰의 관계를 정리했다.
+- [색인](specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다)에서 서버의 실험명과 원본 기록의 실험명을 구분했다.
+- [RF-DETR-S 50·100에폭 비교](specs/tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교)를 [FiftyOne 저장 뷰](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)와 연결했다.
+- [기존 학습 조회](plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인), [검증 결과](records/experiments/detection-v2-results.md)와 [평가·비교 표](records/experiments/baseline-evaluation-report.md#비교-실행의-입력)의 링크를 갱신했다.
+
+## [2026-12-29] schema | 작업별 MLflow 실험명
+
+- [ADR-0014](specs/adr/adr-0014-task-first-experiments.md)에 작업과 데이터셋 약칭 규칙을 기록했다.
+- [실험 그룹 5개](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)의 이름을 변경했다. 실험 ID와 Run 59건의 ID를 유지했다.
+- [실행 색인](../../outputs/workspace/detect/experiments.csv)에서 현재 이름과 기록 당시의 이름을 구분했다.
 
 ## [2026-12-29] schema | 실행 폴더와 웹 화면 대조
 

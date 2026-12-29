@@ -1,9 +1,10 @@
 ---
 type: spec
-version: "0.3.0"
+version: "0.3.1"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
+  - wiki/specs/tracking/experiment-classification-log-design.md
   - ../src/tracking/run_catalog.py
   - ../scripts/review/fiftyone/results.py
   - ../scripts/review/fiftyone/catalog.py
@@ -201,19 +202,22 @@ v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
 [실행 선택](../../../../README.md#데이터-버전과-모델-판정)은 `REVIEW_RUNS`로 제한할 수 있다.
 [실행 정보](../../../../src/eval/review_results.py)에서 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`를 읽는다.
 `run_name`은 실행 폴더명과 일치해야 한다. [MLflow 표시 이름](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)은 폴더명과 모델 키로 확인한다. 예전 시각 단독 형식과 날짜·모델 형식도 읽는다.
-이름은 가져온 시간과 무관하다. 실행별 예시는 다음과 같다.
+가져온 시각은 이름에 쓰지 않는다.
+아래는 [RF-DETR-S 평가 A와 비교](../tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교)의 검색 예시다.
 
 | 대상 | Saved View 예시 |
 |---|---|
-| 전체 평가 | `eval-2026-12-21-14-30-00-345678` |
-| 정검출 | `eval-2026-12-21-14-30-00-345678-tp` |
-| 오검출 | `eval-2026-12-21-14-30-00-345678-fp` |
-| 미검출 | `eval-2026-12-21-14-30-00-345678-fn` |
-| 개선 사례 | `compare-2026-12-21-15-30-00-456789-improved` |
-| 악화 사례 | `compare-2026-12-21-15-30-00-456789-degraded` |
+| 전체 평가 | `eval-2026-12-23-16-10-10-791060` |
+| 정검출 | `eval-2026-12-23-16-10-10-791060-tp` |
+| 오검출 | `eval-2026-12-23-16-10-10-791060-fp` |
+| 미검출 | `eval-2026-12-23-16-10-10-791060-fn` |
+| 개선 사례 | `compare-2026-12-23-16-41-22-333576-improved` |
+| 악화 사례 | `compare-2026-12-23-16-41-22-333576-degraded` |
 
 비교 뷰는 비교 실행의 시각을 쓴다. 순위가 있는 사례가 있는 쪽만 만든다.
 모델과 실험명은 뷰 설명에 남긴다. MLflow를 사용한 경우 Run ID도 표시한다.
+실험명을 바꾸기 전에 만든 뷰에는 이전 이름이 남을 수 있다.
+이때는 Run ID로 [현재 실험명](../tracking/ssot-spec.md#1-같은-실행인지-확인한다)을 확인한다.
 `train`, `val`, `review-pending-4`, `review-added-v1`, `review-votes-4plus`는 데이터 검수용 이름을 유지한다.
 
 - `dataset.info["evaluations"]["eval_<UUID 앞 8자>"]`에 전체 평가 UUID와 모델 ID, 실험명, 해시, 필드명과 뷰 이름을 기록한다.

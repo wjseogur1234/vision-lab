@@ -1,14 +1,19 @@
 ---
 type: record
-version: "0.1.1"
+version: "0.1.2"
 tags: [evaluation, mlflow, fiftyone, outputs, baseline, benchmark, val, test, person-detection]
 phase: [2]
-sources: ["../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml", "wiki/records/datasets/dataset-migration-results.md"]
+sources: ["wiki/specs/tracking/ssot-spec.md", "../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-11
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 보행자 검출 모델 비교 기준과 검증 현황
+
+> [!note] 갱신됨 (2026-12-29)
+> [재평가 전 저장 현황](#재평가-전-저장-현황)은 12월 21일의 이름과 용량을 보존한다.
+> 현재 [학습](#학습-실행-조회)과 [평가·비교](#비교-실행의-입력)는 같은 실험 ID에서 찾는다.
+> 실행 당시 이름은 [색인](../../specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다)의 `recorded_experiment_name`에 남는다.
 
 > [!note] 갱신됨 (2026-12-24)
 > [v2 정량 평가와 오류 분석](detection-v2-results.md)에서 모델 5종의 평가 결과를 확인한다.
@@ -26,7 +31,7 @@ updated: 2026-12-24
 
 ## 재평가 전 저장 현황
 
-2026-12-21 한국 시각에 [실행 색인](../../../../outputs/runs/detect/experiments.csv),
+2026-12-21 한국 시각에 [실행 색인](../../../../outputs/workspace/detect/experiments.csv),
 [MLflow](http://127.0.0.1:5000/#/experiments/9)와 [FiftyOne](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1)을 대조했다.
 두 서비스 모두 실행 중이었다. 아래 표와 용량은 점검 당시의 값이다.
 새 실행을 확인하려면 [세 곳에서 실행 찾기](../../specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)를 따른다.
@@ -145,10 +150,10 @@ train 70,000장과 val 27,389장으로 총 97,389장이다.
 
 ### 학습 실행 조회
 
-[MLflow 기준선 그룹](http://127.0.0.1:5000/#/experiments/9) `detect-person-all-640_baseline`에서 모델 5개를 조회한다.
+[train_mix-legacy](http://127.0.0.1:5000/#/experiments/9)에서 모델 5개를 조회한다.
 `model.family`와 `model.variant` 태그로 모델을 구분한다. P2의 변형은 `with-p2-head`다.
 이관 전후에 Run ID, 지표 479,218건, 모델 버전 9개와 별칭 4개를 대조했다.
-훈련 중 검증 지표는 기존 3분할 기준이다. 2분할 v2의 독립 평가는 해당 데이터셋의 `baseline-eval` 그룹에 기록한다.
+훈련 중 검증 지표는 기존 3분할 기준이다. 2분할 v2의 독립 평가는 [데이터셋별 평가 그룹](#비교-실행의-입력)에서 찾는다.
 
 ### 평가에 사용할 체크포인트
 
@@ -163,11 +168,11 @@ SHA-256은 앞 12자리를 표시했다. 새 평가에서는 `source_model`에 �
 
 | 버전 | 평가 모델 B | 학습 실행 (KST) | 선택 에폭 | SHA-256 앞 12자 | 비교 기준 A (버전) |
 |---:|---|---|---:|---|---|
-| [1](../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0050.pt.dvc) | `yolox-s.ac01bdb4.best` | [2026-12-08-15-11-23-000000](../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/run.json) | 40 | `2e1f5ef2d444` | `yolox-s.pretrained` (v7) |
-| [2](../../../../outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt.dvc) | `yolo9_p2-s.04c4875f.best` | [2026-12-08-21-29-38-000000](../../../../outputs/runs/detect/2026-12-08-21-29-38-000000/run.json) | 30 | `c82c2c6db0ca` | `yolo9-s.063b4606.best` (v3) |
-| [3](../../../../outputs/runs/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0050.pt.dvc) | `yolo9-s.063b4606.best` | [2026-12-09-08-49-21-000000](../../../../outputs/runs/detect/2026-12-09-08-49-21-000000/run.json) | 40 | `18ea5ae3f84a` | `yolo9-s.pretrained` (v6) |
-| [4](../../../../outputs/runs/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) | `dfine-s.7670b377.best` | [2026-12-09-18-50-12-000000](../../../../outputs/runs/detect/2026-12-09-18-50-12-000000/run.json) | 30 | `4c88bd05b16d` | `dfine-s.pretrained` (v8) |
-| [5](../../../../outputs/runs/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt.dvc) | `rfdetr-s.a36bda31.best` | [2026-12-10-07-08-43-000000](../../../../outputs/runs/detect/2026-12-10-07-08-43-000000/run.json) | 30 | `6043f04f8d3e` | `rfdetr-s.pretrained` (v9) |
+| [1](../../../../outputs/workspace/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0050.pt.dvc) | `yolox-s.ac01bdb4.best` | [2026-12-08-15-11-23-000000](../../../../outputs/workspace/detect/2026-12-08-15-11-23-000000/run.json) | 40 | `2e1f5ef2d444` | `yolox-s.pretrained` (v7) |
+| [2](../../../../outputs/workspace/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt.dvc) | `yolo9_p2-s.04c4875f.best` | [2026-12-08-21-29-38-000000](../../../../outputs/workspace/detect/2026-12-08-21-29-38-000000/run.json) | 30 | `c82c2c6db0ca` | `yolo9-s.063b4606.best` (v3) |
+| [3](../../../../outputs/workspace/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0050.pt.dvc) | `yolo9-s.063b4606.best` | [2026-12-09-08-49-21-000000](../../../../outputs/workspace/detect/2026-12-09-08-49-21-000000/run.json) | 40 | `18ea5ae3f84a` | `yolo9-s.pretrained` (v6) |
+| [4](../../../../outputs/workspace/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) | `dfine-s.7670b377.best` | [2026-12-09-18-50-12-000000](../../../../outputs/workspace/detect/2026-12-09-18-50-12-000000/run.json) | 30 | `4c88bd05b16d` | `dfine-s.pretrained` (v8) |
+| [5](../../../../outputs/workspace/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt.dvc) | `rfdetr-s.a36bda31.best` | [2026-12-10-07-08-43-000000](../../../../outputs/workspace/detect/2026-12-10-07-08-43-000000/run.json) | 30 | `6043f04f8d3e` | `rfdetr-s.pretrained` (v9) |
 
 YOLO9-P2-S의 비교 기준은 파인튜닝한 YOLO9-S다. 이 차이는 구조 비교로 따로 보고한다.
 `weights/best.pt`는 전체 100에폭의 최고점이다.
@@ -186,16 +191,17 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 전체 AP50–95와 고정 임계값의 F1 변화를 나란히 보고, 이미지별 순위와 새로 놓친 정답 ID로 원인을 검토한다.
 혼합 v2와 110 v2는 각각 별도 비교를 만든다. 이 절은 비교 절차이며 실측값이 아니다.
 
-두 검증셋 모두 같은 평가 절차를 사용한다. 아래는 생성될 MLflow 그룹 이름이다.
+두 검증셋 모두 같은 평가 절차를 사용한다.
+이전 `<데이터셋>_baseline-eval`과 `<데이터셋>_compare`는 아래 [실험명](../../specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 변경했다.
 
 | 평가 데이터셋 | 개별 평가 | 두 실행 비교 |
 |---|---|---|
-| 혼합 v2 | `detect-person-all-640-2split-v2_baseline-eval` | `detect-person-all-640-2split-v2_compare` |
-| 110 전용 v2 | `detect-person-110-100k-640-2split-v2_baseline-eval` | `detect-person-110-100k-640-2split-v2_compare` |
+| 혼합 v2 | [eval_mix-f1](http://127.0.0.1:5000/#/experiments/10) | [compare_mix-f1](http://127.0.0.1:5000/#/experiments/11) |
+| 110 전용 v2 | [eval_110-f1](http://127.0.0.1:5000/#/experiments/12) | [compare_110-f1](http://127.0.0.1:5000/#/experiments/13) |
 
 1. `model_id`, `dataset`, `split=val`을 고정하고 평가 목적을 기록한다.
    [평가 명령](../../../../scripts/eval/evaluate.py)은 한 실행에서 추론과 정량 집계를 수행한다.
-2. `outputs/runs/detect/<timestamp>/`에서 `run.json`, `metrics.json`, `predictions.json`, `matches.jsonl`과 `per_image.csv`를 대조한다.
+2. `outputs/workspace/detect/<timestamp>/`에서 `run.json`, `metrics.json`, `predictions.json`, `matches.jsonl`과 `per_image.csv`를 대조한다.
 3. 같은 데이터셋의 완료된 평가 두 건을 [비교](../../../../scripts/eval/compare_models.py)한다.
    `metrics.json`에서 B−A를, `comparison.csv`에서 이미지별 판정을 확인한다.
 4. 각 실행의 지표와 이미지별 합계가 일치하면 조건별로 비교한다.
@@ -238,8 +244,8 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 | `dataset_hash` / `split_hash` | `331af71b4754` / `c3272ee7bbd5` | `f07edd010e15` / `a1a87d245417` |
 | val 라벨 SHA-256 앞 12자 | `9f636cd5c8d4` | `748a563912a4` |
 | 메타데이터 생성 내역 | [혼합](../../../../data/processed/full/metadata/detect-person-all-640-2split-v2/build.json) | [110](../../../../data/processed/full/metadata/detect-person-110-100k-640-2split-v2/build.json) |
-| 데이터 검사 | [혼합](../../../../outputs/data/val/detect-person-all-640-2split-v2/report.json) | [110](../../../../outputs/data/val/detect-person-110-100k-640-2split-v2/report.json) |
-| 학습셋 대조 | [혼합](../../../../outputs/data/val/detect-person-all-640-2split-v2/leakage-check.json) | [110](../../../../outputs/data/val/detect-person-110-100k-640-2split-v2/leakage-check.json) |
+| 데이터 검사 | [혼합](../../../../outputs/fiftyone/audit/val/detect-person-all-640-2split-v2/report.json) | [110](../../../../outputs/fiftyone/audit/val/detect-person-110-100k-640-2split-v2/report.json) |
+| 학습셋 대조 | [혼합](../../../../outputs/fiftyone/audit/val/detect-person-all-640-2split-v2/leakage-check.json) | [110](../../../../outputs/fiftyone/audit/val/detect-person-110-100k-640-2split-v2/leakage-check.json) |
 | 제외 근거 | [혼합](../../../../data/processed/full/detect-person-all-640-2split-v2/exclusions.csv) | [110](../../../../data/processed/full/detect-person-110-100k-640-2split-v2/exclusions.csv) |
 
 혼합 val은 30,110 − 304 − 76 = 29,730장이다.
@@ -347,10 +353,10 @@ MLflow에서 학습 중 `val/mAP50-95`와 독립 평가의 `eval/val/AP50-95`를
 2026-12-20에 로컬 추론 5건과 평가 26건을 정리했다.
 기존 비교 결과와 구 데이터 검사도 제거했다.
 [정리 목록](../../../../outputs/inventory/eval-removed-20261220.csv)에 파일 경로와 해시를 기록했다.
-현재 [실험 색인](../../../../outputs/runs/detect/EXPERIMENTS.md)에는 학습 5건이 있다.
+당시 [수동 기록](../../../../outputs/workspace/detect/EXPERIMENTS.md)에는 학습 5건이 있었다.
 각 실행의 `progress.json`과 `weights/`에 지표와 가중치를 보관한다.
-[FiftyOne 검수표 3개](../../../../outputs/data/train/detect-person-110-100k-640/train-review-v1/)는 `outputs/data/train/`에 있다.
-v2 데이터 검사 결과는 `outputs/data/val/`에 있다.
+[FiftyOne 검수표 3개](../../../../outputs/fiftyone/audit/train/detect-person-110-100k-640/train-review-v1/)는 `outputs/fiftyone/audit/train/`에서 확인한다.
+v2 데이터 검사 결과는 `outputs/fiftyone/audit/val/`에서 확인한다.
 
 기존 110 전용 `detect-person-110-100k-640` 검증 15,000장의 정답은 45,187개다.
 정리 전에 5개 실행의 예측·매칭 파일 해시를 확인했다.

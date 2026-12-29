@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.11.0"
+version: "0.12.1"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
-sources: ["../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
+sources: ["../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
 created: 2026-12-11
 updated: 2026-12-29
 ---
@@ -22,7 +22,6 @@ updated: 2026-12-29
 
 > [!note] 갱신됨 (2026-12-20)
 > 1절과 10절의 초기 설계는 당시의 진단과 도입 이력이다.
-> 현재 [실험명과 실행명](mlflow-tracking-spec.md#3-experiment-이름-규칙)은 데이터셋·연구 목적과 시각으로 구분한다.
 > [실행 연결 예시](#8-experiment-lineage-structure)는 v2 검증 기준이다.
 
 > [!note] 승인본 (`0.1.0`, 2026-12-11)
@@ -124,22 +123,25 @@ MLflow의 `experiment.type`은 학습·평가 분류 태그다.
 
 ### 3.1 Experiment 생성·분리 기준
 
-> [!note] 갱신됨 (2026-12-20)
-> 새 실험은 [데이터셋과 연구 목적](mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 구분한다.
+> [!note] 갱신됨 (2026-12-29)
+> 새 실험은 [작업과 데이터셋](mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 구분한다.
 > 시드와 시각은 개별 실행에 기록한다.
+
+> [!note] 갱신됨 (2026-12-20)
 > 기존 통합 실험과 구 평가 실행을 운영 DB에서 제거했다. [이관용 백업도 정리했다](../../../../README.md#이전-기록-복구).
 > 2026-12-11의 분류 표와 아래의 과거 검증 예시에는 이전 이름이 남아 있다.
 
-현재 식별 기준은 [ADR-0012](../adr/adr-0012-experiment-and-run-identity.md)에 기록했다.
+현재 식별 기준은 [ADR-0014](../adr/adr-0014-task-first-experiments.md)에 기록했다.
 
 | 항목 | 2026-12-11의 결정 기록 | 현재 구현 |
 |---|---|---|
-| 실험 그룹 | [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md#결정)의 학습·평가 두 실험 | [데이터셋과 연구 목적](mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 구분한다 |
+| 실험 그룹 | [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md#결정)의 학습·평가 두 실험 | [작업과 데이터셋](mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 구분한다 |
 | 실행 폴더 | [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)의 유형별 폴더와 순번 | [시각별 폴더](../../../../src/tracking/layout.py) 아래 `run.json`의 `kind`로 유형을 확인한다 |
 | 데이터 검사 | ADR-0011의 `outputs/runs/detect/valid/` | [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/fiftyone/audit/val/`에 기록한다 |
 
 MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름은 실행 폴더명과 모델명으로 구성한다.
-실험을 검색할 때는 `experiment.type`, `experiment.objective`, `model.role`을 함께 확인한다.
+기본 실험의 `kind`를 확인한다. 등록된 약칭은 `dataset.alias`에서 찾는다.
+실험 안에서 Run을 찾을 때는 `experiment.type`, `experiment.objective`, `model.role` 태그를 확인한다.
 스모크는 로컬에만 기록한다. 단독 추론은 `tracking.kind=none`으로 MLflow 기록을 끈다.
 
 ### 3.2 Run 생성 및 상태 수명주기
@@ -226,7 +228,7 @@ MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름�
 | **Tags** | Taxonomy 분류, 필터·검색 키, 계보 ID, 상태, Diff 요약, 코드·로컬 역참조, Description | 수치 지표, 긴 JSON, 대용량 리스트 |
 | **Parameters** | 재현에 필요한 불변 입력값 — 학습 하이퍼파라미터(`epochs`, `batch` 등), 모델·가중치 해시(`model.*`), 추론·평가 프로토콜(`inference.*`, `eval.*`), 실행 환경(`env.*`) | 런타임 결과 지표, 상태값 |
 | **Metrics** | 에폭별 `train/*`, `val/*`, `lr/*`와 별도 수집한 `system/*`. 추론은 `infer/*`, 평가는 `eval/<split>/*`와 `eval/latency/*`, 비교는 `delta/*` | 문자열, 해시, 불리언 |
-| **Artifacts** | [학습 설정·진행 이력·최고점](mlflow-tracking-spec.md#53-artifacts), [평가 요약·차트·사례 표](mlflow-tracking-spec.md#77-artifacts), `log.txt`, `run.json`, 단독 추론의 예측, 평가·비교 결과표 | `last.pt`, 기본 설정에서 평가의 `predictions.json`과 `matches.jsonl` |
+| **Artifacts** | [학습 설정과 진행 이력](mlflow-tracking-spec.md#53-artifacts), `log.txt`, `run.json`, 추론 예측, [평가 예측과 판정](mlflow-tracking-spec.md#77-artifacts), 평가·비교 결과표 | 기본 설정의 학습 가중치, `tracking.log_predictions=false`일 때 평가의 `predictions.json`과 `matches.jsonl` |
 
 ---
 
@@ -385,14 +387,14 @@ outputs/
 
 #### 평가 두 건에서 검수 화면까지
 
-같은 학습의 50·100에폭 체크포인트를 같은 조건으로 평가하는 예다.
+[RF-DETR-S의 두 체크포인트](#rf-detr-s-50에폭과-100에폭-비교)를 같은 조건으로 평가한 예다.
 비교의 변화량은 B에서 A를 뺀 값이다.
 
 ```mermaid
 flowchart LR
-    T["RF-DETR-S 학습"] -->|50에폭| A["평가 A"]
-    T -->|100에폭| B["평가 B"]
-    A & B --> C["비교 · B − A"]
+    T["RF-DETR-S 학습<br/>train_mix-legacy"] -->|50에폭| A["평가 A<br/>eval_110-f1"]
+    T -->|100에폭| B["평가 B<br/>eval_110-f1"]
+    A & B --> C["비교 · B − A<br/>compare_110-f1"]
     A & B --> E["predictions.json + matches.jsonl"]
     C --> V["comparison.csv"]
     E & V -->|/mlflow-artifacts · 읽기 전용| F["FiftyOne"]
@@ -409,7 +411,7 @@ flowchart LR
 
 ### 7.1 로그 계층 구조
 
-[실행명 규칙](../adr/adr-0012-experiment-and-run-identity.md#결정)에 따라
+[실행명 규칙](../adr/adr-0014-task-first-experiments.md#결정)에 따라
 새 실행마다 `outputs/workspace/detect/YYYY-MM-DD-HH-MM-SS-ffffff/` 폴더를 만든다.
 한국 시각을 쓴다. 이름이 겹치면 다음 마이크로초를 확보한다.
 이관한 초 단위 기록은 끝에 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
@@ -453,18 +455,42 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 
 ### 7.3 같은 실행을 세 곳에서 대조하기
 
-1. [자동 색인](../../../../src/tracking/run_index.py) `experiments.csv`에서 `kind`, `model`, `dataset`으로 행을 고른다. 비교는 `eval_a`, `eval_b`로 두 원본 평가를 찾는다.
-   `record`는 색인에서 본 `run.json`의 상대 경로다. `EXPERIMENTS.md`는 연구자가 직접 편집한다.
-2. MLflow에서 `experiment_name`과 `run_name`을 찾는다.
-   [실험명](mlflow-tracking-spec.md#3-experiment-이름-규칙)의 기본 형식은 `<데이터셋>_<연구 목적>`이다.
-   모델은 `model.family`와 `model.variant` 태그로 구분한다.
-3. 폴더 위치를 MLflow의 `local.run_dir` 태그와 대조한다.
-   로컬 UUID는 `run.json`의 `run_id`다. MLflow Run ID는 `mlflow.run_id`다.
-   색인의 `mlflow_run_id`와 대조한다. 로컬 전용 실행에서는 이 열이 비어 있다.
-4. 110 전용 평가라면 [FiftyOne 저장 뷰](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 **평가 시각**을 찾는다.
-   전체 평가는 시각만 쓴다. 세부 판정은 `-tp`, `-fp`, `-fn`을 붙인다.
-   `-improved`와 `-degraded`는 **비교 시각** 뒤에 붙인다.
-   뷰 설명의 모델 ID와 원본 실행 UUID를 대조한다.
+1. [실행별 위치](../../../../outputs/reports/index.md#실행별-위치)에서 시각을 누르면 `run.json`이 열린다.
+   모델명 링크는 같은 행의 MLflow Run을 연다.
+   [학습부터 비교까지](../../../../outputs/reports/lineage.md)는 실행 ID로 연결한다.
+2. [자동 색인](../../../../outputs/workspace/detect/experiments.csv)에서는 `kind`, `model`, `dataset`으로 거른다.
+   `run_name`은 폴더명이다. `record`는 색인에서 본 `run.json`의 상대 경로다.
+   비교 행의 `eval_a`, `eval_b`를 각 평가의 `run_id`와 대조한다.
+3. MLflow에서 `experiment_name`과 `mlflow_run_name`으로 찾거나 `mlflow_url`을 연다.
+   이름 변경 전 기록은 `recorded_experiment_name`에 남는다.
+   MLflow Run ID는 `run.json`의 `mlflow.run_id`와 대조한다.
+   [서버 확인 조건](ssot-spec.md#1-같은-실행인지-확인한다)을 충족해야 링크가 생긴다.
+4. FiftyOne에서 검수 데이터셋을 연다.
+   **Saved Views**에 `fiftyone_search` 값을 입력한다.
+   평가는 `eval-<평가 시각>`, 비교는 `compare-<비교 시각>`이다.
+   검색어는 [가져오기 후보](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에 표시한다.
+   실제 등록 여부는 앱에서 확인한다.
+
+#### RF-DETR-S 50에폭과 100에폭 비교
+
+같은 학습의 두 체크포인트를 110 전용 검증셋에서 평가했다.
+두 평가는 `eval_110-f1`에 모인다. 비교 결과는 `compare_110-f1`에서 찾는다.
+아래 링크는 해당 기록이 있는 로컬 환경에서 열린다.
+
+| 단계 | 작업 폴더의 `run.json` | MLflow Run |
+|---|---|---|
+| 학습 | [2026-12-10-07-08-43-000000](../../../../outputs/workspace/detect/2026-12-10-07-08-43-000000/run.json) | [train_mix-legacy](http://127.0.0.1:5000/#/experiments/9/runs/a5ad5059977f44ab9a613849c0ca8c6f) |
+| 평가 A · `epoch-0050.pt` | [2026-12-23-16-10-10-791060](../../../../outputs/workspace/detect/2026-12-23-16-10-10-791060/run.json) | [eval_110-f1 · epoch50](http://127.0.0.1:5000/#/experiments/12/runs/36aa76cc03e248ad92b387e44a34d56f) |
+| 평가 B · `epoch-0100.pt` | [2026-12-23-16-25-48-839689](../../../../outputs/workspace/detect/2026-12-23-16-25-48-839689/run.json) | [eval_110-f1 · epoch100](http://127.0.0.1:5000/#/experiments/12/runs/49434e65899b4a4d861c1420c385aab2) |
+| 비교 · B − A | [2026-12-23-16-41-22-333576](../../../../outputs/workspace/detect/2026-12-23-16-41-22-333576/run.json) | [compare_110-f1](http://127.0.0.1:5000/#/experiments/13/runs/2e42d079ec194d8fb1ef81e00b6f8c76) |
+
+[비교 지표](../../../../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json)에서 AP50–95는 0.009701 낮아졌다.
+신뢰도 0.25, IoU 0.50에서 오검출은 768건 줄었다. 미검출은 1,305건 늘었다.
+[이미지별 비교표](../../../../outputs/workspace/detect/2026-12-23-16-41-22-333576/comparison.csv)의 `image_id`로 사례를 대조한다.
+
+[FiftyOne의 110 검증 데이터셋](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1)에서
+`compare-2026-12-23-16-41-22-333576`을 검색한다.
+`-improved`는 개선 사례다. `-degraded`는 악화 사례다.
 
 ### 7.4 평가 결과가 보이지 않을 때
 
@@ -521,8 +547,8 @@ flowchart LR
 
 - **대표 조회 쿼리 (MLflow UI)**:
   - 특정 변경 대상 실험만 보기: ``tags.`change.target` = 'augmentation' AND tags.`experiment.status` = 'valid'``
-  - 특정 학습 Run의 모든 평가 Run 찾기 (`<dataset>_baseline-eval`): ``tags.`train.run_id` = '<학습 Run ID>'``
-  - 기준 모델 대비 후보 비교 (`<dataset>_baseline-eval`): ``tags.`current_best.run_id` = '<best Run ID>' AND tags.`eval.split` = 'val'``
+  - 특정 학습 Run의 모든 평가 Run 찾기 (`eval_<데이터셋 약칭>`): ``tags.`train.run_id` = '<학습 Run ID>'``
+  - 기준 모델 대비 후보 비교 (`eval_<데이터셋 약칭>`): ``tags.`current_best.run_id` = '<best Run ID>' AND tags.`eval.split` = 'val'``
 
 ---
 

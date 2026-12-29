@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.1.1"
+version: "0.1.2"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -183,6 +183,7 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 
 기존 3분할 test를 재현할 때만 검증에서 고른 신뢰도 기준값을 `eval.override_best_conf`에 넣는다.
 `metrics.json`에서 `best_conf.source`가 `val_fixed`인지 확인한다.
-MLflow 추적을 켜면 실행별 지표와 요약 파일을 조회할 수 있다.
-이미지별 예측과 짝짓기 결과는 로컬 실행 폴더에서 확인한다.
-[실험 기록 규격](../tracking/mlflow-tracking-spec.md#77-artifacts)
+MLflow의 [평가 그룹](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)에서 두 Run의 지표를 확인한다.
+비교 그룹의 `delta/` 지표는 B에서 A를 뺀 값이다.
+기본 설정은 [예측과 짝짓기 결과](../tracking/mlflow-tracking-spec.md#77-artifacts)도 게시한다.
+작업 폴더의 `predictions.json`과 `matches.jsonl` 링크로 같은 파일을 연다.
