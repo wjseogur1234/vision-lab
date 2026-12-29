@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "1.5.0"
+version: "1.5.1"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
@@ -15,7 +15,7 @@ sources:
   - ../src/tracking/provenance.py
   - ../src/utils/dataset_paths.py
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 데이터셋 식별·명명 및 실행 기록 연결 지침
@@ -341,7 +341,7 @@ canonical_name: aihub101-person-s2-location-v1
 
 ### 6.4. 실행 인덱스와 검수 등록
 
-- `scripts/eval/index_runs.py`는 outputs/runs/detect를 대상으로 tracking.run_index.build_index를 호출한다. 원본 조사에서는 이 명령을 직접 실행하지 않는다. 별도 작업 공간에서 실행 폴더와 보고서 출력 경로를 격리한다.
+- `scripts/eval/index_runs.py`는 MLflow에서 작업 링크를 복원하고 outputs/workspace/detect를 대상으로 tracking.run_index.build_index를 호출한다. 원본 조사에서는 이 명령을 직접 실행하지 않는다. 별도 작업 공간에서 실행 폴더와 보고서 출력 경로를 격리한다.
 - `src/tracking/run_index.py`와 `dataset_reports.py`에서 원본 dataset, dataset_hash, split_hash, annotation_sha256 및 체크포인트 참조를 보존한다. 기존 보고서의 분할·데이터 해시별 그룹은 유지하고 새 UID 기준 검색은 별도 색인으로 제공한다. 전후 Run 누락, 중복, 링크 단절을 검사한다.
 - `scripts/review/fiftyone/common.py`는 /dataset의 val 해시로 VERSIONS를 조회한다. REVIEWED 분기는 v2 검증 분할을 요구하며 v3 접미사를 사용한다. 이 v3를 새 release 3으로 간주하지 않는다. 기존 검증 분할 조건을 유지한다.
 - EVAL_DATASET, DATASET_NAME, 물리 경로와 실제 등록 ID를 각각 기록한다. catalog.py의 watch_catalog는 폴더명과 파일 수정 시각에 의존한다. CURATED 예외와 browse-full- 이름 변경 경로가 있으므로 원본 DB에서 자동 등록을 돌려 매핑을 시험하지 않는다. 복제 DB에서 results.py의 import_results까지 실행해 View, 평가 키, 예측과 검수 필드가 유지되는지 확인한다.

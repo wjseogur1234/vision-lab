@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.1.0"
+version: "0.1.1"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -15,7 +15,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 정량적 평가 방법
@@ -60,10 +60,10 @@ P2는 `initial_baseline`이 비어 있다. 이때 A는 학습한 YOLO9-S다.
 
 | 자료 | 확인할 내용 |
 |---|---|
-| `outputs/data/val/<데이터셋>/report.json`과 `issues.csv` | 파일 손상, 상자 범위, 클래스, 분할 간 중복을 확인한다. 표본 이미지에서 정답 상자를 확인한다. |
+| `outputs/fiftyone/audit/val/<데이터셋>/report.json`과 `issues.csv` | 파일 손상, 상자 범위, 클래스, 분할 간 중복을 확인한다. 표본 이미지에서 정답 상자를 확인한다. |
 | `data/processed/full/<데이터셋>/annotations/<분할>.json` | 평가할 이미지 목록과 보행자 정답 상자 수를 확인한다. |
 | `data/processed/full/metadata/<데이터셋>/` | `build.json`의 입력 해시를 확인한다. `images.csv`와 `objects.csv`는 모델 간에 재사용한다. |
-| `outputs/runs/detect/<timestamp>/` | `run.json`에서 실행 상태, 가중치 해시, 분할을 확인한다. `predictions.json`을 이미지 목록과 대조한다. |
+| `outputs/workspace/detect/<timestamp>/` | `run.json`에서 실행 상태, 가중치 해시, 분할을 확인한다. `predictions.json`을 이미지 목록과 대조한다. |
 
 `predictions.json`은 이미지마다 원소가 하나씩 있는 JSON 배열이다.
 검출 결과가 없으면 `"detections": []`로 기록한다.
@@ -135,7 +135,7 @@ D-FINE과 RF-DETR은 중복 억제를 쓰지 않는다.
 완료된 유효 실행 두 건의 `metrics.json`에서 `conditions`를 대조한다.
 데이터셋·분할 해시, 입력 크기, 추론과 짝짓기 기준이 같아야 한다.
 [비교 스크립트](../../../../scripts/eval/compare_models.py)에 A를 `run_a`, B를 `run_b`로 지정한다.
-실행마다 `outputs/runs/detect/<timestamp>/`가 새로 생긴다.
+실행마다 `outputs/workspace/detect/<timestamp>/`가 새로 생긴다.
 `metrics.json`은 전체 변화량, `comparison.csv`는 이미지별 변화를 담는다.
 주 지표는 `coco.AP50-95.delta`다. 동일한 데이터의 예측 전체에서 계산한 두 AP를 뺀다.
 같은 버전의 메타데이터로 양쪽 슬라이스를 계산한 경우 `slices_delta.csv`에서 조건별 변화량을 확인한다.

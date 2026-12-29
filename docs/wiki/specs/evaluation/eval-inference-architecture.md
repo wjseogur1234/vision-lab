@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.2.0"
+version: "0.3.0"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["../src/tracking/mlflow_views.py", "../src/tracking/eval.py", "../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/data/fingerprint.py", "../src/data/registry.py"]
 created: 2026-12-11
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Phase 2 추론·평가 구조 설계
@@ -13,6 +13,8 @@ updated: 2026-12-28
 [추론](../../GLOSSARY.md#추론과-짝짓기)은 이미지에서 예측을 만든다.
 평가는 저장한 예측을 정답과 대조한다.
 모델을 다시 실행할지는 바꾸려는 조건에 따라 정한다.
+기본 설정에서는 MLflow 게시 후 작업 파일을 링크로 교체한다.
+[Run ID로 입력을 지정](../../../../README.md#실험-파일-저장과-복원)할 수 있다.
 
 | 바꾸려는 조건 | 실행 방법 | 결과 확인 |
 |---|---|---|
@@ -268,13 +270,13 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    DS[(data/processed/full/multisource-person-long640-filtered-s2-v1/)] --> VAL[validate_dataset] --> VO[outputs/data/val/데이터셋/]
+    DS[(data/processed/full/multisource-person-long640-filtered-s2-v1/)] --> VAL[validate_dataset] --> VO[outputs/fiftyone/audit/val/데이터셋/]
     DS --> MB[build_metadata] --> MD[(data/processed/full/metadata/데이터셋/)]
     RAW[(data/raw/ 101 원본 meta)] -.보강.-> MB
     REG[configs/eval/models.yaml] --> RI[run_inference]
     W[(프로젝트 루트의 weights/ 또는 학습 실행의 weights/)] --> RI
     DS --> RI
-    RI --> P[outputs/runs/detect/실행시각/predictions.json]
+    RI --> P[outputs/workspace/detect/실행시각/predictions.json]
     P -. run_dir 지정 .-> EV[evaluate]
     DS --> EV
     REG --> EV
@@ -282,13 +284,13 @@ flowchart TD
     MD --> EV
     EV --> R[평가 실행 폴더의 예측, 지표, 슬라이스, 사례]
     EV --> ML[(MLflow 실험명과 실행명)]
-    R --> CMP[compare_models] --> C[outputs/runs/detect/비교시각/]
+    R --> CMP[compare_models] --> C[outputs/workspace/detect/비교시각/]
 ```
 
 - 평가 실행 1건은 가중치 1개와 분할 1개를 다룬다.
 - `run_dir=null`이면 평가 스크립트가 추론부터 시작한다.
   추론은 `workflows.detection.run_inference_job`이 맡는다. 단독 추론과 같은 함수다.
-  기본 결과 경로는 `outputs/runs/detect/<timestamp>/`이다.
+  기본 결과 경로는 `outputs/workspace/detect/<timestamp>/`이다.
 - `run_dir`을 지정하면 기존 예측을 읽어 새 `eval` 실행에 결과를 저장한다.
 - 기존 3분할의 test 평가 Run은 `test.json`으로 추론한다. `test-101`, `test-110` 지표는 같은 Run 안에서 함께 계산한다.
 - 단독 추론은 별도 MLflow Run을 연다. 평가 내부 추론은 평가와 같은 Run을 쓴다.
@@ -302,7 +304,7 @@ flowchart TD
 재집계할 때는 `run_dir`에 완료된 `infer` 또는 `eval` 폴더를 지정한다.
 아래 예시는 혼합 v2에서 만든 전체 분할 예측을 로컬에서 다시 평가한다.
 `RUN_DIR`에는 프로젝트 루트 기준의 상대 경로를 넣는다.
-예를 들어 `outputs/runs/detect/` 아래에서 원본 실행 폴더를 찾는다.
+예를 들어 `outputs/workspace/detect/` 아래에서 원본 실행 폴더를 찾는다.
 아래 명령은 경로를 지정하지 않으면 중단한다.
 
 ```bash
@@ -339,10 +341,10 @@ models:
   yolo9_p2-s.04c4875f.best:
     model: yolo9_p2-s
     role: finetuned
-    weights: outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt
+    weights: outputs/workspace/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt
     weights_sha256: <앞 12자리>
     class_map: {0: 1}
-    train_run_dir: outputs/runs/detect/2026-12-08-21-29-38-000000
+    train_run_dir: outputs/workspace/detect/2026-12-08-21-29-38-000000
     initial_baseline: null  # P2 전용 사전 학습 가중치 없음
 ```
 
@@ -390,7 +392,7 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 
 ### 5.3 평가 실행 폴더
 
-`outputs/runs/detect/<timestamp>/`에 학습·평가·추론 실행을 나란히 저장한다.
+`outputs/workspace/detect/<timestamp>/`에 학습·평가·추론 실행을 나란히 저장한다.
 [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 원자적으로 할당한다.
 기본 평가는 모델을 한 번 추론한 뒤 같은 `eval` 실행에 지표를 저장한다.
 기존 예측을 지정하면 원본을 보존하고 새 평가 기록에 `source_prediction_run_id`를 저장한다.
@@ -497,18 +499,18 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 
 ### 5.5 데이터 검증 폴더
 
-[검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/data/val/<dataset>/`에 쓴다.
-학습셋 검수표는 `outputs/data/train/<dataset>/`에 둔다.
+[검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/fiftyone/audit/val/<dataset>/`에 쓴다.
+학습셋 검수표는 `outputs/fiftyone/audit/train/<dataset>/`에 둔다.
 모델 실행은 [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 따라 시각별로 기록한다.
 
 ```text
-outputs/data/val/multisource-person-long640-filtered-s2-v1/
+outputs/fiftyone/audit/val/multisource-person-long640-filtered-s2-v1/
 ├── report.json     검사 항목별 결과, 수치, 생성 시각, 입력 해시
 ├── issues.csv      문제 행. 열: check, split, file_name, ann_id, detail
 └── stats/          분할별 분포 CSV (양성/배경, 이미지당 객체 수, 크기)
 ```
 
-- 이전 검증 기록은 `outputs/data/val/detect-person-all-640-2split-v2/`에 남아 있다.
+- 이전 검증 기록은 `outputs/fiftyone/audit/val/detect-person-all-640-2split-v2/`에 남아 있다.
 - 별도 누출 검사 기록인 `leakage-check.json`은 [v2 검사 결과](../../records/experiments/baseline-evaluation-report.md#제외-기준과-한계)에서 확인한다.
 - 이미 있으면 멈춘다. `overwrite=true`면 이번에 생성한 파일만 교체하고, 같은 폴더의 검수 기록은 남긴다.
 - 데이터셋 파일은 읽기만 한다. 문제를 찾아도 고치지 않는다.
@@ -532,7 +534,7 @@ outputs/data/val/multisource-person-long640-filtered-s2-v1/
 모델을 다시 로드하거나 추론하지 않는다. 체크포인트 파일은 SHA-256 검증에 사용한다.
 
 ```text
-outputs/runs/detect/<timestamp>/
+outputs/workspace/detect/<timestamp>/
 ├── .hydra/             config.yaml, overrides.yaml
 ├── run.json            kind=compare, source_models.run_a, source_models.run_b
 ├── log.txt

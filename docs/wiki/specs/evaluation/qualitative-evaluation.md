@@ -1,9 +1,11 @@
 ---
 type: spec
-version: "0.2.2"
+version: "0.3.0"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
+  - ../src/tracking/run_catalog.py
+  - ../scripts/review/fiftyone/results.py
   - ../scripts/review/fiftyone/catalog.py
   - ../scripts/review/fiftyone/app.py
   - ../src/migrations/dataset_identity/preserve.yaml
@@ -17,7 +19,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 정성적 평가 방법
@@ -164,6 +166,16 @@ FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 �
 [비교 폴더](eval-inference-architecture.md#56-비교-폴더) · [비교 설정](../../../../configs/eval/compare.yaml)
 
 ### FiftyOne 저장 뷰
+
+[가져오기 코드](../../../../scripts/review/fiftyone/results.py)는 시작할 때
+[MLflow API](../../../../src/tracking/run_catalog.py)로 실행을 검색한다.
+게시가 끝난 유효한 검증 평가와 비교만 읽는다.
+평가에는 `predictions.json`, `matches.jsonl`, `metrics.json`이 필요하다.
+비교에는 `comparison.csv`가 필요하다.
+컨테이너가 읽기 전용 아티팩트를 임시 경로에 연결한다.
+가져온 뒤 임시 링크를 지운다.
+`REVIEW_RUNS`에 MLflow Run ID도 지정할 수 있다.
+기존 뷰는 무효 태그를 변경해도 자동으로 지우지 않는다.
 
 [등록 목록](../../../../data/registry/datasets.yaml)의 `fiftyone`에서 이름과 등록 ID를 찾는다.
 통합한 101 폴더의 기존 등록은 `alias_history`에 있다.

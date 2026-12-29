@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.1.0"
+version: "0.1.1"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "../data/registry/datasets.yaml", "../src/migrations/dataset_identity/restore_check.py", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-05
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -100,7 +100,7 @@ docker compose run --rm lab python src/migrations/dataset_identity/links.py --ap
 | [LibreDFINEs.pt](../../../../weights/LibreDFINEs.pt.dvc) | `dfine-s` 기준 가중치 |
 | [LibreRFDETRs.pt](../../../../weights/LibreRFDETRs.pt.dvc) | `rfdetr-s` 기준 가중치 |
 
-프로젝트에서 학습한 가중치는 `outputs/runs/detect/<시각>/weights/`에 둔다.
+프로젝트에서 학습한 가중치는 `outputs/workspace/detect/<시각>/weights/`에 둔다.
 2026-12-20에 학습 실행 6개의 호환 링크를 제거하고 실제 폴더를 이 경로로 옮겼다.
 이관 당시 학습 가중치 71개와 외부 원본 4개의 SHA-256이 원본과 일치했다.
 
@@ -128,11 +128,11 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 
 | 학습 모델 | 최고점 포인터 | 종료본 포인터 | 원본 학습 UUID 앞 8자 |
 |---|---|---|---|
-| `yolox-s` | [40에폭](../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/weights/last-epoch-0050.pt.dvc) | `ac01bdb4` |
-| `yolo9_p2-s` | [30에폭](../../../../outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/runs/detect/2026-12-08-21-29-38-000000/weights/last-epoch-0050.pt.dvc) | `04c4875f` |
-| `yolo9-s` | [40에폭](../../../../outputs/runs/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/runs/detect/2026-12-09-08-49-21-000000/weights/last-epoch-0050.pt.dvc) | `063b4606` |
-| `dfine-s` | [30에폭](../../../../outputs/runs/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/runs/detect/2026-12-09-18-50-12-000000/weights/last-epoch-0050.pt.dvc) | `7670b377` |
-| `rfdetr-s` | [30에폭](../../../../outputs/runs/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/runs/detect/2026-12-10-07-08-43-000000/weights/last-epoch-0050.pt.dvc) | `a36bda31` |
+| `yolox-s` | [40에폭](../../../../outputs/workspace/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/workspace/detect/2026-12-08-15-11-23-000000/weights/last-epoch-0050.pt.dvc) | `ac01bdb4` |
+| `yolo9_p2-s` | [30에폭](../../../../outputs/workspace/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/workspace/detect/2026-12-08-21-29-38-000000/weights/last-epoch-0050.pt.dvc) | `04c4875f` |
+| `yolo9-s` | [40에폭](../../../../outputs/workspace/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/workspace/detect/2026-12-09-08-49-21-000000/weights/last-epoch-0050.pt.dvc) | `063b4606` |
+| `dfine-s` | [30에폭](../../../../outputs/workspace/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/workspace/detect/2026-12-09-18-50-12-000000/weights/last-epoch-0050.pt.dvc) | `7670b377` |
+| `rfdetr-s` | [30에폭](../../../../outputs/workspace/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt.dvc) | [50에폭](../../../../outputs/workspace/detect/2026-12-10-07-08-43-000000/weights/last-epoch-0050.pt.dvc) | `a36bda31` |
 
 학습 모델 평가에는 해당 실행의 `run.json`도 필요하다.
 이 파일과 현재 재개용 `last.pt`는 위 포인터에 포함되지 않는다.
@@ -207,11 +207,11 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 
 | 모델 | 최고 에폭 | 복원 포인터 |
 |---|---:|---|
-| YOLOX-S | 90 | [best-epoch-0100.pt.dvc](../../../../outputs/runs/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0100.pt.dvc) |
-| YOLO9-P2-S | 80 | [best-epoch-0100.pt.dvc](../../../../outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0100.pt.dvc) |
-| YOLO9-S | 80 | [best-epoch-0100.pt.dvc](../../../../outputs/runs/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0100.pt.dvc) |
-| D-FINE-S | 30 | [best-epoch-0050.pt.dvc](../../../../outputs/runs/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) |
-| RF-DETR-S | 30 | [best-epoch-0050.pt.dvc](../../../../outputs/runs/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt.dvc) |
+| YOLOX-S | 90 | [best-epoch-0100.pt.dvc](../../../../outputs/workspace/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0100.pt.dvc) |
+| YOLO9-P2-S | 80 | [best-epoch-0100.pt.dvc](../../../../outputs/workspace/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0100.pt.dvc) |
+| YOLO9-S | 80 | [best-epoch-0100.pt.dvc](../../../../outputs/workspace/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0100.pt.dvc) |
+| D-FINE-S | 30 | [best-epoch-0050.pt.dvc](../../../../outputs/workspace/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt.dvc) |
+| RF-DETR-S | 30 | [best-epoch-0050.pt.dvc](../../../../outputs/workspace/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt.dvc) |
 
 기존 학습 파일 70개를 보존했다. 추가한 3개는 읽기 전용 캐시와 하드링크로 연결했다.
 현재 학습 폴더의 `.pt` 경로는 73개다. `best.pt`와 보존본은 별도 파일이다.
@@ -329,9 +329,9 @@ docker compose run --rm lab dvc status                      # 작업 폴더와 �
 docker compose run --rm lab dvc stage list --all --name-only
 docker compose run --rm lab dvc status weights/LibreYOLOXs.pt.dvc
 # 로컬 캐시에서 평가용 최고점 5개만 복원
-docker compose run --rm lab sh -eu -c 'dvc checkout outputs/runs/detect/*/weights/best-epoch-0050.pt.dvc'
+docker compose run --rm lab sh -eu -c 'dvc checkout outputs/workspace/detect/*/weights/best-epoch-0050.pt.dvc'
 # 외부 원본, 최고점과 종료본 17개를 모두 복원
-docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/runs/detect/*/weights/*-epoch-*.pt.dvc'
+docker compose run --rm lab sh -eu -c 'dvc checkout weights/*.pt.dvc outputs/workspace/detect/*/weights/*-epoch-*.pt.dvc'
 ```
 
 - [학습 연장](../training/training-logging-design.md#학습-연장) 전에 고정한 최고점과 종료본을 각각 등록한다.

@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.8.0"
+version: "0.11.0"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
-sources: ["../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
+sources: ["../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
 created: 2026-12-11
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
@@ -136,7 +136,7 @@ MLflow의 `experiment.type`은 학습·평가 분류 태그다.
 |---|---|---|
 | 실험 그룹 | [ADR-0009](../adr/adr-0009-experiment-classification-and-log-separation.md#결정)의 학습·평가 두 실험 | [데이터셋과 연구 목적](mlflow-tracking-spec.md#3-experiment-이름-규칙)으로 구분한다 |
 | 실행 폴더 | [ADR-0011](../adr/adr-0011-detect-output-hierarchy-and-run-naming.md#결정)의 유형별 폴더와 순번 | [시각별 폴더](../../../../src/tracking/layout.py) 아래 `run.json`의 `kind`로 유형을 확인한다 |
-| 데이터 검사 | ADR-0011의 `outputs/runs/detect/valid/` | [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/data/val/`에 기록한다 |
+| 데이터 검사 | ADR-0011의 `outputs/runs/detect/valid/` | [검증 설정](../../../../configs/prep/validate_dataset.yaml)은 `outputs/fiftyone/audit/val/`에 기록한다 |
 
 MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름은 실행 폴더명과 모델명으로 구성한다.
 실험을 검색할 때는 `experiment.type`, `experiment.objective`, `model.role`을 함께 확인한다.
@@ -258,7 +258,7 @@ MLflow Experiment는 여러 실행을 묶는다. 개별 실행의 표시 이름�
 
 외부 사전학습 가중치는 프로젝트 루트의 `weights/Libre*.pt`에서 읽는다.
 학습 가중치는 [모델 레지스트리](../../../../configs/eval/models.yaml)의 `weights` 경로에서 읽는다.
-기준선 학습 5개는 `outputs/runs/detect/<timestamp>/weights/best-epoch-0050.pt`다.
+기준선 학습 5개는 `outputs/workspace/detect/<timestamp>/weights/best-epoch-0050.pt`다.
 학습을 연장하면 실행 안의 `best.pt`와 `last.pt`가 바뀐다.
 평가에는 구간 최고점 사본을 쓴다. [연장 직전 종료본](../data/dvc-tracking.md#1-추적-대상)은 별도로 보관한다.
 `mlflow.create_external_model`은 가중치 파일을 복사하지 않고 모델과 지표를 연결한다.
@@ -289,7 +289,9 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 
 ## 7. outputs와 MLflow, FiftyOne에서 실행 찾기
 
-모델과 실행 시각을 [실행 색인](../../../../outputs/runs/detect/experiments.csv)에서 찾는다.
+[실행별 위치](../../../../outputs/reports/index.md#실행별-위치)에서 종류와 실행 시각을 찾는다.
+같은 행에 로컬 기록, MLflow 링크와 FiftyOne 검색어를 표시한다.
+[색인 열의 기준](ssot-spec.md#1-같은-실행인지-확인한다)에서 링크와 검색어가 비는 조건을 확인한다.
 전체 지표는 MLflow에서 비교한다. 이미지별 판정은 로컬 결과와 FiftyOne에서 확인한다.
 용어와 지표 이름은 [학습과 실험 기록](../../GLOSSARY.md#학습과-실험-기록)과 [평가 지표](../../GLOSSARY.md#평가-지표)를 참조한다.
 실제 저장 용량, 등록 모델과 뷰 개수는 [재평가 전 저장 현황](../../records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)에 있다.
@@ -303,27 +305,112 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 
 | 확인할 일 | 어디서 보는가 | 저장 위치 |
 |---|---|---|
-| 실행 설정, 가중치, 예측과 판정 확인 | `outputs/`의 로컬 파일 | `outputs/runs/detect/<실행 시각>/` |
+| 실행 설정, 가중치, 예측과 판정 확인 | `outputs/`의 로컬 파일 | `outputs/workspace/detect/<실행 시각>/` |
 | 학습 이력, 평가 지표, 모델 버전 비교 | [MLflow](http://127.0.0.1:5000) | `outputs/mlflow/mlflow.db`(SQLite), `outputs/mlflow/artifacts/` |
 | 정답과 예측 대조, 누락·오검출 검수 | [FiftyOne](http://127.0.0.1:5151) | Docker 볼륨 `fiftyone-state`의 MongoDB. 검수 태그, 가져온 라벨과 저장 뷰를 유지한다 |
 | 평가에 사용한 데이터와 가중치 버전 확인 | [DVC 추적 목록](../data/dvc-tracking.md#1-추적-대상) | 데이터셋·가중치 옆의 `.dvc` 포인터와 로컬 캐시 |
 
+#### 실행 기록을 게시하는 순서
+
+[프로젝트 전체 흐름](../../../../README.md#실험-흐름과-디렉토리-구조)에서 학습·추론·평가·비교는 각각 별도 실행이다.
+기본 Compose 환경에서는 MLflow가 게시한 기록의 기준 원본이다. 작업 폴더에서는 같은 파일을 상대 링크로 연다.
+
+```mermaid
+flowchart TD
+    L["lab 실행"] -->|파라미터·지표·태그| DB["MLflow Tracking · mlflow.db"]
+    L -->|실행 중 기록| W["workspace · 작업 파일"]
+    W -->|기록을 마친 파일 업로드| A["MLflow 아티팩트"]
+    A --> H{"SHA-256 검증과 매니페스트 게시 성공?"}
+    H -->|예| S["작업 파일을 상대 링크로 교체"]
+    H -->|아니요| K["작업 파일 보존"]
+    K -->|sync_mlflow.py로 재시도| A
+    S -->|학습 재개 전| R["수정할 파일을 독립 파일로 복원"]
+    S --> P["reports · 실행 색인과 분석표"]
+```
+
+[게시 코드](../../../../src/tracking/run_archive.py)는 파일 목록과 해시를 `vision-manifest.json`에 기록하고
+매니페스트의 해시를 `vision.manifest_sha256` 태그로 남긴다.
+게시 실패 시 [동기화 절차](../../../../README.md#실험-파일-저장과-복원)를 따른다.
+`workspace/`에는 미게시 파일, 로컬 전용 실행과 가중치도 남으므로 폴더 전체를 삭제하지 않는다.
+
+#### 디스크에서 원본과 링크 찾기
+
+아래는 실행 유형별 대표 파일을 합쳐 그린 예다. `→`는 상대 링크를 뜻한다.
+각 링크의 대상은 해당 실행의 MLflow 아티팩트 루트를 기준으로 표시했다.
+
+```text
+outputs/
+├── mlflow/
+│   ├── mlflow.db                              # 실행 ID, 파라미터, 지표, 태그
+│   └── artifacts/<experiment_id>/<mlflow_run_id>/artifacts/
+│       ├── vision-manifest.json
+│       ├── log.txt, run.json, config.yaml, overrides.yaml, config_diff.json
+│       ├── progress.json, status.json, summary.json           # 학습
+│       ├── train_config.initial.yaml, train_config.yaml
+│       ├── profiling/resources.jsonl
+│       ├── predictions.json, latency.json                     # 추론·평가
+│       ├── matches.jsonl, per_image.csv, slices.csv           # 평가
+│       ├── confusion_matrix.csv, curves/, figures/, qualitative/cases.csv
+│       ├── metrics.json                                       # 평가·비교
+│       └── comparison.csv, slices_delta.csv                   # 비교
+├── workspace/
+│   ├── detect/
+│   │   ├── experiments.csv, EXPERIMENTS.md
+│   │   └── <timestamp>/
+│   │       ├── .hydra/config.yaml → config.yaml
+│   │       ├── .hydra/overrides.yaml → overrides.yaml
+│   │       ├── log.txt → log.txt
+│   │       ├── run.json → run.json
+│   │       ├── metrics.json → metrics.json
+│   │       ├── predictions.json → predictions.json
+│   │       ├── matches.jsonl → matches.jsonl
+│   │       ├── artifacts/figures/*.png → figures/*.png
+│   │       ├── profiling/latency.json → latency.json
+│   │       └── weights/                       # 기본 설정에서 로컬에 보관
+│   │           ├── best.pt, last.pt, epoch-XXXX.pt
+│   │           └── *.pt.dvc                   # DVC로 추적한 경우
+│   └── sweeps/
+├── fiftyone/
+│   ├── audit/{train,val}/
+│   └── exports/                               # 선택적 내보내기
+└── reports/
+    ├── index.md, lineage.md, dataset-inputs.csv
+    ├── cross-dataset/generalization.csv
+    └── <dataset>/
+        ├── summary.csv, leaderboard.md
+        └── comparison.md, metadata.md
+```
+
+이관한 설치에는 `outputs/runs → workspace`, `outputs/data → fiftyone/audit` 호환 링크와 기존 `inventory/`가 남을 수 있다.
+
+#### 평가 두 건에서 검수 화면까지
+
+같은 학습의 50·100에폭 체크포인트를 같은 조건으로 평가하는 예다.
+비교의 변화량은 B에서 A를 뺀 값이다.
+
 ```mermaid
 flowchart LR
-    D["고정한 데이터와 가중치"] --> E["모델별 평가"]
-    E --> R["outputs의 평가 실행"]
-    E --> M["MLflow 지표"]
-    R -->|같은 조건의 두 평가| C["모델 비교"]
-    C --> S["outputs의 비교 실행"]
-    C -->|B − A| M
-    R -->|110 val 예측과 판정| F["FiftyOne 검수"]
-    S -->|110 val 개선·악화 순위| F
+    T["RF-DETR-S 학습"] -->|50에폭| A["평가 A"]
+    T -->|100에폭| B["평가 B"]
+    A & B --> C["비교 · B − A"]
+    A & B --> E["predictions.json + matches.jsonl"]
+    C --> V["comparison.csv"]
+    E & V -->|/mlflow-artifacts · 읽기 전용| F["FiftyOne"]
+    M["MLflow REST API"] -->|완료된 실행 조회| F
+    D["data/processed · 이미지와 COCO 정답"] --> F
+    Q["fiftyone/audit · 검수표"] -->|/audit| F
+    F --> S["fiftyone-state 볼륨 · /state"]
 ```
+
+앱 시작 시 [실행 목록](../../../../scripts/review/fiftyone/catalog.py)에서 활성 상태의 `FINISHED` 실행을 조회하고 검증에 통과한 결과를 가져온다.
+새 결과를 반영하려면 앱을 재시작한다. [저장 뷰](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서
+`eval-<timestamp>`의 TP·FP·FN과 `compare-<timestamp>`의 개선·악화 사례를 확인한다.
+검수 태그와 저장 뷰는 Docker 볼륨에 유지한다.
 
 ### 7.1 로그 계층 구조
 
 [실행명 규칙](../adr/adr-0012-experiment-and-run-identity.md#결정)에 따라
-새 실행마다 `outputs/runs/detect/YYYY-MM-DD-HH-MM-SS-ffffff/` 폴더를 만든다.
+새 실행마다 `outputs/workspace/detect/YYYY-MM-DD-HH-MM-SS-ffffff/` 폴더를 만든다.
 한국 시각을 쓴다. 이름이 겹치면 다음 마이크로초를 확보한다.
 이관한 초 단위 기록은 끝에 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
 학습 재개는 기존 실행과 ID를 유지한다.
@@ -354,14 +441,14 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 호스트에서는 두 서비스 모두 `127.0.0.1`로 접속한다.
 
 - **MLflow**는 학습·추론·평가·비교의 [실행 로그와 연관 링크](mlflow-tracking-spec.md#실행-로그와-연관-실행), 지표와 결과 파일을 보관한다.
-  평가의 원본 예측과 판정은 [설정에 따라 추가한다](mlflow-tracking-spec.md#77-artifacts).
-- **FiftyOne**은 [앱 시작 시](../../../../scripts/review/fiftyone/app.py) 로컬 실행을 읽는다.
-  `outputs/runs/detect/`는 `/eval`, 110 학습 검수표는 `/audit`에 읽기 전용으로 연결한다.
+  평가의 원본 예측과 판정은 [기본으로 게시한다](mlflow-tracking-spec.md#77-artifacts).
+- **FiftyOne**은 [앱 시작 시](../../../../scripts/review/fiftyone/app.py) MLflow에서 게시된 실행을 조회한다.
+  MLflow 아티팩트는 `/mlflow-artifacts`, 110 학습 검수표는 `/audit`에 읽기 전용으로 연결한다.
   [검수 도구](../../../../src/eval/review_results.py)는 `predictions.json`의 상자에 `matches.jsonl`의 판정을 연결한다.
   이미지와 라벨도 읽기 전용이다. 검수 결과는 `/state`에 연결한 볼륨에 남는다.
   `outputs/`만 복사하면 이 볼륨의 편집 내용은 빠진다.
-- **데이터 검사**는 `outputs/data/val/<데이터셋>/`에 남긴다.
-  [학습 라벨 검수표](../../../../README.md#ai-hub-110-검수-화면)는 `outputs/data/train/`에서 읽는다.
+- **데이터 검사**는 `outputs/fiftyone/audit/val/<데이터셋>/`에 남긴다.
+  [학습 라벨 검수표](../../../../README.md#ai-hub-110-검수-화면)는 `outputs/fiftyone/audit/train/`에서 읽는다.
   이 두 경로는 모델의 독립 평가 실행과 구분한다.
 
 ### 7.3 같은 실행을 세 곳에서 대조하기

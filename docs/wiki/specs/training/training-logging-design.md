@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.3.0"
+version: "0.3.1"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
 sources: ["wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/train/pipeline.py", "../data/registry/run-inputs.csv"]
 created: 2026-12-04
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 학습 실행 기록 설계
@@ -50,7 +50,10 @@ MLflow는 현재 SQLite 구성을 사용한다.
 
 ## 학습 결과 폴더 이름
 
-학습과 스모크 결과는 `outputs/runs/detect/<시각>/`에 남긴다.
+학습과 스모크 결과는 `outputs/workspace/detect/<시각>/`에 쓴다.
+기본 학습은 종료 후 [MLflow 게시와 검증](../tracking/ssot-spec.md#mlflow-실행-링크-복원)을 거친다.
+게시한 파일의 경로는 읽기 전용 원본의 링크다.
+재개 전에 쓰기 가능한 파일로 분리한다. 스모크는 로컬에 둔다.
 [실행 색인](../../plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인)의 `record`를 따라가면 `run.json`을 찾을 수 있다.
 같은 이름의 모델을 여러 번 학습했다면 `run_id`를 대조한다.
 
@@ -126,7 +129,7 @@ MLflow에는 기본적으로 가중치를 복사하지 않는다. [업로드 설
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
-  resume="outputs/runs/detect/<timestamp>"
+  resume="outputs/workspace/detect/<timestamp>"
 ```
 
 중단된 학습은 선택한 폴더의 `weights/last.pt`를 사용한다.
@@ -157,7 +160,7 @@ docker compose run --rm lab python scripts/train/run_training.py \
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
-  resume="outputs/runs/detect/<timestamp>" train.epochs=100 train.patience=0
+  resume="outputs/workspace/detect/<timestamp>" train.epochs=100 train.patience=0
 ```
 
 검사를 통과하면 학습 전에 다음을 처리한다.
@@ -249,7 +252,7 @@ LibreYOLO 버전을 검사하는 이유는 모델별 기본값 때문이다.
 
 ```bash
 docker compose run --rm lab python scripts/train/run_training.py \
-  model.weights="outputs/runs/detect/<timestamp>/weights/last.pt"
+  model.weights="outputs/workspace/detect/<timestamp>/weights/last.pt"
 ```
 
 위 명령은 기본 모델 `yolox-s`의 이전 가중치로 새 실행을 시작하는 예시다.
@@ -301,7 +304,7 @@ LibreYOLO는 학습을 시작할 때마다 `train_config.yaml`을 다시 쓴다.
 
 ### 스윕 출력과 실패 처리
 
-스윕 설정은 `outputs/inventory/sweeps/detect/<스윕 ID>/`에 보존한다.
+스윕 설정은 `outputs/workspace/sweeps/detect/<스윕 ID>/`에 보존한다.
 독립 작업마다 실행 시각과 UUID를 새로 할당하고 학습에 `sweep_id`와 `hydra_job_num`을 기록한다.
 실패한 실행은 기존 기록을 남기고 오류를 다시 전달한다.
 
@@ -358,9 +361,9 @@ MLflow는 같은 Run의 파라미터 값 변경을 거부한다.
 
 | 시점 | 신규 학습 | 재개 |
 |---|---|---|
-| 시작 | 새 Run을 연다. 파라미터, 태그, `config.yaml`, `train_config.yaml`을 기록한다. | `mlflow.run_id`로 기존 Run을 연다. 파라미터, 태그, 설정 파일은 최초 값을 유지한다. |
+| 시작 | 새 Run을 연다. 파라미터와 태그를 기록한다. | `mlflow.run_id`로 기존 Run을 연다. 기존 파라미터를 유지하고 변경 태그를 남긴다. |
 | 에폭 종료 | 지표를 기록한다. | 지표를 기록한다. |
-| 정상 종료 | `progress.json`과 최종 `run.json`, `figures/`에 학습 곡선을 올린다. | 같은 실행에 연장된 이력과 곡선을 기록한다. |
+| 정상 종료 | `progress.json`과 최종 `run.json`, `figures/`에 학습 곡선을 올린다. | 같은 실행에 최근 설정과 누적 기록을 게시한다. |
 
 MLflow Run ID가 있으면 재개 전에 해당 Run을 조회한다.
 서버 상태를 확인한 뒤 Run을 조회한다.

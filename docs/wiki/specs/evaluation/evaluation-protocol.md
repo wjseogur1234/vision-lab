@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.1.0"
+version: "0.1.1"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
 sources: ["../src/eval/comparison.py", "../src/eval/pipeline.py", "../src/eval/detection_comparison.py", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md", "wiki/records/experiments/detection-v2-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-12-11
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # 평가 프로토콜
@@ -71,11 +71,11 @@ updated: 2026-12-24
 | `yolo9-s.pretrained` | `initial_baseline` | `weights/LibreYOLO9s.pt` | — |
 | `dfine-s.pretrained` | `initial_baseline` | `weights/LibreDFINEs.pt` | — |
 | `rfdetr-s.pretrained` | `initial_baseline` | `weights/LibreRFDETRs.pt` | — |
-| `yolox-s.ac01bdb4.best` | `finetuned` | `outputs/runs/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0050.pt` | `yolox-s.pretrained` |
-| `yolo9_p2-s.04c4875f.best` | `finetuned` | `outputs/runs/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt` | — |
-| `yolo9-s.063b4606.best` | `finetuned` | `outputs/runs/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0050.pt` | `yolo9-s.pretrained` |
-| `dfine-s.7670b377.best` | `finetuned` | `outputs/runs/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt` | `dfine-s.pretrained` |
-| `rfdetr-s.a36bda31.best` | `finetuned` | `outputs/runs/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt` | `rfdetr-s.pretrained` |
+| `yolox-s.ac01bdb4.best` | `finetuned` | `outputs/workspace/detect/2026-12-08-15-11-23-000000/weights/best-epoch-0050.pt` | `yolox-s.pretrained` |
+| `yolo9_p2-s.04c4875f.best` | `finetuned` | `outputs/workspace/detect/2026-12-08-21-29-38-000000/weights/best-epoch-0050.pt` | — |
+| `yolo9-s.063b4606.best` | `finetuned` | `outputs/workspace/detect/2026-12-09-08-49-21-000000/weights/best-epoch-0050.pt` | `yolo9-s.pretrained` |
+| `dfine-s.7670b377.best` | `finetuned` | `outputs/workspace/detect/2026-12-09-18-50-12-000000/weights/best-epoch-0050.pt` | `dfine-s.pretrained` |
+| `rfdetr-s.a36bda31.best` | `finetuned` | `outputs/workspace/detect/2026-12-10-07-08-43-000000/weights/best-epoch-0050.pt` | `rfdetr-s.pretrained` |
 
 - 기준 가중치 ID는 `<모델>.pretrained` 형식이다.
 - 학습 가중치 ID는 `<모델>.<로컬 실행 UUID 앞 8자>.best`다. `run.json`의 `run_id`를 쓴다.

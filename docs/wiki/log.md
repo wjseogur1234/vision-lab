@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.20.0"
+version: "0.23.0"
 tags: [wiki, log]
-sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Log
@@ -13,6 +13,23 @@ updated: 2026-12-28
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-29] schema | 실행 폴더와 웹 화면 대조
+
+- [실행별 위치](../../README.md#실행-폴더와-로그)에 로컬 기록, MLflow 링크와 검수 검색어를 연결했다.
+- [실행 색인](specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다)에 ID 대조와 검색어 표시 조건을 적었다.
+- [MLflow 실행 이름](specs/tracking/mlflow-tracking-spec.md#4-run-이름-규칙)에 이전 경로 태그의 갱신 범위를 적었다.
+
+## [2026-12-29] schema | 실험 저장 구조와 조회 흐름
+
+- [프로젝트 구조](../../README.md#실험-흐름과-디렉토리-구조)에 실행 흐름도와 주요 디렉토리를 추가했다.
+- [실험 기록 구조](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)에 게시와 복원, 원본과 링크, 평가 비교와 검수 흐름을 그렸다.
+
+## [2026-12-29] schema | MLflow 원본과 FiftyOne 연결
+
+- [기준 원본](specs/tracking/ssot-spec.md)에 작업 링크 복원과 가중치 보존 조건을 적었다.
+- [검수 화면](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에 MLflow 조회 절차를 반영했다.
+- [이관 절차](../../README.md#실험-파일-저장과-복원)와 학습·평가·DVC 경로를 갱신했다.
 
 ## [2026-12-28] schema | MLflow에서 실행 로그와 연관 실행 조회
 

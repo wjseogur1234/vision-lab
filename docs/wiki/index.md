@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.10.0"
+version: "0.13.0"
 tags: [wiki, index]
-sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
+sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Index
@@ -15,7 +15,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 | 할 일 | 시작할 곳 | 결과 확인 |
 |---|---|---|
 | 학습한 모델을 다시 평가한다 | [검증셋 준비](plans/phase_0/data/dataset-split-plan.md#현재-검증셋을-준비하는-방법) → [기존 가중치 평가](../../README.md#기존-가중치-평가) | [평가 지표](GLOSSARY.md#평가-지표) |
-| 같은 실행의 지표와 이미지 판정을 찾는다 | [outputs·MLflow·FiftyOne 연결 방식](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) | [재평가 전 저장 현황](records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황) |
+| 같은 실행의 지표와 이미지 판정을 찾는다 | [실험 디렉토리 트리와 MLflow·FiftyOne 흐름도](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) | [실행별 위치](../../outputs/reports/index.md#실행별-위치) · [색인 열의 기준](specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다) |
 | 데이터셋 이름과 이전 경로를 찾는다 | [표준 이름 읽기](GLOSSARY.md#표준-이름-읽기) → [이전 이름 대응표](records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더) | [실행별 입력](../../README.md#데이터셋과-과거-실행-찾기) |
 | 전체 데이터를 복구하거나 표본을 만든다 | [가공 데이터 경로](../../README.md#가공-데이터-경로) | [DVC 복구](specs/data/dvc-tracking.md#복구-순서) · [표본 생성](../../README.md#원본에서-새로-만들기) |
 | 새 모델을 학습한다 | [데이터 준비](overview.md#원자료에서-학습할-때) → [학습 명령](../../README.md#학습) | [실행 기록 조회](plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인) |
@@ -92,7 +92,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 - [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — FiftyOne 등록과 검수·평가 뷰, 상자 대조와 실패 원인 검증
 
 ### 실험 기록
-- [ssot-spec](specs/tracking/ssot-spec.md) — 실험 로그의 기준 원본, 값이 다를 때의 판단 순서와 색인 복원 범위
+- [ssot-spec](specs/tracking/ssot-spec.md) — MLflow 원본, 작업 링크와 색인 복원 범위
 - [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 실행 로그와 결과물, 연관 실행 탐색과 기존 Run 동기화
 - [experiment-classification-log-design](specs/tracking/experiment-classification-log-design.md) — outputs·MLflow·FiftyOne 조회, 실험 분류와 설정 차이
 

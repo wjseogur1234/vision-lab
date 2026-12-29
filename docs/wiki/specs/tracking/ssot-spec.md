@@ -1,9 +1,13 @@
 ---
 type: spec
-version: "0.0.0-draft.2"
+version: "0.0.0-draft.4"
 tags: [ssot, experiment-tracking, logging, lineage, reproducibility]
 phase: [1, 2]
 sources:
+  - ../src/tracking/run_identity.py
+  - ../src/tracking/run_archive.py
+  - ../src/tracking/run_catalog.py
+  - ../scripts/tracking/migrate_outputs.py
   - ../src/tracking/mlflow_views.py
   - ../scripts/tracking/sync_mlflow.py
   - wiki/specs/adr/adr-0012-experiment-and-run-identity.md
@@ -31,7 +35,7 @@ sources:
   - ../README.md
   - ../compose.yaml
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # 실험 로그의 기준 원본과 복원 범위 (SSOT)
@@ -39,20 +43,42 @@ updated: 2026-12-28
 [MLflow](mlflow-tracking-spec.md#실행-로그와-연관-실행)에서 로그, 결과물과 연관 실행을 먼저 찾는다.
 같은 실행의 값이 다르면 [정보별 기준 원본](#2-정보별-기준-원본)을 확인한다.
 보고서가 사라지면 [재생성 범위](#4-색인과-보고서-재생성)를 먼저 확인한다.
+기본 Compose에서 게시를 완료한 실행은 MLflow가 기준 원본이다.
+작업 폴더의 파일명으로 같은 아티팩트를 연다.
+게시되지 않은 실행의 원본은 작업 폴더에 있다.
 정보마다 기준으로 삼는 기록을 하나씩 정한다.
 이를 SSOT(Single Source of Truth)라고 한다.
 
 예를 들어 평가 성능은 해당 실행의 `metrics.json`에서 읽는다.
 시스템 자원 사용량은 MLflow에서 읽는다.
-[실행 색인](../../../../outputs/runs/detect/experiments.csv)은 두 기록을 찾는 데 쓴다.
+[실행 색인](../../../../outputs/workspace/detect/experiments.csv)은 두 기록을 찾는 데 쓴다.
 
 ## 1. 같은 실행인지 확인한다
 
-검출 [실행](../../GLOSSARY.md#학습과-실험-기록)은 `outputs/runs/detect/<timestamp>/`에 저장한다.
+검출 [실행](../../GLOSSARY.md#학습과-실험-기록)은 `outputs/workspace/detect/<timestamp>/`에 저장한다.
 아래 파일명은 이 폴더를 기준으로 한다.
 이전 형식은 색인의 `record` 열에서 실제 경로를 찾는다.
+[실행별 위치](../../../../outputs/reports/index.md#실행별-위치)에서 같은 행의 시각과 모델명을 누른다.
+시각은 `run.json`을 연다. 모델명 링크는 MLflow의 해당 Run을 연다.
 
-1. [실행 색인](../../../../outputs/runs/detect/experiments.csv)에서 `kind`와 `splits`를 확인한다. `record`가 가리키는 `run.json`을 연다.
+| `experiments.csv` 열 | 기준과 용도 |
+|---|---|
+| `run_name`, `record` | 작업 폴더명과 색인 기준 상대 경로다 |
+| `mlflow_experiment_id`, `mlflow_run_id` | 실행 기록에서 읽은 실험 ID와 Run ID다 |
+| `mlflow_run_name`, `mlflow_url` | 색인 갱신 시 서버에서 확인한 이름과 실행 주소다. 로컬 UUID, 종류, 실험 ID, Run ID와 작업 링크를 대조한다 |
+| `fiftyone_search` | [저장 뷰 검색어](../../../../src/tracking/run_identity.py)다. 평가에는 `eval-<시각>`, 비교에는 `compare-<시각>`을 쓴다 |
+
+기본 Compose에서 게시한 실행에 웹 링크를 표시한다.
+서버를 조회할 수 없으면 웹 링크와 검색어를 비운다.
+검수 후보는 `REVIEW_DATASET`의 릴리스 ID와 `val` 분할을 대조한다.
+완료 상태와 필수 파일 링크를 확인한다.
+평가는 모델 역할과 고정 임계값도 확인한다.
+비교는 양쪽 평가가 후보일 때만 검색어를 표시한다.
+실제 등록 여부는 [검수 앱](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 확인한다.
+
+**실행 간 연결 확인**
+
+1. [실행 색인](../../../../outputs/workspace/detect/experiments.csv)에서 `kind`와 `splits`를 확인한다. `record`가 가리키는 `run.json`을 연다.
 2. 로컬 실행 식별자(ID)는 `run_id`다. MLflow에서는 `mlflow.run_id`로 찾는다.
    색인의 열 이름은 `mlflow_run_id`다. 추적을 끈 실행에는 이 값이 없다.
 3. 다음 표에서 출처를 찾는다. 실행 시각과 모델명은 검색에 쓴다.
@@ -87,7 +113,7 @@ updated: 2026-12-28
 
 ### 학습 목표가 50과 100으로 보이는 경우
 
-[RF-DETR-S 학습 기록](../../../../outputs/runs/detect/2026-12-10-07-08-43-000000/run.json)에서
+[RF-DETR-S 학습 기록](../../../../outputs/workspace/detect/2026-12-10-07-08-43-000000/run.json)에서
 최초 설정의 `epochs`는 50이다. 최근 설정은 100이다.
 `resumes[0].config_changes`에서 `train.epochs`를 찾는다.
 `from`이 50이고 `to`가 100이면 [학습을 연장](../training/training-logging-design.md#학습-연장)한 것이다.
@@ -122,15 +148,16 @@ updated: 2026-12-28
 [과거 입력 색인](../../../../data/registry/run-inputs.csv)의 `reason` 열에서 사유를 확인한다.
 [릴리스 연결 기준](mlflow-tracking-spec.md#검증된-릴리스의-입력)을 함께 본다.
 
-> [!warning] 로컬 색인은 MLflow의 무효 태그를 읽지 않는다.
-> MLflow에서만 무효로 표시한 평가가 로컬 순위표에 남을 수 있다.
+> [!warning] 서버에 연결할 수 없으면 무효 태그를 확인할 수 없다.
+> 기본 작업 경로의 링크는 색인을 만들 때 서버 상태를 조회한다.
+> 연결을 복구한 뒤 색인을 다시 만든다.
 > 결과를 보고하기 전에 [평가 유효 상태](mlflow-tracking-spec.md#78-실패무효-run)를 확인한다.
 
 **원본과 조회 결과가 다를 때**
 
 - 로컬 실행 상태는 `run.json`에서 확인한다. MLflow의 상태는 서버에 기록된 결과다.
   예를 들어 로컬의 `completed`와 MLflow의 `FINISHED`는 모두 정상 종료를 뜻한다.
-- 학습·평가 지표가 MLflow에서만 다르면 [2절](#2-정보별-기준-원본)의 검증된 로컬 값을 쓴다.
+- 학습·평가 지표가 MLflow에서만 다르면 [2절](#2-정보별-기준-원본)의 검증된 MLflow 아티팩트 값을 쓴다.
   학습 지표가 빠졌다면 `log.txt`에서 [MLflow 기록 실패](../../../../src/tracking/train.py)를 찾는다.
 - 원본이 유효하고 자동 보고서만 다르면 [4절](#4-색인과-보고서-재생성)을 따른다.
   색인 재생성은 MLflow 값이나 손상된 원본을 고치지 않는다.
@@ -140,6 +167,7 @@ updated: 2026-12-28
 프로젝트 루트에서 실행한다. `.env`와 `lab` 이미지가 필요하다.
 실행 폴더와 [과거 입력 색인](../../../../data/registry/run-inputs.csv)을 유지한다.
 [실행 기록 저장 코드](../../../../src/tracking/rundir.py)는 `schema_version=2`일 때 색인을 갱신한다.
+[게시 처리](../../../../src/tracking/mlflow_views.py) 후 웹 링크를 갱신한다.
 수동으로 다시 만들 때는 [같은 생성 코드](../../../../scripts/eval/index_runs.py)를 호출한다.
 
 ```bash
@@ -148,7 +176,7 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 
 | 생성 위치 | 생성 파일 | 필요한 기록 |
 |---|---|---|
-| `outputs/runs/detect/` | `experiments.csv` | 실행별 `run.json`과 입력 연결 정보 |
+| `outputs/workspace/detect/` | `experiments.csv` | 실행별 `run.json`, 입력 연결 정보와 MLflow 조회 결과 |
 | `outputs/reports/` | `lineage.md`, `index.md` | 실행 간 참조, 실제 파일 경로와 집계 가능한 평가·비교 |
 | `outputs/reports/` | `dataset-inputs.csv` | 검증된 평가·비교 입력이 있거나 기존 파일이 있을 때 갱신한다 |
 | `outputs/reports/<dataset>/` | `summary.csv`, `leaderboard.md`, `comparison.md`, `metadata.md`, `.auto-index` | 평가·비교 지표와 조건별 결과. 지연 시간과 검수 자료는 있을 때 연결한다 |
@@ -156,7 +184,7 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 
 **완료 확인**
 
-1. [실행 목록](../../../../outputs/runs/detect/experiments.csv)에서 대상 `run_id`와 `record`를 확인한다.
+1. [실행 목록](../../../../outputs/workspace/detect/experiments.csv)에서 대상 `run_id`와 `record`를 확인한다.
 2. [보고서 색인](../../../../outputs/reports/index.md)에서 데이터셋을 연다.
    대상 평가의 `report_status`와 [통합 색인](../../../../outputs/reports/lineage.md)의 연결을 확인한다.
 3. 목록만 갱신되면 출력에서 `통합 실험 색인 갱신 실패`와 `데이터셋 보고서 갱신 실패`를 찾는다.
@@ -166,7 +194,20 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 ### MLflow 실행 링크 복원
 
 [동기화 명령](mlflow-tracking-spec.md#기존-run-보완)은 서버에 이미 있는 Run을 보완한다.
-종료 시 올린 로그와 결과표는 해당 실행 파일의 사본이다.
+기본 설정은 종료 시 로그와 결과표를 게시한다.
+[게시 코드](../../../../src/tracking/run_archive.py)는 파일별 SHA-256을 대조한다.
+파일 목록은 `vision-manifest.json`이다.
+목록 해시는 Run의 `vision.manifest_sha256` 태그에 둔다.
+확인한 파일만 작업 폴더에서 상대 링크로 교체한다.
+`lab`은 원본을 읽기 전용으로 연결한다.
+재개 전에는 학습 파일을 복사해 원본과 분리한다.
+
+[복원 코드](../../../../src/tracking/run_catalog.py)는 활성 Run을 서버에서 조회한다.
+`scripts/eval/index_runs.py`는 작업 링크도 복원한다.
+원본과 충돌하는 작업 파일은 덮어쓰지 않는다.
+이전 설치는 [경로 이관](../../../../README.md#실험-파일-저장과-복원)을 먼저 한다.
+기본 작업 루트와 Compose 서버에서만 중복을 제거한다.
+서버에 올리지 않은 파일과 가중치는 따로 보존한다.
 자동 링크는 로컬 UUID와 MLflow ID로 다시 만든다.
 서버를 잃으면 시스템 지표와 연구자의 Description은 이 명령으로 복원할 수 없다.
 
@@ -174,12 +215,12 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 
 | 대상 | 색인 재생성으로 복원할 수 없는 내용 |
 |---|---|
-| 실행 폴더와 [입력 레지스트리](../data/dataset-identity.md) | 실행 당시 설정, 로그, 에폭 기록, 측정 시간, 입력 연결 근거 |
-| 예측·평가 파일과 가중치 | [기존 예측 재평가](../evaluation/eval-inference-architecture.md#기존-예측-재사용)는 새 실행을 만든다. 원래 실행의 지표와 판정은 별도로 보존한다 |
+| 미게시 작업 파일과 [입력 레지스트리](../data/dataset-identity.md) | 실행 당시 설정, 로그, 에폭 기록, 측정 시간, 입력 연결 근거 |
+| 예측·평가 파일과 가중치 | [기존 예측 재평가](../evaluation/eval-inference-architecture.md#기존-예측-재사용)는 새 실행을 만든다. 원본 평가를 보존한다. 가중치는 DVC 추적 범위를 확인한다 |
 | [DVC(Data Version Control) 추적 파일](../data/dvc-tracking.md#4-학습-기록과의-연결) | 해당 버전의 포인터와 캐시 또는 원격 데이터가 필요하다. [실행 기록](../../../../README.md#dvc-데이터-관리)은 추적 범위 밖이다 |
 | [MLflow](../../../../compose.yaml) | `outputs/mlflow/mlflow.db`의 시스템 지표와 등록 이력, `outputs/mlflow/artifacts/`의 업로드 파일 |
 | [FiftyOne 검수 이력](../../../../README.md#기존-v2-검수-이력) | `fiftyone-state` 볼륨의 수동 태그와 수정 내역. 기존 등록본이 누락되면 검수 데이터베이스 백업이 필요하다 |
-| 연구자 기록 | `outputs/runs/detect/EXPERIMENTS.md`가 없으면 제목과 링크만 만든다. 직접 쓴 메모와 별도 분석 파일은 재생성하지 않는다 |
+| 연구자 기록 | `outputs/workspace/detect/EXPERIMENTS.md`가 없으면 제목과 링크만 만든다. 직접 쓴 메모와 별도 분석 파일은 재생성하지 않는다 |
 
 > [!warning] `outputs/reports/` 전체를 삭제하지 않는다.
 > 4절의 생성 파일과 별도 분석 자료가 같은 경로에 있다.
