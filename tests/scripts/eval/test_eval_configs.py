@@ -124,7 +124,7 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
     prediction = json.loads((predicted / "run.json").read_text())
     assert prediction["status"] == "completed"
     assert prediction["kind"] == "infer"
-    assert prediction["experiment_name"].endswith("_infer")
+    assert prediction["experiment_name"].startswith("infer_")
     assert predicted.parent == tmp_path / "runs"
     assert prediction["source_model"]["type"] == "external"
     assert len(prediction["source_model"]["sha256"]) == 64
@@ -167,9 +167,8 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
     assert evaluation["run_id"] != prediction["run_id"]
     assert evaluation["source_prediction_run_id"] == prediction["run_id"]
     assert evaluation["kind"] == "eval"
-    assert evaluation["experiment_name"] == prediction["experiment_name"].removesuffix(
-        "_infer"
-    ) + "_baseline-eval"
+    dataset_key = prediction["experiment_name"].removeprefix("infer_")
+    assert evaluation["experiment_name"] == "eval_" + dataset_key
     assert json.loads((predicted / "run.json").read_text()) == prediction
     assert not (predicted / "metrics.json").exists()
     assert evaluation["status"] == "completed"
@@ -207,7 +206,7 @@ def test_fresh_and_reused_predictions_have_same_metrics(tmp_path, monkeypatch, s
     comparison = json.loads((out / "metrics.json").read_text())
     rec = json.loads((out / "run.json").read_text())
     assert rec["kind"] == "compare" and rec["status"] == "completed"
-    assert rec["experiment_name"] == prediction["experiment_name"].removesuffix("_infer") + "_compare"
+    assert rec["experiment_name"] == "compare_" + dataset_key
     assert rec["splits"] == [split] and rec["run_name"] == out.name
     assert rec["source_models"]["run_a"]["evaluation_run_id"] == evaluation["run_id"]
     assert rec["source_models"]["run_b"]["sha256"] == sha256_file(weights)

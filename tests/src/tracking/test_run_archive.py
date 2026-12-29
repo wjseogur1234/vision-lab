@@ -156,7 +156,7 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
     client, run, local, remote = store
     record = json.loads((local / "run.json").read_bytes())
     record.update(
-        mlflow_run_name=STAMP, role="finetuned",
+        mlflow_run_name=STAMP, experiment_name="old", role="finetuned",
         protocol={"conf_fixed": 0.25, "iou_match": 0.5},
         dataset_inputs={"evaluation": {"uid": "review"}},
     )
@@ -165,7 +165,7 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
     original = (remote / "run.json").read_bytes()
     tags = {"local.run_id": "uid", "kind": "eval", **run.data.tags}
     title = STAMP + " model-best"
-    info = dict(vars(run.info), run_name=title, status="FINISHED")
+    info = dict(vars(run.info), run_name=title, experiment_name="eval_110-f1", status="FINISHED")
     monkeypatch.setattr(catalog, "_runs", lambda uri: [(info, tags, "eval")])
     monkeypatch.setenv("REVIEW_DATASET", "people")
     write_yaml(Path("data/registry/datasets.yaml"), {
@@ -180,6 +180,8 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
         return row
 
     row = entry()
+    assert row["experiment_name"] == "eval_110-f1"
+    assert row["recorded_experiment_name"] == "old"
     assert row["mlflow_run_name"] == title
     assert row["mlflow_url"] == f"http://127.0.0.1:5000/#/experiments/1/runs/{MID}"
     assert row["fiftyone_search"] == f"eval-{STAMP}"

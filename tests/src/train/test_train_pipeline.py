@@ -40,7 +40,7 @@ def test_new_training_records_the_claimed_folder_and_mlflow_id(config, tmp_path,
     config["purpose"] = "baseline"
     config["tracking"] = {"kind": "mlflow", "uri": "http://mlflow:5000"}
     root = Path(config["project"])
-    experiment = "mini_baseline"
+    experiment = "train_mini"
     run_dir = None
     source_dir = root / "previous"
     source_weights = source_dir / "weights" / "last.pt"

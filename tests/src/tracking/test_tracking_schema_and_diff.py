@@ -43,24 +43,26 @@ def test_secondary_targets_normalization():
         validate_secondary_targets("dataset,invalid_axis")
 
 
-@pytest.mark.parametrize(
-    ("kind", "objective", "expected"),
-    [
-        ("train", "baseline_train", "baseline"),
-        ("train", "ablation", "ablation"),
-        ("train", "tuning", "tuning"),
-        ("train", "improvement", "improvement"),
-        ("train", "repro_check", "repro-check"),
-        ("eval", "baseline_eval", "baseline-eval"),
-        ("eval", "final_test", "final-test"),
-        ("compare", None, "compare"),
-        ("infer", "baseline_eval", "infer"),
-        ("smoke", "baseline_train", "smoke"),
-    ],
-)
-def test_dataset_objective_groups(kind, objective, expected):
-    config = {"tracking": {"experiment_objective": objective}}
-    assert experiment_name(config, kind, dataset="All_640") == f"all-640_{expected}"
+@pytest.mark.parametrize("kind", ["train", "eval", "compare", "infer", "smoke"])
+def test_task_groups_ignore_conditions_and_objectives(kind):
+    for objective in ("baseline_train", "baseline_eval", "ablation", "tuning", "final_test"):
+        config = {"tracking": {"experiment_objective": objective}, "eval": {"conf": 0.5}}
+        assert experiment_name(config, kind, dataset="All_640") == f"{kind}_all-640"
+
+
+def test_dataset_aliases_follow_release_boundaries():
+    name = "aihub110-person-100k-long640-filtered-s2-v1"
+    assert experiment_name({}, "eval", dataset=name) == "eval_110-f1"
+    assert experiment_name({}, "eval", dataset="detect-person-110-100k-640-2split-v2") == "eval_110-f1"
+    assert experiment_name({}, "train", dataset="detect-person-all-640") == "train_mix-legacy"
+    assert experiment_name({}, "compare", dataset="detect-person-all-640-2split-v2") == "compare_mix-f1"
+    for version in (1, 2):
+        ref = f"aihub110-person-100k-long640-reviewed-s2-v{version}"
+        assert experiment_name({}, "eval", dataset=ref) == f"eval_110-r{version}"
+    with pytest.raises(ValueError, match="다른 데이터셋"):
+        experiment_name({"experiment_name": "eval_mix-f1"}, "eval", dataset=name)
+    with pytest.raises(ValueError, match="예약"):
+        experiment_name({}, "eval", dataset="110-f1")
 
 
 def test_model_details_are_tags_and_do_not_split_groups():
@@ -69,7 +71,7 @@ def test_model_details_are_tags_and_do_not_split_groups():
     cfg["naming"] = {"backbone": "R50", "neck": "fpn", "variant": "with_cbam"}
     cfg["train"].update(batch=32, epochs=100, imgsz=960)
     assert experiment_name(cfg, "train", model="yolo9-s", dataset="all-640") == first
-    assert first == "all-640_baseline"
+    assert first == "train_all-640"
     assert model_tags(cfg, "yolo9-s") == {
         "model.variant": "with-cbam", "model.backbone": "r50", "model.neck": "fpn",
     }
@@ -85,8 +87,8 @@ def test_explicit_experiment_names_override_automatic_groups():
     for kind in ("train", "eval", "compare"):
         assert experiment_name(cfg, kind, dataset="ds") == "preferred"
         assert experiment_name({"tracking": cfg["tracking"]}, kind, dataset="ds") == "manual"
-    assert experiment_name({"purpose": "initial_baseline"}, "train", dataset="ds") == "ds_p2-init"
-    assert experiment_name({}, "eval", dataset="ds") == "ds_baseline-eval"
+    assert experiment_name({"purpose": "initial_baseline"}, "train", dataset="ds") == "train_ds"
+    assert experiment_name({}, "eval", dataset="ds") == "eval_ds"
 
 
 def test_structured_run_names_and_logged_model_name():
