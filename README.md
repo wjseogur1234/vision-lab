@@ -534,24 +534,24 @@ docker compose run --rm lab python scripts/tracking/sync_mlflow.py --apply
 
 ### MLflow 실험 그룹
 
-[기준선 실험](http://127.0.0.1:5000/#/experiments/9) `detect-person-all-640_baseline`에 학습 5건을 모았다.
-Run Name은 실행 폴더명 전체와 모델명으로 구성한다. 예: `2026-12-23-14-00-50-718733 yolox-s-ac01bdb4-best100`.
-첫 공백 앞의 값을 `outputs/workspace/detect/`에서 찾는다. 비교는 폴더명 뒤에 `모델 A vs 모델 B`를 쓴다.
-[Experiments](http://localhost:5000/#/experiments)의 **Tags** 열에서 작업을 구분한다.
-`kind=train`은 학습과 학습 중 검증, `kind=infer`는 단독 추론, `kind=eval`은 독립 평가, `kind=compare`는 두 평가의 비교다.
-MLflow의 Runs 표에서 `model.family`, `model.variant` 태그와 `batch`, `epochs` 파라미터를 함께 확인한다.
+기본 실험명은 `<작업>_<데이터셋 약칭>`이다. 별도 실험 버전은 붙이지 않는다.
+같은 작업과 데이터셋으로 실행하면 같은 그룹에 새 Run이 쌓인다.
+학습을 재개할 때는 기존 Run에 이어 쓴다.
 
-| 실행 | 연구 목적 설정 | 기본 실험명 예시 |
-|---|---|---|
-| 학습 | `tracking.experiment_objective=baseline_train` | `detect-person-all-640_baseline` |
-| 제거 실험 | `tracking.experiment_objective=ablation` | `detect-person-all-640_ablation` |
-| 단독 추론 | `kind=infer` | `multisource-person-long640-filtered-s2-v1_infer` |
-| 독립 평가 | `tracking.experiment_objective=baseline_eval` | `multisource-person-long640-filtered-s2-v1_baseline-eval` |
-| 두 평가 비교 | `kind=compare` | `multisource-person-long640-filtered-s2-v1_compare` |
+| 데이터셋 | 학습 | 독립 평가 | 비교 |
+|---|---|---|---|
+| 기존 혼합 학습본 | [train_mix-legacy](http://127.0.0.1:5000/#/experiments/9) | — | — |
+| 혼합 filtered 2분할 v1 | — | [eval_mix-f1](http://127.0.0.1:5000/#/experiments/10) | [compare_mix-f1](http://127.0.0.1:5000/#/experiments/11) |
+| AI Hub 110 filtered 2분할 v1 | — | [eval_110-f1](http://127.0.0.1:5000/#/experiments/12) | [compare_110-f1](http://127.0.0.1:5000/#/experiments/13) |
 
-그룹은 실제 학습 또는 평가에 사용한 데이터셋을 따른다.
-모델이나 배치를 바꿔도 같은 연구 목적이면 같은 그룹으로 기록한다.
-[이름 규칙과 예외](docs/wiki/specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)를 참고한다.
+`eval_110-f1`에서 RF-DETR-S의 50·100에폭 평가를 찾는다.
+`compare_110-f1`에서 두 평가의 변화량을 확인한다.
+Run Name의 첫 공백 앞은 `outputs/workspace/detect/`의 시각 폴더명이다.
+실험 태그 `dataset.name`에서 데이터셋 전체 이름을 확인한다.
+연구 목적은 Run 태그 `experiment.objective`에서 찾는다.
+모델이나 임계값이 달라도 같은 그룹에 들어간다. 비교 전에 평가 조건을 대조한다.
+
+[자동 명명 규칙과 이전 설치의 이관 절차](docs/wiki/specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)
 
 ### 실행 폴더와 로그
 
@@ -583,7 +583,7 @@ MLflow의 `figures/`와 `curves/` 원본을 링크로 연다.
 모든 실행을 `outputs/workspace/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
 과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
-기본 실험명은 `<데이터셋>_<연구 목적>`이다. `experiment_name`으로 직접 지정할 수 있다.
+기본 실험명은 `<작업>_<데이터셋 약칭>`이다. `experiment_name`으로 직접 지정할 수 있다.
 이전 실험명은 `run.json`에서 확인한다. MLflow에서 같은 실행을 찾을 때는 `mlflow.run_id`를 사용한다.
 
 | 실행 종류 | 저장 내용 |

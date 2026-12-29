@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.10.0"
+version: "0.11.1"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
-sources: ["../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
+sources: ["../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
 created: 2026-11-29
 updated: 2026-12-29
 ---
@@ -143,46 +143,61 @@ docker compose run --rm lab python scripts/tracking/sync_mlflow.py --apply
 
 ## 3. Experiment 이름 규칙
 
-[Experiments](http://localhost:5000/#/experiments)의 Tags 열에서 `kind`를 확인한다.
-학습 중 검증은 학습 실행에 속한다. 독립 평가와 결과 비교는 각각 별도 실험이다.
+[Experiments](http://127.0.0.1:5000/#/experiments)에서 `<작업>_<데이터셋 약칭>`을 찾는다.
+기본 설정에서는 같은 작업과 같은 데이터셋 릴리스의 Run을 한 그룹에 모은다.
+작업이나 릴리스가 바뀌면 해당 그룹을 찾는다. 그룹이 없을 때만 만든다.
+[ADR-0014](../adr/adr-0014-task-first-experiments.md)에 결정 이유를 기록했다.
 
-| 실험 ID | 데이터셋 | kind | 전환 당시 실행 수 |
+| ID | 이름 | 데이터셋 | 이관한 Run 수 |
 |---|---|---|---:|
-| 9 | `detect-person-all-640` | `train` | 5 |
-| 10 | `multisource-person-long640-filtered-s2-v1` | `eval` | 16 |
-| 11 | `multisource-person-long640-filtered-s2-v1` | `compare` | 11 |
-| 12 | `aihub110-person-100k-long640-filtered-s2-v1` | `eval` | 16 |
-| 13 | `aihub110-person-100k-long640-filtered-s2-v1` | `compare` | 11 |
+| 9 | `train_mix-legacy` | `detect-person-all-640` | 5 |
+| 10 | `eval_mix-f1` | `multisource-person-long640-filtered-s2-v1` | 16 |
+| 11 | `compare_mix-f1` | `multisource-person-long640-filtered-s2-v1` | 11 |
+| 12 | `eval_110-f1` | `aihub110-person-100k-long640-filtered-s2-v1` | 16 |
+| 13 | `compare_110-f1` | `aihub110-person-100k-long640-filtered-s2-v1` | 11 |
 
-[공통 로거](../../../../src/tracking/common.py)는 새 실험에도 `kind`를 기록한다.
-같은 실험에 다른 종류가 지정되면 중단한다. `mlflow.experimentKind` 값은 `custom_model_development`로 유지한다.
-빈 Default 실험에는 작업 분류를 붙이지 않는다.
+1. `experiment_name`과 `tracking.experiment` 순서로 수동 지정값을 확인한다.
+2. 지정값이 없으면 [공통 생성 함수](../../../../src/tracking/layout.py)를 쓴다.
+   작업은 `train`, `infer`, `eval`, `compare`다. `smoke`는 로컬 전용이다.
+3. [등록 목록](../../../../data/registry/datasets.yaml)의 검증된 이전 이름도 같은 약칭으로 찾는다.
+   `f1`은 filtered 2분할 v1이다. `r1`과 `r2`는 reviewed 2분할 v1과 v2다.
+   약칭이 없으면 전체 이름을 소문자로 바꾸고 공백과 밑줄을 하이픈으로 바꾼다.
+   다른 데이터셋에 예약된 실험명은 사용할 수 없다.
 
-[ADR-0012](../adr/adr-0012-experiment-and-run-identity.md)에서 실험 그룹과 실행명을 구분한 이유를 확인한다.
-[공통 생성 함수](../../../../src/tracking/layout.py)는 `<dataset>_<purpose>` 형식으로 실험명을 만든다.
-모델, 배치, 에폭, 시드, 입력 크기와 분할은 개별 실행에서 확인한다.
-구성 요소 안의 밑줄과 공백은 하이픈으로 바꾸고 소문자로 통일한다.
+예를 들어 `110-f1`은 화면에 쓰는 약칭이다.
+데이터셋 이름은 학습의 [`data`](../../../../configs/train/train.yaml), 추론·평가의 [`dataset`](../../../../configs/detection.yaml), 비교의 [`dataset.ref`](../../../../configs/eval/compare.yaml)에 지정한다.
+`aihub110-person-100k-long640-filtered-s2-v1`과 등록된 이전 이름
+`detect-person-110-100k-640-2split-v2`의 평가는 모두 `eval_110-f1`에 들어간다.
+검수한 `aihub110-person-100k-long640-reviewed-s2-v1`의 평가 그룹은 `eval_110-r1`이다.
 
-| 설정 또는 실행 종류 | 실험명 뒷부분 | 용도 |
-|---|---|---|
-| `baseline_train` | `baseline` | 기준선 학습 |
-| `baseline_eval` | `baseline-eval` | 사전학습본과 학습본의 독립 평가 |
-| `ablation` | `ablation` | 단일 요소의 효과 측정 |
-| `tuning` | `tuning` | 설정 탐색 |
-| `improvement` | `improvement` | 개선 실험 |
-| `repro_check` | `repro-check` | 재현 확인 |
-| `final_test` | `final-test` | 최종 테스트 |
-| `kind=compare` | `compare` | 두 평가 결과 비교 |
+[공통 로거](../../../../src/tracking/common.py)는 실험에 `kind`를 기록한다.
+약칭이 있으면 `dataset.alias`와 `dataset.name`을 추가한다.
+등록된 릴리스에는 출처·버전·분할과 해당하는 경우 변형·해상도를 기록한다.
+빈 Default 실험은 유지한다. 실험 자체의 버전 번호는 붙이지 않는다.
 
-1. `experiment_name`을 직접 지정하면 해당 이름을 쓴다.
-2. 비어 있으면 `tracking.experiment`의 지정값을 확인한다.
-3. 둘 다 비어 있으면 [학습 설정](../../../../configs/train/tracking/mlflow.yaml)과 [평가 설정](../../../../configs/eval/evaluate.yaml)의 `tracking.experiment_objective`를 사용한다.
-   [비교 실행](../../../../configs/eval/compare.yaml)의 기본 목적은 `compare`다.
+`tracking.experiment_objective`는 Run 태그 `experiment.objective`에 기록한다.
+모델·에폭·배치·시드·평가 조건은 그룹을 나누지 않는다.
+[직접 비교 조건](../evaluation/evaluation-protocol.md#10-비교-규칙)은 별도로 확인한다.
+예를 들어 [RF-DETR-S 50·100에폭](experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교)은 같은 평가 그룹에 있다.
+두 평가의 차이는 별도 비교 그룹에 기록한다.
+학습 중 검증과 학습 재개는 기존 학습 Run에 기록한다.
+기존 예측을 재사용한 평가도 새 평가 Run으로 기록한다.
 
-`experiment=baseline`은 Hydra의 설정 묶음이다. 직접 지정하는 `experiment_name`과 구분한다.
-`naming.variant`는 `model.variant` 태그로 구분한다. 학습 시 별도 지정한 backbone과 neck도 태그에 남긴다.
-이미 생성한 예측을 평가할 때도 새 평가와 같은 그룹 규칙을 쓴다.
-단독 추론은 `_infer`에 기록한다. 스모크는 `_smoke`로 로컬에만 기록한다.
+### 기존 그룹 이름 이관 (2026-12-29)
+
+이전 설치는 새 실행을 시작하기 전에 [이관 명령](../../../../scripts/tracking/rename_experiments.py)을 실행한다.
+첫 명령으로 대상과 태그 수를 확인한다. 이전 이름과 새 이름이 모두 있으면 중단한다.
+
+```bash
+docker compose run --rm lab python scripts/tracking/rename_experiments.py
+docker compose run --rm lab python scripts/tracking/rename_experiments.py --apply
+docker compose run --rm lab python scripts/eval/index_runs.py
+```
+
+기존 실험의 이름과 데이터셋 태그, Run의 `experiment.name` 태그를 갱신한다.
+실험 ID, Run ID, 실행명, 지표와 아티팩트 경로는 유지한다.
+[자동 색인](../../../../src/tracking/run_index.py)의 `experiment_name`은 서버에서 확인한 현재 이름이다.
+서버 조회가 안 되면 기록된 이름을 쓴다. `recorded_experiment_name`은 원본 `run.json`의 이름이다.
 
 ### 기존 학습 이관 (2026-12-20)
 
@@ -235,7 +250,8 @@ MLflow Runs 표의 Run Name은 마이크로초까지 포함한 실행 폴더명 
 사용자 지정 경로, 실행 당시의 파라미터와 원본 파일은 경로 이관을 위해 수정하지 않는다.
 
 로컬 `run_name`과 FiftyOne 저장 뷰는 전체 타임스탬프를 유지한다.
-실험명은 `run.json`과 MLflow에서 확인한다. 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
+실행 당시 실험명은 `run.json`에서 확인한다. 현재 이름은 MLflow에서 확인한다.
+로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
 
 | 실행 종류 | 저장 내용 |
 |---|---|
@@ -416,7 +432,7 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 | 항목 | 규칙 |
 |---|---|
 | 기록 주체 | `scripts/eval/evaluate.py` (`tracking.eval`) |
-| 실험 | 평가 데이터셋과 연구 목적에 따른 그룹. 기본값은 `<dataset>_baseline-eval` |
+| 실험 | 평가 데이터셋에 따른 그룹. 기본값은 `eval_<데이터셋 약칭>` |
 | 기본 결과 루트 | `outputs/workspace/detect/` |
 | 실행 식별 | 실행 UUID와 작업별 시각 폴더를 쓴다 |
 | 표시 이름 | 새 평가 실행 폴더의 이름. 형식은 [4절](#4-run-이름-규칙) 참고 |
@@ -581,7 +597,7 @@ Logged Model과 Model Version의 경로 및 전체 SHA-256을 대조한다.
 
 ## 8. 비교 Run
 
-[비교 설정](../../../../configs/eval/compare.yaml)의 기본 실험은 `<dataset>_compare`다.
+[비교 설정](../../../../configs/eval/compare.yaml)의 기본 실험은 `compare_<데이터셋 약칭>`다.
 [비교 기록 코드](../../../../src/tracking/eval.py)는 `kind=compare`와 `experiment.objective=compare`를 붙인다.
 `tracking.kind=none`이면 로컬에만 기록한다.
 

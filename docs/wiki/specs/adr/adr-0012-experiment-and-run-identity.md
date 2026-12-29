@@ -1,8 +1,8 @@
 ---
 type: adr
-version: "0.1.0"
-status: 승인
-superseded_by:
+version: "0.1.1"
+status: 대체됨
+superseded_by: adr-0014-task-first-experiments.md
 tags: [experiment-tracking, run-naming, mlflow, fiftyone, outputs]
 phase: [1, 2]
 sources:
@@ -14,7 +14,7 @@ sources:
   - ../src/tracking/run_index.py
   - ../src/eval/review_results.py
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-29
 ---
 
 # ADR-0012 실험 그룹과 개별 실행의 식별 기준

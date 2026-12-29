@@ -1,8 +1,9 @@
 ---
 type: glossary
-version: "0.1.0"
+version: "0.2.1"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
+  - wiki/specs/evaluation/qualitative-evaluation.md
   - wiki/specs/data/dataset-identity.md
   - wiki/records/datasets/dataset-migration-results.md
   - ../configs/detection.yaml
@@ -23,7 +24,7 @@ sources:
   - wiki/specs/data/metadata-schema.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # vision-lab 용어집
@@ -174,8 +175,10 @@ _피할 표현_ `-mini`와 `-640`을 통틀어 ‘축소본’
 정식 성능 비교에서 제외하며 로컬에만 기록한다.
 
 **실험 (MLflow Experiment)**\
-기본값은 같은 데이터셋과 연구 목적을 가진 실행의 묶음이다.
-예를 들어 `detect-person-all-640_baseline`에는 학습 모델 5종이 있다.
+기본값은 같은 작업과 데이터셋을 사용한 실행의 묶음이다.
+[기본 이름](specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)은 `<작업>_<데이터셋 약칭>`이다.
+예를 들어 `eval_110-f1`의 `f1`은 필터링한 2분할 데이터셋 v1을 가리킨다.
+실험에는 별도 버전 번호를 붙이지 않는다.
 모델과 변형은 태그로, 학습 조건은 파라미터로 확인한다.
 
 **실행 (Run)**\
@@ -184,9 +187,9 @@ _피할 표현_ `-mini`와 `-640`을 통틀어 ‘축소본’
 학습 중 검증은 같은 실행에 남긴다. 기존 가중치로 다시 평가하면 새 실행을 만든다.
 
 **실행명 (Run Name)**\
-한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`로 쓴다.
-로컬 폴더명과 MLflow의 표시 이름이 같다.
-FiftyOne의 전체 평가 뷰도 같은 실행명을 쓴다.
+로컬 `run_name`은 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`다.
+작업 폴더명으로 이 값을 쓴다. MLflow는 시각 뒤에 모델 키를 붙인다.
+FiftyOne의 [저장 뷰](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 `eval-` 또는 `compare-` 뒤에 해당 실행의 시각을 붙인다.
 
 **실행 ID (Run ID)**\
 로컬 `run.json`의 `run_id`는 실행마다 부여한 UUID다.

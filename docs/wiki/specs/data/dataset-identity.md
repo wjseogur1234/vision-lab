@@ -1,9 +1,10 @@
 ---
 type: spec
-version: "1.5.1"
+version: "1.5.2"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
+  - wiki/specs/tracking/mlflow-tracking-spec.md
   - wiki/specs/adr/adr-0013-dataset-release-identity.md
   - ../data/registry/datasets.yaml
   - ../data/registry/run-inputs.csv
@@ -281,7 +282,7 @@ aihub110-video008-frame000021,val
 | Hydra | 릴리스 키를 경로로 해석하고 metadata.yaml과 일치하는지 실행 전에 확인한다. |
 | DVC·Git | 실제 데이터와 포인터 이력을 보존한다. 외부 링크 대상까지 복원되는지 확인한다. |
 | FiftyOne | 실제 폴더 이름을 사용한다. 기존 등록 ID를 유지하고 이전 이름은 `previous_name`에 기록한다. 101의 별도 검수 이력에는 `-history-person`을 붙인다. 검수 결과를 학습에 반영할 때는 ID 목록과 수정 라벨을 확정한다. |
-| MLflow | 기존 Experiment 및 Run 명명 정책을 유지한다. 각 입력에 대해 릴리스 키, 전체 해시, 분할안 ID, 사용 분할과 복원 참조를 기록한다. |
+| MLflow | [실험명](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)은 작업과 데이터셋 약칭으로 정한다. 각 입력의 릴리스 키, 전체 해시, 분할안 ID, 사용 분할과 복원 참조를 기록한다. |
 
 학습과 평가 데이터가 다르면 `train_data.release_key`와 `eval_data.release_key`처럼 구분한다. 모델 비교 시 평가에 사용한 이미지·정답·분할의 해시와 평가 설정을 대조한다. 전체 해시가 다르더라도 평가 부분만 동일할 수 있으므로 평가용 부분 해시를 별도로 기록한다. 평가 입력이나 지표 설정이 다르면 동일 조건 순위표에서 분리한다.
 
