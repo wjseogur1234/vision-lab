@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.15.2"
+version: "0.16.0"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
@@ -90,7 +90,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 - [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md) — 추론·평가 실행, 독립 비교, 추론용 모델 내보내기와 검증
 - [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개, v2 검증과 이전 test, 자동 검사와 수동 확인, 지표 계산
 - [quantitative-evaluation](specs/evaluation/quantitative-evaluation.md) — 정량 평가 방법. 전체·환경별 성능 비교와 검토 대상 선정
-- [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — FiftyOne 등록과 검수·평가 뷰, 상자 대조와 실패 원인 검증
+- [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — MLflow 자동 동기화, FiftyOne 지표와 정성 사례 뷰, 실패 원인 검증
 
 ### 실험 기록
 - [ssot-spec](specs/tracking/ssot-spec.md) — MLflow 원본, 작업 폴더 링크, 색인의 현재 이름과 기록된 이름

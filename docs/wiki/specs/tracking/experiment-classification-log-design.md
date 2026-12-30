@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.14.0"
+version: "0.15.0"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
 sources: ["../src/tracking/review_links.py", "../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
@@ -294,16 +294,15 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 [실행별 위치](../../../../outputs/reports/index.md#실행별-위치)에서 종류와 실행 시각을 찾는다.
 같은 행에 로컬 기록, MLflow 링크와 FiftyOne 검색어를 표시한다.
 [색인 열의 기준](ssot-spec.md#1-같은-실행인지-확인한다)에서 링크와 검색어가 비는 조건을 확인한다.
-전체 지표는 MLflow에서 비교한다. 이미지별 판정은 로컬 결과와 FiftyOne에서 확인한다.
+MLflow에서 전체 지표를 비교한다. FiftyOne에서 지표와 이미지별 판정을 함께 확인한다.
 용어와 지표 이름은 [학습과 실험 기록](../../GLOSSARY.md#학습과-실험-기록)과 [평가 지표](../../GLOSSARY.md#평가-지표)를 참조한다.
 실제 저장 용량, 등록 모델과 뷰 개수는 [재평가 전 저장 현황](../../records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)에 있다.
 
-> [!important] 기본 평가와 검수 앱의 데이터셋이 다르다
+> [!important] 평가한 데이터셋의 저장 뷰를 연다
 > [평가 기본값](../../../../configs/detection.yaml)은 혼합 `multisource-person-long640-filtered-s2-v1`이다.
-> [기본 검수 설정](../../../../compose.yaml)은 110 전용 `aihub110-person-100k-long640-filtered-s2-v1`을 읽는다.
-> 화면에서는 [검수 등록 이름](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰) `aihub110-person-100k-long640-filtered-s2-v1`을 고른다.
-> 혼합 v2의 전체 결과와 110 슬라이스는 이 앱에 자동으로 표시되지 않는다.
-> 모델 판정을 검수하려면 110 전용 v2의 `val`을 따로 평가한다.
+> [기본 검수 화면](../../../../compose.yaml)은 110 전용 `aihub110-person-100k-long640-filtered-s2-v1`이다.
+> 각 결과가 해당 [검수 등록본](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에 자동으로 연결된다.
+> 혼합 평가에서 110 이미지를 골라도 표시되는 지표는 혼합 분할 전체 기준이다.
 
 | 확인할 일 | 어디서 보는가 | 저장 위치 |
 |---|---|---|
@@ -420,8 +419,8 @@ flowchart LR
 | `run.json`의 `kind` | 로컬에서 확인할 파일 | MLflow 기본 기록 | FiftyOne에서 확인할 내용 |
 |---|---|---|---|
 | `train` | `progress.json`, `weights/`, `artifacts/figures/` | 에폭별 `train/loss`, 검증한 에폭의 `val/mAP50-95`, 시스템 지표 | 학습 중 검증은 별도 뷰를 만들지 않는다 |
-| `eval` | `metrics.json`, `predictions.json`, `matches.jsonl`, `per_image.csv`, 조건별 `slices.csv` | `eval/val/AP50-95`, `eval/val/fixed/f1` 등 | 110 검증셋의 정검출(TP)·오검출(FP)·미검출(FN) |
-| `compare` | `metrics.json`, `comparison.csv`, 조건별 `slices_delta.csv` | `delta/coco/AP50-95` 등과 두 평가의 ID | 두 평가가 연결된 110 검증셋의 개선·악화 사례 |
+| `eval` | `metrics.json`, `predictions.json`, `matches.jsonl`, `per_image.csv`, 조건별 `slices.csv` | `eval/val/AP50-95`, `eval/val/fixed/f1` 등 | 전체 분할 지표, TP·FP·FN과 `qualitative/cases.csv`의 유형별 사례 |
+| `compare` | `metrics.json`, `comparison.csv`, 조건별 `slices_delta.csv` | `delta/coco/AP50-95` 등과 두 평가의 ID | 같은 분할의 지표 차이(B − A)와 개선·악화 사례 |
 | `infer` | `predictions.json` | `infer/*` 지표와 예측 파일 | [평가로 재사용](../evaluation/eval-inference-architecture.md#기존-예측-재사용)한 뒤 판정 확인 |
 | `smoke` | 학습 동작 확인용 로그와 가중치 | 로컬 전용 | 해당 없음 |
 
@@ -444,7 +443,8 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 
 - **MLflow**는 학습·추론·평가·비교의 [실행 로그와 연관 링크](mlflow-tracking-spec.md#실행-로그와-연관-실행), 지표와 결과 파일을 보관한다.
   평가의 원본 예측과 판정은 [기본으로 게시한다](mlflow-tracking-spec.md#77-artifacts).
-- **FiftyOne**은 [앱 시작 시](../../../../scripts/review/fiftyone/app.py) MLflow에서 게시된 실행을 조회한다.
+- **FiftyOne**은 [동기화 작업](../../../../scripts/review/fiftyone/sync.py)으로 게시된 실행을 확인한다.
+  앱 시작 직후 조회한다. 한 번의 처리가 끝나면 기본 15초 뒤에 다시 확인한다.
   MLflow 아티팩트는 `/mlflow-artifacts`, 110 학습 검수표는 `/audit`에 읽기 전용으로 연결한다.
   [검수 도구](../../../../src/eval/review_results.py)는 `predictions.json`의 상자에 `matches.jsonl`의 판정을 연결한다.
   이미지와 라벨도 읽기 전용이다. 검수 결과는 `/state`에 연결한 볼륨에 남는다.
@@ -469,7 +469,8 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
    검수 앱에서는 **Saved Views**에 `fiftyone_search` 값을 입력한다.
    검색어는 [가져오기 후보](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에 표시한다.
    실제 등록 여부는 앱에서 확인한다.
-5. FiftyOne 목록이나 확대 화면 상단의 **MLflow ↗**를 누르면 해당 평가 또는 비교 Run이 새 탭에서 열린다.
+5. 목록이나 확대 화면에서 **mAP · F1**을 누른다. 전체 지표와 검수 사례를 함께 본다.
+   **MLflow ↗**를 누르면 해당 평가 또는 비교 Run이 새 탭에서 열린다.
 
 #### RF-DETR-S 50에폭과 100에폭 비교
 
@@ -492,7 +493,8 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 `rfdetr-s · epoch50 vs epoch100`을 검색한다.
 [개선 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-improved)와 [악화 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-degraded)를 각각 연다.
 
-두 비교 뷰에서 **MLflow ↗**를 누르면 위 표의 `compare_110-f1` Run으로 돌아간다.
+두 비교 뷰의 도구 모음에는 mAP 50–95 차이 −0.0097과 F1 차이 −0.0049가 보인다.
+**MLflow ↗**를 누르면 위 표의 `compare_110-f1` Run으로 돌아간다.
 
 ### 7.4 평가 결과가 보이지 않을 때
 
@@ -509,7 +511,7 @@ docker compose --profile review ps --format "table {{.Service}}\t{{.State}}\t{{.
 |---|---|
 | 로컬에만 평가 결과가 있다 | `tracking.kind`, `run.json`의 상태와 `mlflow.run_id`, `log.txt`를 확인한다. MLflow 사용 시 [평가 목적](mlflow-tracking-spec.md#74-description)을 `tracking.description.objective`에 입력한다 |
 | MLflow에서 학습 가중치에 `pretrained`가 표시된다 | [평가 기본값](../../../../configs/eval/evaluate.yaml)의 `tracking.change_method`가 `pretrained`다. 모델 ID에 맞게 [`tracking.change_target`과 `tracking.change_method`](mlflow-tracking-spec.md#73-확장-tags)를 지정한다 |
-| FiftyOne에 검수용 뷰만 있다 | 110 전용 `val` 평가가 완료됐는지 확인한다. [연결 코드](../../../../src/eval/review_results.py)가 데이터셋 이름, 라벨 해시, 이미지 수, 고정 신뢰도 0.25와 짝짓기 IoU 0.50을 확인한다 |
+| FiftyOne에 검수용 뷰만 있다 | 평가한 데이터셋의 `val` 또는 `test` 분할을 열었는지 확인한다. [연결 코드](../../../../src/eval/review_results.py)가 데이터셋 이름, 라벨 해시, 이미지 수, 고정 신뢰도 0.25와 짝짓기 IoU 0.50을 확인한다 |
 | 새 평가 뷰가 없다 | [검수 앱](../../../../README.md#데이터-버전과-모델-판정)의 데이터셋, `REVIEW_RUNS`와 평가 UUID를 대조한다. `--preserve-existing`으로 시작하면 새 결과를 가져오지 않는다. |
 | 개선·악화 뷰가 없다 | 양쪽 평가가 연결됐는지, `comparison.csv`에 해당 방향의 `rank`가 있는지 확인한다 |
 

@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.6"
+version: "0.0.0-draft.7"
 tags: [ssot, experiment-tracking, logging, lineage, reproducibility]
 phase: [1, 2]
 sources:
@@ -35,7 +35,7 @@ sources:
   - ../README.md
   - ../compose.yaml
 created: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # 실험 로그의 기준 원본과 복원 범위 (SSOT)
@@ -73,7 +73,10 @@ updated: 2026-12-29
 실험명은 바뀔 수 있다. 같은 실행인지는 ID로 확인한다.
 기본 Compose에서 게시한 실행에 웹 링크를 표시한다.
 서버를 조회할 수 없으면 웹 링크와 검색어를 비운다.
-검수 후보는 `REVIEW_DATASET`의 릴리스 ID와 `val` 분할을 대조한다.
+검수 후보는 검증된 `full` 릴리스 ID와 `val` 또는 `test` 분할을 대조한다.
+`REVIEW_DATASET`은 기본으로 여는 110 검수본을 고른다.
+FiftyOne의 지표는 해당 MLflow Run에서 읽는다.
+검수 사례는 `qualitative/cases.csv`의 이미지 순서로 표시한다.
 완료 상태와 필수 파일 링크를 확인한다.
 평가는 모델 역할과 고정 임계값도 확인한다.
 비교는 양쪽 평가가 후보일 때만 검색어를 표시한다.

@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.12.0"
+version: "0.13.0"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["../src/tracking/review_links.py", "wiki/specs/evaluation/qualitative-evaluation.md", "../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
 created: 2026-11-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # MLflow 실험 기록 규격
@@ -105,7 +105,7 @@ MLflow 3.18의 기본 Run, 태그, 아티팩트와 실험 비교 화면을 쓴�
 | 학습 결과와 평가 연결 | 학습의 **후속**에서 평가를 연다. 평가의 **입력**에서 학습으로 돌아간다 |
 | 예측 재사용 확인 | 평가의 **입력 (예측)**에서 원본 추론 또는 평가를 연다 |
 | 비교 입력 확인 | **입력 (A)**와 **입력 (B)**에서 두 평가를 연다. 각 평가에는 **후속 (A)** 또는 **후속 (B)**가 보인다 |
-| 이미지 검수 | **FiftyOne**에서 평가의 전체·TP·FP·FN 또는 비교의 개선·악화 사례를 연다 |
+| 이미지 검수 | **FiftyOne**에서 전체·TP·FP·FN, 유형별 정성 사례 또는 비교의 개선·악화 사례를 연다 |
 | 전체 결과 파일 확인 | **결과물**에서 **Artifacts**를 연다. 지표 추이는 **Metrics**에서 확인한다 |
 
 - [단독 추론](../../../../src/workflows/detection.py)은 별도 `infer` Run을 쓴다.
@@ -117,7 +117,10 @@ MLflow 3.18의 기본 Run, 태그, 아티팩트와 실험 비교 화면을 쓴�
   MLflow ID가 있으면 그 값도 대조한다. 비교의 입력 두 개를 모두 유지한다.
 - [검수 앱](../../../../scripts/review/fiftyone/results.py)이 뷰를 저장한 뒤 해당 Run의 첫 줄에 링크를 추가한다.
   원본 실행 ID와 상태를 대조한다. [공개 주소](../../../../.env.example)는 검수 앱 시작 시 적용한다.
-  메모만 있고 자동 구간이 없으면 [기존 Run 보완](#기존-run-보완) 후 검수 앱을 재시작한다.
+  메모만 있고 자동 구간이 없으면 [기존 Run 보완](#기존-run-보완)을 실행한다.
+  실행 중인 앱이 다시 조회한다. [기본 간격](../../../../.env.example)은 15초다.
+  [점수 메뉴](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 같은 Run의 지표를 읽는다.
+  평가는 전체 분할, 비교는 B − A를 표시한다.
 - **Vision Lab**부터 구분선까지는 자동 갱신한다.
   연구 메모와 무효 사유는 구분선 아래에 둔다.
   긴 연결 목록은 `related.md`에 저장한다.

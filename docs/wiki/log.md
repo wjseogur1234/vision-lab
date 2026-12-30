@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.25.2"
+version: "0.26.0"
 tags: [wiki, log]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,12 @@ updated: 2026-12-30
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-30] schema | MLflow 평가와 비교를 FiftyOne에 자동 연결
+
+- [검수 앱](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)이 실행 중에 새 결과를 가져온다.
+- 혼합과 110 등 검증된 릴리스별로 지표와 정성 사례를 연결한다.
+- [실행 조회](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)와 [MLflow 규격](specs/tracking/mlflow-tracking-spec.md)을 갱신했다.
 
 ## [2026-12-30] schema | 현행 데이터 복원 경로 분리
 

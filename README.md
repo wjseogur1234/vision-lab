@@ -11,7 +11,7 @@ AI Hub 101(시내도로)과 110(어린이 보호구역)의 사람 상자를 `per
 | 처음 설치하고 설정 확인 | [환경 구성](#환경-구성) → [빠른 시작](#빠른-시작) | 학습할 모델, 데이터셋, 에폭 수 |
 | 101 원본으로 한 에폭 학습 | [원본에서 새로 만들기](#원본에서-새로-만들기) → [학습](#학습) | `progress.json`, `weights/` |
 | 보관한 모델로 검증 | [DVC 데이터 관리](#dvc-데이터-관리) → [기존 가중치 평가](#기존-가중치-평가) | `metrics.json`, `per_image.csv` |
-| 두 모델의 오류 비교 | [두 평가 실행 비교](#두-평가-실행-비교) → [110 검수 화면](#ai-hub-110-검수-화면) | `comparison.csv`, FiftyOne 저장 뷰 |
+| 두 모델의 오류 비교 | [두 평가 실행 비교](#두-평가-실행-비교) → [평가 지표와 사례](#데이터-버전과-모델-판정) | `comparison.csv`, FiftyOne 저장 뷰 |
 | 추론용 가중치 저장 | [모델 내보내기](#추론용-모델-내보내기) | `outputs/models/`의 `.pt` 파일 |
 
 [위키 목차](docs/wiki/index.md) · [용어집](docs/wiki/GLOSSARY.md) · [코드 배치](#코드-배치) · [커밋 전 검사](#커밋-전-검사)
@@ -29,11 +29,11 @@ flowchart TB
     E -->|평가 A와 B| C["비교 · B − A"]
     T & I & E & C --> M["MLflow · 실행 기록과 게시한 파일"]
     M --> U["MLflow UI · 지표와 연관 실행"]
-    M -->|평가와 비교 결과| F["FiftyOne · 이미지별 검수"]
+    M -->|게시된 평가·비교 자동 동기화| F["FiftyOne · 지표와 이미지별 검수"]
     D -->|이미지와 정답| F
 ```
 
-[MLflow](http://127.0.0.1:5000)에서 실행을 찾고 [FiftyOne](http://127.0.0.1:5151)에서 AI Hub 110 검증 이미지의 판정을 확인한다.
+[MLflow](http://127.0.0.1:5000)에서 실행을 찾고 [FiftyOne](http://127.0.0.1:5151)에서 평가한 데이터셋의 전체 지표와 이미지별 판정을 확인한다.
 [저장 구조와 검수 흐름](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)에서 실행별 원본과 작업 링크를 구분할 수 있다.
 
 ```text
@@ -564,7 +564,7 @@ Run Name의 첫 공백 앞은 `outputs/workspace/detect/`의 시각 폴더명이
 | MLflow 지표와 결과물 | 링크가 있는 모델명을 누른다. 비교는 A와 B 순서로 표시한다 |
 | 이미지 검수 | MLflow의 **Overview → Description → FiftyOne**에서 판정을 누른다. [Saved Views](http://127.0.0.1:5151)에서는 `FiftyOne 검색어`로 찾는다 |
 
-검색어는 `REVIEW_DATASET`의 검수 후보에 표시한다.
+검색어는 검증된 `full` 릴리스의 평가·비교 후보에 표시한다.
 새 실행은 [검수 앱에서 가져온 뒤](#데이터-버전과-모델-판정) 확인한다.
 게시 전이거나 서버를 조회하지 못한 실행에는 웹 링크가 없다.
 [색인 재생성](#데이터셋별-평가-색인)으로 다시 조회할 수 있다.
@@ -577,8 +577,9 @@ MLflow의 `figures/`와 `curves/` 원본을 링크로 연다.
 
 [outputs·MLflow·FiftyOne에서 같은 실행 찾기](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) · [재평가 전 저장 현황](docs/wiki/records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)
 
-기본 평가는 혼합 v2를 사용한다. FiftyOne의 기본 검수 대상은 110 전용 v2다.
-혼합 v2 결과는 MLflow와 로컬 실행 폴더에서 확인한다.
+기본 평가는 [혼합 v2](http://127.0.0.1:5151/datasets/multisource-person-long640-filtered-s2-v1)를 사용한다.
+FiftyOne을 시작하면 [110 전용 v2](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1)가 먼저 열린다.
+평가 결과는 각 데이터셋의 **Saved Views**에 들어간다.
 
 모든 실행을 `outputs/workspace/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
 `Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
@@ -670,7 +671,7 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 MLflow에는 변화량, 두 평가 링크와 비교 결과표가 남는다. 로컬만 쓰려면 `tracking.kind=none`을 지정한다.
 
 110 검수에는 두 입력을 모두 110 v2로 평가하고 `dataset.ref=aihub110-person-100k-long640-filtered-s2-v1`을 지정한다.
-FiftyOne을 다시 시작하면 두 실행의 판정을 가져온 뒤 순위가 있는 개선·저하 사례를 저장된 보기에서 확인할 수 있다.
+FiftyOne은 두 평가가 연결되면 순위가 있는 개선·저하 사례를 자동 등록한다. 비교 뷰의 점수는 B − A다.
 두 평가 폴더와 원본 체크포인트가 필요하다. [검증 조건](docs/wiki/specs/evaluation/evaluation-protocol.md#10-비교-규칙)을 참고한다.
 
 ## FiftyOne에서 가공 데이터셋 살펴보기
@@ -765,20 +766,39 @@ train 70,000장과 val 27,389장을 표시한다.
 기존 검수표는 train 라벨 해시가 일치할 때만 연결한다.
 해당 버전의 로컬 평가가 없어도 정답을 열 수 있다.
 
-FiftyOne은 시작할 때 MLflow API에서 게시된 실행을 조회한다.
-`outputs/mlflow/artifacts`를 `/mlflow-artifacts`로 읽기 전용 연결한다.
-기존 설치에서는 `docker compose up -d fiftyone`으로 새 마운트와 플러그인 설정을 반영하고, 열려 있는 탭을 새로고침한다.
-이후 새 결과를 가져오려면 `docker compose restart fiftyone`을 실행한다.
-완료한 `kind=eval` 중 110 검증 분할의 이름, 라벨 해시, 이미지 수, conf 0.25, IoU 0.50이 맞는 실행을 읽는다.
-`REVIEW_RUNS`로 MLflow Run ID, 실행 UUID 또는 폴더명을 쉼표로 구분해 선택할 수 있다.
-`matches.jsonl`의 판정을 사용하며, `pred_<UUID 앞 8자>`에는 TP·FP, `eval_<UUID 앞 8자>_fn`에는 놓친 정답을 표시한다.
-MLflow의 **Overview → Description → FiftyOne**에서 저장 뷰를 연다.
-평가에는 전체·TP·FP·FN이 표시된다. 비교에는 순위가 있는 방향만 표시된다.
-FiftyOne의 **Saved Views**에서는 모델과 체크포인트로 검색한다.
-이미지 목록이나 확대 화면의 상단 도구 모음에서 **MLflow ↗**를 누르면 해당 Run이 새 탭에서 열린다.
-창이 좁을 때는 **⌄ (More items)** 메뉴에서 버튼을 찾는다.
-전체·TP·FP·FN은 평가 Run으로, 개선·악화 사례는 비교 Run으로 이동한다.
-`train`, `val` 등 연결된 Run이 없는 뷰에서는 버튼이 비활성화된다.
+### MLflow에서 게시한 지표와 사례 확인
+
+기존 설치는 프로젝트 루트에서 `docker compose up -d fiftyone`으로 변경된 설정을 한 번 적용한다.
+이미 열려 있던 브라우저 탭은 새로고침한다.
+이후 FiftyOne은 실행 중에 새 평가와 비교를 자동으로 가져온다.
+학습 중 검증은 독립 평가 Run을 만들지 않는다. [별도 평가](configs/eval/evaluate.yaml)를 실행한다.
+
+1. MLflow Run의 **Overview → Description → FiftyOne**에서 판정이나 사례를 누른다.
+   FiftyOne에서 직접 찾을 때는 평가한 데이터셋을 열고 **Saved Views**에 모델과 체크포인트를 입력한다.
+2. 이미지 목록과 확대 화면 상단에서 **mAP · F1**을 누른다.
+   전체 분할의 mAP 50–95, AP50, F1, Precision, Recall과 TP·FP·FN 상자 수가 보인다.
+   비교 뷰는 각 지표의 차이(B − A)를 표시한다. 화면의 이미지 필터는 이 값을 바꾸지 않는다.
+3. **검수 사례**에서 다른 판정이나 사례 유형으로 이동한다.
+   [110 미검출 다수](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch100-fn-heavy)와
+   [혼합 배경 오검출](http://127.0.0.1:5151/datasets/multisource-person-long640-filtered-s2-v1?view=rfdetr-s-epoch100-negative-fp)은 같은 100에폭 체크포인트의 서로 다른 평가다.
+4. **MLflow ↗**를 누르면 해당 평가 또는 비교 Run이 새 탭에서 열린다.
+   창이 좁으면 **⌄ (More items)**에 들어간다. 일반 검수 뷰에서는 버튼이 비활성화된다.
+
+기본 조회 간격은 15초다. `.env`의 `REVIEW_SYNC_SECONDS`로 바꾼다.
+대용량 예측을 처음 가져올 때는 별도의 처리 시간이 걸린다.
+진행 상황은 `docker compose logs -f fiftyone`에서 Run ID로 확인한다.
+데이터셋 폴더를 찾는 5분 주기와 평가를 가져오는 주기는 별개다.
+
+- [등록된 데이터셋](data/registry/datasets.yaml)의 전체 `val` 또는 `test` 분할을 대조한다.
+  릴리스, 정답 해시, 이미지 수와 경로가 맞아야 한다. 고정 판정은 conf 0.25, IoU 0.50을 사용한다.
+- `REVIEW_DATASET`은 110 학습 검수본을 선택한다. 다른 데이터셋의 평가도 연결된다.
+  `REVIEW_RUNS`는 가져올 평가의 MLflow Run ID, UUID 또는 실행 폴더명을 쉼표로 구분한다.
+  비우면 조건에 맞는 평가를 모두 가져온다. 비교에는 양쪽 평가가 필요하다.
+- `outputs/mlflow/artifacts`를 읽기 전용으로 연결한다.
+  `predictions.json`, `matches.jsonl`, `metrics.json`이 필요하다.
+  `pred_<UUID 앞 8자>`에는 TP·FP, `eval_<UUID 앞 8자>_fn`에는 놓친 정답이 들어간다.
+- [정성 사례](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 `qualitative/cases.csv`의 순서를 따른다.
+  선별을 꺼도 전체·TP·FP·FN 뷰는 생성된다. 비교는 `comparison.csv`에서 순위가 있는 방향만 보여 준다.
 
 | 검색어 | 실제 뷰 예시 |
 |---|---|

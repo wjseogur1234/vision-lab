@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.4.2"
+version: "0.5.0"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "../src/tracking/layout.py", "../src/tracking/mlflow_views.py", "../src/tracking/eval.py", "../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/data/fingerprint.py", "../src/data/registry.py"]
 created: 2026-12-11
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Phase 2 추론·평가 구조 설계
@@ -547,7 +547,9 @@ outputs/workspace/detect/<timestamp>/
 `experiments.csv`는 `eval_a`와 `eval_b`에 평가 실행의 UUID를 기록한다.
 [MLflow 연동](../../../../src/tracking/eval.py)은 비교 지표로 `delta/coco/AP50-95` 등 차이를 기록한다.
 [비교 Run](../tracking/mlflow-tracking-spec.md#8-비교-run)에서 두 원본 평가와 결과표를 연다.
-[검수 화면](../../../../scripts/review/fiftyone/results.py)은 110 v2의 두 실행이 모두 연결됐을 때 개선·저하 순위에 따라 보기를 만든다.
+[검수 화면](../../../../scripts/review/fiftyone/results.py)은 같은 데이터셋과 분할의 두 평가를 연결한다.
+비교 Run이 게시되면 개선·저하 순위에 따라 뷰를 만든다.
+평가와 비교는 실행 중에 동기화된다. 도구 모음에서 정량 지표를 확인한다.
 [저장 뷰 이름](qualitative-evaluation.md#fiftyone-저장-뷰)은 두 모델과 체크포인트 뒤에 `improved` 또는 `degraded`를 붙인다.
 원본 평가와 연결할 때 전체 UUID, 모델 ID와 예측·판정 파일 해시를 대조한다.
 

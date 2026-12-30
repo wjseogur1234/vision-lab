@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.5.0"
+version: "0.6.0"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -11,6 +11,8 @@ sources:
   - wiki/specs/tracking/experiment-classification-log-design.md
   - ../src/tracking/run_catalog.py
   - ../scripts/review/fiftyone/results.py
+  - ../scripts/review/fiftyone/sync.py
+  - ../scripts/review/fiftyone/target.py
   - ../scripts/review/fiftyone/catalog.py
   - ../scripts/review/fiftyone/app.py
   - ../src/migrations/dataset_identity/preserve.yaml
@@ -172,16 +174,41 @@ FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 �
 
 ### FiftyOne 저장 뷰
 
-[가져오기 코드](../../../../scripts/review/fiftyone/results.py)는 시작할 때
-[MLflow API](../../../../src/tracking/run_catalog.py)로 실행을 검색한다.
-게시가 끝난 유효한 검증 평가와 비교만 읽는다.
+평가 Run의 **Overview → Description → FiftyOne**에서 사례를 연다.
+목록이나 확대 화면에서 **mAP · F1**을 누른다.
+점수와 다른 검수 사례가 함께 보인다.
+**MLflow ↗**로 원본 Run을 연다.
+
+```mermaid
+flowchart LR
+    M["MLflow · 완료한 Run"] --> S["실행 중 새 게시물 확인"]
+    S --> R["등록 ID와 분할 대조"]
+    R --> E["평가 · 전체와 TP·FP·FN"]
+    E --> Q["cases.csv · 유형별 사례"]
+    E --> C["두 입력 연결 후 비교 · 개선·악화"]
+    M -->|저장 뷰를 열 때 조회| T["정량 지표와 원본 링크"]
+```
+
+[동기화 작업](../../../../scripts/review/fiftyone/sync.py)은 앱 시작 직후와 각 작업이 끝난 뒤 MLflow를 조회한다.
+다음 조회까지 기본 15초를 기다린다.
+설정은 [REVIEW_SYNC_SECONDS](../../../../.env.example)로 바꾼다.
+첫 등록은 예측 파일 크기에 따라 더 걸린다.
+새 뷰를 저장하면 열린 앱에 갱신을 알린다.
+다른 실행의 파일이 손상돼도 나머지 작업은 계속한다.
+오류가 난 Run은 60초 뒤부터 다시 시도한다.
+
+[가져오기 코드](../../../../scripts/review/fiftyone/results.py)는 게시가 끝난 유효한 Run만 읽는다.
+등록된 `full` 릴리스의 전체 `val` 또는 `test` 분할이 대상이다.
+검증된 역할과 고정 조건(conf 0.25, IoU 0.50)을 확인한다.
 평가에는 `predictions.json`, `matches.jsonl`, `metrics.json`이 필요하다.
-비교에는 `comparison.csv`가 필요하다.
+비교에는 `comparison.csv`와 양쪽 평가가 필요하다.
 컨테이너가 읽기 전용 아티팩트를 임시 경로에 연결한다.
 가져온 뒤 임시 링크를 지운다.
-`REVIEW_RUNS`에 MLflow Run ID도 지정할 수 있다.
-기존 뷰는 무효 태그를 변경해도 자동으로 지우지 않는다.
+무효 처리된 Run의 기존 뷰는 보존한다.
 
+[이미지 연결](../../../../scripts/review/fiftyone/target.py)에는 `image_id` 또는 `coco_id`를 쓴다.
+같은 분할의 모든 ID와 파일 경로를 대조한다.
+데이터셋 이름만으로 일치 여부를 판단하지 않는다.
 [등록 목록](../../../../data/registry/datasets.yaml)의 `fiftyone`에서 이름과 등록 ID를 찾는다.
 통합한 101 폴더의 기존 등록은 `alias_history`에 있다.
 `person`과 `aihub101-ped`는 같은 3분할을 읽는다.
@@ -196,13 +223,12 @@ v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
 [보존 모드](../../../../src/migrations/dataset_identity/preserve.yaml)의 `--preserve-existing`은 자동 보강과 새 결과 가져오기를 건너뛴다.
 등록 ID가 다르면 백업과 대조한다.
 
-[검수 앱](../../../../scripts/review/fiftyone/results.py)은 일반 모드로 시작할 때 완료된 검증 결과를 연결한다.
 [전체 목록](../../../../scripts/review/fiftyone/catalog.py)은 `full/`의 실제 폴더만 탐색한다.
 호환 링크와 확인용 표본은 자동 등록에서 제외한다.
 `review-`는 데이터 검수용이다. 평가와 비교는 모델명으로 찾는다.
 [폴더와 등록 이름](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)을 대조한다.
 [기본 서비스](../../../../compose.yaml)는 110 전용 v2의 라벨과 이미지를 연다.
-혼합 v2의 평가를 이 데이터셋에 연결하지 않는다.
+혼합 v2의 평가는 `multisource-person-long640-filtered-s2-v1`에서 연다.
 [실행 선택](../../../../README.md#데이터-버전과-모델-판정)은 `REVIEW_RUNS`로 제한할 수 있다.
 [실행 정보](../../../../src/eval/review_results.py)에서 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`를 읽는다.
 `run_name`은 실행 폴더명과 일치해야 한다. [MLflow 표시 이름](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)은 폴더명과 모델 키로 확인한다. 예전 시각 단독 형식과 날짜·모델 형식도 읽는다.
@@ -220,12 +246,29 @@ FiftyOne의 **Saved Views**에서는 [공통 검색어](../../../../src/tracking
 | 정검출 | `rfdetr-s · epoch50 · TP` |
 | 오검출 | `rfdetr-s · epoch50 · FP` |
 | 미검출 | `rfdetr-s · epoch50 · FN` |
+| 미검출 다수 | `rfdetr-s · epoch50 · fn_heavy` |
 | 개선 사례 | `rfdetr-s · epoch50 vs epoch100 · improved` |
 | 악화 사례 | `rfdetr-s · epoch50 vs epoch100 · degraded` |
 
+평가 뷰의 지표는 해당 분할 전체에서 계산한 값이다.
+MLflow의 `eval/<분할>/AP50-95`와 `eval/<분할>/fixed/f1`을 표시한다.
+상세 보기에는 AP50, Precision, Recall과 TP·FP·FN 상자 수가 있다.
+비교 뷰는 `delta/coco`와 `delta/fixed`의 B − A를 표시한다.
+지표가 없으면 대시(—)로 표시한다.
+이미지 필터와 사례 수에 따라 전체 지표를 다시 계산하지 않는다.
+
+`qualitative/cases.csv`의 유형마다 저장 뷰를 만든다.
+`fn_heavy`, `fp_heavy`, `negative_fp`, `low_iou_tp`, `low_conf_tp`, `tp_sample`이 대상이다.
+사례가 있는 유형만 만들고 CSV 순서를 지킨다.
+같은 이미지가 여러 유형에 들어갈 수 있다.
+사례 파일이 없어도 전체와 TP·FP·FN은 열린다.
+원인과 검수 메모는 사람이 작성한다.
+
+`test` 결과는 체크포인트 뒤에 `test`를 표시한다.
 비교 순서는 A, B다. 순위가 있는 방향만 만든다.
 모델이 다르면 `yolo9-s best vs yolo9_p2-s best · improved`처럼 양쪽을 표시한다.
-이름이나 URL이 겹치면 같은 Run의 뷰 전체에 MLflow Run ID 앞 8자를 붙인다.
+이름이나 URL이 겹치면 새 뷰에 MLflow Run ID 앞 8자를 붙인다.
+이미 연결한 판정 뷰의 주소는 보존한다.
 계속 겹치면 12자, 전체 ID 순으로 늘린다. MLflow ID가 없으면 로컬 UUID를 쓴다.
 
 목록과 개별 이미지 상단의 **MLflow ↗** 버튼으로 검수 중인 Run을 새 탭에서 연다.
