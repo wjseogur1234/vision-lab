@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.25.0"
+version: "0.25.1"
 tags: [wiki, log]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Log
@@ -13,6 +13,12 @@ updated: 2026-12-29
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-30] schema | 가공본 7개와 학습 설정 6개 DVC 등록
+
+- [DVC 복구 순서](specs/data/dvc-tracking.md#복구-순서)에 현행 등록본 13개와 공유 링크 복원을 반영했다.
+- 가공본 포인터 15개와 학습 설정 포인터 17개를 별도 공간에 복원했다.
+- 기존 UID와 분할 지문을 유지했다.
 
 ## [2026-12-29] schema | FiftyOne 검수 뷰와 MLflow 바로가기
 

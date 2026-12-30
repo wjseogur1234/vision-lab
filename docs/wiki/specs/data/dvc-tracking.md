@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.1.2"
+version: "0.1.3"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "../data/registry/datasets.yaml", "../src/migrations/dataset_identity/restore_check.py", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-05
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # DVC — 가공 데이터와 가중치 추적
@@ -42,11 +42,23 @@ Git에는 `.dvc` 포인터를 올린다.
 이전 두 학습 YAML은 파일 그대로 유지한다.
 각 YAML의 `path`가 호환 링크를 가리킨다.
 
+### 2026-12-30 추가 등록
+
+가공본 7개와 학습 설정 6개를 추가했다.
+`aihub110-frames-filtered-v1`은 프레임 24,828개를 담는다.
+프레임에는 별도 학습 설정이 없다.
+공유 이미지 링크는 등록 목록의 `links`에서 복원한다.
+새 실행은 포인터 MD5 앞 12자를 `dataset_hash`로 쓴다.
+이전 실행과 비교할 때는 UID와 분할 지문을 확인한다.
+이전 이관 계획보다 현행 등록 목록의 포인터를 우선한다.
+
 ### 복구 순서
 
 1. [등록 목록](../../../../data/registry/datasets.yaml)의 현행 포인터를 별도 작업 공간에 복원한다.
    이전 데이터 포인터는 현재 호환 링크와 충돌한다.
-2. 비추적 등록본은 `snapshot_ref`에서 복구한다.
+2. `configs/data/*.yaml.dvc`에서 학습 설정을 복원한다.
+   등록된 릴리스 13개는 모두 DVC 캐시에서 복원한다.
+   `snapshot_ref`는 이전 상태를 대조할 때 쓴다.
    [보류한 폴더](../../records/datasets/dataset-migration-results.md#2-기존-이름을-유지한-혼합본)와 공유 이미지 원본도 준비한다.
 3. 원본 이미지와 [혼합 원본의 링크](#11-폴더-링크-처리-2026-12-07-확인)를 확인한다.
 4. 해당 작업 공간에서 다음 명령으로 등록된 링크를 확인한다.
@@ -166,7 +178,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 
 | 구분 | 추적 여부 | 이유 |
 |---|---|---|
-| 현행 가공본 포인터 8개와 학습 YAML 포인터 11개 | 추적한다 | [2분할 v2](#2분할-v2)와 [110 검수 반영본](#110-학습-라벨-보정-v3)도 포함한다 |
+| 현행 가공본 포인터 15개와 학습 YAML 포인터 17개 | 추적한다 | [2분할 v2](#2분할-v2)와 [110 검수 반영본](#110-학습-라벨-보정-v3)도 포함한다 |
 | 외부 원본 4개, 평가용 최고점 5개, 종료본 5개, 연장 후 최고점 3개 | 추적한다 | 원본과 최고점은 비교 평가에 쓴다. 종료본은 연장 직전의 학습 상태다 |
 | 원본 이미지(`RAW_DATA_DIR`) | 제외한다 | 읽기 전용 원본이다. 심볼릭 링크로만 연결한다 |
 | 표본 데이터셋(`person-mini`, `detect-person-all-mini`) | 제외한다 | 동작 확인용이라 언제든 다시 만든다 |
