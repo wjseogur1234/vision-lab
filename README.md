@@ -767,7 +767,7 @@ train 70,000장과 val 27,389장을 표시한다.
 
 FiftyOne은 시작할 때 MLflow API에서 게시된 실행을 조회한다.
 `outputs/mlflow/artifacts`를 `/mlflow-artifacts`로 읽기 전용 연결한다.
-이전 설치에서 처음 적용할 때는 `docker compose up -d fiftyone`으로 새 마운트를 반영한다.
+기존 설치에서는 `docker compose up -d fiftyone`으로 새 마운트와 플러그인 설정을 반영하고, 열려 있는 탭을 새로고침한다.
 이후 새 결과를 가져오려면 `docker compose restart fiftyone`을 실행한다.
 완료한 `kind=eval` 중 110 검증 분할의 이름, 라벨 해시, 이미지 수, conf 0.25, IoU 0.50이 맞는 실행을 읽는다.
 `REVIEW_RUNS`로 MLflow Run ID, 실행 UUID 또는 폴더명을 쉼표로 구분해 선택할 수 있다.
@@ -775,6 +775,10 @@ FiftyOne은 시작할 때 MLflow API에서 게시된 실행을 조회한다.
 MLflow의 **Overview → Description → FiftyOne**에서 저장 뷰를 연다.
 평가에는 전체·TP·FP·FN이 표시된다. 비교에는 순위가 있는 방향만 표시된다.
 FiftyOne의 **Saved Views**에서는 모델과 체크포인트로 검색한다.
+이미지 목록이나 확대 화면의 상단 도구 모음에서 **MLflow ↗**를 누르면 해당 Run이 새 탭에서 열린다.
+창이 좁을 때는 **⌄ (More items)** 메뉴에서 버튼을 찾는다.
+전체·TP·FP·FN은 평가 Run으로, 개선·악화 사례는 비교 Run으로 이동한다.
+`train`, `val` 등 연결된 Run이 없는 뷰에서는 버튼이 비활성화된다.
 
 | 검색어 | 실제 뷰 예시 |
 |---|---|

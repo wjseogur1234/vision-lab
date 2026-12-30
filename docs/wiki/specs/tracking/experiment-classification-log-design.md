@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.13.0"
+version: "0.14.0"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
 sources: ["../src/tracking/review_links.py", "../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
 created: 2026-12-11
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
@@ -469,6 +469,7 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
    검수 앱에서는 **Saved Views**에 `fiftyone_search` 값을 입력한다.
    검색어는 [가져오기 후보](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에 표시한다.
    실제 등록 여부는 앱에서 확인한다.
+5. FiftyOne 목록이나 확대 화면 상단의 **MLflow ↗**를 누르면 해당 평가 또는 비교 Run이 새 탭에서 열린다.
 
 #### RF-DETR-S 50에폭과 100에폭 비교
 
@@ -490,6 +491,8 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 [FiftyOne의 110 검증 데이터셋](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1)에서
 `rfdetr-s · epoch50 vs epoch100`을 검색한다.
 [개선 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-improved)와 [악화 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-degraded)를 각각 연다.
+
+두 비교 뷰에서 **MLflow ↗**를 누르면 위 표의 `compare_110-f1` Run으로 돌아간다.
 
 ### 7.4 평가 결과가 보이지 않을 때
 

@@ -1,10 +1,12 @@
 ---
 type: spec
-version: "0.4.0"
+version: "0.5.0"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
   - ../src/tracking/review_links.py
+  - ../scripts/review/fiftyone/plugins/mlflow_run/__init__.py
+  - ../scripts/review/fiftyone/plugins/mlflow_run/index.js
   - wiki/specs/adr/adr-0015-fiftyone-saved-views.md
   - wiki/specs/tracking/experiment-classification-log-design.md
   - ../src/tracking/run_catalog.py
@@ -22,7 +24,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # 정성적 평가 방법
@@ -225,6 +227,18 @@ FiftyOne의 **Saved Views**에서는 [공통 검색어](../../../../src/tracking
 모델이 다르면 `yolo9-s best vs yolo9_p2-s best · improved`처럼 양쪽을 표시한다.
 이름이나 URL이 겹치면 같은 Run의 뷰 전체에 MLflow Run ID 앞 8자를 붙인다.
 계속 겹치면 12자, 전체 ID 순으로 늘린다. MLflow ID가 없으면 로컬 UUID를 쓴다.
+
+목록과 개별 이미지 상단의 **MLflow ↗** 버튼으로 검수 중인 Run을 새 탭에서 연다.
+예를 들어 `rfdetr-s · epoch50 · FP`에서는 50에폭 평가 Run으로 이동한다.
+`rfdetr-s · epoch50 vs epoch100 · improved`와 `degraded`에서는 같은 비교 Run으로 이동한다.
+원래 탭의 검수 화면과 선택한 이미지는 유지된다.
+이미지 목록의 가로 공간이 부족하면 **⌄ (More items)** 메뉴에서 **MLflow ↗**를 찾는다.
+
+[도구 모음 플러그인](../../../../scripts/review/fiftyone/plugins/mlflow_run/index.js)은 뷰를 열 때
+[서버](../../../../scripts/review/fiftyone/plugins/mlflow_run/__init__.py)에서 현재 데이터셋과 저장 뷰에 연결된 Run을 확인한다.
+등록된 Run이 하나이고 MLflow의 실행 ID, 작업 종류, 완료 상태와 자동 생성 주소가 일치해야 버튼이 활성화된다.
+일반 검수 뷰와 연결이 불확실한 뷰에서는 버튼을 비활성화한다.
+MLflow가 응답하지 않았다면 서버가 복구된 뒤 해당 뷰를 다시 연다.
 
 뷰 설명 위쪽에 현재 실험명, 실행 시각과 MLflow Run 주소를 표시한다.
 아래쪽에는 기존 설명과 이전 실험명이 남을 수 있다.
