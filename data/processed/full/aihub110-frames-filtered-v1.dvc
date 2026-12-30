@@ -1,0 +1,6 @@
+outs:
+- md5: 61b730cf09a8ad9f6b5cd609570b2e87.dir
+  size: 56796195960
+  nfiles: 24828
+  hash: md5
+  path: aihub110-frames-filtered-v1

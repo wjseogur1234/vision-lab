@@ -1,0 +1,6 @@
+outs:
+- md5: 9ef23172148078b842fdb92d37ab8259.dir
+  size: 99303012
+  nfiles: 5
+  hash: md5
+  path: aihub101-person-s2-location-v1

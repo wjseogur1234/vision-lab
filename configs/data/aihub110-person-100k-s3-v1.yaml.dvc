@@ -1,0 +1,5 @@
+outs:
+- md5: 04ff7d12aa11d272fa43d006253e798d
+  size: 443
+  hash: md5
+  path: aihub110-person-100k-s3-v1.yaml

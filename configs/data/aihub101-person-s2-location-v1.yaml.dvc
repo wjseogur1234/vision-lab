@@ -1,0 +1,5 @@
+outs:
+- md5: a72b28686f9f31145235a93642857f98
+  size: 274
+  hash: md5
+  path: aihub101-person-s2-location-v1.yaml
