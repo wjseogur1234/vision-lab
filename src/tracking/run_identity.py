@@ -1,5 +1,6 @@
 """lab과 FiftyOne이 공유하는 실행 표시 규칙. 표준 라이브러리만 사용한다."""
 
+import re
 from datetime import datetime
 
 STAMP = "%Y-%m-%d-%H-%M-%S-%f"
@@ -25,11 +26,23 @@ def mlflow_run_name(stamp: str, model_id: str, other: str | None = None) -> str:
     return stamp + " " + " vs ".join(model.strip().replace(".", "-") for model in models)
 
 
-def review_prefix(kind: str, stamp: str) -> str:
-    """평가 전체 뷰 이름 또는 비교 뷰의 공통 검색어를 반환한다."""
-    if kind not in {"eval", "compare"} or not valid_stamp(stamp):
-        raise ValueError(f"Invalid review kind or timestamp: {kind} / {stamp}")
-    return f"{kind}-{stamp}"
+def _checkpoint(model_id: str) -> tuple[str, str]:
+    """학습 UUID는 표시에서만 생략한다. 사용자 지정 모델 키는 보존한다."""
+    family, _, key = model_id.partition(".")
+    return family, re.sub(r"^[0-9a-fA-F]{8}\.", "", key)
+
+
+def review_prefix(model_id: str, other: str | None = None) -> str:
+    """검수 화면과 실행 색인에서 같은 모델·체크포인트로 검색한다."""
+    family, key = _checkpoint(model_id)
+    if not other:
+        return f"{family} · {key}" if key else family
+    second, other_key = _checkpoint(other)
+    if family == second and key and other_key:
+        if key == other_key:
+            return f"{model_id} vs {other}"
+        return f"{family} · {key} vs {other_key}"
+    return f"{family} {key}".strip() + " vs " + f"{second} {other_key}".strip()
 
 
 def run_route(experiment_id: str, run_id: str) -> str:

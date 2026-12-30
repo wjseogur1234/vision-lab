@@ -56,7 +56,7 @@ def view_identity(run: Path, record: dict) -> dict:
 def evaluation_metadata(run: Path, record: dict, fixed: dict) -> dict:
     """Map display names back to the model and the UUID-based sample fields."""
     identity = view_identity(run, record)
-    prefix = review_prefix("eval", identity["run_name"])
+    prefix = review_prefix(record["model_id"])
     short = identity["run_id"][:8]
     return {
         **identity,
@@ -68,10 +68,51 @@ def evaluation_metadata(run: Path, record: dict, fixed: dict) -> dict:
         "conf": fixed["conf"],
         "iou": fixed["iou"],
         "views": {
-            "all": prefix,
-            **{key: f"{prefix}-{key}" for key in ("tp", "fp", "fn")},
+            "all": f"{prefix} · all",
+            **{key: f"{prefix} · {key.upper()}" for key in ("tp", "fp", "fn")},
         },
     }
+
+
+def allocate_views(version, previous, existing, slug, *, owned=None):
+    """Keep a run's assigned names stable and avoid user-owned names and URLs."""
+    names = version["views"]
+    before = (previous or {}).get("views", {})
+    if previous is not None:
+        for key, value in version.items():
+            if key == "views":
+                continue
+            if key in {"experiment_name", "mlflow_run_id"} and previous.get(key) is None:
+                continue
+            if previous.get(key) != value:
+                raise ValueError(f"Conflicting review {key}: {version['run_id']}")
+
+    kind = "eval" if "model" in version else "compare"
+    stamp = version["run_name"]
+    legacy = {k: stamp + ("" if k == "all" else "-" + k) for k in names}
+    prefixed = {k: f"{kind}-{v}" for k, v in legacy.items()}
+    identity = version.get("mlflow_run_id") or version["run_id"]
+    choices = [names]
+    for size in (8, 12, len(identity)):
+        choices.append({k: f"{v} · {identity[:size]}" for k, v in names.items()})
+        if size >= len(identity):
+            break
+    if before and before not in (legacy, prefixed, *choices):
+        raise ValueError(f"Unknown saved views for {version['run_id']}")
+    reserved = {slug(name): name for name in existing if name not in before.values()}
+    if before in choices:
+        choices.insert(0, before)
+    available = []
+    for candidate in choices:
+        taken = [reserved[slug(v)] for v in candidate.values() if slug(v) in reserved]
+        if not taken:
+            available.append(candidate)
+        elif owned and all(name in candidate.values() and owned(name) for name in taken):
+            # Resume after an interruption between saving the views and dataset.info.
+            return candidate
+    if available:
+        return available[0]
+    raise ValueError(f"No free saved view name for {version['run_id']}")
 
 
 def matches_release(record, dataset, release):
@@ -231,12 +272,12 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
             if not ranked:
                 continue
             identity = view_identity(path.parent, record)
-            prefix = review_prefix("compare", identity["run_name"])
+            prefix = review_prefix(sources["run_a"]["model_id"], sources["run_b"]["model_id"])
             metadata = {
                 **identity,
                 "comparison_sha256": record["comparison_sha256"],
                 "sources": sources,
-                "views": {key: f"{prefix}-{key}" for key in ranked},
+                "views": {key: f"{prefix} · {key}" for key in ranked},
             }
             yield metadata, fields, ranked
 

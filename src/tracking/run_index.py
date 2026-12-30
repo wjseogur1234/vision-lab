@@ -43,25 +43,31 @@ def _review_uid(repo: Path) -> str | None:
         return None
 
 
-def _review_candidate(row, path, base, review_uid):
+def _review_search(row, path, base, review_uid) -> str | None:
+    """검수 후보에 한해 저장 뷰에서 사용할 검색어를 반환한다."""
     kind = row["kind"]
     if (not review_uid or row["dataset_uid"] != review_uid or row["splits"] != "val"
             or row["status"] != "completed" or kind not in run_catalog.REVIEW_FILES
             or not valid_stamp(row["run_name"])):
-        return False
+        return None
     record = read_json(path)
     if record.get("run_name") != row["run_name"]:
-        return False
+        return None
     if kind == "eval":
         protocol = record.get("protocol") or {}
         if (record.get("role") not in REVIEW_ROLES
                 or (protocol.get("conf_fixed"), protocol.get("iou_match")) != REVIEW_THRESHOLDS):
-            return False
+            return None
     for name in run_catalog.REVIEW_FILES[kind]:
         link = path.parent / name
         if not link.is_symlink() or not link.is_file() or link.resolve() != base.resolve() / name:
-            return False
-    return True
+            return None
+    if kind == "eval":
+        model = record.get("model_id") or record.get("model")
+        return review_prefix(model) if model else None
+    pair = record.get("source_models") or {}
+    models = [pair.get(side, {}).get("model_id") for side in ("run_a", "run_b")]
+    return review_prefix(*models) if all(models) else None
 
 
 def _attach_ui(root: Path, rows: list[dict], repo: Path) -> None:
@@ -98,16 +104,12 @@ def _attach_ui(root: Path, rows: list[dict], repo: Path) -> None:
             row["experiment_name"] = item["experiment_name"]
         row["mlflow_run_name"] = item["title"]
         row["mlflow_url"] = browser_url(run_archive.URI, run_route(eid, mid))
-        if item["finished"] and _review_candidate(row, path, base, review_uid):
-            candidates.append(row)
-    evaluations = set()
-    for row in candidates:
-        if row["kind"] == "eval":
-            row["fiftyone_search"] = review_prefix("eval", row["run_name"])
-            evaluations.add(row["run_id"])
-    for row in candidates:
-        if row["kind"] == "compare" and {row["eval_a"], row["eval_b"]} <= evaluations:
-            row["fiftyone_search"] = review_prefix("compare", row["run_name"])
+        if item["finished"] and (search := _review_search(row, path, base, review_uid)):
+            candidates.append((row, search))
+    evaluations = {row["run_id"] for row, _ in candidates if row["kind"] == "eval"}
+    for row, search in candidates:
+        if row["kind"] == "eval" or {row["eval_a"], row["eval_b"]} <= evaluations:
+            row["fiftyone_search"] = search
 
 
 def _entry(root: Path, run: Path, index: dict) -> dict:
