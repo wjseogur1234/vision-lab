@@ -1,5 +1,5 @@
 outs:
-- md5: 608f3001864d414442c4708986849229
-  size: 313
+- md5: 31461b0101baf16c5e05cc11eb4fd665
+  size: 312
   hash: md5
   path: aihub101-person-s3-location-v1.yaml

@@ -6,7 +6,7 @@ from hydra.core.hydra_config import HydraConfig
 from scripts._common import CONFIG_PATH, command_line, exit_on_error, prep_options
 from tqdm.contrib.logging import logging_redirect_tqdm
 
-from utils.dataset_paths import dataset_scope
+from utils.dataset_paths import dataset_scope, profile_for
 from workflows.preparation import InvalidPreparationOptions, build_coco_dataset
 
 logger = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ def main(cfg):
         cfg.dataset_scope = scope
     paths = ("manifest", "raw_dir", "output_dir", "config_dir", "frames_root")
     options = prep_options(cfg, paths=paths)
-    options["profile"] = options.pop("dataset_scope")
+    options["profile"] = profile_for(options.pop("dataset_scope"))
     if cfg.name and "release" in overrides:
         raise InvalidPreparationOptions("기존 name과 신규 release를 함께 쓸 수 없습니다.")
     if "output_dir" in overrides and "frames_root" not in overrides:

@@ -14,7 +14,8 @@ from src.migrations.dataset_identity.physical import dvc, new_store, tree
 from data.registry import REGISTRY, Registry
 from utils.file_io import read_csv, read_json, read_yaml, sha256_file
 
-FULL = Path("data/processed/full")
+PRODUCTION = Path("data/processed/raw")
+LEGACY = Path("data/processed/full")
 CONFIG = Path("configs/data")
 
 
@@ -24,11 +25,12 @@ def copy(source, target):
 
 
 def restore(dest, supplement):
+    original = PRODUCTION if (supplement / PRODUCTION).is_dir() else LEGACY
     registry = Registry.load()
     rows = [row for row in registry.rows if row["status"] == "verified"]
     require(rows, "등록된 데이터셋이 없습니다.")
     folders = [Path(row["path"]) for row in rows]
-    folders.extend([FULL / "detect-person-all", FULL / "detect-person-all-640"])
+    folders.extend([PRODUCTION / "detect-person-all", PRODUCTION / "detect-person-all-640"])
     pointers = [folder.with_suffix(".dvc") for folder in folders]
     pointers.extend(CONFIG.glob("*.yaml.dvc"))
     new_store(dest)
@@ -54,13 +56,13 @@ def restore(dest, supplement):
     shutil.copytree("configs/prep", dest / "configs/prep")
     (dest / "data/raw").symlink_to(Path("data/raw").absolute(), target_is_directory=True)
     for name in ("detect-person-all-2split", "detect-person-all-640-2split"):
-        folders.append(FULL / name)
-    for folder in [*folders[-2:], FULL / "metadata", FULL / "detect-person-all/images"]:
-        shutil.copytree(supplement / folder, dest / folder, symlinks=True)
+        folders.append(PRODUCTION / name)
+    for folder in [*folders[-2:], PRODUCTION / "metadata", PRODUCTION / "detect-person-all/images"]:
+        shutil.copytree(supplement / original / folder.relative_to(PRODUCTION), dest / folder, symlinks=True)
     for config in (supplement / CONFIG).glob("*.yaml"):
         target = dest / CONFIG / config.name
         require(not target.exists(), f"DVC 설정과 중복: {config}")
-        copy(config, target)
+        target.write_bytes(config.read_bytes().replace(b"data/processed/full/", b"data/processed/raw/"))
     with chdir(dest):
         restored = Registry.load()
         materialize(restored, apply=True)
@@ -70,7 +72,7 @@ def restore(dest, supplement):
                 require(
                     restored.resolve(name).folder.samefile(row["path"]), f"조회 오류: {name}"
                 )
-    for folder in [*folders, FULL / "metadata"]:
+    for folder in [*folders, PRODUCTION / "metadata"]:
         require(
             tree(dest / folder) == tree(folder), f"복원 파일 또는 링크 불일치: {folder}"
         )
@@ -89,7 +91,7 @@ def main():
     if len(sys.argv) != 2:
         raise SystemExit("restore_check.py <현행 보조 자료 폴더>")
     supplement = Path(sys.argv[1])
-    if not (supplement / FULL).is_dir() or not (supplement / CONFIG).is_dir():
+    if not any((supplement / p).is_dir() for p in (PRODUCTION, LEGACY)) or not (supplement / CONFIG).is_dir():
         raise SystemExit(f"보조 자료 폴더를 확인하세요: {supplement}")
     with TemporaryDirectory(dir="data/interim") as tmp:
         restore(Path(tmp) / "workspace", supplement)

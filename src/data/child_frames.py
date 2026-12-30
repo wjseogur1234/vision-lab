@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 from tqdm import tqdm
 
+from .catalog import refresh_for
 from .child_zone import sample_frames
 
 
@@ -57,4 +58,5 @@ def extract_frames(manifest, source_root, destination, frames_per_video):
         for clip, frames in tqdm(groupby(selected, key=lambda r: r["file_name"]), unit="영상"):
             extract_clip(source_root / clip, frames, staging)
         staging.rename(destination)
+    refresh_for(destination)
     return len(selected)

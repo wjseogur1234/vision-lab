@@ -18,7 +18,7 @@ class ReviewTarget:
         name = release["canonical_name"]
         if Path(name).name != name or name in ("", ".", ".."):
             raise ValueError(f"Invalid dataset name: {name}")
-        folder = ROOT / "full" / name
+        folder = ROOT / "raw" / name
         saved = release.get("fiftyone") or {}
         dataset = fo.load_dataset(saved.get("name") or name)
         check_registration(dataset, release)

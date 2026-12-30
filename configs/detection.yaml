@@ -9,7 +9,7 @@ hydra:
 
 registry: configs/eval/models.yaml
 model_id: yolo9_p2-s.04c4875f.best
-dataset_scope: full
+dataset_scope: raw
 dataset_uid: null
 release_key: null
 dataset: multisource-person-long640-filtered-s2-v1

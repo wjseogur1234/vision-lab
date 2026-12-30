@@ -6,7 +6,7 @@ from pathlib import Path
 
 from data.fingerprint import fingerprint, frame_fingerprint
 from data.identity import Identity
-from utils.dataset_paths import SCOPES, dataset_path, recorded_path
+from utils.dataset_paths import SCOPES, dataset_path, profile_for, recorded_path
 from utils.file_io import read_yaml, sha256_file
 
 REGISTRY = Path("data/registry/datasets.yaml")
@@ -151,7 +151,7 @@ class Registry:
                 or identity.split_tag
                 or row.get("frame_prefix") not in row["aliases"]
                 or not row.get("frame_manifest")
-                or not Path(row["frame_manifest"]).is_relative_to("data/processed/full")
+                or not Path(row["frame_manifest"]).is_relative_to("data/processed/raw")
                 or ".." in Path(row["frame_manifest"]).parts
             ):
                 raise ValueError("프레임의 원본 참조 오류")
@@ -190,7 +190,7 @@ class Registry:
         return [
             row
             for row in self.rows
-            if (not profile or row["profile"] == profile)
+            if (not profile or row["profile"] == profile_for(profile))
             and ref
             and ref
             in (
@@ -232,7 +232,10 @@ class Registry:
                 return any(
                     path
                     and (pointer_commit is None or pointer_commit == revision)
-                    and (dvc_pointer is None or dvc_pointer == path)
+                    and (
+                        dvc_pointer is None
+                        or recorded_path(dvc_pointer, self.repo) == recorded_path(path, self.repo)
+                    )
                     for revision, path in pairs
                 )
 

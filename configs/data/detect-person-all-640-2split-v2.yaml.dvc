@@ -1,5 +1,5 @@
 outs:
-- md5: 68cfe42b9e4cade8d44ce4bc6e4dad27
-  size: 376
+- md5: dce811f667592c4998d2e54e233741e3
+  size: 373
   hash: md5
   path: detect-person-all-640-2split-v2.yaml

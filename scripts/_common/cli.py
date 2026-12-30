@@ -8,7 +8,7 @@ from pathlib import Path
 
 from omegaconf import DictConfig, OmegaConf
 
-from utils.dataset_paths import SCOPES
+from utils.dataset_paths import FOLDERS, directory_for
 
 CONFIG_PATH = "../../configs/prep"
 TRAIN_CONFIG_PATH = "../../configs/train"
@@ -55,9 +55,14 @@ def setup_logging(level="INFO", levels=None):
 
 def resolve_config(cfg: DictConfig) -> dict:
     """보간을 마친 설정으로 로그를 초기화한다. 실행 기록에 쓸 설정은 보존한다."""
+    if "dataset_scope" in cfg:
+        scope = directory_for(cfg.dataset_scope)
+        if scope not in FOLDERS:
+            raise ValueError("dataset_scope는 raw 또는 smoke여야 합니다.")
+        if scope != cfg.dataset_scope:
+            # 이전 프로필로 호출해도 경로 보간은 현재 폴더명을 사용한다.
+            cfg = OmegaConf.merge(cfg, {"dataset_scope": scope})
     config = OmegaConf.to_container(cfg, resolve=True)
-    if "dataset_scope" in config and config["dataset_scope"] not in SCOPES:
-        raise ValueError("dataset_scope는 full 또는 smoke여야 합니다.")
     setup_logging(config["log_level"], config["log_levels"])
     return config
 

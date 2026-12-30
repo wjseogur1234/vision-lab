@@ -1,5 +1,5 @@
 outs:
-- md5: 64b571ae20f34e614bc00f828011c81c
-  size: 360
+- md5: 42c5dc7ffbe8b36f3a4e9106e79cfcef
+  size: 357
   hash: md5
   path: aihub110-person-100k-s2-v1.yaml

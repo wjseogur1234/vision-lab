@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from utils.file_io import read_yaml, sha256_file, write_csv, write_yaml
 
 from .build_coco import write_config
+from .catalog import refresh_for
 from .child_zone import capture_group
 from .dataset_input import read_dataset_inputs
 from .dataset_output import write_annotations
@@ -235,4 +236,5 @@ def filter_dataset(source: Path, config_dir: Path, policy: Path, *, command: str
         config, dest, dest / "images", ["train", "val"], "person",
         generator="scripts/data/filter_validation.py",
     )
+    refresh_for(dest)
     return meta

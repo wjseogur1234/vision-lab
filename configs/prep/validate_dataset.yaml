@@ -3,7 +3,7 @@ defaults:
   - /../common@_here_
   - _self_
 
-dataset_scope: full
+dataset_scope: raw
 dataset: multisource-person-long640-filtered-s2-v1
 dataset_dir: data/processed/${dataset_scope}/${dataset}
 output_dir: outputs/fiftyone/audit/val/${dataset}

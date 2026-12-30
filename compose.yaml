@@ -10,6 +10,7 @@ services:
     working_dir: /app
     environment:
       PYTHONPATH: /app
+      FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:-http://127.0.0.1:5151}
       REVIEW_DATASET: ${REVIEW_DATASET:-aihub110-person-100k-long640-filtered-s2-v1}
     volumes:
       - .:/app
@@ -49,8 +50,8 @@ services:
     volumes:
       - ./outputs/mlflow:/mlflow
       - type: bind
-        source: ./data/processed/full
-        target: /app/data/processed/full
+        source: ./data/processed/raw
+        target: /app/data/processed/raw
         read_only: true
         bind: {create_host_path: false}
     healthcheck:
@@ -87,12 +88,12 @@ services:
       # 101은 원본 이미지를 공유한다. 호스트의 images/는 빈 마운트 지점이다.
       - type: bind
         source: ./data/raw
-        target: /data/processed/full/aihub101-person-s2-location-v1/images
+        target: /data/processed/raw/aihub101-person-s2-location-v1/images
         read_only: true
         bind: {create_host_path: false}
       - type: bind
         source: ./data/raw
-        target: /data/processed/full/aihub101-person-s3-location-v1/images
+        target: /data/processed/raw/aihub101-person-s3-location-v1/images
         read_only: true
         bind: {create_host_path: false}
       - type: bind
@@ -111,12 +112,12 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/processed/full/aihub110-person-100k-long640-s3-v1
+        source: ./data/processed/raw/aihub110-person-100k-long640-s3-v1
         target: /dataset
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/processed/full/${REVIEW_DATASET:-aihub110-person-100k-long640-filtered-s2-v1}/annotations
+        source: ./data/processed/raw/${REVIEW_DATASET:-aihub110-person-100k-long640-filtered-s2-v1}/annotations
         target: /dataset/annotations
         read_only: true
         bind: {create_host_path: false}

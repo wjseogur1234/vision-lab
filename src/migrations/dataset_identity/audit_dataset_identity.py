@@ -7,11 +7,11 @@ from pathlib import Path
 from data.fingerprint import fingerprint
 from data.registry import Registry
 from tracking.provenance import dataset_hash_source
-from utils.dataset_paths import PROCESSED, SCOPES
+from utils.dataset_paths import FOLDERS, PROCESSED, directory_for, profile_for
 
 
 def audit(folder: Path, registry: Registry) -> dict:
-    name, profile = folder.name, folder.parent.name
+    name, profile = folder.name, profile_for(folder.parent.name)
     entry = {"profile": profile, "name": name, "status": "unverified"}
     if not (folder / "manifest.csv").exists() and not registry.candidates(name, profile):
         return {**entry, "reason": "COCO 목록 없음"}
@@ -33,10 +33,10 @@ def audit(folder: Path, registry: Registry) -> dict:
 
 
 def main(reference=None, profile=None):
-    if profile and profile not in SCOPES:
-        raise SystemExit("프로필은 full 또는 smoke입니다.")
+    if profile and directory_for(profile) not in FOLDERS:
+        raise SystemExit("폴더는 raw 또는 smoke입니다.")
     registry = Registry.load()
-    profiles = (profile,) if profile else SCOPES
+    profiles = (directory_for(profile),) if profile else FOLDERS
     if reference and registry.candidates(reference):
         folders = [registry.resolve(reference, profile=profile).folder]
     else:

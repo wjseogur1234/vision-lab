@@ -10,7 +10,7 @@ run_a: ???
 run_b: ???
 dataset:
   ref: multisource-person-long640-filtered-s2-v1
-  dir: data/processed/full/${dataset.ref}
+  dir: data/processed/raw/${dataset.ref}
   split: val
 evaluation:
   confidence_threshold: 0.25

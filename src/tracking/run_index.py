@@ -18,6 +18,7 @@ from tracking.run_identity import (
     valid_stamp,
 )
 from tracking.run_inputs import checked_inputs, load_inputs
+from utils.dataset_catalog import refresh_for
 from utils.file_io import read_json, read_yaml, write_csv
 
 logger = logging.getLogger(__name__)
@@ -202,6 +203,7 @@ def refresh_index(root: Path) -> Path:
                 publish_reports(root, rows)
             except Exception:
                 logger.exception("데이터셋 보고서 갱신 실패")
+        refresh_for(target)
         return target
     finally:
         os.close(fd)

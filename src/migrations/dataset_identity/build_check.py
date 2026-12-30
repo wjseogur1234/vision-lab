@@ -16,7 +16,7 @@ def main():
     guard()
     manifest = Path("data/interim/selected.csv")
     rows, counts = [], Counter()
-    source = Path("data/processed/full/aihub101-ped-2split/manifest.csv")
+    source = Path("data/processed/raw/aihub101-ped-2split/manifest.csv")
     with source.open(encoding="utf-8-sig") as stream:
         for row in csv.DictReader(stream):
             split = row.pop("split")

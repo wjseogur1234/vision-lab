@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from utils.file_io import read_json, read_yaml, sha256_file, write_yaml
 
 from .build_coco import write_config
+from .catalog import refresh_for
 from .dataset_output import write_annotations
 
 
@@ -119,4 +120,5 @@ def convert_dataset(source: Path, config_dir: Path, plan_dir: Path):
         config, dest, Path(meta["image_root"]), ["train", "val"], "person",
         generator="scripts/data/merge_validation.py",
     )
+    refresh_for(dest)
     return meta["summary"]

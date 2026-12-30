@@ -23,9 +23,9 @@ data/interim/*
 !data/interim/.gitkeep
 # ?*는 파일 이름을 한 글자 이상 요구한다. DVC가 상위 폴더를 건너뛰지 않게 한다.
 data/processed/?*
-!data/processed/full/
-data/processed/full/*
-!data/processed/full/*.dvc
+!data/processed/raw/
+data/processed/raw/*
+!data/processed/raw/*.dvc
 !data/processed/smoke/
 data/processed/smoke/*
 !data/processed/smoke/*.dvc

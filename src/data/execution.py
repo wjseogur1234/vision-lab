@@ -5,7 +5,7 @@ from pathlib import Path
 from data.dataset_input import resolve_image_root
 from data.fingerprint import fingerprint
 from data.registry import Registry, Selection, select_dataset
-from utils.dataset_paths import PROCESSED
+from utils.dataset_paths import PROCESSED, directory_for, recorded_path
 from utils.file_io import read_json, read_yaml
 
 
@@ -13,9 +13,10 @@ def legacy_source(ref: str, profile: str | None = None, *, allow_path=False) -> 
     """과거 파생본 도구는 원래 이름을 사용한다. 새 키도 동일한 원본으로 연결한다."""
     path = Path(ref)
     if allow_path and path.parent != Path(".") and not ref.startswith(("full/", "smoke/")):
-        if path.parent.name not in ("full", "smoke") or path.parent.parent.name != "processed":
+        if path.parent.name not in ("raw", "full", "smoke") or path.parent.parent.name != "processed":
             return path
         profile = path.parent.name
+        path = recorded_path(path, Path("."))
         ref = path.name
         if not Registry.load().candidates(ref, profile):
             return path
@@ -40,7 +41,16 @@ def bind_config(config: dict, repo: Path, *, field: str = "dataset_dir") -> dict
         return config
     profile = config.get("dataset_scope")
     explicit = config.get(field)
-    implied = PROCESSED / (profile or "full") / ref
+    scope = directory_for(profile or "full")
+    implied = PROCESSED / scope / ref
+    if explicit:
+        explicit = str(explicit).replace("data/processed/full/", "data/processed/raw/")
+        config = {**config, field: explicit}
+    if profile == "full":
+        config = {**config, "dataset_scope": scope}
+        for key in ("metadata_dir", "output_dir"):
+            if config.get(key):
+                config[key] = str(config[key]).replace("data/processed/full/", "data/processed/raw/")
     folder = Path(explicit) if explicit and Path(explicit) != implied else None
     selected = select_dataset(
         ref,
@@ -56,14 +66,14 @@ def bind_config(config: dict, repo: Path, *, field: str = "dataset_dir") -> dict
     result = {
         **config,
         field: row["path"],
-        "dataset_scope": row["profile"],
+        "dataset_scope": directory_for(row["profile"]),
         "dataset_uid": row["uid"],
         "release_key": row["release_key"],
     }
-    default_meta = PROCESSED / row["profile"] / "metadata" / ref
+    default_meta = PROCESSED / directory_for(row["profile"]) / "metadata" / ref
     for key in ("metadata_dir", "output_dir"):
-        if result.get(key) and Path(result[key]) == default_meta:
-            result[key] = str(PROCESSED / row["profile"] / "metadata" / selected.name)
+        if result.get(key) and recorded_path(result[key], Path(".")) == default_meta:
+            result[key] = str(PROCESSED / directory_for(row["profile"]) / "metadata" / selected.name)
     if row["profile"] == "smoke" and (config.get("tracking") or {}).get("kind") == "mlflow":
         raise ValueError("smoke 입력은 정식 평가에 기록할 수 없습니다.")
     return result

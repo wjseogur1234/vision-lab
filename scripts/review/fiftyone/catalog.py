@@ -196,7 +196,7 @@ def watch_catalog(preserve_existing=False):
     """Import one export at a time, retrying incomplete inputs on the next scan."""
     seen = {}
     while True:
-        for manifest in sorted((ROOT / "full").glob("*/manifest.csv")):
+        for manifest in sorted((ROOT / "raw").glob("*/manifest.csv")):
             folder = manifest.parent
             if folder.is_symlink():
                 continue

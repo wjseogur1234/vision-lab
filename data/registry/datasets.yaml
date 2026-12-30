@@ -3,7 +3,7 @@ schema_version: 1
 releases:
   - canonical_name: aihub101-person-s3-location-v1
     status: verified
-    path: data/processed/full/aihub101-person-s3-location-v1
+    path: data/processed/raw/aihub101-person-s3-location-v1
     dataset_id: aihub101-person
     configuration: s3-location
     profile: full
@@ -61,7 +61,7 @@ releases:
       registration_id: 6b2ca715f4736bed46d6c92c
     links: {}
 
-    dvc_pointer: data/processed/full/aihub101-person-s3-location-v1.dvc
+    dvc_pointer: data/processed/raw/aihub101-person-s3-location-v1.dvc
     pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
     pointer_md5: e0262ad50dda8afc254568a984e1a4da.dir
     pointer_sha256: f5b798a679cef7416a2a6347c65d38b1a3c297d044c5df7b6db04d40df6655d7
@@ -84,16 +84,16 @@ releases:
     manifest_sha256: c6e6c884fd33790d3e66cddb67c711d31944e66cc7929c7606e281278c51c939
     metadata_sha256: d5467707d89994078b1a4f44c4fd70cb0713e663e47b5f65ab2a62f8ece22afb
 
-    original_pointer: data/processed/full/aihub101-ped.dvc
+    original_pointer: data/processed/raw/aihub101-ped.dvc
     original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
     original_pointer_sha256: 3e2dbf30b0baa7ee376a26754bf8ddba9562903775cf0d2a2a0b4202373511df
     alias_history:
       person:
-        path: data/processed/full/person
+        path: data/processed/raw/person
         dataset_digest: 7b9ccba613ce4c3526722f6663f03ba406ea2671cc2b96272422f917907c16df
         manifest_sha256: c6e6c884fd33790d3e66cddb67c711d31944e66cc7929c7606e281278c51c939
         metadata_sha256: 381e1c19ef36cc3343c447eeee07a4b67016f3f603c1211eed8c79c9300fe9d1
-        dvc_pointer: data/processed/full/person.dvc
+        dvc_pointer: data/processed/raw/person.dvc
         pointer_sha256: 285fc5fc184ac5a36c01a04ec8bf95728ff0055113a8ea5360f86542145a3bef
         pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
         pointer_md5: 8798e784358558f262dd4c5c906efeb5.dir
@@ -106,7 +106,7 @@ releases:
 
   - canonical_name: aihub101-person-s2-location-v1
     status: verified
-    path: data/processed/full/aihub101-person-s2-location-v1
+    path: data/processed/raw/aihub101-person-s2-location-v1
     dataset_id: aihub101-person
     configuration: s2-location
     profile: full
@@ -160,7 +160,7 @@ releases:
       registration_id: 6b2ca788b4361cbc96230f86
     links: {}
 
-    dvc_pointer: data/processed/full/aihub101-person-s2-location-v1.dvc
+    dvc_pointer: data/processed/raw/aihub101-person-s2-location-v1.dvc
     pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
     pointer_md5: 9ef23172148078b842fdb92d37ab8259.dir
     pointer_sha256: 76ba372f2a37a40343c65788417c0ca9371529de95652d9f15eaf716a6c0f43a
@@ -184,7 +184,7 @@ releases:
 
     alias_history:
       person-2split:
-        path: data/processed/full/person-2split
+        path: data/processed/raw/person-2split
         dataset_digest: f82f34731ebd897e8a1697e9890e2d4145f1c878e70af81c1b2140d81b5d0517
         manifest_sha256: df21d52b2f3a9d0c83cbfd0f9da4889495f580e0de5e73eb7a1cb45b8647b65e
         metadata_sha256: 664d07ff80fae50f7af53cb35307b202cdf621128e7b1347f8b2bf35e679bb01
@@ -201,7 +201,7 @@ releases:
 
   - canonical_name: aihub110-person-100k-s3-v1
     status: verified
-    path: data/processed/full/aihub110-person-100k-s3-v1
+    path: data/processed/raw/aihub110-person-100k-s3-v1
     dataset_id: aihub110-person
     configuration: 100k-s3
     profile: full
@@ -260,7 +260,7 @@ releases:
       images/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터: ../../../../raw/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터
       images/detect-person-110-100k-frames: ../../detect-person-110-100k-frames
 
-    dvc_pointer: data/processed/full/aihub110-person-100k-s3-v1.dvc
+    dvc_pointer: data/processed/raw/aihub110-person-100k-s3-v1.dvc
     pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
     pointer_md5: 920fe46b2cd41168452264ede896e178.dir
     pointer_sha256: b175279560e586e78084feb328599428de2757b9f4b4d602a441bc60b843e43e
@@ -285,7 +285,7 @@ releases:
 
   - canonical_name: aihub110-person-100k-s2-v1
     status: verified
-    path: data/processed/full/aihub110-person-100k-s2-v1
+    path: data/processed/raw/aihub110-person-100k-s2-v1
     dataset_id: aihub110-person
     configuration: 100k-s2
     profile: full
@@ -339,7 +339,7 @@ releases:
     links:
       images: ../detect-person-110-100k/images
 
-    dvc_pointer: data/processed/full/aihub110-person-100k-s2-v1.dvc
+    dvc_pointer: data/processed/raw/aihub110-person-100k-s2-v1.dvc
     pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
     pointer_md5: 07e41f703d158a1d768cf68dab727e38.dir
     pointer_sha256: 615b1ead8855a07e3df3371a3e93a1a0604d4a16789343cf194ecb27f00217ef
@@ -363,7 +363,7 @@ releases:
 
   - canonical_name: aihub110-person-100k-long640-s3-v1
     status: verified
-    path: data/processed/full/aihub110-person-100k-long640-s3-v1
+    path: data/processed/raw/aihub110-person-100k-long640-s3-v1
     dataset_id: aihub110-person
     configuration: 100k-long640-s3
     profile: full
@@ -420,7 +420,7 @@ releases:
       registration_id: 6b2ca88c0c32f7fd3f2afc8e
     links: {}
 
-    dvc_pointer: data/processed/full/aihub110-person-100k-long640-s3-v1.dvc
+    dvc_pointer: data/processed/raw/aihub110-person-100k-long640-s3-v1.dvc
     pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
     pointer_md5: 12373bfab0b53c5f915aa8f9b60d1f49.dir
     pointer_sha256: 62b3820c904ac7eb7fe65c7bad18fb429d2df571104ee0e3e13c85271c7e536c
@@ -443,13 +443,13 @@ releases:
     manifest_sha256: 14965ecc5da962c146b8b2d5cf90cd0b37db723b74a00c3680ef95ffd3fbb606
     metadata_sha256: 9b010e64f82440f027589f73980eb95be6edb77b5e5091c4d627e4f280340e3c
 
-    original_pointer: data/processed/full/detect-person-110-100k-640.dvc
+    original_pointer: data/processed/raw/detect-person-110-100k-640.dvc
     original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
     original_pointer_sha256: c916ccbe0eb468b8ad9f356eb318db9bff594ee167bf39b8f0043a4707744bbe
 
   - canonical_name: aihub110-person-100k-long640-s2-v1
     status: verified
-    path: data/processed/full/aihub110-person-100k-long640-s2-v1
+    path: data/processed/raw/aihub110-person-100k-long640-s2-v1
     dataset_id: aihub110-person
     configuration: 100k-long640-s2
     profile: full
@@ -503,7 +503,7 @@ releases:
     links:
       images: ../detect-person-110-100k-640/images
 
-    dvc_pointer: data/processed/full/aihub110-person-100k-long640-s2-v1.dvc
+    dvc_pointer: data/processed/raw/aihub110-person-100k-long640-s2-v1.dvc
     pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
     pointer_md5: 538e2a65530b632a29f3c0b1fe565c08.dir
     pointer_sha256: ecfe44107773d36672b65541189fba77953bb61e207f433760def57b7d3b8069
@@ -527,7 +527,7 @@ releases:
 
   - canonical_name: aihub110-person-100k-long640-filtered-s2-v1
     status: verified
-    path: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1
+    path: data/processed/raw/aihub110-person-100k-long640-filtered-s2-v1
     dataset_id: aihub110-person
     configuration: 100k-long640-filtered-s2
     profile: full
@@ -564,7 +564,7 @@ releases:
       capture.val: 61
       video.val: 102
     split_id: assignment-69db038bc7ffc4bf
-    split_plan: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1/splits.yaml
+    split_plan: data/processed/raw/aihub110-person-100k-long640-filtered-s2-v1/splits.yaml
     split_plan_sha256: a1a87d2454177e0ce99f237ae72c99be8d7fcfa9bd5bd38b171e1068106d9c8e
 
     parent_ref: detect-person-110-100k-640-2split
@@ -581,7 +581,7 @@ releases:
     links:
       images: ../detect-person-110-100k-640-2split/images
 
-    dvc_pointer: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1.dvc
+    dvc_pointer: data/processed/raw/aihub110-person-100k-long640-filtered-s2-v1.dvc
     pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
     pointer_md5: 89b7ba55db2f4b118863aadd6f4b4e6b.dir
     pointer_sha256: ec9fb270834a1871ce1e447494f46cd48e2fd0fd81a4f18f622535628652bcd1
@@ -603,13 +603,13 @@ releases:
     manifest_sha256: 5f1f75495df28e8805e9c262a779385903ea9ea53d84a00155685ac89ae65fd3
     metadata_sha256: 465f870b0ef3117ae558651b11a1c7e41e2609865f18a9d2250ca7d1b8124371
 
-    original_pointer: data/processed/full/detect-person-110-100k-640-2split-v2.dvc
+    original_pointer: data/processed/raw/detect-person-110-100k-640-2split-v2.dvc
     original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
     original_pointer_sha256: 769a92a0de9962403a74076500498224c2a47ec23f483929b8fccac14fc06fcc
 
   - canonical_name: aihub110-person-100k-long640-reviewed-s3-v1
     status: verified
-    path: data/processed/full/aihub110-person-100k-long640-reviewed-s3-v1
+    path: data/processed/raw/aihub110-person-100k-long640-reviewed-s3-v1
     dataset_id: aihub110-person
     configuration: 100k-long640-reviewed-s3
     profile: full
@@ -667,7 +667,7 @@ releases:
     links:
       images: ../detect-person-110-100k-640/images
 
-    dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s3-v1.dvc
+    dvc_pointer: data/processed/raw/aihub110-person-100k-long640-reviewed-s3-v1.dvc
     pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
     pointer_md5: 45f496ac035477a4a5720b7026cd9684.dir
     pointer_sha256: 7410f732c06459a718c20443c0f41f15ef5f32049b79a19f65c5ad071a74b290
@@ -692,7 +692,7 @@ releases:
 
   - canonical_name: aihub110-person-100k-long640-reviewed-s2-v1
     status: verified
-    path: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v1
+    path: data/processed/raw/aihub110-person-100k-long640-reviewed-s2-v1
     dataset_id: aihub110-person
     configuration: 100k-long640-reviewed-s2
     profile: full
@@ -746,7 +746,7 @@ releases:
     links:
       images: ../detect-person-110-100k-640-review-v1/images
 
-    dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v1.dvc
+    dvc_pointer: data/processed/raw/aihub110-person-100k-long640-reviewed-s2-v1.dvc
     pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
     pointer_md5: ff409d098490697d905c187233ef5b4f.dir
     pointer_sha256: 75a3280e9d8ba3b7006bb6503aad0155d4f34cad2963364da7ad291a152c24ad
@@ -770,7 +770,7 @@ releases:
 
   - canonical_name: aihub110-person-100k-long640-reviewed-s2-v2
     status: verified
-    path: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2
+    path: data/processed/raw/aihub110-person-100k-long640-reviewed-s2-v2
     dataset_id: aihub110-person
     configuration: 100k-long640-reviewed-s2
     profile: full
@@ -807,7 +807,7 @@ releases:
       capture.val: 61
       video.val: 102
     split_id: assignment-69db038bc7ffc4bf
-    split_plan: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2/splits.yaml
+    split_plan: data/processed/raw/aihub110-person-100k-long640-reviewed-s2-v2/splits.yaml
     split_plan_sha256: b012a07514c35a214defa786130fa0d3d773ffe159bc37406b90e752bb816c94
 
     parent_ref: detect-person-110-100k-640-2split-v2
@@ -824,7 +824,7 @@ releases:
     links:
       images: ../detect-person-110-100k-640-2split-v2/images
 
-    dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2.dvc
+    dvc_pointer: data/processed/raw/aihub110-person-100k-long640-reviewed-s2-v2.dvc
     pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
     pointer_md5: cd0c1eb109cd69b4d11ecf40426cd4de.dir
     pointer_sha256: 003ee98b6acfe9c75f3785e8c56f8d57d7de043578331f58c58d3ae586f99c58
@@ -847,13 +847,13 @@ releases:
     metadata_sha256: 87246b77cf362cf249884488788e493fd6e7a3381a47364ee5d56b98e993c346
 
     previous_key: full/aihub110-person/100k-long640-reviewed-s2/v1
-    original_pointer: data/processed/full/detect-person-110-100k-640-2split-v3.dvc
+    original_pointer: data/processed/raw/detect-person-110-100k-640-2split-v3.dvc
     original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
     original_pointer_sha256: 729523cd14b4f2aec21088563ef8f359bc3cb9ec8355b12d2cac94f461580203
 
   - canonical_name: multisource-person-long640-filtered-s2-v1
     status: verified
-    path: data/processed/full/multisource-person-long640-filtered-s2-v1
+    path: data/processed/raw/multisource-person-long640-filtered-s2-v1
     dataset_id: multisource-person
     configuration: long640-filtered-s2
     profile: full
@@ -895,7 +895,7 @@ releases:
       capture.val: 61
       video.val: 102
     split_id: assignment-39ec37d00f2d540e
-    split_plan: data/processed/full/multisource-person-long640-filtered-s2-v1/splits.yaml
+    split_plan: data/processed/raw/multisource-person-long640-filtered-s2-v1/splits.yaml
     split_plan_sha256: c3272ee7bbd55d445365bb9c1dab464792d311fc159ffc430c9a8d5551a49ea4
 
     parent_ref: detect-person-all-640-2split
@@ -912,7 +912,7 @@ releases:
     links:
       images: ../detect-person-all-640-2split/images
 
-    dvc_pointer: data/processed/full/multisource-person-long640-filtered-s2-v1.dvc
+    dvc_pointer: data/processed/raw/multisource-person-long640-filtered-s2-v1.dvc
     pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
     pointer_md5: c7cd16ea6711180b8a44247a77df396e.dir
     pointer_sha256: 47ab025e34eaf91620b29db120c9c7159b957cab8b38c2824a7c8b85c8b4f60c
@@ -934,13 +934,13 @@ releases:
     manifest_sha256: 9bfbf4126bde44e8a60012801bf50177ca62bce6aec97bd2dc871297e241357f
     metadata_sha256: dbc7f9fba8ef8ecaa09ac4b309585ba94009789abb4678ecb673c0eb153af38b
 
-    original_pointer: data/processed/full/detect-person-all-640-2split-v2.dvc
+    original_pointer: data/processed/raw/detect-person-all-640-2split-v2.dvc
     original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
     original_pointer_sha256: 7b644c1916c387cb5ee340882d31eb261ff3c104776ca5530c9a5903bf2b82fa
 
   - canonical_name: aihub110-frames-v1
     status: verified
-    path: data/processed/full/aihub110-frames-v1
+    path: data/processed/raw/aihub110-frames-v1
     dataset_id: aihub110-frames
     configuration: default
     profile: full
@@ -963,7 +963,7 @@ releases:
       - aihub:110
     clips: 89
     frames: 3382
-    frame_manifest: data/processed/full/detect-person-all/manifest.csv
+    frame_manifest: data/processed/raw/detect-person-all/manifest.csv
     frame_prefix: aihub110-frames
 
     change_reason: 원본 영상별 38장 추출
@@ -971,7 +971,7 @@ releases:
     fiftyone: null
     links: {}
 
-    dvc_pointer: data/processed/full/aihub110-frames-v1.dvc
+    dvc_pointer: data/processed/raw/aihub110-frames-v1.dvc
     pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
     pointer_md5: 57dee939f58bb6684186bed72b6afc91.dir
     pointer_sha256: f9c811562870db4bb39c6cc4f24b3b46374960c65457004611bd6a1c426bd9e0
@@ -991,13 +991,13 @@ releases:
     manifest_sha256: 50a34db4679991267f7e72dd4df0901ae15683d636c3af420766d9a59d13745f
     metadata_sha256: null
 
-    original_pointer: data/processed/full/aihub110-frames.dvc
+    original_pointer: data/processed/raw/aihub110-frames.dvc
     original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
     original_pointer_sha256: d857a39d30b8804e9fa6cd45a88d9375c2be181439e637c0039335f3650c4386
 
   - canonical_name: aihub110-frames-filtered-v1
     status: verified
-    path: data/processed/full/aihub110-frames-filtered-v1
+    path: data/processed/raw/aihub110-frames-filtered-v1
     dataset_id: aihub110-frames
     configuration: filtered
     profile: full
@@ -1020,7 +1020,7 @@ releases:
       - aihub:110
     clips: 89
     frames: 24828
-    frame_manifest: data/processed/full/detect-person-110-100k/manifest.csv
+    frame_manifest: data/processed/raw/detect-person-110-100k/manifest.csv
     frame_prefix: detect-person-110-100k-frames
 
     change_reason: 보행자 양성 프레임 선별
@@ -1028,7 +1028,7 @@ releases:
     fiftyone: null
     links: {}
 
-    dvc_pointer: data/processed/full/aihub110-frames-filtered-v1.dvc
+    dvc_pointer: data/processed/raw/aihub110-frames-filtered-v1.dvc
     pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
     pointer_md5: 61b730cf09a8ad9f6b5cd609570b2e87.dir
     pointer_sha256: 03bbc9237bd1d5a9aa07a18e8ca4ed1e28d0bcfc9c49b392784d36fa98fa82d1

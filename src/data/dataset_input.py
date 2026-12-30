@@ -18,7 +18,7 @@ def resolve_image_root(dataset_dir: Path, metadata: dict | None = None) -> Path:
         metadata = read_dataset_metadata(dataset_dir)
     configured = metadata.get("image_root")
     if configured:
-        candidate = Path(configured)
+        candidate = Path(str(configured).replace("data/processed/full/", "data/processed/raw/"))
         if candidate.is_dir():
             return candidate
     images_dir = dataset_dir / "images"

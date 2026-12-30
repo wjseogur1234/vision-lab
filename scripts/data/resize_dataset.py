@@ -11,7 +11,7 @@ from pathlib import Path
 from scripts._common import command_line, exit_on_error, setup_logging
 
 from data.registry import select_dataset
-from utils.dataset_paths import SCOPES, dataset_scope
+from utils.dataset_paths import FOLDERS, dataset_scope
 from workflows.preparation import resize_dataset
 
 logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ def main():
     parser.add_argument("--max-side", type=int, default=640, help="긴 변의 최대 픽셀 수")
     parser.add_argument("--quality", type=int, default=95, help="JPEG 품질")
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--scope", choices=SCOPES)
+    parser.add_argument("--scope", choices=(*FOLDERS, "full"))
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--config-dir", type=Path, default=Path("configs/data"))
     parser.add_argument("--overwrite", action="store_true")

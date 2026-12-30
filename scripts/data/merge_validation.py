@@ -5,12 +5,12 @@ from pathlib import Path
 
 from data.execution import legacy_source
 from data.merge_validation import convert_dataset
-from utils.dataset_paths import SCOPES
+from utils.dataset_paths import FOLDERS
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scope", choices=SCOPES, help="기본값은 mini 표본이면 smoke, 나머지는 full")
+    parser.add_argument("--scope", choices=(*FOLDERS, "full"), help="기본값은 mini 표본이면 smoke, 나머지는 raw")
     parser.add_argument("datasets", nargs="+", help="data/processed 아래의 원본 이름")
     args = parser.parse_args()
     for name in args.datasets:

@@ -33,7 +33,7 @@ def main(cfg):
         ):
             resolved = bind_config({
                 "dataset": config["dataset"]["ref"], "dataset_dir": config["dataset"]["dir"],
-                "dataset_scope": "full",
+                "dataset_scope": "raw",
             }, Path.cwd())
             config["dataset"]["dir"] = resolved["dataset_dir"]
         if (comparison["aggregate_metric"], comparison["sample_metric"]) != ("map50_95", "f1"):

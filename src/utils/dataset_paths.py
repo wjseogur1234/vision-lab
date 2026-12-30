@@ -5,20 +5,30 @@ from urllib.parse import unquote, urlsplit
 
 PROCESSED = Path("data/processed")
 SCOPES = ("full", "smoke")
+FOLDERS = ("raw", "smoke")
+
+
+def profile_for(scope):
+    """The historical release key keeps its full profile across folder moves."""
+    return "full" if scope == "raw" else scope
+
+
+def directory_for(profile):
+    return "raw" if profile == "full" else profile
 
 
 def dataset_scope(name: str) -> str:
     """기존 표본 이름에 쓰인 독립 토큰 mini를 구분한다."""
-    if not name or name != Path(name).name or name in (".", "..", "metadata", *SCOPES):
+    if not name or name != Path(name).name or name in (".", "..", "metadata", "catalog", "raw", *SCOPES):
         raise ValueError(f"잘못된 데이터셋 이름: {name}")
-    return "smoke" if "mini" in name.split("-") else "full"
+    return "smoke" if "mini" in name.split("-") else "raw"
 
 
 def dataset_path(name: str, scope: str | None = None) -> Path:
     default = dataset_scope(name)
-    if scope is not None and scope not in SCOPES:
+    if scope is not None and directory_for(scope) not in FOLDERS:
         raise ValueError(f"잘못된 데이터 용도: {scope}")
-    return PROCESSED / (scope or default) / name
+    return PROCESSED / directory_for(scope or default) / name
 
 
 def recorded_path(path: str | Path, repo: Path) -> Path:
@@ -37,10 +47,10 @@ def recorded_path(path: str | Path, repo: Path) -> Path:
             parts = path.relative_to(prefix).parts
             if not parts or ".." in parts:
                 return repo / path
-            if parts[0] in SCOPES:
-                return repo / PROCESSED.joinpath(*parts)
+            if parts[0] in (*FOLDERS, "full", "catalog"):
+                return repo / PROCESSED.joinpath(directory_for(parts[0]), *parts[1:])
             if parts == ("metadata",):
-                return repo / PROCESSED / "full" / "metadata"
+                return repo / PROCESSED / "raw" / "metadata"
             name = parts[1] if parts[0] == "metadata" else parts[0]
             scope = dataset_scope(name.removesuffix(".dvc"))
             return repo / PROCESSED / scope / Path(*parts)

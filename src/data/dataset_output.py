@@ -4,6 +4,7 @@ import json
 import shutil
 from pathlib import Path
 
+from data.catalog import refresh_for
 from utils.file_io import write_yaml
 
 
@@ -31,3 +32,4 @@ def write_annotations(path, document):
 def finalize_dataset(temporary, destination, metadata):
     write_yaml(temporary / "metadata.yaml", metadata)
     publish_directory(temporary, destination)
+    refresh_for(destination)

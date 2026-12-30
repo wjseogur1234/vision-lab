@@ -130,7 +130,7 @@ def _dataset_hash(dataset_dir: Path) -> str:
 
 def _split_hash(splits_file: str, repo_dir: Path) -> str | None:
     path = Path(splits_file)
-    digest = file_sha256(repo_dir / path)
+    digest = file_sha256(recorded_path(path, repo_dir))
     if digest is None and path.parent == Path("configs/data") and path.name.endswith(".splits.yaml"):
         digest = file_sha256(repo_dir / "configs/prep/splits" / path.name)
     return digest
@@ -179,7 +179,7 @@ def dataset_info(folder: Path, repo: Path, tags: dict) -> dict:
 def dataset_display_name(folder: Path, repo: Path, metadata: dict) -> str:
     """가공본은 실제 폴더명을 사용한다. 과거 metadata.yaml은 수정하지 않는다."""
     real = recorded_path(folder, repo).resolve()
-    if real.parent.name in ("full", "smoke") and real.parent.parent == (repo / "data/processed").resolve():
+    if real.parent.name in ("raw", "full", "smoke") and real.parent.parent == (repo / "data/processed").resolve():
         return real.name
     return str(metadata.get("name") or folder.name)
 

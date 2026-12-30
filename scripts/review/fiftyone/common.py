@@ -53,7 +53,7 @@ DATASET_NAME = {
     "-2split-v2": "aihub110-person-100k-long640-filtered-s2-v1",
     "-2split-v3": "aihub110-person-100k-long640-reviewed-s2-v2",
 }[SUFFIX]
-IMAGE_DIR = Path("/data/processed/full") / DATASET_NAME / "images"
+IMAGE_DIR = Path("/data/processed/raw") / DATASET_NAME / "images"
 LABEL_COUNTS = {"ground_truth": GT_COUNT}
 if not REVIEWED:
     LABEL_COUNTS.update(candidates=117827, added_v1=12)

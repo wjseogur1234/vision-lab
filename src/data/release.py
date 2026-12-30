@@ -9,14 +9,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from data import build_coco
+from data.catalog import refresh_for
 from data.fingerprint import fingerprint, sample_id
 from data.identity import Identity, build_id
 from data.registry import Registry
+from utils.dataset_paths import profile_for
 from utils.file_io import read_yaml, sha256_file, write_yaml
 
 
 def check_destination(spec: Identity, output: Path, configs: Path):
-    if output.name != spec.profile:
+    if profile_for(output.name) != spec.profile:
         raise ValueError("생성 프로필과 출력 경로 불일치")
     if Registry.load().candidates(spec.canonical_name, spec.profile):
         raise FileExistsError(f"등록된 릴리스입니다: {spec.release_key}")
@@ -156,4 +158,5 @@ def publish_release(
         except BaseException:
             config.unlink()
             raise
+    refresh_for(folder)
     return meta

@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from utils.file_io import read_csv, read_yaml, sha256_file, write_csv, write_yaml
 
 from .build_coco import write_config
+from .catalog import refresh_for
 from .dataset_input import read_dataset_inputs
 from .dataset_output import write_annotations
 from .filter_validation import _check_inputs
@@ -108,4 +109,5 @@ def build_reviewed(source: Path, audit: Path, config_dir: Path, *, command: str)
         config, dest, dest / "images", ["train", "val"], "person",
         generator="scripts/data/review_train.py",
     )
+    refresh_for(dest)
     return meta
