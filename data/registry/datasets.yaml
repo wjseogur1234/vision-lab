@@ -40,8 +40,7 @@ releases:
   dvc_pointer: data/processed/full/aihub101-person-s3-location-v1.dvc
   pointer_sha256: f5b798a679cef7416a2a6347c65d38b1a3c297d044c5df7b6db04d40df6655d7
   pointer_md5: e0262ad50dda8afc254568a984e1a4da.dir
-  evidence_ref: outputs/inventory/B/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/aihub101-ped
+  evidence_ref: data/registry/validation.csv
   links: {}
   fiftyone:
     name: aihub101-person-s3-location-v1
@@ -95,7 +94,6 @@ releases:
         name: aihub101-person-s3-location-v1-history-person
         previous_name: person
         registration_id: 6b2cac940c32f7fd3f77d209
-      snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/person
 - identity:
     profile: full
     source: aihub101
@@ -135,8 +133,7 @@ releases:
   dvc_pointer: data/processed/full/aihub101-person-s2-location-v1.dvc
   pointer_sha256: 76ba372f2a37a40343c65788417c0ca9371529de95652d9f15eaf716a6c0f43a
   pointer_md5: 9ef23172148078b842fdb92d37ab8259.dir
-  evidence_ref: outputs/inventory/B/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/aihub101-ped-2split
+  evidence_ref: data/registry/validation.csv
   links: {}
   fiftyone:
     name: aihub101-person-s2-location-v1
@@ -183,7 +180,6 @@ releases:
         name: aihub101-person-s2-location-v1-history-person
         previous_name: person-2split
         registration_id: 6b2cacdf0c32f7fd3f7d62c0
-      snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/person-2split
 - identity:
     profile: full
     source: aihub110
@@ -223,8 +219,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-person-100k-s3-v1.dvc
   pointer_sha256: b175279560e586e78084feb328599428de2757b9f4b4d602a441bc60b843e43e
   pointer_md5: 920fe46b2cd41168452264ede896e178.dir
-  evidence_ref: outputs/inventory/B/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k
+  evidence_ref: data/registry/validation.csv
   links:
     images/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터: ../../../../raw/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터
     images/detect-person-110-100k-frames: ../../detect-person-110-100k-frames
@@ -299,8 +294,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-person-100k-s2-v1.dvc
   pointer_sha256: 615b1ead8855a07e3df3371a3e93a1a0604d4a16789343cf194ecb27f00217ef
   pointer_md5: 07e41f703d158a1d768cf68dab727e38.dir
-  evidence_ref: outputs/inventory/B/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k-2split
+  evidence_ref: data/registry/validation.csv
   links:
     images: ../detect-person-110-100k/images
   fiftyone:
@@ -371,8 +365,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-person-100k-long640-s3-v1.dvc
   pointer_sha256: 62b3820c904ac7eb7fe65c7bad18fb429d2df571104ee0e3e13c85271c7e536c
   pointer_md5: 12373bfab0b53c5f915aa8f9b60d1f49.dir
-  evidence_ref: outputs/inventory/B/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k-640
+  evidence_ref: data/registry/validation.csv
   links: {}
   fiftyone:
     name: aihub110-person-100k-long640-s3-v1
@@ -448,8 +441,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-person-100k-long640-s2-v1.dvc
   pointer_sha256: ecfe44107773d36672b65541189fba77953bb61e207f433760def57b7d3b8069
   pointer_md5: 538e2a65530b632a29f3c0b1fe565c08.dir
-  evidence_ref: outputs/inventory/B/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k-640-2split
+  evidence_ref: data/registry/validation.csv
   links:
     images: ../detect-person-110-100k-640/images
   fiftyone:
@@ -519,8 +511,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1.dvc
   pointer_sha256: ec9fb270834a1871ce1e447494f46cd48e2fd0fd81a4f18f622535628652bcd1
   pointer_md5: 89b7ba55db2f4b118863aadd6f4b4e6b.dir
-  evidence_ref: outputs/inventory/B/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k-640-2split-v2
+  evidence_ref: data/registry/validation.csv
   links:
     images: ../detect-person-110-100k-640-2split/images
   fiftyone:
@@ -594,8 +585,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s3-v1.dvc
   pointer_sha256: 7410f732c06459a718c20443c0f41f15ef5f32049b79a19f65c5ad071a74b290
   pointer_md5: 45f496ac035477a4a5720b7026cd9684.dir
-  evidence_ref: outputs/inventory/C/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k-640-review-v1
+  evidence_ref: data/registry/validation.csv
   links:
     images: ../detect-person-110-100k-640/images
   fiftyone:
@@ -669,8 +659,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v1.dvc
   pointer_sha256: 75a3280e9d8ba3b7006bb6503aad0155d4f34cad2963364da7ad291a152c24ad
   pointer_md5: ff409d098490697d905c187233ef5b4f.dir
-  evidence_ref: outputs/inventory/C/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k-640-review-v1-2split
+  evidence_ref: data/registry/validation.csv
   links:
     images: ../detect-person-110-100k-640-review-v1/images
   fiftyone:
@@ -740,8 +729,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2.dvc
   pointer_sha256: 003ee98b6acfe9c75f3785e8c56f8d57d7de043578331f58c58d3ae586f99c58
   pointer_md5: cd0c1eb109cd69b4d11ecf40426cd4de.dir
-  evidence_ref: outputs/inventory/C/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k-640-2split-v3
+  evidence_ref: data/registry/validation.csv
   links:
     images: ../detect-person-110-100k-640-2split-v2/images
   fiftyone:
@@ -815,8 +803,7 @@ releases:
   dvc_pointer: data/processed/full/multisource-person-long640-filtered-s2-v1.dvc
   pointer_sha256: 47ab025e34eaf91620b29db120c9c7159b957cab8b38c2824a7c8b85c8b4f60c
   pointer_md5: c7cd16ea6711180b8a44247a77df396e.dir
-  evidence_ref: outputs/inventory/C/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-all-640-2split-v2
+  evidence_ref: data/registry/validation.csv
   links:
     images: ../detect-person-all-640-2split/images
   fiftyone:
@@ -892,8 +879,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-frames-v1.dvc
   pointer_sha256: f9c811562870db4bb39c6cc4f24b3b46374960c65457004611bd6a1c426bd9e0
   pointer_md5: 57dee939f58bb6684186bed72b6afc91.dir
-  evidence_ref: outputs/inventory/D/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/aihub110-frames
+  evidence_ref: data/registry/validation.csv
   links: {}
   fiftyone: null
   frame_manifest: data/processed/full/detect-person-all/manifest.csv
@@ -942,8 +928,7 @@ releases:
   dvc_pointer: data/processed/full/aihub110-frames-filtered-v1.dvc
   pointer_sha256: 03bbc9237bd1d5a9aa07a18e8ca4ed1e28d0bcfc9c49b392784d36fa98fa82d1
   pointer_md5: 61b730cf09a8ad9f6b5cd609570b2e87.dir
-  evidence_ref: outputs/inventory/D/validation.csv
-  snapshot_ref: outputs/inventory/recovery-b2242be/snapshot/data/processed/full/detect-person-110-100k-frames
+  evidence_ref: data/registry/validation.csv
   links: {}
   fiftyone: null
   frame_manifest: data/processed/full/detect-person-110-100k/manifest.csv

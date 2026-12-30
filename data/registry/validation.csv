@@ -1,0 +1,14 @@
+name,uid,status,release_key,digest,decision
+aihub101-ped,ds-7b9ccba613ce4c3526722f6663f03ba4,verified,full/aihub101-person/s3-location/v1,7b9ccba613ce4c3526722f6663f03ba406ea2671cc2b96272422f917907c16df,등록
+aihub101-ped-2split,ds-f82f34731ebd897e8a1697e9890e2d41,verified,full/aihub101-person/s2-location/v1,f82f34731ebd897e8a1697e9890e2d4145f1c878e70af81c1b2140d81b5d0517,등록
+detect-person-110-100k,ds-b31b313daa584be65896a36e496c6b91,verified,full/aihub110-person/100k-s3/v1,b31b313daa584be65896a36e496c6b91f39dae821a28bf64714abf3faf3c3950,등록
+detect-person-110-100k-2split,ds-05f8ff2e19a309c533f0f8833371196b,verified,full/aihub110-person/100k-s2/v1,05f8ff2e19a309c533f0f8833371196b1ff8c265e8a4b453256ee6970fea662a,등록
+detect-person-110-100k-640,ds-d75867b3be8f37e1c36b065e1617c8e2,verified,full/aihub110-person/100k-long640-s3/v1,d75867b3be8f37e1c36b065e1617c8e2d415cfe87095c8163f23ac364d44a982,등록
+detect-person-110-100k-640-2split,ds-45919c584c7a880d9fbf3c6e89063c2d,verified,full/aihub110-person/100k-long640-s2/v1,45919c584c7a880d9fbf3c6e89063c2d4cff3ec30c9196706e870f438710d924,등록
+detect-person-110-100k-640-2split-v2,ds-46c5692f09e55e7a507361295f2adb89,verified,full/aihub110-person/100k-long640-filtered-s2/v1,46c5692f09e55e7a507361295f2adb89b6872508dc36052f3ec4cd8e823031c7,등록
+detect-person-110-100k-640-review-v1,ds-9f9cbbbeb0854eb434781d158b7bb9aa,verified,full/aihub110-person/100k-long640-reviewed-s3/v1,9f9cbbbeb0854eb434781d158b7bb9aa39b397cad9b5c3ae36891a6bec894a5e,등록
+detect-person-110-100k-640-review-v1-2split,ds-d9d562e8d1336be83aa8d503dc4babf6,verified,full/aihub110-person/100k-long640-reviewed-s2/v1,d9d562e8d1336be83aa8d503dc4babf606f7c55743a4e0bfde289c911c3a866d,등록
+detect-person-110-100k-640-2split-v3,ds-9fe137d864aaf48aac5c6a4f581ce1e3,verified,full/aihub110-person/100k-long640-reviewed-s2/v2,9fe137d864aaf48aac5c6a4f581ce1e35a734407392aaf4397308d3032755252,등록
+detect-person-all-640-2split-v2,ds-5b72b66abac62d9ee2c305293c00a589,verified,full/multisource-person/long640-filtered-s2/v1,5b72b66abac62d9ee2c305293c00a58993645c4570d9cec9d77cf37df2c8df21,등록
+aihub110-frames,ds-68fe35633ab765258a75db37bbef156d,verified,full/aihub110-frames/default/v1,68fe35633ab765258a75db37bbef156d146d56d45c4dd856d446532ea8f3bb78,등록
+detect-person-110-100k-frames,ds-a174dc718031613c937928e15b97389f,verified,full/aihub110-frames/filtered/v1,a174dc718031613c937928e15b97389fa32ff32474bb7fdcd25959202e2ada65,등록
