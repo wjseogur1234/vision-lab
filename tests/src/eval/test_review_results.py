@@ -9,6 +9,7 @@ import pytest
 
 from eval.metrics import evaluate_predictions
 from eval.review_results import (
+    allocate_views,
     comparison_selections,
     evaluation_metadata,
     find_review_runs,
@@ -321,7 +322,34 @@ def test_two_evaluations_of_one_model_use_different_fields(tmp_path):
     assert set(find_review_runs(tmp_path, "people", "abc", 1)) == {"m1", "m2"}
 
 
-def test_review_view_names_use_the_original_timestamp_and_keep_uuid_fields(tmp_path):
+def test_review_names_migrate_and_keep_collision_suffix():
+    stamp = "2026-12-20-08-10-11-000000"
+    names = {"all": "model · best · all", "fp": "model · best · FP"}
+    entry = {
+        "model": "model.best", "run_id": "local-uid", "mlflow_run_id": "abcde123" * 4,
+        "run_name": stamp, "views": names,
+    }
+    old = {"all": "eval-" + stamp, "fp": f"eval-{stamp}-fp"}
+    previous = {**entry, "views": old}
+
+    def slug(name):
+        return name.replace(" · ", "-").lower()
+
+    assert allocate_views(entry, previous, old.values(), slug) == names
+    occupied = ["model-best-fp"]
+    second = allocate_views(entry, None, occupied, slug)
+    assert second == {k: v + " · abcde123" for k, v in names.items()}
+    assert allocate_views(entry, {**entry, "views": second}, [], slug) == second
+    partial = [*occupied, second["all"]]
+    assert allocate_views(entry, None, partial, slug, owned=lambda n: n == second["all"]) == second
+    assert allocate_views(entry, None, partial, slug)["fp"].endswith("abcde123abcd")
+    with pytest.raises(ValueError, match="run_id"):
+        allocate_views(entry, {**previous, "run_id": "another"}, [], slug)
+    with pytest.raises(ValueError, match="Unknown saved views"):
+        allocate_views(entry, {**previous, "views": {"fp": "custom"}}, [], slug)
+
+
+def test_review_view_names_use_checkpoint_and_keep_uuid_fields(tmp_path):
     run = tmp_path / "2026-12-20-08-10-11-000000"
     uid = "12345678-9abc-4000-8012-abcdef000000"
     record = {
@@ -332,8 +360,8 @@ def test_review_view_names_use_the_original_timestamp_and_keep_uuid_fields(tmp_p
     }
     data = evaluation_metadata(run, record, {"conf": 0.25, "iou": 0.5})
     assert data["views"] == {
-        "all": "eval-" + run.name, "tp": f"eval-{run.name}-tp",
-        "fp": f"eval-{run.name}-fp", "fn": f"eval-{run.name}-fn",
+        "all": "yolo9_p2-s · best · all", "tp": "yolo9_p2-s · best · TP",
+        "fp": "yolo9_p2-s · best · FP", "fn": "yolo9_p2-s · best · FN",
     }
     assert data["run_id"] == uid
     assert data["model"] == record["model_id"]
@@ -410,7 +438,8 @@ def test_review_comparison_requires_both_imported_sources_and_valid_checksum(tmp
     [(meta, fields, groups)] = comparison_selections(tmp_path, "people", "aaa", versions)
     assert groups == {"improved": [8, 3], "degraded": [5]} and len(fields) == 4
     assert meta["views"] == {
-        "improved": f"compare-{run.name}-improved", "degraded": f"compare-{run.name}-degraded",
+        "improved": "model-run_a vs model-run_b · improved",
+        "degraded": "model-run_a vs model-run_b · degraded",
     }
     assert meta["run_id"] == "cmp-uuid" and meta["mlflow_run_id"] == "ml-cmp"
     assert meta["experiment_name"] == "people_compare"

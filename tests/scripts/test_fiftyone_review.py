@@ -71,6 +71,7 @@ def test_bind_mounts_are_read_only_and_never_created():
     assert {mount["target"] for mount in mounts} == {
         "/dataset", "/dataset/annotations", "/audit", "/review", "/review_results.py",
         "/run_archive.py", "/run_catalog.py", "/tracking/run_identity.py", "/mlflow-artifacts",
+        "/tracking/review_links.py",
         "/data/processed", "/data/raw", "/registry", "${RAW_DATA_DIR}",
         "/data/processed/full/aihub101-person-s2-location-v1/images",
         "/data/processed/full/aihub101-person-s3-location-v1/images",
@@ -89,6 +90,7 @@ def test_review_reads_training_tables_and_validation_runs_separately():
         assert sources[f"/data/processed/full/aihub101-person-{split}-location-v1/images"] == "./data/raw"
     assert "aihub110-person-100k-long640-filtered-s2-v1" in sources["/dataset/annotations"]
     assert sources["/dataset/annotations"].startswith("./data/processed/full/")
+    assert sources["/tracking/review_links.py"] == "./src/tracking/review_links.py"
     assert sources["/tracking/run_identity.py"] == "./src/tracking/run_identity.py"
     assert sources["/mlflow-artifacts"] == "./outputs/mlflow/artifacts"
     assert "/eval" not in sources

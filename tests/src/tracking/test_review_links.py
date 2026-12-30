@@ -1,0 +1,76 @@
+"""FiftyOne links only change the generated part of a verified MLflow Run."""
+
+import io
+import json
+
+import pytest
+
+from tracking import review_links
+from tracking.mlflow_views import _description
+from tracking.review_links import HEADER, NOTE, SEPARATOR, menu, sync_menu, with_menu
+from tracking.run_identity import review_prefix
+
+
+def test_same_model_and_cross_model_labels():
+    model = "rfdetr-s.a36bda31.epoch50"
+    assert review_prefix(model) == "rfdetr-s · epoch50"
+    assert review_prefix(model, "rfdetr-s.a36bda31.epoch100") == "rfdetr-s · epoch50 vs epoch100"
+    assert review_prefix(model, "dfine-s.pretrained") == "rfdetr-s epoch50 vs dfine-s pretrained"
+    assert review_prefix("custom.label") == "custom · label"
+
+
+def test_publish_keeps_review_links_and_user_text(monkeypatch):
+    monkeypatch.setenv("FIFTYONE_PUBLIC_URL", "https://example.org/review/")
+    line = menu("a b", {"improved": "a-vs-b-improved"})
+    assert "https://example.org/review/datasets/a%20b?view=a-vs-b-improved" in line
+    assert "악화" not in line
+    user = "\n\n메모\n\n---\n\n다음 실험"
+    note = HEADER + "menu\n\n- 입력 A" + SEPARATOR + user
+    updated = with_menu(note, line)
+    assert with_menu(updated, line) == updated
+    assert with_menu(updated, "") == note
+    record = {"kind": "compare", "mlflow": {"experiment_id": "1", "run_id": "2"}}
+    new, _ = _description(updated, record, "#/", set(), [], log_artifacts=True)
+    assert new.startswith(HEADER + line + "\n\n")
+    assert new.count(line) == 1 and new.endswith(SEPARATOR + user)
+    with pytest.raises(ValueError, match="자동 구간"):
+        with_menu(user, line)
+    with pytest.raises(ValueError, match="길이"):
+        with_menu(note + "x" * 7999, line)
+    monkeypatch.setenv("FIFTYONE_PUBLIC_URL", "https://user:pass@example.org")
+    with pytest.raises(ValueError, match="공개 주소"):
+        menu("data", {"all": "my-view"})
+
+
+def test_backlink_preserves_notes_and_updates_only_once():
+    version = {"run_name": "stamp"}
+    memo = "메모\nRun ID 123"
+    old = review_links.view_description(memo, version, "old", "http://host/1")
+    new = review_links.view_description(old, version, "new", "http://host/2")
+    assert "old" not in new and new.endswith(memo)
+    assert review_links.view_description(new, version, "new", "http://host/2") == new
+
+
+def test_only_matching_runs_receive_links(monkeypatch):
+    version = {"mlflow_run_id": "mid", "run_id": "uid"}
+    info = {"run_id": "mid", "experiment_id": "1", "lifecycle_stage": "active", "status": "FINISHED"}
+    tags = {"kind": "eval", "local.run_id": "uid", NOTE: HEADER + "links" + SEPARATOR}
+    sent = []
+
+    def request(url, timeout):
+        if isinstance(url, str):
+            data = {"tags": [{"key": k, "value": v} for k, v in tags.items()]}
+            return io.BytesIO(json.dumps({"run": {"info": info, "data": data}}).encode())
+        payload = json.loads(url.data)
+        sent.append(payload)
+        tags[NOTE] = payload["value"]
+        return io.BytesIO(b"{}")
+
+    monkeypatch.setattr(review_links, "urlopen", request)
+    args = ("http://mlflow:5000", version, "eval", "1", menu("data", {"fp": "model-fp"}))
+    assert sync_menu(*args)
+    assert not sync_menu(*args)
+    tags["local.run_id"] = "other"
+    with pytest.raises(ValueError, match="MLflow Run"):
+        sync_menu(*args)
+    assert sent == [{"key": NOTE, "run_id": "mid", "value": tags[NOTE]}]

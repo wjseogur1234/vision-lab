@@ -156,7 +156,7 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
     client, run, local, remote = store
     record = json.loads((local / "run.json").read_bytes())
     record.update(
-        mlflow_run_name=STAMP, experiment_name="old", role="finetuned",
+        mlflow_run_name=STAMP, experiment_name="old", role="finetuned", model_id="model.best",
         protocol={"conf_fixed": 0.25, "iou_match": 0.5},
         dataset_inputs={"evaluation": {"uid": "review"}},
     )
@@ -184,7 +184,7 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
     assert row["recorded_experiment_name"] == "old"
     assert row["mlflow_run_name"] == title
     assert row["mlflow_url"] == f"http://127.0.0.1:5000/#/experiments/1/runs/{MID}"
-    assert row["fiftyone_search"] == f"eval-{STAMP}"
+    assert row["fiftyone_search"] == "model · best"
     page = Path("outputs/reports/index.md").read_text()
     assert f"[model-best]({row['mlflow_url']})" in page
     assert f"../workspace/detect/{STAMP}/run.json" in page
@@ -195,7 +195,7 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
     monkeypatch.setenv("REVIEW_DATASET", "another")
     assert not entry()["fiftyone_search"]
     monkeypatch.setenv("REVIEW_DATASET", "old-people")
-    assert entry()["fiftyone_search"] == f"eval-{STAMP}"
+    assert entry()["fiftyone_search"] == "model · best"
     (local / "matches.jsonl").unlink()
     assert not entry()["fiftyone_search"]
     tags["local.run_id"] = "wrong"
