@@ -23,7 +23,7 @@ import fiftyone as fo
 from catalog import check_registration, registration, watch_catalog
 from common import DATASET_NAME, LABEL_COUNTS, logger
 from ground_truth import check_dataset, import_dataset
-from results import import_results
+from results import watch_results
 
 
 def main():
@@ -82,14 +82,14 @@ def main():
         )
         dataset.save()
 
-    if not args.preserve_existing:
-        import_results(dataset, row)
     logger.info("Ready %d %s", len(dataset), dataset.list_saved_views())
 
     session = fo.launch_app(
         dataset, address="0.0.0.0", port=5151, remote=True
     )
     Thread(target=watch_catalog, args=(args.preserve_existing,), daemon=True).start()
+    if not args.preserve_existing:
+        Thread(target=watch_results, args=(session,), daemon=True).start()
     session.wait(-1)
 
 

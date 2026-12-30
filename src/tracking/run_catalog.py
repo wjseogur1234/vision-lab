@@ -6,6 +6,9 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from tracking.review_links import NOTE, existing_menu
+from tracking.run_identity import REVIEW_SPLITS
+
 if __package__:
     from . import run_archive
 else:
@@ -81,6 +84,8 @@ def listings(uri):
             "experiment_id": info["experiment_id"],
             "experiment_name": info.get("experiment_name"),
             "artifact_uri": info["artifact_uri"],
+            "manifest": tags[run_archive.TAG],
+            "linked": bool(existing_menu(tags.get(NOTE, ""))),
         }
         for info, tags, kind in _runs(uri)
     }
@@ -121,10 +126,32 @@ def resolve(value, uri=run_archive.URI):
     return folders[0]
 
 
+def project_review_run(root, store, mid, item):
+    """Link one published, complete evaluation or comparison in an isolated directory."""
+    kind = item["kind"]
+    if kind not in REVIEW_FILES or not item["finished"] or item["invalid"]:
+        return None
+    base = run_archive.location(store, item["experiment_id"], mid, item["artifact_uri"])
+    checksum = item["manifest"]
+    record, files = run_archive.read_manifest(base, checksum)
+    if record["run_id"] != item["local_id"] or record["kind"] != kind:
+        raise ValueError(f"Run 정보 불일치: {base}")
+    if (record.get("split") not in REVIEW_SPLITS or record["status"] != "completed"
+            or record.get("experiment_status") == "invalid"
+            or not REVIEW_FILES[kind] <= files.keys()):
+        return None
+    names = {"run.json", *REVIEW_FILES[kind]}
+    if kind == "eval":
+        names.add("qualitative/cases.csv")
+    # The large predictions and matches are checked while streaming review_rows().
+    # Cases have no separate hash in older run.json files.
+    for key in (names & files.keys()) - {"predictions.json", "matches.jsonl", "run.json"}:
+        if run_archive.digest(base / key) != files[key]:
+            raise ValueError(f"MLflow 검수 파일 해시 불일치: {base / key}")
+    return run_archive.project(root, base, checksum, names=names, verify=False)
+
+
 def project_review(root, uri, store):
     """검수 중에만 읽기 전용 MLflow 원본을 가리키는 링크를 만든다."""
-    names = {"run.json"}.union(*REVIEW_FILES.values())
-    for record, base, checksum, files, _ in published(uri, store, review=True):
-        if (record.get("split") == "val" and record["status"] == "completed"
-                and REVIEW_FILES[record["kind"]] <= files.keys()):
-            run_archive.project(root, base, checksum, names=names, verify=False)
+    for mid, item in listings(uri).items():
+        project_review_run(root, store, mid, item)

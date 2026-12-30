@@ -10,6 +10,7 @@ from tracking import run_archive, run_catalog
 from tracking.layout import metadata
 from tracking.run_identity import (
     REVIEW_ROLES,
+    REVIEW_SPLITS,
     REVIEW_THRESHOLDS,
     browser_url,
     review_prefix,
@@ -22,31 +23,25 @@ from utils.file_io import read_json, read_yaml, write_csv
 logger = logging.getLogger(__name__)
 
 
-def _review_uid(repo: Path) -> str | None:
-    ref = os.getenv("REVIEW_DATASET")
-    if not ref:
-        return None
+def _review_uids(repo: Path) -> set[str]:
+    """The audit landing dataset does not limit which registered releases can be reviewed."""
     try:
         registry = read_yaml(repo / "data/registry/datasets.yaml")
         if registry["schema_version"] != 1:
             raise ValueError("지원하지 않는 릴리스 목록")
-        matches = [
-            row for row in registry["releases"]
-            if row["profile"] == "full"
-            and ref in (row.get("canonical_name"), *row["aliases"])
-        ]
-        if len(matches) != 1 or matches[0]["status"] != "verified":
-            raise ValueError("검수 릴리스 미확정")
-        return matches[0]["uid"]
+        return {
+            row["uid"] for row in registry["releases"]
+            if row["profile"] == "full" and row["status"] == "verified"
+        }
     except (OSError, ValueError, KeyError, TypeError):
-        logger.warning("검수 데이터셋 확인 보류: %s", ref)
-        return None
+        logger.warning("검수 데이터셋 확인 보류")
+        return set()
 
 
-def _review_search(row, path, base, review_uid) -> str | None:
+def _review_search(row, path, base, review_uids) -> str | None:
     """검수 후보에 한해 저장 뷰에서 사용할 검색어를 반환한다."""
     kind = row["kind"]
-    if (not review_uid or row["dataset_uid"] != review_uid or row["splits"] != "val"
+    if (row["dataset_uid"] not in review_uids or row["splits"] not in REVIEW_SPLITS
             or row["status"] != "completed" or kind not in run_catalog.REVIEW_FILES
             or not valid_stamp(row["run_name"])):
         return None
@@ -80,7 +75,7 @@ def _attach_ui(root: Path, rows: list[dict], repo: Path) -> None:
     except (OSError, ValueError, KeyError):
         logger.warning("MLflow 연결 실패. 웹 UI 연결과 유효 상태 확인 보류")
         return
-    review_uid = _review_uid(repo)
+    review_uids = _review_uids(repo)
     candidates = []
     for row in linked:
         mid = row["mlflow_run_id"]
@@ -104,7 +99,7 @@ def _attach_ui(root: Path, rows: list[dict], repo: Path) -> None:
             row["experiment_name"] = item["experiment_name"]
         row["mlflow_run_name"] = item["title"]
         row["mlflow_url"] = browser_url(run_archive.URI, run_route(eid, mid))
-        if item["finished"] and (search := _review_search(row, path, base, review_uid)):
+        if item["finished"] and (search := _review_search(row, path, base, review_uids)):
             candidates.append((row, search))
     evaluations = {row["run_id"] for row, _ in candidates if row["kind"] == "eval"}
     for row, search in candidates:

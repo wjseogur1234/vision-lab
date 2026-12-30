@@ -1,12 +1,13 @@
 """FiftyOne과 MLflow의 자동 링크. 두 서비스에서 표준 라이브러리만 쓴다."""
 
 import json
+import math
 import os
 import re
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-from tracking.run_identity import run_route
+from tracking.run_identity import CASE_LABELS, run_route
 
 NOTE = "mlflow.note.content"
 HEADER = "**Vision Lab** · "
@@ -15,6 +16,7 @@ REVIEW = "**FiftyOne** · "
 VIEW_HEADER = "Vision Lab · MLflow\n"
 LABELS = {
     "all": "전체 평가", "tp": "정검출 TP", "fp": "오검출 FP", "fn": "미검출 FN",
+    **CASE_LABELS,
     "improved": "개선 사례", "degraded": "악화 사례",
 }
 
@@ -52,7 +54,26 @@ def view_description(old, version, title, url):
 
 
 def saved_view_url(uri, dataset, name):
-    """Return a verified Run URL for exactly one registered Saved View."""
+    details = saved_view_details(uri, dataset, name)
+    return details["href"] if details else None
+
+
+def _metrics(values, kind, split):
+    """Use the same MLflow response as the link. Never recompute over a filtered view."""
+    prefix = f"eval/{split}" if kind == "eval" else "delta"
+    coco = prefix if kind == "eval" else "delta/coco"
+    keys = {"map": f"{coco}/AP50-95", "ap50": f"{coco}/AP50"}
+    for key in ("f1", "precision", "recall", "tp", "fp", "fn"):
+        keys[key] = f"{prefix}/fixed/{key}"
+    by_name = {entry["key"]: entry["value"] for entry in values}
+    return {
+        label: value for label, key in keys.items()
+        if isinstance(value := by_name.get(key), (int, float)) and math.isfinite(value)
+    }
+
+
+def saved_view_details(uri, dataset, name):
+    """Return metrics and a verified URL for exactly one registered Saved View."""
     if not name:
         return None
     owners = [
@@ -73,9 +94,17 @@ def saved_view_url(uri, dataset, name):
         if len(lines) < 3 or not description.startswith(VIEW_HEADER):
             return None
         # A user can edit the description. Derive the destination from MLflow.
-        eid, _ = _verified_run(uri, version, kind, timeout=3)
+        eid, _, metrics = _verified_run(uri, version, kind, timeout=3)
         expected = run_url(eid, mid)
-        return expected if lines[2] == expected else None
+        if lines[2] != expected:
+            return None
+        split = version.get("split", "val")
+        return {
+            "href": expected, "kind": kind, "split": split,
+            "metrics": _metrics(metrics, kind, split),
+            "conf": version.get("conf"), "iou": version.get("iou"),
+            "views": version["views"],
+        }
     except (OSError, KeyError, ValueError):
         # A deleted view or an unavailable Run must not interrupt image review.
         return None
@@ -117,13 +146,13 @@ def _verified_run(uri, version, kind, *, timeout):
             or (tags.get("local.run_id") or tags.get("run_id")) != version["run_id"]
             or tags.get("kind") != kind or tags.get("experiment.status") == "invalid"):
         raise ValueError(f"검수 대상과 다른 MLflow Run: {mid}")
-    return info["experiment_id"], tags
+    return info["experiment_id"], tags, run["data"].get("metrics", [])
 
 
 def sync_menu(uri, version, kind, eid, line):
     """등록 직전 서버의 ID, 상태와 최신 메모를 다시 대조한다."""
     mid = version["mlflow_run_id"]
-    current_eid, tags = _verified_run(uri, version, kind, timeout=10)
+    current_eid, tags, _ = _verified_run(uri, version, kind, timeout=10)
     if current_eid != eid:
         raise ValueError(f"검수 대상과 다른 MLflow Run: {mid}")
     old = tags.get(NOTE, "")

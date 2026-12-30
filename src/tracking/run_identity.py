@@ -6,6 +6,11 @@ from datetime import datetime
 STAMP = "%Y-%m-%d-%H-%M-%S-%f"
 REVIEW_ROLES = ("finetuned", "initial_baseline", "candidate", "current_best")
 REVIEW_THRESHOLDS = (0.25, 0.5)
+REVIEW_SPLITS = ("val", "test")
+CASE_LABELS = {
+    "fn_heavy": "미검출 다수", "fp_heavy": "오검출 다수", "negative_fp": "배경 오검출",
+    "low_iou_tp": "낮은 IoU", "low_conf_tp": "낮은 신뢰도", "tp_sample": "정검출 표본",
+}
 
 
 def valid_stamp(stamp: str) -> bool:

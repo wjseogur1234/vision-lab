@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from tracking.run_identity import (
+    CASE_LABELS,
     REVIEW_ROLES,
     REVIEW_THRESHOLDS,
     mlflow_run_name,
@@ -48,15 +49,43 @@ def view_identity(run: Path, record: dict) -> dict:
     return {
         "run_id": record.get("run_id") or record["id"],
         "run_name": stamp,
+        "split": record.get("split", "val"),
         "experiment_name": record.get("experiment_name"),
         "mlflow_run_id": (record.get("mlflow") or {}).get("run_id") or record.get("mlflow_run_id"),
     }
 
 
-def evaluation_metadata(run: Path, record: dict, fixed: dict) -> dict:
+def case_selections(run: Path, images: dict) -> dict[str, list[int]]:
+    """Read the published selection in CSV order, allowing overlap across case types."""
+    path = result_dir(run) / "qualitative" / "cases.csv"
+    if not path.is_file():
+        return {}
+    groups = {}
+    seen = set()
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = csv.DictReader(stream)
+        if not {"case_type", "image_id", "file_name"} <= set(rows.fieldnames or []):
+            raise ValueError(f"Invalid qualitative columns: {path}")
+        for row in rows:
+            key, idx = row["case_type"], int(row["image_id"])
+            if key not in CASE_LABELS or (key, idx) in seen:
+                raise ValueError(f"Invalid or duplicate qualitative case: {key} / {idx}")
+            if idx not in images or images[idx]["file_name"] != row["file_name"]:
+                raise ValueError(f"Qualitative image mismatch: {idx}")
+            seen.add((key, idx))
+            groups.setdefault(key, []).append(idx)
+    return groups
+
+
+def _prefix(record, *models):
+    prefix = review_prefix(*models)
+    return prefix if record.get("split", "val") == "val" else f"{prefix} · {record['split']}"
+
+
+def evaluation_metadata(run: Path, record: dict, fixed: dict, cases=()) -> dict:
     """Map display names back to the model and the UUID-based sample fields."""
     identity = view_identity(run, record)
-    prefix = review_prefix(record["model_id"])
+    prefix = _prefix(record, record["model_id"])
     short = identity["run_id"][:8]
     return {
         **identity,
@@ -70,6 +99,7 @@ def evaluation_metadata(run: Path, record: dict, fixed: dict) -> dict:
         "views": {
             "all": f"{prefix} · all",
             **{key: f"{prefix} · {key.upper()}" for key in ("tp", "fp", "fn")},
+            **{key: f"{prefix} · {key}" for key in cases},
         },
     }
 
@@ -80,7 +110,7 @@ def allocate_views(version, previous, existing, slug, *, owned=None):
     before = (previous or {}).get("views", {})
     if previous is not None:
         for key, value in version.items():
-            if key == "views":
+            if key == "views" or (key == "split" and previous.get(key, "val") == value):
                 continue
             if key in {"experiment_name", "mlflow_run_id"} and previous.get(key) is None:
                 continue
@@ -97,11 +127,19 @@ def allocate_views(version, previous, existing, slug, *, owned=None):
         choices.append({k: f"{v} · {identity[:size]}" for k, v in names.items()})
         if size >= len(identity):
             break
-    if before and before not in (legacy, prefixed, *choices):
-        raise ValueError(f"Unknown saved views for {version['run_id']}")
+    # A run may already own its four detection views when case views first arrive.
+    # Preserve their exact names (and URLs), even if a new name is already taken.
+    if before:
+        if not before.keys() <= names.keys():
+            raise ValueError(f"Missing saved views for {version['run_id']}")
+        old = {k: v for k, v in before.items() if k not in CASE_LABELS}
+        if not any(all(c.get(k) == v for k, v in old.items()) for c in (legacy, prefixed, *choices)):
+            raise ValueError(f"Unknown saved views for {version['run_id']}")
+        if any(not any(c.get(k) == v for c in choices) for k, v in before.items() if k in CASE_LABELS):
+            raise ValueError(f"Unknown saved views for {version['run_id']}")
+        if all(any(c[k] == v for c in choices) for k, v in before.items()):
+            choices = [{**c, **before} for c in choices]
     reserved = {slug(name): name for name in existing if name not in before.values()}
-    if before in choices:
-        choices.insert(0, before)
     available = []
     for candidate in choices:
         taken = [reserved[slug(v)] for v in candidate.values() if slug(v) in reserved]
@@ -131,15 +169,17 @@ def matches_release(record, dataset, release):
             expected and expected == record.get("_record_sha256")
             and name == dataset and record.get("dataset_hash") == release["dataset_hash"]
         )
+    split = record.get("split", "val")
     return (
-        item["uid"] == release["uid"]
+        split in release["split_digests"] and item.get("split", split) == split
+        and item["uid"] == release["uid"]
         and item["release_key"] == release["release_key"]
         and item["dataset_digest"] == release["dataset_digest"]
-        and item["split_digest"] == release["split_digests"]["val"]
+        and item["split_digest"] == release["split_digests"][split]
     )
 
 
-def review_release(release, path):
+def review_release(release, path, split="val"):
     """원본 Run의 전체 해시가 일치해야 과거 평가를 검수본에 연결한다."""
     if not release:
         return release
@@ -147,18 +187,20 @@ def review_release(release, path):
     if path.is_file():
         with path.open(encoding="utf-8-sig", newline="") as stream:
             for row in csv.DictReader(stream):
-                if row["uid"] != release["uid"] or row["split"] != "val" or row["status"] != "verified":
+                if row["uid"] != release["uid"] or row["split"] != split or row["status"] != "verified":
                     continue
                 if (
                     row["release_key"] != release["release_key"]
-                    or row["split_digest"] != release["split_digests"]["val"]
+                    or row["split_digest"] != release["split_digests"][split]
                     or verified.setdefault(row["run_id"], row["record_sha256"]) != row["record_sha256"]
                 ):
                     raise ValueError("검수 입력 색인 충돌")
     return {**release, "verified_records": verified}
 
 
-def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selected=(), *, release=None):
+def find_review_runs(
+    root: Path, dataset: str, val_hash: str, size: int, selected=(), *, release=None, split="val",
+):
     """Find complete fixed-threshold validation results for the mounted labels."""
     runs = {}
     selected = set(selected)
@@ -181,7 +223,7 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
             continue
         if (
             not matches_release(record, dataset, release)
-            or record.get("split") != "val"
+            or record.get("split") != split
             or record.get("role") not in REVIEW_ROLES
             or record.get("status") != "completed"
             or record.get("experiment_status") == "invalid"
@@ -217,7 +259,9 @@ def find_review_runs(root: Path, dataset: str, val_hash: str, size: int, selecte
     return runs
 
 
-def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: dict, *, release=None):
+def comparison_selections(
+    root: Path, dataset: str, val_hash: str, evaluations: dict, *, release=None, split="val",
+):
     """Yield metadata, verified prediction fields and ranked image IDs per comparison."""
     for path in sorted(root.glob("*/run.json")):
         record = review_record(path)
@@ -226,7 +270,7 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
             or record.get("experiment_status") == "invalid"
             or record.get("status") != "completed"
             or not matches_release(record, dataset, release)
-            or record.get("split") != "val"
+            or record.get("split") != split
             or record.get("annotation_sha256") != val_hash
         ):
             continue
@@ -238,6 +282,8 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
             evaluated = evaluations.get("eval_" + uid[:8])
             if not evaluated:
                 break
+            if evaluated.get("split", "val") != split:
+                raise ValueError(f"Different split for {name}: {uid}")
             if evaluated["run_id"] != uid or any(
                 evaluated[key] != source[key] for key in ("predictions_sha256", "matches_sha256")
             ):
@@ -272,7 +318,7 @@ def comparison_selections(root: Path, dataset: str, val_hash: str, evaluations: 
             if not ranked:
                 continue
             identity = view_identity(path.parent, record)
-            prefix = review_prefix(sources["run_a"]["model_id"], sources["run_b"]["model_id"])
+            prefix = _prefix(record, sources["run_a"]["model_id"], sources["run_b"]["model_id"])
             metadata = {
                 **identity,
                 "comparison_sha256": record["comparison_sha256"],
