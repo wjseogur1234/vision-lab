@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.14.1"
+version: "0.15.0"
 tags: [wiki, index]
-sources: ["wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
+sources: ["wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
 updated: 2026-12-29
 ---
@@ -109,6 +109,7 @@ ADR은 결정 당시의 근거를 보존한다.
 - [adr-0008-resized-ssd-training-copy](specs/adr/adr-0008-resized-ssd-training-copy.md) — 640×360 해상도 축소본과 SSD 저장 방식 (승인)
 - [adr-0013-dataset-release-identity](specs/adr/adr-0013-dataset-release-identity.md) — 데이터셋 릴리스와 실행별 입력 분리 (승인)
 - [adr-0014-task-first-experiments](specs/adr/adr-0014-task-first-experiments.md) — 작업과 데이터셋 약칭으로 실험 묶기 (승인)
+- [adr-0015-fiftyone-saved-views](specs/adr/adr-0015-fiftyone-saved-views.md) — 모델·체크포인트별 저장 뷰와 MLflow 링크 (승인)
 
 ### 이전 결정
 - [adr-0003-training-run-naming](specs/adr/adr-0003-training-run-naming.md) — 최초 학습 실행 폴더 이름. ADR-0004가 대체

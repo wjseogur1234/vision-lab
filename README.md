@@ -562,7 +562,7 @@ Run Name의 첫 공백 앞은 `outputs/workspace/detect/`의 시각 폴더명이
 |---|---|
 | 실행 폴더와 설정 | 시각을 눌러 `run.json`을 연다. 같은 폴더에서 `log.txt`와 `.hydra/`를 찾는다 |
 | MLflow 지표와 결과물 | 링크가 있는 모델명을 누른다. 비교는 A와 B 순서로 표시한다 |
-| 이미지 검수 | `FiftyOne 검색어`를 복사해 [Saved Views](http://127.0.0.1:5151)에서 검색한다 |
+| 이미지 검수 | MLflow의 **Overview → Description → FiftyOne**에서 판정을 누른다. [Saved Views](http://127.0.0.1:5151)에서는 `FiftyOne 검색어`로 찾는다 |
 
 검색어는 `REVIEW_DATASET`의 검수 후보에 표시한다.
 새 실행은 [검수 앱에서 가져온 뒤](#데이터-버전과-모델-판정) 확인한다.
@@ -767,15 +767,26 @@ train 70,000장과 val 27,389장을 표시한다.
 
 FiftyOne은 시작할 때 MLflow API에서 게시된 실행을 조회한다.
 `outputs/mlflow/artifacts`를 `/mlflow-artifacts`로 읽기 전용 연결한다.
-새 결과를 가져오려면 `docker compose restart fiftyone`을 실행한다.
+이전 설치에서 처음 적용할 때는 `docker compose up -d fiftyone`으로 새 마운트를 반영한다.
+이후 새 결과를 가져오려면 `docker compose restart fiftyone`을 실행한다.
 완료한 `kind=eval` 중 110 검증 분할의 이름, 라벨 해시, 이미지 수, conf 0.25, IoU 0.50이 맞는 실행을 읽는다.
 `REVIEW_RUNS`로 MLflow Run ID, 실행 UUID 또는 폴더명을 쉼표로 구분해 선택할 수 있다.
 `matches.jsonl`의 판정을 사용하며, `pred_<UUID 앞 8자>`에는 TP·FP, `eval_<UUID 앞 8자>_fn`에는 놓친 정답을 표시한다.
-FiftyOne의 **Saved Views**에서 MLflow의 `local.run_dir`에 있는 로컬 폴더의 타임스탬프를 검색한다.
-평가 전체는 `eval-<시각>`, 세부 판정은 `eval-<시각>-tp`, `eval-<시각>-fp`, `eval-<시각>-fn`이다.
-비교 결과는 비교 실행 시각을 따서 `compare-<시각>-improved`, `compare-<시각>-degraded`로 표시한다.
-뷰 설명에서 모델 ID, 실험명, 실행 UUID와 연결된 MLflow Run ID를 확인한다.
-기존 검수 뷰는 유지한다. [뷰 이름과 데이터 연결 규칙](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 참고한다.
+MLflow의 **Overview → Description → FiftyOne**에서 저장 뷰를 연다.
+평가에는 전체·TP·FP·FN이 표시된다. 비교에는 순위가 있는 방향만 표시된다.
+FiftyOne의 **Saved Views**에서는 모델과 체크포인트로 검색한다.
+
+| 검색어 | 실제 뷰 예시 |
+|---|---|
+| `rfdetr-s · epoch50` | [전체 평가](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-all) · [오검출](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-fp) · [미검출](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-fn) |
+| `rfdetr-s · epoch50 vs epoch100` | [개선 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-improved) · [악화 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-degraded) |
+
+이름이 겹치면 새 실행의 뷰에 Run ID 앞 8자를 붙인다.
+[저장 뷰 설명](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 MLflow 원본 주소와 실행 시각을 확인한다.
+이전 시각 기반 북마크는 새 주소로 바꾼다.
+접속 주소를 바꾸려면 [.env 예시](.env.example)의 `FIFTYONE_PUBLIC_URL`과 `MLFLOW_PUBLIC_URL`을 설정한다.
+`docker compose up -d fiftyone`으로 반영한다.
+
 DB는 `fiftyone-state` 볼륨에 유지한다. 별도 내보내기가 필요할 때만 `outputs/fiftyone/exports/`을 사용한다.
 
 ## 추론용 모델 내보내기

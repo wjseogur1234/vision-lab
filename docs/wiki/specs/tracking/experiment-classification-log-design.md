@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.12.1"
+version: "0.13.0"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
-sources: ["../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
+sources: ["../src/tracking/review_links.py", "../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
 created: 2026-12-11
 updated: 2026-12-29
 ---
@@ -406,7 +406,7 @@ flowchart LR
 
 앱 시작 시 [실행 목록](../../../../scripts/review/fiftyone/catalog.py)에서 활성 상태의 `FINISHED` 실행을 조회하고 검증에 통과한 결과를 가져온다.
 새 결과를 반영하려면 앱을 재시작한다. [저장 뷰](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서
-`eval-<timestamp>`의 TP·FP·FN과 `compare-<timestamp>`의 개선·악화 사례를 확인한다.
+모델명으로 평가의 TP·FP·FN과 비교의 개선·악화 사례를 찾는다.
 검수 태그와 저장 뷰는 Docker 볼륨에 유지한다.
 
 ### 7.1 로그 계층 구조
@@ -465,9 +465,8 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
    이름 변경 전 기록은 `recorded_experiment_name`에 남는다.
    MLflow Run ID는 `run.json`의 `mlflow.run_id`와 대조한다.
    [서버 확인 조건](ssot-spec.md#1-같은-실행인지-확인한다)을 충족해야 링크가 생긴다.
-4. FiftyOne에서 검수 데이터셋을 연다.
-   **Saved Views**에 `fiftyone_search` 값을 입력한다.
-   평가는 `eval-<평가 시각>`, 비교는 `compare-<비교 시각>`이다.
+4. MLflow **Overview → Description → FiftyOne**에서 판정을 누른다.
+   검수 앱에서는 **Saved Views**에 `fiftyone_search` 값을 입력한다.
    검색어는 [가져오기 후보](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에 표시한다.
    실제 등록 여부는 앱에서 확인한다.
 
@@ -489,8 +488,8 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 [이미지별 비교표](../../../../outputs/workspace/detect/2026-12-23-16-41-22-333576/comparison.csv)의 `image_id`로 사례를 대조한다.
 
 [FiftyOne의 110 검증 데이터셋](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1)에서
-`compare-2026-12-23-16-41-22-333576`을 검색한다.
-`-improved`는 개선 사례다. `-degraded`는 악화 사례다.
+`rfdetr-s · epoch50 vs epoch100`을 검색한다.
+[개선 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-improved)와 [악화 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-degraded)를 각각 연다.
 
 ### 7.4 평가 결과가 보이지 않을 때
 

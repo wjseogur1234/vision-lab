@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.5"
+version: "0.0.0-draft.6"
 tags: [ssot, experiment-tracking, logging, lineage, reproducibility]
 phase: [1, 2]
 sources:
@@ -68,7 +68,7 @@ updated: 2026-12-29
 | `recorded_experiment_name` | `run.json`에 남은 실험명이다. 이름을 바꾼 뒤에도 실행 당시 기록을 보존한다 |
 | `mlflow_experiment_id`, `mlflow_run_id` | 실행 기록에서 읽은 실험 ID와 Run ID다 |
 | `mlflow_run_name`, `mlflow_url` | 색인 갱신 시 서버에서 확인한 이름과 실행 주소다. 로컬 UUID, 종류, 실험 ID, Run ID와 작업 링크를 대조한다 |
-| `fiftyone_search` | [저장 뷰 검색어](../../../../src/tracking/run_identity.py)다. 평가에는 `eval-<시각>`, 비교에는 `compare-<시각>`을 쓴다 |
+| `fiftyone_search` | [저장 뷰 검색어](../../../../src/tracking/run_identity.py)다. 평가는 모델과 체크포인트, 비교는 두 입력을 A, B 순서로 표시한다 |
 
 실험명은 바뀔 수 있다. 같은 실행인지는 ID로 확인한다.
 기본 Compose에서 게시한 실행에 웹 링크를 표시한다.

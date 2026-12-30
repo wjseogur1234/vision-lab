@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.24.1"
+version: "0.25.0"
 tags: [wiki, log]
-sources: ["wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
 updated: 2026-12-29
 ---
@@ -13,6 +13,12 @@ updated: 2026-12-29
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-29] schema | FiftyOne 검수 뷰와 MLflow 바로가기
+
+- [ADR-0015](specs/adr/adr-0015-fiftyone-saved-views.md)에 모델과 체크포인트 표시 기준을 기록했다.
+- [110 검증셋](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)의 평가 뷰 64개와 비교 뷰 22개를 이관했다. 데이터 검수 등 나머지 뷰 14개는 유지했다.
+- [Run 설명](specs/tracking/mlflow-tracking-spec.md#실행-로그와-연관-실행) 27건과 [색인](specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다)을 갱신했다. [RF-DETR-S](specs/tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교) 링크 6개를 브라우저에서 확인했다.
 
 ## [2026-12-29] schema | 실험 조회 경로와 기록 당시 이름 구분
 

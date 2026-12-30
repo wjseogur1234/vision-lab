@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.11.1"
+version: "0.12.0"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
-sources: ["../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
+sources: ["../src/tracking/review_links.py", "wiki/specs/evaluation/qualitative-evaluation.md", "../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
 created: 2026-11-29
 updated: 2026-12-29
 ---
@@ -105,6 +105,7 @@ MLflow 3.18의 기본 Run, 태그, 아티팩트와 실험 비교 화면을 쓴�
 | 학습 결과와 평가 연결 | 학습의 **후속**에서 평가를 연다. 평가의 **입력**에서 학습으로 돌아간다 |
 | 예측 재사용 확인 | 평가의 **입력 (예측)**에서 원본 추론 또는 평가를 연다 |
 | 비교 입력 확인 | **입력 (A)**와 **입력 (B)**에서 두 평가를 연다. 각 평가에는 **후속 (A)** 또는 **후속 (B)**가 보인다 |
+| 이미지 검수 | **FiftyOne**에서 평가의 전체·TP·FP·FN 또는 비교의 개선·악화 사례를 연다 |
 | 전체 결과 파일 확인 | **결과물**에서 **Artifacts**를 연다. 지표 추이는 **Metrics**에서 확인한다 |
 
 - [단독 추론](../../../../src/workflows/detection.py)은 별도 `infer` Run을 쓴다.
@@ -114,6 +115,9 @@ MLflow 3.18의 기본 Run, 태그, 아티팩트와 실험 비교 화면을 쓴�
   원본 학습은 `source_model.run_id` 또는 `source_run_id`로 찾는다.
   예측은 `source_prediction_run_id`, 비교는 양쪽 `evaluation_run_id`로 찾는다.
   MLflow ID가 있으면 그 값도 대조한다. 비교의 입력 두 개를 모두 유지한다.
+- [검수 앱](../../../../scripts/review/fiftyone/results.py)이 뷰를 저장한 뒤 해당 Run의 첫 줄에 링크를 추가한다.
+  원본 실행 ID와 상태를 대조한다. [공개 주소](../../../../.env.example)는 검수 앱 시작 시 적용한다.
+  메모만 있고 자동 구간이 없으면 [기존 Run 보완](#기존-run-보완) 후 검수 앱을 재시작한다.
 - **Vision Lab**부터 구분선까지는 자동 갱신한다.
   연구 메모와 무효 사유는 구분선 아래에 둔다.
   긴 연결 목록은 `related.md`에 저장한다.
@@ -249,7 +253,7 @@ MLflow Runs 표의 Run Name은 마이크로초까지 포함한 실행 폴더명 
 값이 `outputs/runs/detect/<시각>`과 일치할 때만 `outputs/workspace/detect/<시각>`으로 바꾼다.
 사용자 지정 경로, 실행 당시의 파라미터와 원본 파일은 경로 이관을 위해 수정하지 않는다.
 
-로컬 `run_name`과 FiftyOne 저장 뷰는 전체 타임스탬프를 유지한다.
+로컬 `run_name`은 전체 타임스탬프를 유지한다. [FiftyOne 저장 뷰](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 모델명과 체크포인트로 찾는다.
 실행 당시 실험명은 `run.json`에서 확인한다. 현재 이름은 MLflow에서 확인한다.
 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
 
