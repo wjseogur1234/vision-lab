@@ -23,6 +23,7 @@ def main():
     moves = read_csv(PLAN)
     require(all(r["physical_status"] in {"held", "renamed"} for r in moves), "이동 중입니다.")
     current = Registry.load()
+    registered = {Path(r["path"]): r.get("dvc_pointer") for r in current.rows}
     aliases = {
         Path(history["path"]): Path(row["path"])
         for row in current.rows
@@ -45,7 +46,11 @@ def main():
                 continue
             folder = Path(row["new_path"]) if row["physical_status"] == "renamed" else old
             paths[old] = folder
-            if row["dvc_pointer"]:
+            # 이관 계획을 만든 뒤 새로 등록한 포인터도 복원한다.
+            if folder in registered:
+                if pointer := registered[folder]:
+                    pointers.append(Path(pointer))
+            elif row["dvc_pointer"]:
                 pointers.append(folder.with_suffix(".dvc"))
         for pointer in pointers:
             copy(pointer, dest / pointer)
