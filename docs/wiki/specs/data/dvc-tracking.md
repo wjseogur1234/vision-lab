@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.1.5"
+version: "0.1.6"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "../data/registry/datasets.yaml", "../src/migrations/dataset_identity/restore_check.py", "wiki/records/datasets/dataset-migration-results.md"]
@@ -96,8 +96,11 @@ docker compose run --rm lab python src/migrations/dataset_identity/links.py
 docker compose run --rm lab python src/migrations/dataset_identity/links.py --apply
 ```
 
-첫 명령은 누락된 링크를 표시한다.
-둘째 명령은 없는 링크만 만든다.
+첫 명령은 누락되거나 대상 확인이 필요한 링크를 표시한다.
+둘째 명령은 누락된 링크를 만들고 기존 이미지 링크가 같은 폴더에 도달하면 경로를 단축한다.
+파생본의 `images/`는 중간 파생본을 거치지 않고 이미지 보유 폴더를 직접 가리킨다.
+프레임 링크는 COCO에 기록된 이름을 유지하고 실제 프레임 폴더에 연결한다.
+외부 원본은 `data/raw/`를 통해 읽는다.
 경로가 충돌하거나 대상이 없으면 중단한다.
 [복구 및 롤백 절차](../../../../src/migrations/README.md)를 따른다.
 

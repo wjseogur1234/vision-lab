@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.26.1"
+version: "0.26.2"
 tags: [wiki, log]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,11 @@ updated: 2026-12-30
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-30] schema | 공유 이미지 링크 단축
+
+- 파생본 7개의 이미지 링크와 프레임 입력 2개를 실제 폴더에 직접 연결했다.
+- [링크 복원 절차](specs/data/dvc-tracking.md#복구-순서)에 기존 대상 대조를 추가했다.
 
 ## [2026-12-30] schema | 가공본 경로 전환과 데이터셋 카탈로그 생성
 
