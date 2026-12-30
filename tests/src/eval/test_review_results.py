@@ -10,6 +10,7 @@ import pytest
 from eval.metrics import evaluate_predictions
 from eval.review_results import (
     allocate_views,
+    case_selections,
     comparison_selections,
     evaluation_metadata,
     find_review_runs,
@@ -453,3 +454,61 @@ def test_review_comparison_requires_both_imported_sources_and_valid_checksum(tmp
     csv.write_text("changed")
     with pytest.raises(ValueError, match="checksum"):
         list(comparison_selections(tmp_path, "people", "aaa", versions))
+
+
+def test_cases_are_ordered_and_can_overlap_between_categories(tmp_path):
+    images = {i: {"file_name": f"{i}.jpg"} for i in [2, 4]}
+    assert case_selections(tmp_path, images) == {}
+    table = tmp_path / "qualitative/cases.csv"
+    table.parent.mkdir()
+    header = "case_type,image_id,file_name,reason\n"
+    row = "fp_heavy,4,4.jpg,fp=8\n"
+    table.write_text(header + row + "negative_fp,4,4.jpg,fp=8\nfp_heavy,2,2.jpg,fp=1\n")
+    assert case_selections(tmp_path, images) == {"fp_heavy": [4, 2], "negative_fp": [4]}
+    for invalid in (row, "negative_fp,4,2.jpg\n", "low_iou_tp,8,8.jpg\n", "unknown,2,2.jpg\n"):
+        table.write_text(header + row + invalid)
+        with pytest.raises(ValueError):
+            case_selections(tmp_path, images)
+
+
+def test_case_upgrade_preserves_existing_urls_even_if_new_slug_is_taken():
+    core = {"all": "m · all", "fp": "m · FP"}
+    stamp = "2026-12-24-09-12-00-123456"
+    entry = {"model": "m", "run_id": "12345678-9abc", "run_name": stamp, "views": core}
+    new = {**entry, "split": "val", "views": {**core, "fp_heavy": "m · fp_heavy"}}
+    reserved = [*core.values(), "m · fp_heavy"]
+    allocated = allocate_views(new, entry, reserved, str.lower)
+    assert allocated == {**core, "fp_heavy": "m · fp_heavy · 12345678"}
+    previous = {**new, "views": allocated}
+    assert allocate_views(new, previous, reserved + list(allocated.values()), str.lower) == allocated
+    with pytest.raises(ValueError, match="Missing"):
+        allocate_views(entry, previous, reserved, str.lower)
+
+
+def test_review_split_is_bound_to_release_and_metric_conditions(tmp_path):
+    run = tmp_path / "2026-12-24-09-12-00-123456"
+    run.mkdir()
+    release = {
+        "profile": "full", "aliases": ["legacy"], "status": "verified", "uid": "uid",
+        "release_key": "full/people", "canonical_name": "people", "dataset_digest": "digest",
+        "split_digests": {"val": "val-digest", "test": "test-digest"},
+    }
+    item = {
+        "uid": "uid", "release_key": "full/people", "dataset_digest": "digest",
+        "split": "test", "split_digest": "test-digest",
+    }
+    write_json(run / "metrics.json", {
+        "counts": {"images": 2}, "conditions": {"dataset": "people", "split": "test"},
+        "fixed": {"conf": 0.25, "iou": 0.5},
+    })
+    record = {
+        "dataset": "people", "split": "test", "dataset_inputs": {"evaluation": item},
+        "metrics_sha256": sha256_file(run / "metrics.json"), "annotation_sha256": "ann",
+        "model": "detector", "role": "finetuned", "kind": "eval", "status": "completed",
+    }
+    write_json(run / "run.json", record)
+    assert not find_review_runs(tmp_path, "people", "ann", 2, release=release)
+    assert find_review_runs(tmp_path, "people", "ann", 2, release=release, split="test")
+    assert not matches_release(dict(record, split="val"), "people", release)
+    item["split_digest"] = "wrong"
+    assert not matches_release(record, "people", release)

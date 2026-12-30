@@ -18,7 +18,9 @@ ALLOWED_LOCAL_IMPORTS = {
     "app": {"common", "ground_truth", "results", "catalog"},
     "catalog": set(),
     "ground_truth": {"common"},
-    "results": {"common"},
+    "results": {"catalog", "common", "sync", "target"},
+    "sync": set(),
+    "target": {"catalog"},
     "common": set(),
 }
 
@@ -113,6 +115,8 @@ def test_mlflow_plugin_is_loaded_from_the_read_only_review_mount():
     ast.parse((plugin / "__init__.py").read_text())
     script = (plugin / package["fiftyone"]["script"]).read_text()
     assert "SAMPLES_GRID_ACTIONS" in script and "SAMPLES_VIEWER_ACTIONS" in script
+    assert "vision-lab-scores" in script
+    assert service["environment"]["REVIEW_SYNC_SECONDS"] == "${REVIEW_SYNC_SECONDS:-15}"
 
 
 def test_container_runs_app_from_mounted_folder():

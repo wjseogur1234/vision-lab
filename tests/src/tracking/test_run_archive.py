@@ -193,7 +193,7 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
     assert entry() == row
 
     monkeypatch.setenv("REVIEW_DATASET", "another")
-    assert not entry()["fiftyone_search"]
+    assert entry()["fiftyone_search"] == "model · best"
     monkeypatch.setenv("REVIEW_DATASET", "old-people")
     assert entry()["fiftyone_search"] == "model · best"
     (local / "matches.jsonl").unlink()
@@ -226,3 +226,24 @@ def test_sync_only_changes_legacy_workspace_tags(store):
     assert tags["local.run_dir"] == str(local)
     assert tags["run_dir"] == "custom/location" and tags["custom"] == previous
     assert _sync_workspace_tags(client, run, local, apply=True) == 0
+
+
+def test_review_projects_manifested_cases_and_rejects_modified_csv(store, tmp_path):
+    client, run, local, remote = store
+    table = local / "qualitative/cases.csv"
+    table.parent.mkdir()
+    table.write_text("case_type,image_id,file_name\ntp_sample,3,a.jpg\n")
+    archive.archive(client, run, local, apply=True, options={})
+    item = {
+        "kind": "eval", "finished": True, "invalid": False, "experiment_id": "1",
+        "local_id": "uid", "artifact_uri": run.info.artifact_uri,
+        "manifest": run.data.tags[archive.TAG],
+    }
+    root = tmp_path / "project"
+    projected = catalog.project_review_run(root, archive.STORE, MID, item)
+    assert (projected / "qualitative/cases.csv").samefile(remote / "qualitative/cases.csv")
+    assert not (projected / "log.txt").exists()
+    (remote / "qualitative/cases.csv").write_text("changed")
+    with pytest.raises(ValueError, match="해시"):
+        catalog.project_review_run(tmp_path / "broken", archive.STORE, MID, item)
+    assert not (tmp_path / "broken").exists()

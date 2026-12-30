@@ -135,3 +135,28 @@ def test_only_matching_runs_receive_links(monkeypatch):
     with pytest.raises(ValueError, match="MLflow Run"):
         sync_menu(*args)
     assert sent == [{"key": NOTE, "run_id": "mid", "value": tags[NOTE]}]
+
+
+@pytest.mark.parametrize("kind, prefix, coco", [
+    ("eval", "eval/val", "eval/val"), ("compare", "delta", "delta/coco"),
+])
+def test_toolbar_uses_only_current_run_fixed_metrics(kind, prefix, coco):
+    details = review_links._metrics([
+        {"key": f"{coco}/AP50-95", "value": 0.35},
+        {"key": f"{coco}/AP50", "value": float("nan")},
+        {"key": f"{prefix}/fixed/f1", "value": 0.75},
+        {"key": f"{prefix}/fixed/fp", "value": 0},
+        {"key": f"{prefix}/best/f1", "value": 0.95},
+        {"key": "eval/test/fixed/recall", "value": 0.9},
+    ], kind, "val")
+    assert details == {"map": 0.35, "f1": 0.75, "fp": 0}
+
+
+def test_case_menu_preserves_researcher_notes_and_only_lists_available_cases():
+    labels = menu("mix", {"fn_heavy": "model-fn-heavy", "negative_fp": "model-negative-fp"})
+    assert "미검출 다수" in labels and "배경 오검출" in labels and "오검출 다수" not in labels
+    assert "?view=model-negative-fp" in labels
+    old = HEADER + menu("mix", {"all": "model-all"}) + "\n\nlinks" + SEPARATOR + "\n\nKeep me"
+    result = with_menu(old, labels)
+    assert result.endswith("\n\nKeep me") and result.count("**FiftyOne**") == 1
+    assert with_menu(result, labels) == result
