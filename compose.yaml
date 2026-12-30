@@ -15,6 +15,10 @@ services:
       - .:/app
       - ./outputs/mlflow/artifacts:/app/outputs/mlflow/artifacts:ro
       - ${RAW_DATA_DIR:?.env 파일에 RAW_DATA_DIR을 적는다}:${RAW_DATA_DIR}:ro
+      - type: bind
+        source: ${BACKUP_DIR:-./outputs}
+        target: ${BACKUP_DIR:-/mnt/vision-lab-backups}
+        bind: {create_host_path: false}
     ipc: host
     stdin_open: true
     tty: true

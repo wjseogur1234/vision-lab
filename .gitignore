@@ -46,3 +46,6 @@ outputs/**/?*
 !outputs/workspace/detect/*/weights/best-epoch-*.pt.dvc
 mlruns/
 mlflow.db
+
+# 외부 백업 디렉터리와 해당 심볼릭 링크
+/backup
