@@ -481,7 +481,7 @@ outputs/
 동기화할 때 이전 경로와 일치하는 MLflow 태그만 새 경로로 바꾼다.
 실행 당시의 `run.json`과 파라미터는 보존한다.
 이관 명령은 이전 `runs`와 `data` 경로에 호환 링크를 남긴다.
-기존 파일과 충돌하면 중단한다. 과거 `inventory/`는 그대로 둔다.
+기존 파일과 충돌하면 중단한다. 현행 데이터는 [DVC 복구 절차](docs/wiki/specs/data/dvc-tracking.md#복구-순서)를 따른다.
 
 ```bash
 docker compose up -d --wait mlflow

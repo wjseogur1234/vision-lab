@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.1.3"
+version: "0.1.4"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "../data/registry/datasets.yaml", "../src/migrations/dataset_identity/restore_check.py", "wiki/records/datasets/dataset-migration-results.md"]
@@ -54,11 +54,33 @@ Git에는 `.dvc` 포인터를 올린다.
 
 ### 복구 순서
 
+현행 검증은 `outputs/inventory/`를 사용하지 않는다.
+[등록 근거](../../../../data/registry/validation.csv)에서 UID와 데이터 지문을 대조한다.
+프로젝트 루트의 `backup`은 외부 백업 폴더로 연결되는 심볼릭 링크다.
+`.env`의 `BACKUP_DIR`에 링크 대상의 절대 경로를 지정한다.
+`lab`은 같은 절대 경로에 이 폴더를 연결한다.
+링크 자체와 백업 파일은 Git에서 제외한다.
+`backup/current-20261230/`에 MLflow DB와 FiftyOne BSON을 보관한다.
+MLflow 아티팩트는 운영 저장소에 있다. DB 백업에 포함되지 않는다.
+`supplement/`에 데이터 복원용 보조 자료를 보관한다.
+혼합 2분할 폴더 2개와 메타데이터, 혼합 원본 링크, DVC 밖의 학습 YAML 11개가 들어 있다.
+이 폴더와 외부 원본, 주 DVC 캐시는 Git에 포함되지 않는다.
+
+다음 명령은 `data/interim/` 아래 빈 폴더에서 복원한 뒤 현행 파일과 대조한다.
+검증이 끝나면 임시 폴더를 제거한다.
+
+```bash
+docker compose run --rm lab python -m src.migrations.dataset_identity.restore_check backup/current-20261230/supplement
+```
+
+별도 작업 공간을 직접 복구하려면 다음 순서를 따른다.
+
+
 1. [등록 목록](../../../../data/registry/datasets.yaml)의 현행 포인터를 별도 작업 공간에 복원한다.
    이전 데이터 포인터는 현재 호환 링크와 충돌한다.
 2. `configs/data/*.yaml.dvc`에서 학습 설정을 복원한다.
    등록된 릴리스 13개는 모두 DVC 캐시에서 복원한다.
-   `snapshot_ref`는 이전 상태를 대조할 때 쓴다.
+   보조 자료의 `configs/data/`와 `data/processed/`를 같은 상대 경로에 복사한다. 심볼릭 링크는 그대로 보존한다.
    [보류한 폴더](../../records/datasets/dataset-migration-results.md#2-기존-이름을-유지한-혼합본)와 공유 이미지 원본도 준비한다.
 3. 원본 이미지와 [혼합 원본의 링크](#11-폴더-링크-처리-2026-12-07-확인)를 확인한다.
 4. 해당 작업 공간에서 다음 명령으로 등록된 링크를 확인한다.
@@ -201,7 +223,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 - [링크 도구](../../../../src/migrations/dataset_identity/links.py)는 등록된 경로를 처리한다.
   보류 중인 `detect-person-all`의 내부 링크는 별도로 복원한다.
   [복원 시험 코드](../../../../src/migrations/dataset_identity/restore_check.py)는
-  `outputs/inventory/trees/detect-person-all.json`의 `links`를 읽는다.
+  보조 자료의 `data/processed/full/detect-person-all/images/`에서 링크를 복사한다.
   `images/` 아래의 101·110 원본은 각각 `data/raw/`로 연결된다.
   `aihub110-frames`는 `../../aihub110-frames`를 거쳐 표준본을 읽는다.
 

@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.25.1"
+version: "0.25.2"
 tags: [wiki, log]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,12 @@ updated: 2026-12-30
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-30] schema | 현행 데이터 복원 경로 분리
+
+- 등록본 13개의 검증 근거를 `data/registry/validation.csv`로 옮겼다.
+- [복원 검증](specs/data/dvc-tracking.md#복구-순서)은 주 DVC 캐시와 외부 원본, 보조 자료를 사용한다.
+- 이전 이관용 `outputs/inventory/`는 현행 복원에 사용하지 않는다.
 
 ## [2026-12-30] schema | 가공본 7개와 학습 설정 6개 DVC 등록
 

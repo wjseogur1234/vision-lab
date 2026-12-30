@@ -6,11 +6,18 @@
 실행 위치는 프로젝트 루트다. 모든 Python 명령은 `lab`에서 실행한다.
 검수 DB 도구만 FiftyOne 서비스 이미지에서 실행한다.
 
-## 현재 상태 확인
+## 현행 복원
+
+[등록 근거](../../data/registry/validation.csv)와 [실행 색인](../../data/registry/run-inputs.csv)을 사용한다.
+[현행 복원 검증](../../docs/wiki/specs/data/dvc-tracking.md#복구-순서)은 주 DVC 캐시와 외부 원본, 보조 자료를 사용한다.
+`outputs/inventory/`는 폐기했다. 이전 이관 및 롤백 도구는 당시 백업이 있어야 실행할 수 있다.
+아래는 이관 당시의 절차와 경로다. 현행 운영 환경에서 실행하지 않는다.
+
+## 전환 당시 상태 확인
 
 [전환 결과와 대응표](../../docs/wiki/records/datasets/dataset-migration-results.md)에서 이전 이름과 현재 폴더를 찾는다.
 초기 `rename-plan.csv`에는 이후 제거한 표본과 통합한 사본도 나온다.
-정리 후의 검증 기록은 `outputs/inventory/` 아래에 있다.
+당시 검증 기록은 `outputs/inventory/` 아래에 있었다.
 
 | 확인할 대상 | 상대 경로 |
 |---|---|

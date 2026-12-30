@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "1.5.2"
+version: "1.5.3"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
@@ -16,7 +16,7 @@ sources:
   - ../src/tracking/provenance.py
   - ../src/utils/dataset_paths.py
 created: 2026-12-24
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # 데이터셋 식별·명명 및 실행 기록 연결 지침
@@ -271,7 +271,7 @@ aihub110-video008-frame000021,val
 4. 같은 직렬화 규칙으로 `["vision-lab-v1", images, annotations, splits]`를 해시해 dataset 값을 만든다. 각 변수에는 앞서 구한 해시 문자열을 넣는다. 생성 시각, 빌드 ID, 절대 경로, metadata.yaml 자체는 제외한다.
 5. 이 방식은 COCO 파일의 공백이나 순서 변경도 감지한다. 해시가 다르면 원인을 확인한다. 단순 재직렬화라면 기존 확정본을 유지하고 새 바이트를 같은 키에 덮어쓰지 않는다.
 6. DVC 추적본은 포인터 커밋 후 등록 목록에 복원 정보를 남긴다.
-   비추적본은 `snapshot_ref`와 외부 원본을 확인한다.
+   현행 등록본은 `data/registry/validation.csv`와 DVC 포인터를 확인한다. 보조 자료와 외부 원본도 준비한다.
    별도 작업 공간에 복원한 뒤 해시를 대조한다.
    [DVC 복구 범위](dvc-tracking.md#이름-변경-후-포인터-찾기)를 확인한다.
 
