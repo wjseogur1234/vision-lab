@@ -1,6 +1,6 @@
 ---
 type: glossary
-version: "0.2.1"
+version: "0.2.2"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
   - wiki/specs/evaluation/qualitative-evaluation.md
@@ -189,7 +189,7 @@ _피할 표현_ `-mini`와 `-640`을 통틀어 ‘축소본’
 **실행명 (Run Name)**\
 로컬 `run_name`은 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`다.
 작업 폴더명으로 이 값을 쓴다. MLflow는 시각 뒤에 모델 키를 붙인다.
-FiftyOne의 [저장 뷰](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 `eval-` 또는 `compare-` 뒤에 해당 실행의 시각을 붙인다.
+FiftyOne의 [저장 뷰](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 모델·체크포인트·판정으로 찾는다. 실행 시각과 MLflow 주소는 뷰 설명에서 확인한다.
 
 **실행 ID (Run ID)**\
 로컬 `run.json`의 `run_id`는 실행마다 부여한 UUID다.

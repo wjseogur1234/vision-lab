@@ -1,9 +1,11 @@
 ---
 type: spec
-version: "0.3.1"
+version: "0.4.0"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
+  - ../src/tracking/review_links.py
+  - wiki/specs/adr/adr-0015-fiftyone-saved-views.md
   - wiki/specs/tracking/experiment-classification-log-design.md
   - ../src/tracking/run_catalog.py
   - ../scripts/review/fiftyone/results.py
@@ -195,36 +197,47 @@ v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
 [검수 앱](../../../../scripts/review/fiftyone/results.py)은 일반 모드로 시작할 때 완료된 검증 결과를 연결한다.
 [전체 목록](../../../../scripts/review/fiftyone/catalog.py)은 `full/`의 실제 폴더만 탐색한다.
 호환 링크와 확인용 표본은 자동 등록에서 제외한다.
-화면의 `review-`는 검수, `eval-`은 평가, `compare-`는 비교 결과를 뜻한다.
+`review-`는 데이터 검수용이다. 평가와 비교는 모델명으로 찾는다.
 [폴더와 등록 이름](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)을 대조한다.
 [기본 서비스](../../../../compose.yaml)는 110 전용 v2의 라벨과 이미지를 연다.
 혼합 v2의 평가를 이 데이터셋에 연결하지 않는다.
 [실행 선택](../../../../README.md#데이터-버전과-모델-판정)은 `REVIEW_RUNS`로 제한할 수 있다.
 [실행 정보](../../../../src/eval/review_results.py)에서 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`를 읽는다.
 `run_name`은 실행 폴더명과 일치해야 한다. [MLflow 표시 이름](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)은 폴더명과 모델 키로 확인한다. 예전 시각 단독 형식과 날짜·모델 형식도 읽는다.
-가져온 시각은 이름에 쓰지 않는다.
-아래는 [RF-DETR-S 평가 A와 비교](../tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교)의 검색 예시다.
+> [!note] 갱신됨 (2026-12-29)
+> [ADR-0015](../adr/adr-0015-fiftyone-saved-views.md)에 따라 기존 시각 기반 이름을 바꿨다.
+> 이전 북마크는 MLflow에서 새 뷰를 열고 다시 저장한다.
+
+MLflow Run의 **Overview → Description → FiftyOne**에서 판정을 누른다.
+FiftyOne의 **Saved Views**에서는 [공통 검색어](../../../../src/tracking/run_identity.py)를 쓴다.
+[RF-DETR-S 평가 A와 비교](../tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교)의 예시는 다음과 같다.
 
 | 대상 | Saved View 예시 |
 |---|---|
-| 전체 평가 | `eval-2026-12-23-16-10-10-791060` |
-| 정검출 | `eval-2026-12-23-16-10-10-791060-tp` |
-| 오검출 | `eval-2026-12-23-16-10-10-791060-fp` |
-| 미검출 | `eval-2026-12-23-16-10-10-791060-fn` |
-| 개선 사례 | `compare-2026-12-23-16-41-22-333576-improved` |
-| 악화 사례 | `compare-2026-12-23-16-41-22-333576-degraded` |
+| 전체 평가 | `rfdetr-s · epoch50 · all` |
+| 정검출 | `rfdetr-s · epoch50 · TP` |
+| 오검출 | `rfdetr-s · epoch50 · FP` |
+| 미검출 | `rfdetr-s · epoch50 · FN` |
+| 개선 사례 | `rfdetr-s · epoch50 vs epoch100 · improved` |
+| 악화 사례 | `rfdetr-s · epoch50 vs epoch100 · degraded` |
 
-비교 뷰는 비교 실행의 시각을 쓴다. 순위가 있는 사례가 있는 쪽만 만든다.
-모델과 실험명은 뷰 설명에 남긴다. MLflow를 사용한 경우 Run ID도 표시한다.
-실험명을 바꾸기 전에 만든 뷰에는 이전 이름이 남을 수 있다.
-이때는 Run ID로 [현재 실험명](../tracking/ssot-spec.md#1-같은-실행인지-확인한다)을 확인한다.
+비교 순서는 A, B다. 순위가 있는 방향만 만든다.
+모델이 다르면 `yolo9-s best vs yolo9_p2-s best · improved`처럼 양쪽을 표시한다.
+이름이나 URL이 겹치면 같은 Run의 뷰 전체에 MLflow Run ID 앞 8자를 붙인다.
+계속 겹치면 12자, 전체 ID 순으로 늘린다. MLflow ID가 없으면 로컬 UUID를 쓴다.
+
+뷰 설명 위쪽에 현재 실험명, 실행 시각과 MLflow Run 주소를 표시한다.
+아래쪽에는 기존 설명과 이전 실험명이 남을 수 있다.
+[링크 생성 코드](../../../../src/tracking/review_links.py)는 확인된 뷰만 MLflow 설명에 반영한다.
+링크가 없으면 검수 앱 로그와 [검수 설정](../../../../README.md#데이터-버전과-모델-판정)을 확인한다.
+
 `train`, `val`, `review-pending-4`, `review-added-v1`, `review-votes-4plus`는 데이터 검수용 이름을 유지한다.
 
 - `dataset.info["evaluations"]["eval_<UUID 앞 8자>"]`에 전체 평가 UUID와 모델 ID, 실험명, 해시, 필드명과 뷰 이름을 기록한다.
 - `dataset.info["comparisons"][<비교 UUID>]`에 비교 실행 정보, 양쪽 평가 UUID와 모델 ID, 뷰 이름을 기록한다.
 - 예측 필드 `pred_<UUID 앞 8자>`와 미검출 필드 `eval_<UUID 앞 8자>_fn`을 재사용한다.
-- 이전 자동 뷰는 원본 실행과 조건이 일치할 때 이름을 바꾼다. 사용자가 편집한 조건이나 설명을 덮어쓰지 않는다.
-- 기존 뷰의 이름이나 URL 식별자가 충돌하면 가져오기를 중단한다. 다른 실행이 같은 UUID 접두사를 쓰는 경우에도 중단한다.
+- 기존 자동 뷰의 실행 ID 또는 조건을 대조해 이름을 바꾼다. 필터와 기존 설명은 보존한다.
+- 전체 ID를 붙여도 이름이 겹치거나 평가 필드의 UUID 접두사가 충돌하면 가져오기를 중단한다.
 - 완료된 평가가 없으면 결과 뷰를 만들지 않는다. 재평가나 데이터셋 재생성은 필요하지 않다.
 
 ### YOLO9-P2-S 검증 사례
