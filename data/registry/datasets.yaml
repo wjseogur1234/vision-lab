@@ -1,966 +1,1080 @@
 schema_version: 1
+
 releases:
-- identity:
+  - canonical_name: aihub101-person-s3-location-v1
+    status: verified
+    path: data/processed/full/aihub101-person-s3-location-v1
+    dataset_id: aihub101-person
+    configuration: s3-location
     profile: full
-    source: aihub101
-    target: person
-    release: 1
-    scale: ''
-    resolution: ''
-    variant: ''
-    split_tag: s3-location
-  dataset_id: aihub101-person
-  configuration: s3-location
-  canonical_name: aihub101-person-s3-location-v1
-  release_key: full/aihub101-person/s3-location/v1
-  profile: full
-  uid: ds-7b9ccba613ce4c3526722f6663f03ba4
-  status: verified
-  aliases:
-  - aihub101-ped
-  - person
-  path: data/processed/full/aihub101-person-s3-location-v1
-  dataset_digest: 7b9ccba613ce4c3526722f6663f03ba406ea2671cc2b96272422f917907c16df
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: 8d162c1c78a4dfe24f2c599750744991ef395cabfc0661b43b02852d9bfd4393
-    annotations: c25e0de1168e4b9aa484c9841468afbb40c205066d85d92766a9e130a68c967c
-    splits: 7bef89cceaf7f11b4898c08aaa34642b40291d8916a880c0900da740a715d924
-    dataset: 7b9ccba613ce4c3526722f6663f03ba406ea2671cc2b96272422f917907c16df
-  manifest_sha256: c6e6c884fd33790d3e66cddb67c711d31944e66cc7929c7606e281278c51c939
-  metadata_sha256: d5467707d89994078b1a4f44c4fd70cb0713e663e47b5f65ab2a62f8ece22afb
-  split_digests:
-    train: 2c53ea7a4f5ea71bd578d6adbd729f1057db83018b07a1fbe2aafbfc7d3bf9c2
-    val: ba41d8154898e667f3eb0d9a2446827102407c481317b92b1e1fd4d23f13b293
-    test: 6f8a5f447f79df3cf297d78187c088b4bee495397b4be8ff7dc0b9feea3dad40
-  dataset_hash: e0262ad50dda
-  hash_source: dvc-md5
-  pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
-  dvc_pointer: data/processed/full/aihub101-person-s3-location-v1.dvc
-  pointer_sha256: f5b798a679cef7416a2a6347c65d38b1a3c297d044c5df7b6db04d40df6655d7
-  pointer_md5: e0262ad50dda8afc254568a984e1a4da.dir
-  evidence_ref: data/registry/validation.csv
-  links: {}
-  fiftyone:
-    name: aihub101-person-s3-location-v1
-    previous_name: aihub101-ped
-    registration_id: 6b2ca715f4736bed46d6c92c
-  source_ids:
-  - aihub:101
-  classes:
-  - person
-  counts:
-    train: 60326
-    val: 12928
-    test: 12927
-  group_by: source
-  split_plan: configs/prep/splits/aihub101-ped-v2.splits.yaml
-  split_plan_sha256: b558f3ad6f6adca2405ecf29c49570fc437eaed5ac8b217a8e11d3c6b450b3dc
-  split_id: assignment-7bef89cceaf7f11b
-  ratios:
-    train: 0.7
-    val: 0.15
-    test: 0.15
-  group_counts:
-    camera.train: 50
-    location.train: 25
-    camera.val: 10
-    location.val: 6
-    camera.test: 10
-    location.test: 6
-  parent_ref: null
-  change_reason: 기존 분할과 원본 배정 보존
-  processing:
-    max_side: null
-    jpeg_quality: null
-    seed: 0
-  original_pointer: data/processed/full/aihub101-ped.dvc
-  original_pointer_sha256: 3e2dbf30b0baa7ee376a26754bf8ddba9562903775cf0d2a2a0b4202373511df
-  original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
-  alias_history:
-    person:
-      path: data/processed/full/person
-      dataset_digest: 7b9ccba613ce4c3526722f6663f03ba406ea2671cc2b96272422f917907c16df
-      manifest_sha256: c6e6c884fd33790d3e66cddb67c711d31944e66cc7929c7606e281278c51c939
-      metadata_sha256: 381e1c19ef36cc3343c447eeee07a4b67016f3f603c1211eed8c79c9300fe9d1
-      dvc_pointer: data/processed/full/person.dvc
-      pointer_sha256: 285fc5fc184ac5a36c01a04ec8bf95728ff0055113a8ea5360f86542145a3bef
-      pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
-      pointer_md5: 8798e784358558f262dd4c5c906efeb5.dir
-      dataset_hash: 8798e7843585
-      hash_source: dvc-md5
-      fiftyone:
-        name: aihub101-person-s3-location-v1-history-person
-        previous_name: person
-        registration_id: 6b2cac940c32f7fd3f77d209
-- identity:
+    release_key: full/aihub101-person/s3-location/v1
+    uid: ds-7b9ccba613ce4c3526722f6663f03ba4
+    aliases:
+      - aihub101-ped
+      - person
+
+    identity:
+      profile: full
+      source: aihub101
+      target: person
+      release: 1
+      scale: ""
+      resolution: ""
+      variant: ""
+      split_tag: s3-location
+
+    source_ids:
+      - aihub:101
+    classes:
+      - person
+    counts:
+      train: 60326
+      val: 12928
+      test: 12927
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.15
+      test: 0.15
+    group_counts:
+      camera.train: 50
+      location.train: 25
+      camera.val: 10
+      location.val: 6
+      camera.test: 10
+      location.test: 6
+    split_id: assignment-7bef89cceaf7f11b
+    split_plan: configs/prep/splits/aihub101-ped-v2.splits.yaml
+    split_plan_sha256: b558f3ad6f6adca2405ecf29c49570fc437eaed5ac8b217a8e11d3c6b450b3dc
+
+    parent_ref: null
+    change_reason: 기존 분할과 원본 배정 보존
+    processing:
+      max_side: null
+      jpeg_quality: null
+      seed: 0
+
+    fiftyone:
+      name: aihub101-person-s3-location-v1
+      previous_name: aihub101-ped
+      registration_id: 6b2ca715f4736bed46d6c92c
+    links: {}
+
+    dvc_pointer: data/processed/full/aihub101-person-s3-location-v1.dvc
+    pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
+    pointer_md5: e0262ad50dda8afc254568a984e1a4da.dir
+    pointer_sha256: f5b798a679cef7416a2a6347c65d38b1a3c297d044c5df7b6db04d40df6655d7
+    dataset_hash: e0262ad50dda
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: 7b9ccba613ce4c3526722f6663f03ba406ea2671cc2b96272422f917907c16df
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: 8d162c1c78a4dfe24f2c599750744991ef395cabfc0661b43b02852d9bfd4393
+      annotations: c25e0de1168e4b9aa484c9841468afbb40c205066d85d92766a9e130a68c967c
+      splits: 7bef89cceaf7f11b4898c08aaa34642b40291d8916a880c0900da740a715d924
+      dataset: 7b9ccba613ce4c3526722f6663f03ba406ea2671cc2b96272422f917907c16df
+    split_digests:
+      train: 2c53ea7a4f5ea71bd578d6adbd729f1057db83018b07a1fbe2aafbfc7d3bf9c2
+      val: ba41d8154898e667f3eb0d9a2446827102407c481317b92b1e1fd4d23f13b293
+      test: 6f8a5f447f79df3cf297d78187c088b4bee495397b4be8ff7dc0b9feea3dad40
+    manifest_sha256: c6e6c884fd33790d3e66cddb67c711d31944e66cc7929c7606e281278c51c939
+    metadata_sha256: d5467707d89994078b1a4f44c4fd70cb0713e663e47b5f65ab2a62f8ece22afb
+
+    original_pointer: data/processed/full/aihub101-ped.dvc
+    original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
+    original_pointer_sha256: 3e2dbf30b0baa7ee376a26754bf8ddba9562903775cf0d2a2a0b4202373511df
+    alias_history:
+      person:
+        path: data/processed/full/person
+        dataset_digest: 7b9ccba613ce4c3526722f6663f03ba406ea2671cc2b96272422f917907c16df
+        manifest_sha256: c6e6c884fd33790d3e66cddb67c711d31944e66cc7929c7606e281278c51c939
+        metadata_sha256: 381e1c19ef36cc3343c447eeee07a4b67016f3f603c1211eed8c79c9300fe9d1
+        dvc_pointer: data/processed/full/person.dvc
+        pointer_sha256: 285fc5fc184ac5a36c01a04ec8bf95728ff0055113a8ea5360f86542145a3bef
+        pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
+        pointer_md5: 8798e784358558f262dd4c5c906efeb5.dir
+        dataset_hash: 8798e7843585
+        hash_source: dvc-md5
+        fiftyone:
+          name: aihub101-person-s3-location-v1-history-person
+          previous_name: person
+          registration_id: 6b2cac940c32f7fd3f77d209
+
+  - canonical_name: aihub101-person-s2-location-v1
+    status: verified
+    path: data/processed/full/aihub101-person-s2-location-v1
+    dataset_id: aihub101-person
+    configuration: s2-location
     profile: full
-    source: aihub101
-    target: person
-    release: 1
-    scale: ''
-    resolution: ''
-    variant: ''
-    split_tag: s2-location
-  dataset_id: aihub101-person
-  configuration: s2-location
-  canonical_name: aihub101-person-s2-location-v1
-  release_key: full/aihub101-person/s2-location/v1
-  profile: full
-  uid: ds-f82f34731ebd897e8a1697e9890e2d41
-  status: verified
-  aliases:
-  - aihub101-ped-2split
-  - person-2split
-  path: data/processed/full/aihub101-person-s2-location-v1
-  dataset_digest: f82f34731ebd897e8a1697e9890e2d4145f1c878e70af81c1b2140d81b5d0517
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: 8d162c1c78a4dfe24f2c599750744991ef395cabfc0661b43b02852d9bfd4393
-    annotations: cd4f39dfd37c1e5e48a398c93015ac9d20e648b04c15517558cb0a2b95d78ec4
-    splits: 4b9ec6aefb6e9f9b716c7ccde91d0a9c79e7dba3ce06e6f17ef8f3be7988cb0e
-    dataset: f82f34731ebd897e8a1697e9890e2d4145f1c878e70af81c1b2140d81b5d0517
-  manifest_sha256: df21d52b2f3a9d0c83cbfd0f9da4889495f580e0de5e73eb7a1cb45b8647b65e
-  metadata_sha256: a00bb77f29b31bd3dee883119b9bf95698afedf89bd615a0a0e5c24e05a62a4d
-  split_digests:
-    train: 2c53ea7a4f5ea71bd578d6adbd729f1057db83018b07a1fbe2aafbfc7d3bf9c2
-    val: c1ac41ca253b620e562d96f436f3209e414cc1be2d9de3d4d20a41eeec8dac6d
-  dataset_hash: 9ef231721480
-  hash_source: dvc-md5
-  pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
-  dvc_pointer: data/processed/full/aihub101-person-s2-location-v1.dvc
-  pointer_sha256: 76ba372f2a37a40343c65788417c0ca9371529de95652d9f15eaf716a6c0f43a
-  pointer_md5: 9ef23172148078b842fdb92d37ab8259.dir
-  evidence_ref: data/registry/validation.csv
-  links: {}
-  fiftyone:
-    name: aihub101-person-s2-location-v1
-    previous_name: aihub101-ped-2split
-    registration_id: 6b2ca788b4361cbc96230f86
-  source_ids:
-  - aihub:101
-  classes:
-  - person
-  counts:
-    train: 60326
-    val: 25855
-  group_by: source
-  split_plan: configs/prep/splits/aihub101-ped-v2-2split.splits.yaml
-  split_plan_sha256: a9c48839a84264d65e4a8d6a5ad45014c39fa7c5f43ef5524f0eb58683ce62cb
-  split_id: assignment-4b9ec6aefb6e9f9b
-  ratios:
-    train: 0.7
-    val: 0.3
-  group_counts:
-    camera.train: 50
-    location.train: 25
-    camera.val: 20
-    location.val: 12
-  parent_ref: aihub101-ped
-  change_reason: 기존 분할과 원본 배정 보존
-  processing:
-    max_side: null
-    jpeg_quality: null
-    seed: 0
-  alias_history:
-    person-2split:
-      path: data/processed/full/person-2split
-      dataset_digest: f82f34731ebd897e8a1697e9890e2d4145f1c878e70af81c1b2140d81b5d0517
-      manifest_sha256: df21d52b2f3a9d0c83cbfd0f9da4889495f580e0de5e73eb7a1cb45b8647b65e
-      metadata_sha256: 664d07ff80fae50f7af53cb35307b202cdf621128e7b1347f8b2bf35e679bb01
-      dvc_pointer: null
-      pointer_sha256: null
-      pointer_commit: null
-      pointer_md5: null
-      dataset_hash: 8b8296106e56
-      hash_source: train-val-manifest
-      fiftyone:
-        name: aihub101-person-s2-location-v1-history-person
-        previous_name: person-2split
-        registration_id: 6b2cacdf0c32f7fd3f7d62c0
-- identity:
+    release_key: full/aihub101-person/s2-location/v1
+    uid: ds-f82f34731ebd897e8a1697e9890e2d41
+    aliases:
+      - aihub101-ped-2split
+      - person-2split
+
+    identity:
+      profile: full
+      source: aihub101
+      target: person
+      release: 1
+      scale: ""
+      resolution: ""
+      variant: ""
+      split_tag: s2-location
+
+    source_ids:
+      - aihub:101
+    classes:
+      - person
+    counts:
+      train: 60326
+      val: 25855
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.3
+    group_counts:
+      camera.train: 50
+      location.train: 25
+      camera.val: 20
+      location.val: 12
+    split_id: assignment-4b9ec6aefb6e9f9b
+    split_plan: configs/prep/splits/aihub101-ped-v2-2split.splits.yaml
+    split_plan_sha256: a9c48839a84264d65e4a8d6a5ad45014c39fa7c5f43ef5524f0eb58683ce62cb
+
+    parent_ref: aihub101-ped
+    change_reason: 기존 분할과 원본 배정 보존
+    processing:
+      max_side: null
+      jpeg_quality: null
+      seed: 0
+
+    fiftyone:
+      name: aihub101-person-s2-location-v1
+      previous_name: aihub101-ped-2split
+      registration_id: 6b2ca788b4361cbc96230f86
+    links: {}
+
+    dvc_pointer: data/processed/full/aihub101-person-s2-location-v1.dvc
+    pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
+    pointer_md5: 9ef23172148078b842fdb92d37ab8259.dir
+    pointer_sha256: 76ba372f2a37a40343c65788417c0ca9371529de95652d9f15eaf716a6c0f43a
+    dataset_hash: 9ef231721480
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: f82f34731ebd897e8a1697e9890e2d4145f1c878e70af81c1b2140d81b5d0517
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: 8d162c1c78a4dfe24f2c599750744991ef395cabfc0661b43b02852d9bfd4393
+      annotations: cd4f39dfd37c1e5e48a398c93015ac9d20e648b04c15517558cb0a2b95d78ec4
+      splits: 4b9ec6aefb6e9f9b716c7ccde91d0a9c79e7dba3ce06e6f17ef8f3be7988cb0e
+      dataset: f82f34731ebd897e8a1697e9890e2d4145f1c878e70af81c1b2140d81b5d0517
+    split_digests:
+      train: 2c53ea7a4f5ea71bd578d6adbd729f1057db83018b07a1fbe2aafbfc7d3bf9c2
+      val: c1ac41ca253b620e562d96f436f3209e414cc1be2d9de3d4d20a41eeec8dac6d
+    manifest_sha256: df21d52b2f3a9d0c83cbfd0f9da4889495f580e0de5e73eb7a1cb45b8647b65e
+    metadata_sha256: a00bb77f29b31bd3dee883119b9bf95698afedf89bd615a0a0e5c24e05a62a4d
+
+    alias_history:
+      person-2split:
+        path: data/processed/full/person-2split
+        dataset_digest: f82f34731ebd897e8a1697e9890e2d4145f1c878e70af81c1b2140d81b5d0517
+        manifest_sha256: df21d52b2f3a9d0c83cbfd0f9da4889495f580e0de5e73eb7a1cb45b8647b65e
+        metadata_sha256: 664d07ff80fae50f7af53cb35307b202cdf621128e7b1347f8b2bf35e679bb01
+        dvc_pointer: null
+        pointer_sha256: null
+        pointer_commit: null
+        pointer_md5: null
+        dataset_hash: 8b8296106e56
+        hash_source: train-val-manifest
+        fiftyone:
+          name: aihub101-person-s2-location-v1-history-person
+          previous_name: person-2split
+          registration_id: 6b2cacdf0c32f7fd3f7d62c0
+
+  - canonical_name: aihub110-person-100k-s3-v1
+    status: verified
+    path: data/processed/full/aihub110-person-100k-s3-v1
+    dataset_id: aihub110-person
+    configuration: 100k-s3
     profile: full
-    source: aihub110
-    target: person
-    release: 1
-    scale: 100k
-    resolution: ''
-    variant: ''
-    split_tag: s3
-  dataset_id: aihub110-person
-  configuration: 100k-s3
-  canonical_name: aihub110-person-100k-s3-v1
-  release_key: full/aihub110-person/100k-s3/v1
-  profile: full
-  uid: ds-b31b313daa584be65896a36e496c6b91
-  status: verified
-  aliases:
-  - detect-person-110-100k
-  path: data/processed/full/aihub110-person-100k-s3-v1
-  dataset_digest: b31b313daa584be65896a36e496c6b91f39dae821a28bf64714abf3faf3c3950
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: ef6271d6c0fc3fbea5988bb407888dfc640cbb6e89f65a9474af873399ba58d5
-    annotations: d8409652259d3666e353974bb674335ed2cc282a4a87000cf9d4ab00cd2961b9
-    splits: 108a5d81f797ec62cdb5820fed45701aa38e250f8365d77312f29fc83fce4a40
-    dataset: b31b313daa584be65896a36e496c6b91f39dae821a28bf64714abf3faf3c3950
-  manifest_sha256: 046a64538a44a23cd4636774eecd56e7309eeb68d3b6faf47e48318ff2aec41f
-  metadata_sha256: d38ca736ded5b640f7231968b9347341d0b66488cbaf5f3bc2007e5cd27df12b
-  split_digests:
-    train: fce00ef37e6edba29ddf4c5a6ccde68e665fc975dfc69fee7ba9a366f43403e2
-    val: 354b202abf0612ab3ce2055c2bfc956ec76329324678a4890f0fed26ad47cfef
-    test: 89f97b45fefbff8fa77a31df7deacb0fef18b35e41562f7decf167da9483d006
-  dataset_hash: 920fe46b2cd4
-  hash_source: dvc-md5
-  pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
-  dvc_pointer: data/processed/full/aihub110-person-100k-s3-v1.dvc
-  pointer_sha256: b175279560e586e78084feb328599428de2757b9f4b4d602a441bc60b843e43e
-  pointer_md5: 920fe46b2cd41168452264ede896e178.dir
-  evidence_ref: data/registry/validation.csv
-  links:
-    images/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터: ../../../../raw/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터
-    images/detect-person-110-100k-frames: ../../detect-person-110-100k-frames
-  fiftyone:
-    name: aihub110-person-100k-s3-v1
-    previous_name: detect-person-110-100k
-    registration_id: 6b2ca8270c32f7fd3f2399c4
-  source_ids:
-  - aihub:110
-  classes:
-  - person
-  counts:
-    train: 70000
-    val: 15000
-    test: 15000
-  group_by: source
-  split_plan: configs/prep/splits/detect-person-all.splits.yaml
-  split_plan_sha256: 12ea96177138d65774e9e66fb28029a993c002adf07389f753c67c2edaf34888
-  split_id: assignment-108a5d81f797ec62
-  ratios:
-    train: 0.7
-    val: 0.15
-    test: 0.15
-  group_counts:
-    capture.train: 162
-    video.train: 259
-    capture.val: 35
-    video.val: 56
-    capture.test: 35
-    video.test: 56
-  parent_ref: null
-  change_reason: 기존 분할과 원본 배정 보존
-  processing:
-    max_side: null
-    jpeg_quality: null
-    seed: 0
-- identity:
+    release_key: full/aihub110-person/100k-s3/v1
+    uid: ds-b31b313daa584be65896a36e496c6b91
+    aliases:
+      - detect-person-110-100k
+
+    identity:
+      profile: full
+      source: aihub110
+      target: person
+      release: 1
+      scale: 100k
+      resolution: ""
+      variant: ""
+      split_tag: s3
+
+    source_ids:
+      - aihub:110
+    classes:
+      - person
+    counts:
+      train: 70000
+      val: 15000
+      test: 15000
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.15
+      test: 0.15
+    group_counts:
+      capture.train: 162
+      video.train: 259
+      capture.val: 35
+      video.val: 56
+      capture.test: 35
+      video.test: 56
+    split_id: assignment-108a5d81f797ec62
+    split_plan: configs/prep/splits/detect-person-all.splits.yaml
+    split_plan_sha256: 12ea96177138d65774e9e66fb28029a993c002adf07389f753c67c2edaf34888
+
+    parent_ref: null
+    change_reason: 기존 분할과 원본 배정 보존
+    processing:
+      max_side: null
+      jpeg_quality: null
+      seed: 0
+
+    fiftyone:
+      name: aihub110-person-100k-s3-v1
+      previous_name: detect-person-110-100k
+      registration_id: 6b2ca8270c32f7fd3f2399c4
+    links:
+      images/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터: ../../../../raw/110.어린이_보호구역_내_어린이_도로보행_위험행동_영상_데이터
+      images/detect-person-110-100k-frames: ../../detect-person-110-100k-frames
+
+    dvc_pointer: data/processed/full/aihub110-person-100k-s3-v1.dvc
+    pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
+    pointer_md5: 920fe46b2cd41168452264ede896e178.dir
+    pointer_sha256: b175279560e586e78084feb328599428de2757b9f4b4d602a441bc60b843e43e
+    dataset_hash: 920fe46b2cd4
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: b31b313daa584be65896a36e496c6b91f39dae821a28bf64714abf3faf3c3950
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: ef6271d6c0fc3fbea5988bb407888dfc640cbb6e89f65a9474af873399ba58d5
+      annotations: d8409652259d3666e353974bb674335ed2cc282a4a87000cf9d4ab00cd2961b9
+      splits: 108a5d81f797ec62cdb5820fed45701aa38e250f8365d77312f29fc83fce4a40
+      dataset: b31b313daa584be65896a36e496c6b91f39dae821a28bf64714abf3faf3c3950
+    split_digests:
+      train: fce00ef37e6edba29ddf4c5a6ccde68e665fc975dfc69fee7ba9a366f43403e2
+      val: 354b202abf0612ab3ce2055c2bfc956ec76329324678a4890f0fed26ad47cfef
+      test: 89f97b45fefbff8fa77a31df7deacb0fef18b35e41562f7decf167da9483d006
+    manifest_sha256: 046a64538a44a23cd4636774eecd56e7309eeb68d3b6faf47e48318ff2aec41f
+    metadata_sha256: d38ca736ded5b640f7231968b9347341d0b66488cbaf5f3bc2007e5cd27df12b
+
+  - canonical_name: aihub110-person-100k-s2-v1
+    status: verified
+    path: data/processed/full/aihub110-person-100k-s2-v1
+    dataset_id: aihub110-person
+    configuration: 100k-s2
     profile: full
-    source: aihub110
-    target: person
-    release: 1
-    scale: 100k
-    resolution: ''
-    variant: ''
-    split_tag: s2
-  dataset_id: aihub110-person
-  configuration: 100k-s2
-  canonical_name: aihub110-person-100k-s2-v1
-  release_key: full/aihub110-person/100k-s2/v1
-  profile: full
-  uid: ds-05f8ff2e19a309c533f0f8833371196b
-  status: verified
-  aliases:
-  - detect-person-110-100k-2split
-  path: data/processed/full/aihub110-person-100k-s2-v1
-  dataset_digest: 05f8ff2e19a309c533f0f8833371196b1ff8c265e8a4b453256ee6970fea662a
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: ef6271d6c0fc3fbea5988bb407888dfc640cbb6e89f65a9474af873399ba58d5
-    annotations: d67e6e0aa7b2c0eef8a442646953ebb6973a6aebe1d3b4935c5967768e4b33c8
-    splits: fd0606d7cbc3deada0fc5a3f7973b3ce605251cb0b82c66ae3af929d3597f385
-    dataset: 05f8ff2e19a309c533f0f8833371196b1ff8c265e8a4b453256ee6970fea662a
-  manifest_sha256: c15fc4bd899fc31c876d2fb79cd48a0086852d9c214d56356d0a745464c0372b
-  metadata_sha256: 7f60495492ecce0dc11cce36b9c881beb77cd164e8765a8f0508b01822f8e69d
-  split_digests:
-    train: fce00ef37e6edba29ddf4c5a6ccde68e665fc975dfc69fee7ba9a366f43403e2
-    val: 32235ccf99b7091dd0553328b9ffe50974e9b363a44d771b5d77b5c32b3e538f
-  dataset_hash: 07e41f703d15
-  hash_source: dvc-md5
-  pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
-  dvc_pointer: data/processed/full/aihub110-person-100k-s2-v1.dvc
-  pointer_sha256: 615b1ead8855a07e3df3371a3e93a1a0604d4a16789343cf194ecb27f00217ef
-  pointer_md5: 07e41f703d158a1d768cf68dab727e38.dir
-  evidence_ref: data/registry/validation.csv
-  links:
-    images: ../detect-person-110-100k/images
-  fiftyone:
-    name: aihub110-person-100k-s2-v1
-    previous_name: detect-person-110-100k-2split
-    registration_id: 6b2ca7d3b4361cbc9628a03d
-  source_ids:
-  - aihub:110
-  classes:
-  - person
-  counts:
-    train: 70000
-    val: 30000
-  group_by: source
-  split_plan: configs/prep/splits/detect-person-all-2split.splits.yaml
-  split_plan_sha256: 814eabb39520e21b46ff0c3900be0d1b195cc6ef459c8dacdb33151a612032c0
-  split_id: assignment-fd0606d7cbc3dead
-  ratios:
-    train: 0.7
-    val: 0.3
-  group_counts:
-    capture.train: 162
-    video.train: 259
-    capture.val: 70
-    video.val: 112
-  parent_ref: detect-person-110-100k
-  change_reason: 기존 분할과 원본 배정 보존
-  processing:
-    max_side: null
-    jpeg_quality: null
-    seed: 0
-- identity:
+    release_key: full/aihub110-person/100k-s2/v1
+    uid: ds-05f8ff2e19a309c533f0f8833371196b
+    aliases:
+      - detect-person-110-100k-2split
+
+    identity:
+      profile: full
+      source: aihub110
+      target: person
+      release: 1
+      scale: 100k
+      resolution: ""
+      variant: ""
+      split_tag: s2
+
+    source_ids:
+      - aihub:110
+    classes:
+      - person
+    counts:
+      train: 70000
+      val: 30000
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.3
+    group_counts:
+      capture.train: 162
+      video.train: 259
+      capture.val: 70
+      video.val: 112
+    split_id: assignment-fd0606d7cbc3dead
+    split_plan: configs/prep/splits/detect-person-all-2split.splits.yaml
+    split_plan_sha256: 814eabb39520e21b46ff0c3900be0d1b195cc6ef459c8dacdb33151a612032c0
+
+    parent_ref: detect-person-110-100k
+    change_reason: 기존 분할과 원본 배정 보존
+    processing:
+      max_side: null
+      jpeg_quality: null
+      seed: 0
+
+    fiftyone:
+      name: aihub110-person-100k-s2-v1
+      previous_name: detect-person-110-100k-2split
+      registration_id: 6b2ca7d3b4361cbc9628a03d
+    links:
+      images: ../detect-person-110-100k/images
+
+    dvc_pointer: data/processed/full/aihub110-person-100k-s2-v1.dvc
+    pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
+    pointer_md5: 07e41f703d158a1d768cf68dab727e38.dir
+    pointer_sha256: 615b1ead8855a07e3df3371a3e93a1a0604d4a16789343cf194ecb27f00217ef
+    dataset_hash: 07e41f703d15
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: 05f8ff2e19a309c533f0f8833371196b1ff8c265e8a4b453256ee6970fea662a
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: ef6271d6c0fc3fbea5988bb407888dfc640cbb6e89f65a9474af873399ba58d5
+      annotations: d67e6e0aa7b2c0eef8a442646953ebb6973a6aebe1d3b4935c5967768e4b33c8
+      splits: fd0606d7cbc3deada0fc5a3f7973b3ce605251cb0b82c66ae3af929d3597f385
+      dataset: 05f8ff2e19a309c533f0f8833371196b1ff8c265e8a4b453256ee6970fea662a
+    split_digests:
+      train: fce00ef37e6edba29ddf4c5a6ccde68e665fc975dfc69fee7ba9a366f43403e2
+      val: 32235ccf99b7091dd0553328b9ffe50974e9b363a44d771b5d77b5c32b3e538f
+    manifest_sha256: c15fc4bd899fc31c876d2fb79cd48a0086852d9c214d56356d0a745464c0372b
+    metadata_sha256: 7f60495492ecce0dc11cce36b9c881beb77cd164e8765a8f0508b01822f8e69d
+
+  - canonical_name: aihub110-person-100k-long640-s3-v1
+    status: verified
+    path: data/processed/full/aihub110-person-100k-long640-s3-v1
+    dataset_id: aihub110-person
+    configuration: 100k-long640-s3
     profile: full
-    source: aihub110
-    target: person
-    release: 1
-    scale: 100k
-    resolution: long640
-    variant: ''
-    split_tag: s3
-  dataset_id: aihub110-person
-  configuration: 100k-long640-s3
-  canonical_name: aihub110-person-100k-long640-s3-v1
-  release_key: full/aihub110-person/100k-long640-s3/v1
-  profile: full
-  uid: ds-d75867b3be8f37e1c36b065e1617c8e2
-  status: verified
-  aliases:
-  - detect-person-110-100k-640
-  path: data/processed/full/aihub110-person-100k-long640-s3-v1
-  dataset_digest: d75867b3be8f37e1c36b065e1617c8e2d415cfe87095c8163f23ac364d44a982
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: a81be2492bcc51a7d1daceef988b434d3373102c2b0e0a3042c8910df752c918
-    annotations: 90a6e39283e9b3e197670e7ad3041034dd4a4ac93c343daacdf3f82dfade52a9
-    splits: 108a5d81f797ec62cdb5820fed45701aa38e250f8365d77312f29fc83fce4a40
-    dataset: d75867b3be8f37e1c36b065e1617c8e2d415cfe87095c8163f23ac364d44a982
-  manifest_sha256: 14965ecc5da962c146b8b2d5cf90cd0b37db723b74a00c3680ef95ffd3fbb606
-  metadata_sha256: 9b010e64f82440f027589f73980eb95be6edb77b5e5091c4d627e4f280340e3c
-  split_digests:
-    train: f211d5fe442077a5fbfa01a3170db489f5f576654fb562cfecd57b60416be296
-    val: 8187cce16bb7d00d18c3b284288728a45b8bcbbc414dc2c4d7b2655f266ee1ac
-    test: 70d8315a853be24385c875ecf785954fd07a288d085f9d17085e0c66e8637efa
-  dataset_hash: 12373bfab0b5
-  hash_source: dvc-md5
-  pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
-  dvc_pointer: data/processed/full/aihub110-person-100k-long640-s3-v1.dvc
-  pointer_sha256: 62b3820c904ac7eb7fe65c7bad18fb429d2df571104ee0e3e13c85271c7e536c
-  pointer_md5: 12373bfab0b53c5f915aa8f9b60d1f49.dir
-  evidence_ref: data/registry/validation.csv
-  links: {}
-  fiftyone:
-    name: aihub110-person-100k-long640-s3-v1
-    previous_name: detect-person-110-100k-640
-    registration_id: 6b2ca88c0c32f7fd3f2afc8e
-  source_ids:
-  - aihub:110
-  classes:
-  - person
-  counts:
-    train: 70000
-    val: 15000
-    test: 15000
-  group_by: source
-  split_plan: configs/prep/splits/detect-person-all.splits.yaml
-  split_plan_sha256: 12ea96177138d65774e9e66fb28029a993c002adf07389f753c67c2edaf34888
-  split_id: assignment-108a5d81f797ec62
-  ratios:
-    train: 0.7
-    val: 0.15
-    test: 0.15
-  group_counts:
-    capture.train: 162
-    video.train: 259
-    capture.val: 35
-    video.val: 56
-    capture.test: 35
-    video.test: 56
-  parent_ref: detect-person-110-100k
-  change_reason: 기존 분할과 원본 배정 보존
-  processing:
-    max_side: 640
-    jpeg_quality: 95
-    seed: 0
-  original_pointer: data/processed/full/detect-person-110-100k-640.dvc
-  original_pointer_sha256: c916ccbe0eb468b8ad9f356eb318db9bff594ee167bf39b8f0043a4707744bbe
-  original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
-- identity:
+    release_key: full/aihub110-person/100k-long640-s3/v1
+    uid: ds-d75867b3be8f37e1c36b065e1617c8e2
+    aliases:
+      - detect-person-110-100k-640
+
+    identity:
+      profile: full
+      source: aihub110
+      target: person
+      release: 1
+      scale: 100k
+      resolution: long640
+      variant: ""
+      split_tag: s3
+
+    source_ids:
+      - aihub:110
+    classes:
+      - person
+    counts:
+      train: 70000
+      val: 15000
+      test: 15000
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.15
+      test: 0.15
+    group_counts:
+      capture.train: 162
+      video.train: 259
+      capture.val: 35
+      video.val: 56
+      capture.test: 35
+      video.test: 56
+    split_id: assignment-108a5d81f797ec62
+    split_plan: configs/prep/splits/detect-person-all.splits.yaml
+    split_plan_sha256: 12ea96177138d65774e9e66fb28029a993c002adf07389f753c67c2edaf34888
+
+    parent_ref: detect-person-110-100k
+    change_reason: 기존 분할과 원본 배정 보존
+    processing:
+      max_side: 640
+      jpeg_quality: 95
+      seed: 0
+
+    fiftyone:
+      name: aihub110-person-100k-long640-s3-v1
+      previous_name: detect-person-110-100k-640
+      registration_id: 6b2ca88c0c32f7fd3f2afc8e
+    links: {}
+
+    dvc_pointer: data/processed/full/aihub110-person-100k-long640-s3-v1.dvc
+    pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
+    pointer_md5: 12373bfab0b53c5f915aa8f9b60d1f49.dir
+    pointer_sha256: 62b3820c904ac7eb7fe65c7bad18fb429d2df571104ee0e3e13c85271c7e536c
+    dataset_hash: 12373bfab0b5
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: d75867b3be8f37e1c36b065e1617c8e2d415cfe87095c8163f23ac364d44a982
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: a81be2492bcc51a7d1daceef988b434d3373102c2b0e0a3042c8910df752c918
+      annotations: 90a6e39283e9b3e197670e7ad3041034dd4a4ac93c343daacdf3f82dfade52a9
+      splits: 108a5d81f797ec62cdb5820fed45701aa38e250f8365d77312f29fc83fce4a40
+      dataset: d75867b3be8f37e1c36b065e1617c8e2d415cfe87095c8163f23ac364d44a982
+    split_digests:
+      train: f211d5fe442077a5fbfa01a3170db489f5f576654fb562cfecd57b60416be296
+      val: 8187cce16bb7d00d18c3b284288728a45b8bcbbc414dc2c4d7b2655f266ee1ac
+      test: 70d8315a853be24385c875ecf785954fd07a288d085f9d17085e0c66e8637efa
+    manifest_sha256: 14965ecc5da962c146b8b2d5cf90cd0b37db723b74a00c3680ef95ffd3fbb606
+    metadata_sha256: 9b010e64f82440f027589f73980eb95be6edb77b5e5091c4d627e4f280340e3c
+
+    original_pointer: data/processed/full/detect-person-110-100k-640.dvc
+    original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
+    original_pointer_sha256: c916ccbe0eb468b8ad9f356eb318db9bff594ee167bf39b8f0043a4707744bbe
+
+  - canonical_name: aihub110-person-100k-long640-s2-v1
+    status: verified
+    path: data/processed/full/aihub110-person-100k-long640-s2-v1
+    dataset_id: aihub110-person
+    configuration: 100k-long640-s2
     profile: full
-    source: aihub110
-    target: person
-    release: 1
-    scale: 100k
-    resolution: long640
-    variant: ''
-    split_tag: s2
-  dataset_id: aihub110-person
-  configuration: 100k-long640-s2
-  canonical_name: aihub110-person-100k-long640-s2-v1
-  release_key: full/aihub110-person/100k-long640-s2/v1
-  profile: full
-  uid: ds-45919c584c7a880d9fbf3c6e89063c2d
-  status: verified
-  aliases:
-  - detect-person-110-100k-640-2split
-  path: data/processed/full/aihub110-person-100k-long640-s2-v1
-  dataset_digest: 45919c584c7a880d9fbf3c6e89063c2d4cff3ec30c9196706e870f438710d924
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: a81be2492bcc51a7d1daceef988b434d3373102c2b0e0a3042c8910df752c918
-    annotations: 922118850fb5eee8c3c3d024147aa66a01dd0ec0864ec234bdd8581e386e115a
-    splits: fd0606d7cbc3deada0fc5a3f7973b3ce605251cb0b82c66ae3af929d3597f385
-    dataset: 45919c584c7a880d9fbf3c6e89063c2d4cff3ec30c9196706e870f438710d924
-  manifest_sha256: d215da37ccd928a761ca10cf51a228ff49b467f566e7ea953be65b7ceda9e1d8
-  metadata_sha256: edf16006577ef3adb7b617e2d281b60df94371e013073912170346b98b8654b6
-  split_digests:
-    train: f211d5fe442077a5fbfa01a3170db489f5f576654fb562cfecd57b60416be296
-    val: 1f1f075e7831cfd1569c7b848c871694619bb20e94b888caa7a245f7d952f1c1
-  dataset_hash: 538e2a65530b
-  hash_source: dvc-md5
-  pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
-  dvc_pointer: data/processed/full/aihub110-person-100k-long640-s2-v1.dvc
-  pointer_sha256: ecfe44107773d36672b65541189fba77953bb61e207f433760def57b7d3b8069
-  pointer_md5: 538e2a65530b632a29f3c0b1fe565c08.dir
-  evidence_ref: data/registry/validation.csv
-  links:
-    images: ../detect-person-110-100k-640/images
-  fiftyone:
-    name: aihub110-person-100k-long640-s2-v1
-    previous_name: detect-person-110-100k-640-2split
-    registration_id: 6b2ca8f10c32f7fd3f325f57
-  source_ids:
-  - aihub:110
-  classes:
-  - person
-  counts:
-    train: 70000
-    val: 30000
-  group_by: source
-  split_plan: configs/prep/splits/detect-person-all-2split.splits.yaml
-  split_plan_sha256: 814eabb39520e21b46ff0c3900be0d1b195cc6ef459c8dacdb33151a612032c0
-  split_id: assignment-fd0606d7cbc3dead
-  ratios:
-    train: 0.7
-    val: 0.3
-  group_counts:
-    capture.train: 162
-    video.train: 259
-    capture.val: 70
-    video.val: 112
-  parent_ref: detect-person-110-100k-640
-  change_reason: 기존 분할과 원본 배정 보존
-  processing:
-    max_side: 640
-    jpeg_quality: 95
-    seed: 0
-- identity:
+    release_key: full/aihub110-person/100k-long640-s2/v1
+    uid: ds-45919c584c7a880d9fbf3c6e89063c2d
+    aliases:
+      - detect-person-110-100k-640-2split
+
+    identity:
+      profile: full
+      source: aihub110
+      target: person
+      release: 1
+      scale: 100k
+      resolution: long640
+      variant: ""
+      split_tag: s2
+
+    source_ids:
+      - aihub:110
+    classes:
+      - person
+    counts:
+      train: 70000
+      val: 30000
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.3
+    group_counts:
+      capture.train: 162
+      video.train: 259
+      capture.val: 70
+      video.val: 112
+    split_id: assignment-fd0606d7cbc3dead
+    split_plan: configs/prep/splits/detect-person-all-2split.splits.yaml
+    split_plan_sha256: 814eabb39520e21b46ff0c3900be0d1b195cc6ef459c8dacdb33151a612032c0
+
+    parent_ref: detect-person-110-100k-640
+    change_reason: 기존 분할과 원본 배정 보존
+    processing:
+      max_side: 640
+      jpeg_quality: 95
+      seed: 0
+
+    fiftyone:
+      name: aihub110-person-100k-long640-s2-v1
+      previous_name: detect-person-110-100k-640-2split
+      registration_id: 6b2ca8f10c32f7fd3f325f57
+    links:
+      images: ../detect-person-110-100k-640/images
+
+    dvc_pointer: data/processed/full/aihub110-person-100k-long640-s2-v1.dvc
+    pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
+    pointer_md5: 538e2a65530b632a29f3c0b1fe565c08.dir
+    pointer_sha256: ecfe44107773d36672b65541189fba77953bb61e207f433760def57b7d3b8069
+    dataset_hash: 538e2a65530b
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: 45919c584c7a880d9fbf3c6e89063c2d4cff3ec30c9196706e870f438710d924
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: a81be2492bcc51a7d1daceef988b434d3373102c2b0e0a3042c8910df752c918
+      annotations: 922118850fb5eee8c3c3d024147aa66a01dd0ec0864ec234bdd8581e386e115a
+      splits: fd0606d7cbc3deada0fc5a3f7973b3ce605251cb0b82c66ae3af929d3597f385
+      dataset: 45919c584c7a880d9fbf3c6e89063c2d4cff3ec30c9196706e870f438710d924
+    split_digests:
+      train: f211d5fe442077a5fbfa01a3170db489f5f576654fb562cfecd57b60416be296
+      val: 1f1f075e7831cfd1569c7b848c871694619bb20e94b888caa7a245f7d952f1c1
+    manifest_sha256: d215da37ccd928a761ca10cf51a228ff49b467f566e7ea953be65b7ceda9e1d8
+    metadata_sha256: edf16006577ef3adb7b617e2d281b60df94371e013073912170346b98b8654b6
+
+  - canonical_name: aihub110-person-100k-long640-filtered-s2-v1
+    status: verified
+    path: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1
+    dataset_id: aihub110-person
+    configuration: 100k-long640-filtered-s2
     profile: full
-    source: aihub110
-    target: person
-    release: 1
-    scale: 100k
-    resolution: long640
-    variant: filtered
-    split_tag: s2
-  dataset_id: aihub110-person
-  configuration: 100k-long640-filtered-s2
-  canonical_name: aihub110-person-100k-long640-filtered-s2-v1
-  release_key: full/aihub110-person/100k-long640-filtered-s2/v1
-  profile: full
-  uid: ds-46c5692f09e55e7a507361295f2adb89
-  status: verified
-  aliases:
-  - detect-person-110-100k-640-2split-v2
-  path: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1
-  dataset_digest: 46c5692f09e55e7a507361295f2adb89b6872508dc36052f3ec4cd8e823031c7
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: 6a8331f06199cb782c80e9fb5454c636fd7dd65851c1b48b894fc4093693ac3a
-    annotations: 36dbe8d2f34eb69c8c288ea6773c2cb5c3697b56706e4adef9de6695f2fc1fc1
-    splits: 69db038bc7ffc4bf28a89c151ce658c30ae6120712b491c3ae6e3eebb0a003f0
-    dataset: 46c5692f09e55e7a507361295f2adb89b6872508dc36052f3ec4cd8e823031c7
-  manifest_sha256: 5f1f75495df28e8805e9c262a779385903ea9ea53d84a00155685ac89ae65fd3
-  metadata_sha256: 465f870b0ef3117ae558651b11a1c7e41e2609865f18a9d2250ca7d1b8124371
-  split_digests:
-    train: f211d5fe442077a5fbfa01a3170db489f5f576654fb562cfecd57b60416be296
-    val: 5c03a9cfebe1146acd053bd8928d8dd6446dbffab74237bfa0eeded6c0327173
-  dataset_hash: 89b7ba55db2f
-  hash_source: dvc-md5
-  pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
-  dvc_pointer: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1.dvc
-  pointer_sha256: ec9fb270834a1871ce1e447494f46cd48e2fd0fd81a4f18f622535628652bcd1
-  pointer_md5: 89b7ba55db2f4b118863aadd6f4b4e6b.dir
-  evidence_ref: data/registry/validation.csv
-  links:
-    images: ../detect-person-110-100k-640-2split/images
-  fiftyone:
-    name: aihub110-person-100k-long640-filtered-s2-v1
-    previous_name: detect-person-110-100k-640-2split-v2
-    registration_id: 6b2761b8cf24cdbb2bbeee5d
-  source_ids:
-  - aihub:110
-  classes:
-  - person
-  counts:
-    train: 70000
-    val: 27389
-  group_by: source
-  split_plan: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1/splits.yaml
-  split_plan_sha256: a1a87d2454177e0ce99f237ae72c99be8d7fcfa9bd5bd38b171e1068106d9c8e
-  split_id: assignment-69db038bc7ffc4bf
-  ratios:
-    train: 0.7
-    val: 0.3
-  group_counts:
-    capture.train: 162
-    video.train: 259
-    capture.val: 61
-    video.val: 102
-  parent_ref: detect-person-110-100k-640-2split
-  change_reason: 중복 촬영 묶음의 검증 이미지 2611장 제외
-  processing:
-    max_side: 640
-    jpeg_quality: 95
-    seed: 0
-  original_pointer: data/processed/full/detect-person-110-100k-640-2split-v2.dvc
-  original_pointer_sha256: 769a92a0de9962403a74076500498224c2a47ec23f483929b8fccac14fc06fcc
-  original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
-- identity:
+    release_key: full/aihub110-person/100k-long640-filtered-s2/v1
+    uid: ds-46c5692f09e55e7a507361295f2adb89
+    aliases:
+      - detect-person-110-100k-640-2split-v2
+
+    identity:
+      profile: full
+      source: aihub110
+      target: person
+      release: 1
+      scale: 100k
+      resolution: long640
+      variant: filtered
+      split_tag: s2
+
+    source_ids:
+      - aihub:110
+    classes:
+      - person
+    counts:
+      train: 70000
+      val: 27389
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.3
+    group_counts:
+      capture.train: 162
+      video.train: 259
+      capture.val: 61
+      video.val: 102
+    split_id: assignment-69db038bc7ffc4bf
+    split_plan: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1/splits.yaml
+    split_plan_sha256: a1a87d2454177e0ce99f237ae72c99be8d7fcfa9bd5bd38b171e1068106d9c8e
+
+    parent_ref: detect-person-110-100k-640-2split
+    change_reason: 중복 촬영 묶음의 검증 이미지 2611장 제외
+    processing:
+      max_side: 640
+      jpeg_quality: 95
+      seed: 0
+
+    fiftyone:
+      name: aihub110-person-100k-long640-filtered-s2-v1
+      previous_name: detect-person-110-100k-640-2split-v2
+      registration_id: 6b2761b8cf24cdbb2bbeee5d
+    links:
+      images: ../detect-person-110-100k-640-2split/images
+
+    dvc_pointer: data/processed/full/aihub110-person-100k-long640-filtered-s2-v1.dvc
+    pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
+    pointer_md5: 89b7ba55db2f4b118863aadd6f4b4e6b.dir
+    pointer_sha256: ec9fb270834a1871ce1e447494f46cd48e2fd0fd81a4f18f622535628652bcd1
+    dataset_hash: 89b7ba55db2f
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: 46c5692f09e55e7a507361295f2adb89b6872508dc36052f3ec4cd8e823031c7
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: 6a8331f06199cb782c80e9fb5454c636fd7dd65851c1b48b894fc4093693ac3a
+      annotations: 36dbe8d2f34eb69c8c288ea6773c2cb5c3697b56706e4adef9de6695f2fc1fc1
+      splits: 69db038bc7ffc4bf28a89c151ce658c30ae6120712b491c3ae6e3eebb0a003f0
+      dataset: 46c5692f09e55e7a507361295f2adb89b6872508dc36052f3ec4cd8e823031c7
+    split_digests:
+      train: f211d5fe442077a5fbfa01a3170db489f5f576654fb562cfecd57b60416be296
+      val: 5c03a9cfebe1146acd053bd8928d8dd6446dbffab74237bfa0eeded6c0327173
+    manifest_sha256: 5f1f75495df28e8805e9c262a779385903ea9ea53d84a00155685ac89ae65fd3
+    metadata_sha256: 465f870b0ef3117ae558651b11a1c7e41e2609865f18a9d2250ca7d1b8124371
+
+    original_pointer: data/processed/full/detect-person-110-100k-640-2split-v2.dvc
+    original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
+    original_pointer_sha256: 769a92a0de9962403a74076500498224c2a47ec23f483929b8fccac14fc06fcc
+
+  - canonical_name: aihub110-person-100k-long640-reviewed-s3-v1
+    status: verified
+    path: data/processed/full/aihub110-person-100k-long640-reviewed-s3-v1
+    dataset_id: aihub110-person
+    configuration: 100k-long640-reviewed-s3
     profile: full
-    source: aihub110
-    target: person
-    release: 1
-    scale: 100k
-    resolution: long640
-    variant: reviewed
-    split_tag: s3
-  dataset_id: aihub110-person
-  configuration: 100k-long640-reviewed-s3
-  canonical_name: aihub110-person-100k-long640-reviewed-s3-v1
-  release_key: full/aihub110-person/100k-long640-reviewed-s3/v1
-  profile: full
-  uid: ds-9f9cbbbeb0854eb434781d158b7bb9aa
-  status: verified
-  aliases:
-  - detect-person-110-100k-640-review-v1
-  path: data/processed/full/aihub110-person-100k-long640-reviewed-s3-v1
-  dataset_digest: 9f9cbbbeb0854eb434781d158b7bb9aa39b397cad9b5c3ae36891a6bec894a5e
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: a81be2492bcc51a7d1daceef988b434d3373102c2b0e0a3042c8910df752c918
-    annotations: 70b18cdd56fd63c4ae11c8c0077948e4167c533ecbc01b528a90f44355fbd338
-    splits: 108a5d81f797ec62cdb5820fed45701aa38e250f8365d77312f29fc83fce4a40
-    dataset: 9f9cbbbeb0854eb434781d158b7bb9aa39b397cad9b5c3ae36891a6bec894a5e
-  manifest_sha256: 14ac581a97efd5b6d922a3a9d5aa7a0c4c5b6b6e41567e3d594770fa130d3be5
-  metadata_sha256: fb85878b8c7877fc5b729fbe1fbd58e4cfea5019d04bd96cdbe787dce64043bd
-  split_digests:
-    train: 0a775a417b7f5a43c2a3cbfe652465b0f24ae93774c2be7ede58a98be1f301e3
-    val: 8187cce16bb7d00d18c3b284288728a45b8bcbbc414dc2c4d7b2655f266ee1ac
-    test: 70d8315a853be24385c875ecf785954fd07a288d085f9d17085e0c66e8637efa
-  dataset_hash: 45f496ac0354
-  hash_source: dvc-md5
-  pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
-  dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s3-v1.dvc
-  pointer_sha256: 7410f732c06459a718c20443c0f41f15ef5f32049b79a19f65c5ad071a74b290
-  pointer_md5: 45f496ac035477a4a5720b7026cd9684.dir
-  evidence_ref: data/registry/validation.csv
-  links:
-    images: ../detect-person-110-100k-640/images
-  fiftyone:
-    name: aihub110-person-100k-long640-reviewed-s3-v1
-    previous_name: detect-person-110-100k-640-review-v1
-    registration_id: 6b2caa150c32f7fd3f4832cd
-  source_ids:
-  - aihub:110
-  classes:
-  - person
-  counts:
-    train: 70000
-    val: 15000
-    test: 15000
-  group_by: source
-  split_plan: configs/prep/splits/detect-person-all.splits.yaml
-  split_plan_sha256: 12ea96177138d65774e9e66fb28029a993c002adf07389f753c67c2edaf34888
-  split_id: assignment-108a5d81f797ec62
-  ratios:
-    train: 0.7
-    val: 0.15
-    test: 0.15
-  group_counts:
-    capture.train: 162
-    video.train: 259
-    capture.val: 35
-    video.val: 56
-    capture.test: 35
-    video.test: 56
-  parent_ref: detect-person-110-100k-640
-  change_reason: 학습 박스 12개 추가, 0개 제거
-  processing:
-    max_side: 640
-    jpeg_quality: 95
-    seed: 0
-- identity:
+    release_key: full/aihub110-person/100k-long640-reviewed-s3/v1
+    uid: ds-9f9cbbbeb0854eb434781d158b7bb9aa
+    aliases:
+      - detect-person-110-100k-640-review-v1
+
+    identity:
+      profile: full
+      source: aihub110
+      target: person
+      release: 1
+      scale: 100k
+      resolution: long640
+      variant: reviewed
+      split_tag: s3
+
+    source_ids:
+      - aihub:110
+    classes:
+      - person
+    counts:
+      train: 70000
+      val: 15000
+      test: 15000
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.15
+      test: 0.15
+    group_counts:
+      capture.train: 162
+      video.train: 259
+      capture.val: 35
+      video.val: 56
+      capture.test: 35
+      video.test: 56
+    split_id: assignment-108a5d81f797ec62
+    split_plan: configs/prep/splits/detect-person-all.splits.yaml
+    split_plan_sha256: 12ea96177138d65774e9e66fb28029a993c002adf07389f753c67c2edaf34888
+
+    parent_ref: detect-person-110-100k-640
+    change_reason: 학습 박스 12개 추가, 0개 제거
+    processing:
+      max_side: 640
+      jpeg_quality: 95
+      seed: 0
+
+    fiftyone:
+      name: aihub110-person-100k-long640-reviewed-s3-v1
+      previous_name: detect-person-110-100k-640-review-v1
+      registration_id: 6b2caa150c32f7fd3f4832cd
+    links:
+      images: ../detect-person-110-100k-640/images
+
+    dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s3-v1.dvc
+    pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
+    pointer_md5: 45f496ac035477a4a5720b7026cd9684.dir
+    pointer_sha256: 7410f732c06459a718c20443c0f41f15ef5f32049b79a19f65c5ad071a74b290
+    dataset_hash: 45f496ac0354
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: 9f9cbbbeb0854eb434781d158b7bb9aa39b397cad9b5c3ae36891a6bec894a5e
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: a81be2492bcc51a7d1daceef988b434d3373102c2b0e0a3042c8910df752c918
+      annotations: 70b18cdd56fd63c4ae11c8c0077948e4167c533ecbc01b528a90f44355fbd338
+      splits: 108a5d81f797ec62cdb5820fed45701aa38e250f8365d77312f29fc83fce4a40
+      dataset: 9f9cbbbeb0854eb434781d158b7bb9aa39b397cad9b5c3ae36891a6bec894a5e
+    split_digests:
+      train: 0a775a417b7f5a43c2a3cbfe652465b0f24ae93774c2be7ede58a98be1f301e3
+      val: 8187cce16bb7d00d18c3b284288728a45b8bcbbc414dc2c4d7b2655f266ee1ac
+      test: 70d8315a853be24385c875ecf785954fd07a288d085f9d17085e0c66e8637efa
+    manifest_sha256: 14ac581a97efd5b6d922a3a9d5aa7a0c4c5b6b6e41567e3d594770fa130d3be5
+    metadata_sha256: fb85878b8c7877fc5b729fbe1fbd58e4cfea5019d04bd96cdbe787dce64043bd
+
+  - canonical_name: aihub110-person-100k-long640-reviewed-s2-v1
+    status: verified
+    path: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v1
+    dataset_id: aihub110-person
+    configuration: 100k-long640-reviewed-s2
     profile: full
-    source: aihub110
-    target: person
-    release: 1
-    scale: 100k
-    resolution: long640
-    variant: reviewed
-    split_tag: s2
-  dataset_id: aihub110-person
-  configuration: 100k-long640-reviewed-s2
-  canonical_name: aihub110-person-100k-long640-reviewed-s2-v1
-  release_key: full/aihub110-person/100k-long640-reviewed-s2/v1
-  profile: full
-  uid: ds-d9d562e8d1336be83aa8d503dc4babf6
-  status: verified
-  aliases:
-  - detect-person-110-100k-640-review-v1-2split
-  path: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v1
-  dataset_digest: d9d562e8d1336be83aa8d503dc4babf606f7c55743a4e0bfde289c911c3a866d
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: a81be2492bcc51a7d1daceef988b434d3373102c2b0e0a3042c8910df752c918
-    annotations: 5a186f41efc853dfd027473f2ae5a1ffaa1f8b2fa7f6fe4445ff6d52af27f070
-    splits: fd0606d7cbc3deada0fc5a3f7973b3ce605251cb0b82c66ae3af929d3597f385
-    dataset: d9d562e8d1336be83aa8d503dc4babf606f7c55743a4e0bfde289c911c3a866d
-  manifest_sha256: 0ea590b2af088654496e27f2d6590cf3c66c63db53c325d44886c2194aa3a720
-  metadata_sha256: d522e53fb8c7bcf0b85adfb429bdeb80c3b468ad568e1dcb11d829f1bc9c1ee6
-  split_digests:
-    train: 0a775a417b7f5a43c2a3cbfe652465b0f24ae93774c2be7ede58a98be1f301e3
-    val: 1f1f075e7831cfd1569c7b848c871694619bb20e94b888caa7a245f7d952f1c1
-  dataset_hash: ff409d098490
-  hash_source: dvc-md5
-  pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
-  dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v1.dvc
-  pointer_sha256: 75a3280e9d8ba3b7006bb6503aad0155d4f34cad2963364da7ad291a152c24ad
-  pointer_md5: ff409d098490697d905c187233ef5b4f.dir
-  evidence_ref: data/registry/validation.csv
-  links:
-    images: ../detect-person-110-100k-640-review-v1/images
-  fiftyone:
-    name: aihub110-person-100k-long640-reviewed-s2-v1
-    previous_name: detect-person-110-100k-640-review-v1-2split
-    registration_id: 6b2caa760c32f7fd3f4f95a2
-  source_ids:
-  - aihub:110
-  classes:
-  - person
-  counts:
-    train: 70000
-    val: 30000
-  group_by: source
-  split_plan: configs/prep/splits/detect-person-all-2split.splits.yaml
-  split_plan_sha256: 814eabb39520e21b46ff0c3900be0d1b195cc6ef459c8dacdb33151a612032c0
-  split_id: assignment-fd0606d7cbc3dead
-  ratios:
-    train: 0.7
-    val: 0.3
-  group_counts:
-    capture.train: 162
-    video.train: 259
-    capture.val: 70
-    video.val: 112
-  parent_ref: detect-person-110-100k-640-review-v1
-  change_reason: 학습 박스 12개 추가, 0개 제거
-  processing:
-    max_side: 640
-    jpeg_quality: 95
-    seed: 0
-- identity:
+    release_key: full/aihub110-person/100k-long640-reviewed-s2/v1
+    uid: ds-d9d562e8d1336be83aa8d503dc4babf6
+    aliases:
+      - detect-person-110-100k-640-review-v1-2split
+
+    identity:
+      profile: full
+      source: aihub110
+      target: person
+      release: 1
+      scale: 100k
+      resolution: long640
+      variant: reviewed
+      split_tag: s2
+
+    source_ids:
+      - aihub:110
+    classes:
+      - person
+    counts:
+      train: 70000
+      val: 30000
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.3
+    group_counts:
+      capture.train: 162
+      video.train: 259
+      capture.val: 70
+      video.val: 112
+    split_id: assignment-fd0606d7cbc3dead
+    split_plan: configs/prep/splits/detect-person-all-2split.splits.yaml
+    split_plan_sha256: 814eabb39520e21b46ff0c3900be0d1b195cc6ef459c8dacdb33151a612032c0
+
+    parent_ref: detect-person-110-100k-640-review-v1
+    change_reason: 학습 박스 12개 추가, 0개 제거
+    processing:
+      max_side: 640
+      jpeg_quality: 95
+      seed: 0
+
+    fiftyone:
+      name: aihub110-person-100k-long640-reviewed-s2-v1
+      previous_name: detect-person-110-100k-640-review-v1-2split
+      registration_id: 6b2caa760c32f7fd3f4f95a2
+    links:
+      images: ../detect-person-110-100k-640-review-v1/images
+
+    dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v1.dvc
+    pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
+    pointer_md5: ff409d098490697d905c187233ef5b4f.dir
+    pointer_sha256: 75a3280e9d8ba3b7006bb6503aad0155d4f34cad2963364da7ad291a152c24ad
+    dataset_hash: ff409d098490
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: d9d562e8d1336be83aa8d503dc4babf606f7c55743a4e0bfde289c911c3a866d
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: a81be2492bcc51a7d1daceef988b434d3373102c2b0e0a3042c8910df752c918
+      annotations: 5a186f41efc853dfd027473f2ae5a1ffaa1f8b2fa7f6fe4445ff6d52af27f070
+      splits: fd0606d7cbc3deada0fc5a3f7973b3ce605251cb0b82c66ae3af929d3597f385
+      dataset: d9d562e8d1336be83aa8d503dc4babf606f7c55743a4e0bfde289c911c3a866d
+    split_digests:
+      train: 0a775a417b7f5a43c2a3cbfe652465b0f24ae93774c2be7ede58a98be1f301e3
+      val: 1f1f075e7831cfd1569c7b848c871694619bb20e94b888caa7a245f7d952f1c1
+    manifest_sha256: 0ea590b2af088654496e27f2d6590cf3c66c63db53c325d44886c2194aa3a720
+    metadata_sha256: d522e53fb8c7bcf0b85adfb429bdeb80c3b468ad568e1dcb11d829f1bc9c1ee6
+
+  - canonical_name: aihub110-person-100k-long640-reviewed-s2-v2
+    status: verified
+    path: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2
+    dataset_id: aihub110-person
+    configuration: 100k-long640-reviewed-s2
     profile: full
-    source: aihub110
-    target: person
-    release: 2
-    scale: 100k
-    resolution: long640
-    variant: reviewed
-    split_tag: s2
-  dataset_id: aihub110-person
-  configuration: 100k-long640-reviewed-s2
-  canonical_name: aihub110-person-100k-long640-reviewed-s2-v2
-  release_key: full/aihub110-person/100k-long640-reviewed-s2/v2
-  profile: full
-  uid: ds-9fe137d864aaf48aac5c6a4f581ce1e3
-  status: verified
-  aliases:
-  - detect-person-110-100k-640-2split-v3
-  path: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2
-  dataset_digest: 9fe137d864aaf48aac5c6a4f581ce1e35a734407392aaf4397308d3032755252
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: 6a8331f06199cb782c80e9fb5454c636fd7dd65851c1b48b894fc4093693ac3a
-    annotations: 2bc104cd8ece4c050934909586fe7a26bef2355397898dc0e135ed3ddd52c496
-    splits: 69db038bc7ffc4bf28a89c151ce658c30ae6120712b491c3ae6e3eebb0a003f0
-    dataset: 9fe137d864aaf48aac5c6a4f581ce1e35a734407392aaf4397308d3032755252
-  manifest_sha256: e79c88e06b8fe83ca75672a9acb64217e5827b4213ea234e4f23cec1ee8b60e3
-  metadata_sha256: 87246b77cf362cf249884488788e493fd6e7a3381a47364ee5d56b98e993c346
-  split_digests:
-    train: 9043dd3c12723998b0c51d7662a5512bdcac60ca96355e1f2d6b938cc142d3ea
-    val: 5c03a9cfebe1146acd053bd8928d8dd6446dbffab74237bfa0eeded6c0327173
-  dataset_hash: cd0c1eb109cd
-  hash_source: dvc-md5
-  pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
-  dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2.dvc
-  pointer_sha256: 003ee98b6acfe9c75f3785e8c56f8d57d7de043578331f58c58d3ae586f99c58
-  pointer_md5: cd0c1eb109cd69b4d11ecf40426cd4de.dir
-  evidence_ref: data/registry/validation.csv
-  links:
-    images: ../detect-person-110-100k-640-2split-v2/images
-  fiftyone:
-    name: aihub110-person-100k-long640-reviewed-s2-v2
-    previous_name: detect-person-110-100k-640-2split-v3
-    registration_id: 6b29ed3a3c0d19e2f4f4e38e
-  source_ids:
-  - aihub:110
-  classes:
-  - person
-  counts:
-    train: 70000
-    val: 27389
-  group_by: source
-  split_plan: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2/splits.yaml
-  split_plan_sha256: b012a07514c35a214defa786130fa0d3d773ffe159bc37406b90e752bb816c94
-  split_id: assignment-69db038bc7ffc4bf
-  ratios:
-    train: 0.7
-    val: 0.3
-  group_counts:
-    capture.train: 162
-    video.train: 259
-    capture.val: 61
-    video.val: 102
-  parent_ref: detect-person-110-100k-640-2split-v2
-  change_reason: 학습 박스 12개 추가, 1개 제거. 검증 제외 2,611장 유지
-  processing:
-    max_side: 640
-    jpeg_quality: 95
-    seed: 0
-  previous_key: full/aihub110-person/100k-long640-reviewed-s2/v1
-  original_pointer: data/processed/full/detect-person-110-100k-640-2split-v3.dvc
-  original_pointer_sha256: 729523cd14b4f2aec21088563ef8f359bc3cb9ec8355b12d2cac94f461580203
-  original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
-- identity:
+    release_key: full/aihub110-person/100k-long640-reviewed-s2/v2
+    uid: ds-9fe137d864aaf48aac5c6a4f581ce1e3
+    aliases:
+      - detect-person-110-100k-640-2split-v3
+
+    identity:
+      profile: full
+      source: aihub110
+      target: person
+      release: 2
+      scale: 100k
+      resolution: long640
+      variant: reviewed
+      split_tag: s2
+
+    source_ids:
+      - aihub:110
+    classes:
+      - person
+    counts:
+      train: 70000
+      val: 27389
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.3
+    group_counts:
+      capture.train: 162
+      video.train: 259
+      capture.val: 61
+      video.val: 102
+    split_id: assignment-69db038bc7ffc4bf
+    split_plan: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2/splits.yaml
+    split_plan_sha256: b012a07514c35a214defa786130fa0d3d773ffe159bc37406b90e752bb816c94
+
+    parent_ref: detect-person-110-100k-640-2split-v2
+    change_reason: 학습 박스 12개 추가, 1개 제거. 검증 제외 2,611장 유지
+    processing:
+      max_side: 640
+      jpeg_quality: 95
+      seed: 0
+
+    fiftyone:
+      name: aihub110-person-100k-long640-reviewed-s2-v2
+      previous_name: detect-person-110-100k-640-2split-v3
+      registration_id: 6b29ed3a3c0d19e2f4f4e38e
+    links:
+      images: ../detect-person-110-100k-640-2split-v2/images
+
+    dvc_pointer: data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2.dvc
+    pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
+    pointer_md5: cd0c1eb109cd69b4d11ecf40426cd4de.dir
+    pointer_sha256: 003ee98b6acfe9c75f3785e8c56f8d57d7de043578331f58c58d3ae586f99c58
+    dataset_hash: cd0c1eb109cd
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: 9fe137d864aaf48aac5c6a4f581ce1e35a734407392aaf4397308d3032755252
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: 6a8331f06199cb782c80e9fb5454c636fd7dd65851c1b48b894fc4093693ac3a
+      annotations: 2bc104cd8ece4c050934909586fe7a26bef2355397898dc0e135ed3ddd52c496
+      splits: 69db038bc7ffc4bf28a89c151ce658c30ae6120712b491c3ae6e3eebb0a003f0
+      dataset: 9fe137d864aaf48aac5c6a4f581ce1e35a734407392aaf4397308d3032755252
+    split_digests:
+      train: 9043dd3c12723998b0c51d7662a5512bdcac60ca96355e1f2d6b938cc142d3ea
+      val: 5c03a9cfebe1146acd053bd8928d8dd6446dbffab74237bfa0eeded6c0327173
+    manifest_sha256: e79c88e06b8fe83ca75672a9acb64217e5827b4213ea234e4f23cec1ee8b60e3
+    metadata_sha256: 87246b77cf362cf249884488788e493fd6e7a3381a47364ee5d56b98e993c346
+
+    previous_key: full/aihub110-person/100k-long640-reviewed-s2/v1
+    original_pointer: data/processed/full/detect-person-110-100k-640-2split-v3.dvc
+    original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
+    original_pointer_sha256: 729523cd14b4f2aec21088563ef8f359bc3cb9ec8355b12d2cac94f461580203
+
+  - canonical_name: multisource-person-long640-filtered-s2-v1
+    status: verified
+    path: data/processed/full/multisource-person-long640-filtered-s2-v1
+    dataset_id: multisource-person
+    configuration: long640-filtered-s2
     profile: full
-    source: multisource
-    target: person
-    release: 1
-    scale: ''
-    resolution: long640
-    variant: filtered
-    split_tag: s2
-  dataset_id: multisource-person
-  configuration: long640-filtered-s2
-  canonical_name: multisource-person-long640-filtered-s2-v1
-  release_key: full/multisource-person/long640-filtered-s2/v1
-  profile: full
-  uid: ds-5b72b66abac62d9ee2c305293c00a589
-  status: verified
-  aliases:
-  - detect-person-all-640-2split-v2
-  path: data/processed/full/multisource-person-long640-filtered-s2-v1
-  dataset_digest: 5b72b66abac62d9ee2c305293c00a58993645c4570d9cec9d77cf37df2c8df21
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: 9d83975e3739b9dc21e8394480498ea99b55abeca59fc6aa9d27cc5873397c5d
-    annotations: 5311544314dd17ad0fdcbf87d9b733ff6894bce72cdf0a65467fd9e85b6007b2
-    splits: 39ec37d00f2d540e297b63f81d2ffa55cd562e093f0d8d5c994eda1eb4e0eca9
-    dataset: 5b72b66abac62d9ee2c305293c00a58993645c4570d9cec9d77cf37df2c8df21
-  manifest_sha256: 9bfbf4126bde44e8a60012801bf50177ca62bce6aec97bd2dc871297e241357f
-  metadata_sha256: dbc7f9fba8ef8ecaa09ac4b309585ba94009789abb4678ecb673c0eb153af38b
-  split_digests:
-    train: b399e23f2cc43a3163772c9e1bfab5787304442b35fa7cbe0257e8965c753b23
-    val: 8400ed240f725900a31f502c54e97d84edf8ae747e840b3f0a3f44e19d1e4f59
-  dataset_hash: c7cd16ea6711
-  hash_source: dvc-md5
-  pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
-  dvc_pointer: data/processed/full/multisource-person-long640-filtered-s2-v1.dvc
-  pointer_sha256: 47ab025e34eaf91620b29db120c9c7159b957cab8b38c2824a7c8b85c8b4f60c
-  pointer_md5: c7cd16ea6711180b8a44247a77df396e.dir
-  evidence_ref: data/registry/validation.csv
-  links:
-    images: ../detect-person-all-640-2split/images
-  fiftyone:
-    name: multisource-person-long640-filtered-s2-v1
-    previous_name: detect-person-all-640-2split-v2
-    registration_id: 6b2cac3c0c32f7fd3f7144d2
-  source_ids:
-  - aihub:101
-  - aihub:110
-  classes:
-  - person
-  counts:
-    train: 70169
-    val: 29730
-  group_by: source
-  split_plan: data/processed/full/multisource-person-long640-filtered-s2-v1/splits.yaml
-  split_plan_sha256: c3272ee7bbd55d445365bb9c1dab464792d311fc159ffc430c9a8d5551a49ea4
-  split_id: assignment-39ec37d00f2d540e
-  ratios:
-    train: 0.7
-    val: 0.3
-  group_counts:
-    camera.train: 43
-    location.train: 23
-    capture.train: 162
-    video.train: 259
-    camera.val: 27
-    location.val: 14
-    capture.val: 61
-    video.val: 102
-  parent_ref: detect-person-all-640-2split
-  change_reason: 중복 촬영 묶음의 검증 이미지 380장 제외
-  processing:
-    max_side: 640
-    jpeg_quality: 95
-    seed: 0
-  original_pointer: data/processed/full/detect-person-all-640-2split-v2.dvc
-  original_pointer_sha256: 7b644c1916c387cb5ee340882d31eb261ff3c104776ca5530c9a5903bf2b82fa
-  original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
-- identity:
+    release_key: full/multisource-person/long640-filtered-s2/v1
+    uid: ds-5b72b66abac62d9ee2c305293c00a589
+    aliases:
+      - detect-person-all-640-2split-v2
+
+    identity:
+      profile: full
+      source: multisource
+      target: person
+      release: 1
+      scale: ""
+      resolution: long640
+      variant: filtered
+      split_tag: s2
+
+    source_ids:
+      - aihub:101
+      - aihub:110
+    classes:
+      - person
+    counts:
+      train: 70169
+      val: 29730
+
+    group_by: source
+    ratios:
+      train: 0.7
+      val: 0.3
+    group_counts:
+      camera.train: 43
+      location.train: 23
+      capture.train: 162
+      video.train: 259
+      camera.val: 27
+      location.val: 14
+      capture.val: 61
+      video.val: 102
+    split_id: assignment-39ec37d00f2d540e
+    split_plan: data/processed/full/multisource-person-long640-filtered-s2-v1/splits.yaml
+    split_plan_sha256: c3272ee7bbd55d445365bb9c1dab464792d311fc159ffc430c9a8d5551a49ea4
+
+    parent_ref: detect-person-all-640-2split
+    change_reason: 중복 촬영 묶음의 검증 이미지 380장 제외
+    processing:
+      max_side: 640
+      jpeg_quality: 95
+      seed: 0
+
+    fiftyone:
+      name: multisource-person-long640-filtered-s2-v1
+      previous_name: detect-person-all-640-2split-v2
+      registration_id: 6b2cac3c0c32f7fd3f7144d2
+    links:
+      images: ../detect-person-all-640-2split/images
+
+    dvc_pointer: data/processed/full/multisource-person-long640-filtered-s2-v1.dvc
+    pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
+    pointer_md5: c7cd16ea6711180b8a44247a77df396e.dir
+    pointer_sha256: 47ab025e34eaf91620b29db120c9c7159b957cab8b38c2824a7c8b85c8b4f60c
+    dataset_hash: c7cd16ea6711
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: 5b72b66abac62d9ee2c305293c00a58993645c4570d9cec9d77cf37df2c8df21
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: 9d83975e3739b9dc21e8394480498ea99b55abeca59fc6aa9d27cc5873397c5d
+      annotations: 5311544314dd17ad0fdcbf87d9b733ff6894bce72cdf0a65467fd9e85b6007b2
+      splits: 39ec37d00f2d540e297b63f81d2ffa55cd562e093f0d8d5c994eda1eb4e0eca9
+      dataset: 5b72b66abac62d9ee2c305293c00a58993645c4570d9cec9d77cf37df2c8df21
+    split_digests:
+      train: b399e23f2cc43a3163772c9e1bfab5787304442b35fa7cbe0257e8965c753b23
+      val: 8400ed240f725900a31f502c54e97d84edf8ae747e840b3f0a3f44e19d1e4f59
+    manifest_sha256: 9bfbf4126bde44e8a60012801bf50177ca62bce6aec97bd2dc871297e241357f
+    metadata_sha256: dbc7f9fba8ef8ecaa09ac4b309585ba94009789abb4678ecb673c0eb153af38b
+
+    original_pointer: data/processed/full/detect-person-all-640-2split-v2.dvc
+    original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
+    original_pointer_sha256: 7b644c1916c387cb5ee340882d31eb261ff3c104776ca5530c9a5903bf2b82fa
+
+  - canonical_name: aihub110-frames-v1
+    status: verified
+    path: data/processed/full/aihub110-frames-v1
+    dataset_id: aihub110-frames
+    configuration: default
     profile: full
-    source: aihub110
-    target: frames
-    release: 1
-    scale: ''
-    resolution: ''
-    variant: ''
-    split_tag: ''
-  dataset_id: aihub110-frames
-  configuration: default
-  canonical_name: aihub110-frames-v1
-  release_key: full/aihub110-frames/default/v1
-  profile: full
-  uid: ds-68fe35633ab765258a75db37bbef156d
-  status: verified
-  aliases:
-  - aihub110-frames
-  path: data/processed/full/aihub110-frames-v1
-  dataset_digest: 68fe35633ab765258a75db37bbef156d146d56d45c4dd856d446532ea8f3bb78
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: af9c98abdc513f1ff515fded5b4c83a0afd8e7063d63e3faba54a754aabb0732
-    annotations: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-    splits: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-    dataset: 68fe35633ab765258a75db37bbef156d146d56d45c4dd856d446532ea8f3bb78
-  manifest_sha256: 50a34db4679991267f7e72dd4df0901ae15683d636c3af420766d9a59d13745f
-  metadata_sha256: null
-  split_digests: {}
-  dataset_hash: 57dee939f58b
-  hash_source: dvc-md5
-  pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
-  dvc_pointer: data/processed/full/aihub110-frames-v1.dvc
-  pointer_sha256: f9c811562870db4bb39c6cc4f24b3b46374960c65457004611bd6a1c426bd9e0
-  pointer_md5: 57dee939f58bb6684186bed72b6afc91.dir
-  evidence_ref: data/registry/validation.csv
-  links: {}
-  fiftyone: null
-  frame_manifest: data/processed/full/detect-person-all/manifest.csv
-  frame_prefix: aihub110-frames
-  source_ids:
-  - aihub:110
-  clips: 89
-  frames: 3382
-  change_reason: 원본 영상별 38장 추출
-  original_pointer: data/processed/full/aihub110-frames.dvc
-  original_pointer_sha256: d857a39d30b8804e9fa6cd45a88d9375c2be181439e637c0039335f3650c4386
-  original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
-- identity:
+    release_key: full/aihub110-frames/default/v1
+    uid: ds-68fe35633ab765258a75db37bbef156d
+    aliases:
+      - aihub110-frames
+
+    identity:
+      profile: full
+      source: aihub110
+      target: frames
+      release: 1
+      scale: ""
+      resolution: ""
+      variant: ""
+      split_tag: ""
+
+    source_ids:
+      - aihub:110
+    clips: 89
+    frames: 3382
+    frame_manifest: data/processed/full/detect-person-all/manifest.csv
+    frame_prefix: aihub110-frames
+
+    change_reason: 원본 영상별 38장 추출
+
+    fiftyone: null
+    links: {}
+
+    dvc_pointer: data/processed/full/aihub110-frames-v1.dvc
+    pointer_commit: 5ca518055b6808f15611750f5f1e85e35a9d08dc
+    pointer_md5: 57dee939f58bb6684186bed72b6afc91.dir
+    pointer_sha256: f9c811562870db4bb39c6cc4f24b3b46374960c65457004611bd6a1c426bd9e0
+    dataset_hash: 57dee939f58b
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: 68fe35633ab765258a75db37bbef156d146d56d45c4dd856d446532ea8f3bb78
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: af9c98abdc513f1ff515fded5b4c83a0afd8e7063d63e3faba54a754aabb0732
+      annotations: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      splits: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      dataset: 68fe35633ab765258a75db37bbef156d146d56d45c4dd856d446532ea8f3bb78
+    split_digests: {}
+    manifest_sha256: 50a34db4679991267f7e72dd4df0901ae15683d636c3af420766d9a59d13745f
+    metadata_sha256: null
+
+    original_pointer: data/processed/full/aihub110-frames.dvc
+    original_pointer_commit: e933f02498b53450e57658b6af0d90c83f8b2b55
+    original_pointer_sha256: d857a39d30b8804e9fa6cd45a88d9375c2be181439e637c0039335f3650c4386
+
+  - canonical_name: aihub110-frames-filtered-v1
+    status: verified
+    path: data/processed/full/aihub110-frames-filtered-v1
+    dataset_id: aihub110-frames
+    configuration: filtered
     profile: full
-    source: aihub110
-    target: frames
-    release: 1
-    scale: ''
-    resolution: ''
-    variant: filtered
-    split_tag: ''
-  dataset_id: aihub110-frames
-  configuration: filtered
-  canonical_name: aihub110-frames-filtered-v1
-  release_key: full/aihub110-frames/filtered/v1
-  profile: full
-  uid: ds-a174dc718031613c937928e15b97389f
-  status: verified
-  aliases:
-  - detect-person-110-100k-frames
-  path: data/processed/full/aihub110-frames-filtered-v1
-  dataset_digest: a174dc718031613c937928e15b97389fa32ff32474bb7fdcd25959202e2ada65
-  fingerprints:
-    scheme: vision-lab-v1
-    algorithm: sha256
-    images: 239f8893d75812a30db30e1fb9305b9010112d22ed09b6de90d38a69d79805a6
-    annotations: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-    splits: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-    dataset: a174dc718031613c937928e15b97389fa32ff32474bb7fdcd25959202e2ada65
-  manifest_sha256: 046a64538a44a23cd4636774eecd56e7309eeb68d3b6faf47e48318ff2aec41f
-  metadata_sha256: null
-  split_digests: {}
-  dataset_hash: 61b730cf09a8
-  hash_source: dvc-md5
-  pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
-  dvc_pointer: data/processed/full/aihub110-frames-filtered-v1.dvc
-  pointer_sha256: 03bbc9237bd1d5a9aa07a18e8ca4ed1e28d0bcfc9c49b392784d36fa98fa82d1
-  pointer_md5: 61b730cf09a8ad9f6b5cd609570b2e87.dir
-  evidence_ref: data/registry/validation.csv
-  links: {}
-  fiftyone: null
-  frame_manifest: data/processed/full/detect-person-110-100k/manifest.csv
-  frame_prefix: detect-person-110-100k-frames
-  source_ids:
-  - aihub:110
-  clips: 89
-  frames: 24828
-  change_reason: 보행자 양성 프레임 선별
+    release_key: full/aihub110-frames/filtered/v1
+    uid: ds-a174dc718031613c937928e15b97389f
+    aliases:
+      - detect-person-110-100k-frames
+
+    identity:
+      profile: full
+      source: aihub110
+      target: frames
+      release: 1
+      scale: ""
+      resolution: ""
+      variant: filtered
+      split_tag: ""
+
+    source_ids:
+      - aihub:110
+    clips: 89
+    frames: 24828
+    frame_manifest: data/processed/full/detect-person-110-100k/manifest.csv
+    frame_prefix: detect-person-110-100k-frames
+
+    change_reason: 보행자 양성 프레임 선별
+
+    fiftyone: null
+    links: {}
+
+    dvc_pointer: data/processed/full/aihub110-frames-filtered-v1.dvc
+    pointer_commit: 4a080d48aad3dd7683b361e4556abe95e91ff703
+    pointer_md5: 61b730cf09a8ad9f6b5cd609570b2e87.dir
+    pointer_sha256: 03bbc9237bd1d5a9aa07a18e8ca4ed1e28d0bcfc9c49b392784d36fa98fa82d1
+    dataset_hash: 61b730cf09a8
+    hash_source: dvc-md5
+
+    evidence_ref: data/registry/validation.csv
+    dataset_digest: a174dc718031613c937928e15b97389fa32ff32474bb7fdcd25959202e2ada65
+    fingerprints:
+      scheme: vision-lab-v1
+      algorithm: sha256
+      images: 239f8893d75812a30db30e1fb9305b9010112d22ed09b6de90d38a69d79805a6
+      annotations: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      splits: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      dataset: a174dc718031613c937928e15b97389fa32ff32474bb7fdcd25959202e2ada65
+    split_digests: {}
+    manifest_sha256: 046a64538a44a23cd4636774eecd56e7309eeb68d3b6faf47e48318ff2aec41f
+    metadata_sha256: null
+
 batches:
-- A
-- B
-- C
-- D
+  - A
+  - B
+  - C
+  - D
+
 holds:
-- uid: ds-d2f76d30908c82514cac444d91ca1a11
-  name: detect-person-all
-  status: conflict
-  reason: 분할 간 동일 이미지 27건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
-  dataset_digest: d2f76d30908c82514cac444d91ca1a11bb58fc35bb7b6d57e2f492a400480a68
-- uid: ds-83bd548f445793cbcb35a063971e8e7e
-  name: detect-person-all-2split
-  status: conflict
-  reason: 분할 간 동일 이미지 27건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
-  dataset_digest: 83bd548f445793cbcb35a063971e8e7e4192357ee5a5061b5f04d37edd109da8
-- uid: ds-842b00f9c7a428d2fbef8f8812ee6e46
-  name: detect-person-all-640
-  status: conflict
-  reason: 분할 간 동일 이미지 27건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
-  dataset_digest: 842b00f9c7a428d2fbef8f8812ee6e46a7ae5f7b20d79e2bf9c8737f5c38c8bd
-- uid: ds-0e8745d7edc26fb5cd557e16a6b2a972
-  name: detect-person-all-640-2split
-  status: conflict
-  reason: 분할 간 동일 이미지 27건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
-  dataset_digest: 0e8745d7edc26fb5cd557e16a6b2a972be1eb45736358d04634308416ac67030
+  - name: detect-person-all
+    status: conflict
+    reason: 분할 간 동일 이미지 27건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
+    uid: ds-d2f76d30908c82514cac444d91ca1a11
+    dataset_digest: d2f76d30908c82514cac444d91ca1a11bb58fc35bb7b6d57e2f492a400480a68
+
+  - name: detect-person-all-2split
+    status: conflict
+    reason: 분할 간 동일 이미지 27건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
+    uid: ds-83bd548f445793cbcb35a063971e8e7e
+    dataset_digest: 83bd548f445793cbcb35a063971e8e7e4192357ee5a5061b5f04d37edd109da8
+
+  - name: detect-person-all-640
+    status: conflict
+    reason: 분할 간 동일 이미지 27건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
+    uid: ds-842b00f9c7a428d2fbef8f8812ee6e46
+    dataset_digest: 842b00f9c7a428d2fbef8f8812ee6e46a7ae5f7b20d79e2bf9c8737f5c38c8bd
+
+  - name: detect-person-all-640-2split
+    status: conflict
+    reason: 분할 간 동일 이미지 27건. 원본 배정 유지, 누수 제거 후 별도 릴리스 필요
+    uid: ds-0e8745d7edc26fb5cd557e16a6b2a972
+    dataset_digest: 0e8745d7edc26fb5cd557e16a6b2a972be1eb45736358d04634308416ac67030
