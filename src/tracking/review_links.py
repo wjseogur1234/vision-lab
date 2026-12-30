@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
@@ -11,6 +12,7 @@ NOTE = "mlflow.note.content"
 HEADER = "**Vision Lab** · "
 SEPARATOR = "\n\n---"
 REVIEW = "**FiftyOne** · "
+VIEW_HEADER = "Vision Lab · MLflow\n"
 LABELS = {
     "all": "전체 평가", "tp": "정검출 TP", "fp": "오검출 FP", "fn": "미검출 FN",
     "improved": "개선 사례", "degraded": "악화 사례",
@@ -42,12 +44,41 @@ def menu(dataset, slugs):
 
 def view_description(old, version, title, url):
     """Keep review comments outside the generated backlink intact."""
-    header = "Vision Lab · MLflow\n"
-    if old.startswith(header):
+    if old.startswith(VIEW_HEADER):
         parts = old.split("\n", 3)
         if len(parts) == 4 and parts[2].startswith(("http://", "https://")):
             old = parts[3].removeprefix("\n")
-    return f"{header}{title} · {version['run_name']}\n{url}\n\n{old}"
+    return f"{VIEW_HEADER}{title} · {version['run_name']}\n{url}\n\n{old}"
+
+
+def saved_view_url(uri, dataset, name):
+    """Return a verified Run URL for exactly one registered Saved View."""
+    if not name:
+        return None
+    owners = [
+        (kind, version)
+        for group, kind in (("evaluations", "eval"), ("comparisons", "compare"))
+        for version in dataset.info.get(group, {}).values()
+        if name in version.get("views", {}).values()
+    ]
+    if len(owners) != 1:
+        return None
+    kind, version = owners[0]
+    mid = version.get("mlflow_run_id")
+    if not version.get("run_id") or not isinstance(mid, str) or not re.fullmatch("[0-9a-f]{32}", mid):
+        return None
+    try:
+        description = dataset.get_saved_view_info(name).get("description") or ""
+        lines = description.split("\n", 3)
+        if len(lines) < 3 or not description.startswith(VIEW_HEADER):
+            return None
+        # A user can edit the description. Derive the destination from MLflow.
+        eid, _ = _verified_run(uri, version, kind, timeout=3)
+        expected = run_url(eid, mid)
+        return expected if lines[2] == expected else None
+    except (OSError, KeyError, ValueError):
+        # A deleted view or an unavailable Run must not interrupt image review.
+        return None
 
 
 def existing_menu(note):
@@ -73,24 +104,34 @@ def with_menu(note, line):
     return updated
 
 
-def sync_menu(uri, version, kind, eid, line):
-    """등록 직전 서버의 ID, 상태와 최신 메모를 다시 대조한다."""
+def _verified_run(uri, version, kind, *, timeout):
+    """두 이동 방향에 같은 실행 ID, 상태 및 작업 종류 검사를 적용한다."""
     mid = version["mlflow_run_id"]
     base = uri.rstrip("/") + "/api/2.0/mlflow/runs/"
-    with urlopen(base + "get?" + urlencode({"run_id": mid}), timeout=10) as response:
+    with urlopen(base + "get?" + urlencode({"run_id": mid}), timeout=timeout) as response:
         run = json.load(response)["run"]
     info = run["info"]
     tags = {item["key"]: item["value"] for item in run["data"]["tags"]}
-    if (info["run_id"] != mid or info["experiment_id"] != eid
+    if (info["run_id"] != mid
             or info["lifecycle_stage"] != "active" or info["status"] != "FINISHED"
             or (tags.get("local.run_id") or tags.get("run_id")) != version["run_id"]
             or tags.get("kind") != kind or tags.get("experiment.status") == "invalid"):
+        raise ValueError(f"검수 대상과 다른 MLflow Run: {mid}")
+    return info["experiment_id"], tags
+
+
+def sync_menu(uri, version, kind, eid, line):
+    """등록 직전 서버의 ID, 상태와 최신 메모를 다시 대조한다."""
+    mid = version["mlflow_run_id"]
+    current_eid, tags = _verified_run(uri, version, kind, timeout=10)
+    if current_eid != eid:
         raise ValueError(f"검수 대상과 다른 MLflow Run: {mid}")
     old = tags.get(NOTE, "")
     updated = with_menu(old, line)
     if old == updated:
         return False
     body = json.dumps({"run_id": mid, "key": NOTE, "value": updated}).encode()
-    request = Request(base + "set-tag", body, {"Content-Type": "application/json"})
+    url = uri.rstrip("/") + "/api/2.0/mlflow/runs/set-tag"
+    request = Request(url, body, {"Content-Type": "application/json"})
     with urlopen(request, timeout=10):
         return True

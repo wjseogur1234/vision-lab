@@ -69,6 +69,7 @@ services:
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       REVIEW_RUNS: ${REVIEW_RUNS:-}
+      FIFTYONE_PLUGINS_DIR: /review/plugins
       FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:-http://127.0.0.1:5151}
       MLFLOW_PUBLIC_URL: ${MLFLOW_PUBLIC_URL:-http://127.0.0.1:5000}
     # 입력이 없으면 Docker가 root 소유의 빈 폴더를 만들지 않고 시작을 멈춘다.

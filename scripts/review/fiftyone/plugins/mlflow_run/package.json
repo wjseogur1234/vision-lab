@@ -1,0 +1,6 @@
+{
+  "name": "@vision-lab/mlflow-run",
+  "private": true,
+  "version": "1.0.0",
+  "fiftyone": { "script": "index.js" }
+}

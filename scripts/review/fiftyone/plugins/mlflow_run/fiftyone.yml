@@ -1,0 +1,6 @@
+name: "@vision-lab/mlflow-run"
+type: plugin
+version: 1.0.0
+description: Open the MLflow run for the active evaluation or comparison view.
+operators:
+  - resolve_run
