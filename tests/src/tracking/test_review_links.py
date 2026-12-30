@@ -2,6 +2,7 @@
 
 import io
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -51,6 +52,64 @@ def test_backlink_preserves_notes_and_updates_only_once():
     assert review_links.view_description(new, version, "new", "http://host/2") == new
 
 
+@pytest.mark.parametrize(("group", "kind", "view"), [
+    ("evaluations", "eval", "rfdetr-s · epoch50 · FP"),
+    ("comparisons", "compare", "rfdetr-s · epoch50 vs epoch100 · improved"),
+])
+def test_toolbar_link_requires_the_current_verified_view(monkeypatch, group, kind, view):
+    monkeypatch.setenv("MLFLOW_PUBLIC_URL", "https://lab.example.org/mlflow/")
+    mid = "ab" * 16
+    version = {
+        "mlflow_run_id": mid, "run_id": "uid", "run_name": "stamp", "views": {"key": view},
+    }
+    url = f"https://lab.example.org/mlflow/#/experiments/12/runs/{mid}"
+    description = review_links.view_description("검수 메모", version, "title", url)
+    saved = {view: {"description": description}}
+    dataset = SimpleNamespace(info={group: {"run": version}}, get_saved_view_info=saved.__getitem__)
+    info = {"run_id": mid, "experiment_id": "12", "lifecycle_stage": "active", "status": "FINISHED"}
+    tags = {"kind": kind, "local.run_id": "uid"}
+
+    def request(address, timeout):
+        assert address == f"http://mlflow:5000/api/2.0/mlflow/runs/get?run_id={mid}"
+        data = {"tags": [{"key": k, "value": v} for k, v in tags.items()]}
+        return io.BytesIO(json.dumps({"run": {"info": info, "data": data}}).encode())
+
+    monkeypatch.setattr(review_links, "urlopen", request)
+
+    def resolve(name=view):
+        return review_links.saved_view_url("http://mlflow:5000", dataset, name)
+
+    assert resolve() == url
+    assert saved[view]["description"] == description
+    assert resolve("val") is None
+    assert resolve(None) is None
+    for wrong in ("https://untrusted.example/", url.replace("/12/", "/13/"), url + "?other"):
+        saved[view]["description"] = description.replace(url, wrong) + "\n" + url
+        assert resolve() is None
+    saved[view]["description"] = description
+    tags["experiment.status"] = "invalid"
+    assert resolve() is None
+    tags.pop("experiment.status")
+    info["lifecycle_stage"] = "deleted"
+    assert resolve() is None
+    info["lifecycle_stage"] = "active"
+    tags["local.run_id"] = "other"
+    assert resolve() is None
+    tags["local.run_id"] = "uid"
+    dataset.info[group]["duplicate"] = version
+    assert resolve() is None
+    dataset.info[group].pop("duplicate")
+
+    def unavailable(*args, **kwargs):
+        raise TimeoutError("MLflow unavailable")
+
+    monkeypatch.setattr(review_links, "urlopen", unavailable)
+    assert resolve() is None
+    monkeypatch.setattr(review_links, "urlopen", request)
+    saved.clear()
+    assert resolve() is None
+
+
 def test_only_matching_runs_receive_links(monkeypatch):
     version = {"mlflow_run_id": "mid", "run_id": "uid"}
     info = {"run_id": "mid", "experiment_id": "1", "lifecycle_stage": "active", "status": "FINISHED"}
@@ -68,6 +127,8 @@ def test_only_matching_runs_receive_links(monkeypatch):
 
     monkeypatch.setattr(review_links, "urlopen", request)
     args = ("http://mlflow:5000", version, "eval", "1", menu("data", {"fp": "model-fp"}))
+    with pytest.raises(ValueError, match="MLflow Run"):
+        sync_menu("http://mlflow:5000", version, "eval", "2", args[-1])
     assert sync_menu(*args)
     assert not sync_menu(*args)
     tags["local.run_id"] = "other"

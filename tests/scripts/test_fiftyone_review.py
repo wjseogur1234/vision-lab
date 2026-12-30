@@ -4,6 +4,7 @@
 """
 
 import ast
+import json
 import re
 from pathlib import Path
 
@@ -99,6 +100,19 @@ def test_review_reads_training_tables_and_validation_runs_separately():
     assert sources["/audit"] == (
         "./outputs/fiftyone/audit/train/detect-person-110-100k-640/train-review-v1"
     )
+
+
+def test_mlflow_plugin_is_loaded_from_the_read_only_review_mount():
+    service = yaml.safe_load((ROOT / "compose.yaml").read_text())["services"]["fiftyone"]
+    assert service["environment"]["FIFTYONE_PLUGINS_DIR"] == "/review/plugins"
+    plugin = REVIEW / "plugins" / "mlflow_run"
+    manifest = yaml.safe_load((plugin / "fiftyone.yml").read_text())
+    package = json.loads((plugin / "package.json").read_text())
+    assert manifest["name"] == package["name"] == "@vision-lab/mlflow-run"
+    assert "resolve_run" in manifest["operators"]
+    ast.parse((plugin / "__init__.py").read_text())
+    script = (plugin / package["fiftyone"]["script"]).read_text()
+    assert "SAMPLES_GRID_ACTIONS" in script and "SAMPLES_VIEWER_ACTIONS" in script
 
 
 def test_container_runs_app_from_mounted_folder():
