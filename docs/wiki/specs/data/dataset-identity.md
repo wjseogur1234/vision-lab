@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "1.5.3"
+version: "1.5.4"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
@@ -9,6 +9,7 @@ sources:
   - ../data/registry/datasets.yaml
   - ../data/registry/run-inputs.csv
   - ../src/data/identity.py
+  - ../src/data/catalog.py
   - ../src/data/registry.py
   - ../src/data/release.py
   - ../src/data/execution.py
@@ -65,7 +66,7 @@ updated: 2026-12-30
 | 논리적 데이터셋 | `aihub110-person` |
 | 구성 | `100k-long640-reviewed-s2-location` |
 | 릴리스 키 | `full/aihub110-person/100k-long640-reviewed-s2-location/v1` |
-| 저장 경로 | `data/processed/full/aihub110-person-100k-long640-reviewed-s2-location-v1/` |
+| 저장 경로 | `data/processed/raw/aihub110-person-100k-long640-reviewed-s2-location-v1/` |
 | 분할안 | `location-70-30-v1` |
 | 개별 분할 | `train`, `val` |
 | 생성 작업 | `build-0042` |
@@ -90,7 +91,7 @@ updated: 2026-12-30
 
 ### 2.1. 폴더 이름과 릴리스 키 생성
 
-- 프로필은 정식 실험용 `full`과 동작 확인용 `smoke`로 구분한다. 폴더의 상위 경로는 `data/processed/{profile}/`이다.
+- 프로필은 정식 실험용 `full`과 동작 확인용 `smoke`로 구분한다. `full`은 `data/processed/raw/`, `smoke`는 `data/processed/smoke/`를 쓴다.
 - `dataset_id`는 source와 target을, `configuration`은 비어 있지 않은 scale·resolution·variant·split을 정해진 순서대로 하이픈으로 연결한다.
 - 선택 항목이 모두 비면 키에서만 `default`를 쓴다. 예를 들어 `full/aihub101-person/default/v1`의 폴더 이름은 `aihub101-person-v1`이다.
 - 릴리스 키는 `{profile}/{dataset_id}/{configuration}/v{release}`다. 생성기는 구조화된 필드로 키와 폴더 이름을 만들고 저장된 값과 대조한다. 하이픈을 기준으로 기존 이름을 역추론하지 않는다.
@@ -121,7 +122,7 @@ updated: 2026-12-30
 - [등록 목록 조회](../../../../src/data/registry.py)에서 키와 UID를 실제 폴더에 연결한다.
   검증된 후보가 하나여야 한다. 따로 지정한 경로와 다르면 중단한다.
 - `recorded_path`는 과거 상대 경로와 `/app` 경로, 로컬 `file:` 주소를 해석한다.
-  MLflow의 이전 경로는 `dataset.previous_path`에 보존한다.
+  `dataset.previous_path`에는 현재 루트와 이전 이름을 기록한다.
   외부 도구에 전달할 경로는 [실행 조회](../../../../README.md#데이터셋과-과거-실행-찾기)의 `current_path`다.
 - [COCO 생성](../../../../src/workflows/preparation.py)에서 `name`을 생략하면 표준 이름을 만든다.
   이미 등록된 이름, 폴더, 학습 YAML이나 포인터와 충돌하면 발급을 중단한다.
@@ -288,7 +289,12 @@ aihub110-video008-frame000021,val
 
 ## 6. 기존 이름과 실행 기록의 호환성
 
-**원본 기록은 실행 당시 상태로 보존한다.** 새 이름으로 검색할 수 있도록 별도 매핑을 추가한다. 논리적 이름을 전환한 뒤에도 기존 경로를 유지할 수 있다. 이름 변경만으로 재학습하거나 과거 평가값을 다시 계산하지 않는다.
+> [!note] 갱신됨
+> 2026-12-30에 가공 폴더를 `full`에서 `raw`로 옮겼다.
+> 이전 기록의 백업을 확보한 뒤 MLflow와 실행 입력 색인의 경로도 바꿨다.
+> 실행 ID, 릴리스 키, 평가 지표와 원본 데이터 지문은 유지했다.
+
+**이전 기록은 변경 전 백업에 보존한다.** 새 이름으로 검색할 수 있도록 별도 매핑을 추가한다. 논리적 이름을 전환한 뒤에도 기존 경로를 유지할 수 있다. 이름 변경만으로 재학습하거나 과거 평가값을 다시 계산하지 않는다.
 
 ### 6.1. 원본 보존 범위
 
@@ -311,7 +317,7 @@ uid: ds-f82f34731ebd897e8a1697e9890e2d41
 status: verified
 profile: full
 aliases: [aihub101-ped-2split, person-2split]
-path: data/processed/full/aihub101-person-s2-location-v1
+path: data/processed/raw/aihub101-person-s2-location-v1
 release_key: full/aihub101-person/s2-location/v1
 canonical_name: aihub101-person-s2-location-v1
 ```
@@ -341,6 +347,23 @@ canonical_name: aihub101-person-s2-location-v1
 릴리스 검증과 과거 실행의 연결 검증은 따로 관리한다. 현재 폴더가 검증되었더라도 과거 Run이 그 시점에 동일 데이터를 사용했다는 증거가 없으면 해당 행은 `unverified`로 남긴다.
 
 ### 6.4. 실행 인덱스와 검수 등록
+
+[카탈로그 생성기](../../../../src/data/catalog.py)는 `data/processed/catalog/`에 다음 파일을 만든다.
+
+| 파일 | 확인할 내용 |
+|---|---|
+| `README.md` | 원천별 폴더, 분할 크기, 검수 링크와 실행 목록 |
+| `lineage.md` | 원천, 부모 릴리스, 프레임과 가공 이력 |
+| `datasets.csv` | 데이터셋별 UID, 상태, 분할, DVC 포인터와 실행 수 |
+| `aliases.csv` | 이전 이름과 현재 경로 |
+| `experiments.csv` | 실행별 입력 경로, 학습과 두 비교 입력의 Run ID, MLflow 주소 |
+
+레지스트리의 `parent_ref`와 별칭을 먼저 확인한다.
+미등록 폴더는 `release.yaml`과 `metadata.yaml`에서 관계를 찾는다.
+검증된 실행은 UID와 릴리스 키를 대조한다.
+보류한 혼합본은 별도로 표시한다. 다른 입력과 충돌하면 연결을 보류한다.
+[가공 데이터 경로](../../../../README.md#가공-데이터-경로)에서 갱신 방법을 확인한다.
+
 
 - `scripts/eval/index_runs.py`는 MLflow에서 작업 링크를 복원하고 outputs/workspace/detect를 대상으로 tracking.run_index.build_index를 호출한다. 원본 조사에서는 이 명령을 직접 실행하지 않는다. 별도 작업 공간에서 실행 폴더와 보고서 출력 경로를 격리한다.
 - `src/tracking/run_index.py`와 `dataset_reports.py`에서 원본 dataset, dataset_hash, split_hash, annotation_sha256 및 체크포인트 참조를 보존한다. 기존 보고서의 분할·데이터 해시별 그룹은 유지하고 새 UID 기준 검색은 별도 색인으로 제공한다. 전후 Run 누락, 중복, 링크 단절을 검사한다.

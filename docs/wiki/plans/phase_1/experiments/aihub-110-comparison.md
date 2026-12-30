@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.1.0"
+version: "0.1.1"
 status: 대기
 tags: [aihub-110, comparison, person-detection]
 phase: [0, 1, 2]
 sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/plans/phase_1/experiments/aihub-110-mixed.md", "wiki/plans/phase_1/experiments/aihub-110-finetuning.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/detection-v2-results.md"]
 created: 2026-12-15
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # AI Hub 110 비교 기준
@@ -55,7 +55,7 @@ v2에서 EXP-00을 대조할 때는 첫 50에폭의 `best`를 고른다.
 
 ## 2. 데이터와 학습량
 
-1. [혼합 v2](../../../../../data/processed/full/multisource-person-long640-filtered-s2-v1.dvc)의 train 70,169장을 출처별로 구분한다.
+1. [혼합 v2](../../../../../data/processed/raw/multisource-person-long640-filtered-s2-v1.dvc)의 train 70,169장을 출처별로 구분한다.
    101은 60,327장, 110은 9,842장이다.
    EXP-04는 이 중 101만 쓴다. 별도 `person` 데이터셋은 장소 배정이 다르다.
 2. 기존 혼합 3분할의 110 이미지에서 파일 해시가 같은 쌍을 다시 확인했다.

@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.1.0"
+version: "0.1.1"
 tags: [metadata, schema, slice-evaluation, dataset]
 phase: [2]
 sources: ["../src/data/metadata.py", "../src/eval/pipeline.py", "../src/eval/comparison.py", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md", "../configs/prep/build_metadata.yaml", "../src/data/execution.py"]
 created: 2026-12-11
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # 메타데이터 스키마
@@ -51,13 +51,13 @@ updated: 2026-12-24
 ## 2. 저장 위치와 파일
 
 ```text
-data/processed/full/metadata/<데이터셋>/
+data/processed/raw/metadata/<데이터셋>/
 ├── images.csv     이미지 1장이 1행
 ├── objects.csv    GT 상자 1개가 1행
 └── build.json     스키마 버전, 생성 명령, 입력 파일 해시, 행 수
 ```
 
-- [기본 경로](../../../../configs/prep/build_metadata.yaml)는 `data/processed/full/metadata/multisource-person-long640-filtered-s2-v1/`이다.
+- [기본 경로](../../../../configs/prep/build_metadata.yaml)는 `data/processed/raw/metadata/multisource-person-long640-filtered-s2-v1/`이다.
   기존 혼합 v2 표는 `metadata/detect-person-all-640-2split-v2/`에 있다.
   두 이름은 같은 표를 연다. [등록된 경로 해석](../../../../src/data/execution.py)을 따른다.
 - 표본은 `dataset_scope=smoke`로 생성하고 `data/processed/smoke/metadata/<데이터셋>/`에서 읽는다.

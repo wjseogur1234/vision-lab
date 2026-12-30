@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.1.2"
+version: "0.1.3"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
@@ -15,7 +15,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # 정량적 평가 방법
@@ -61,8 +61,8 @@ P2는 `initial_baseline`이 비어 있다. 이때 A는 학습한 YOLO9-S다.
 | 자료 | 확인할 내용 |
 |---|---|
 | `outputs/fiftyone/audit/val/<데이터셋>/report.json`과 `issues.csv` | 파일 손상, 상자 범위, 클래스, 분할 간 중복을 확인한다. 표본 이미지에서 정답 상자를 확인한다. |
-| `data/processed/full/<데이터셋>/annotations/<분할>.json` | 평가할 이미지 목록과 보행자 정답 상자 수를 확인한다. |
-| `data/processed/full/metadata/<데이터셋>/` | `build.json`의 입력 해시를 확인한다. `images.csv`와 `objects.csv`는 모델 간에 재사용한다. |
+| `data/processed/raw/<데이터셋>/annotations/<분할>.json` | 평가할 이미지 목록과 보행자 정답 상자 수를 확인한다. |
+| `data/processed/raw/metadata/<데이터셋>/` | `build.json`의 입력 해시를 확인한다. `images.csv`와 `objects.csv`는 모델 간에 재사용한다. |
 | `outputs/workspace/detect/<timestamp>/` | `run.json`에서 실행 상태, 가중치 해시, 분할을 확인한다. `predictions.json`을 이미지 목록과 대조한다. |
 
 `predictions.json`은 이미지마다 원소가 하나씩 있는 JSON 배열이다.

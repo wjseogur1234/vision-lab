@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.1.0"
+version: "0.1.1"
 tags: [dataset, migration, dvc, mlflow, fiftyone]
 phase: [2]
 sources:
@@ -10,19 +10,22 @@ sources:
   - ../data/registry/run-inputs.csv
   - ../src/migrations/README.md
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # 데이터셋 전환 결과와 이전 이름 찾기
 
-2026-12-24 기준으로 `full/`에는 실제 폴더가 17개 있다.
+> [!note] 갱신됨
+> 2026-12-30에 가공 경로를 `full/`에서 `raw/`로 옮겼다. 아래 경로는 현재 위치다.
+
+2026-12-30 기준으로 `raw/`에는 실제 폴더가 17개 있다.
 표준 이름으로 옮긴 13개와 기존 이름을 유지한 4개다.
 집계에서 호환 링크와 `metadata/`는 뺐다.
 [등록 목록](../../../../data/registry/datasets.yaml)의 `releases`와 `holds`를 각각 확인한다.
 
 ## 1. 이전 이름과 현재 폴더
 
-모든 경로는 `data/processed/full/` 기준이다.
+모든 경로는 `data/processed/raw/` 기준이다.
 같은 행의 이전 이름은 같은 실제 폴더를 연다.
 이전 이름으로 기록한 실험과 검수 이력은 유지했다.
 

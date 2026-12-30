@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.1.0"
+version: "0.1.1"
 status: 대기
 tags: [aihub-110, sampling, person-detection]
 phase: [0, 1, 2]
 sources: ["wiki/plans/phase_1/experiments/aihub-110-only.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_1/experiments/aihub-110-comparison.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/records/experiments/baseline-comparison-e50.md", "../data/registry/datasets.yaml"]
 created: 2026-12-15
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # AI Hub 110 중심 혼합 학습
@@ -24,7 +24,7 @@ EXP-02는 110과 101을 처음부터 함께 학습한다.
 
 ## 1. 혼합 비율
 
-[혼합 v2 표준본](../../../../../data/processed/full/multisource-person-long640-filtered-s2-v1.dvc)의
+[혼합 v2 표준본](../../../../../data/processed/raw/multisource-person-long640-filtered-s2-v1.dvc)의
 `multisource`는 여러 출처를 합쳤다는 뜻이다.
 학습 중 출처별 투입 비율은 EXP-02의 별도 설정이다.
 

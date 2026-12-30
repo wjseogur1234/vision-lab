@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.26.0"
+version: "0.26.1"
 tags: [wiki, log]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,13 @@ updated: 2026-12-30
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-30] schema | 가공본 경로 전환과 데이터셋 카탈로그 생성
+
+- [데이터셋 경로](../../README.md#가공-데이터-경로)를 `raw/`, `smoke/`, `catalog/`로 나눴다.
+- [카탈로그](specs/data/dataset-identity.md#64-실행-인덱스와-검수-등록)에 계보와 관련 실행을 연결했다.
+- [MLflow](specs/tracking/mlflow-tracking-spec.md)와 [검수 앱](specs/evaluation/qualitative-evaluation.md)의 가공 경로를 옮겼다.
+- 경로 전환 백업을 외장 `backup/`에 보관하고 [복원 절차](specs/data/dvc-tracking.md#복구-순서)를 갱신했다.
 
 ## [2026-12-30] schema | MLflow 평가와 비교를 FiftyOne에 자동 연결
 

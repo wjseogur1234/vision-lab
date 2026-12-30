@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.1.4"
+version: "0.1.5"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
 sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "../data/registry/datasets.yaml", "../src/migrations/dataset_identity/restore_check.py", "wiki/records/datasets/dataset-migration-results.md"]
@@ -60,17 +60,23 @@ Git에는 `.dvc` 포인터를 올린다.
 `.env`의 `BACKUP_DIR`에 링크 대상의 절대 경로를 지정한다.
 `lab`은 같은 절대 경로에 이 폴더를 연결한다.
 링크 자체와 백업 파일은 Git에서 제외한다.
-`backup/current-20261230/`에 MLflow DB와 FiftyOne BSON을 보관한다.
-MLflow 아티팩트는 운영 저장소에 있다. DB 백업에 포함되지 않는다.
-`supplement/`에 데이터 복원용 보조 자료를 보관한다.
-혼합 2분할 폴더 2개와 메타데이터, 혼합 원본 링크, DVC 밖의 학습 YAML 11개가 들어 있다.
-이 폴더와 외부 원본, 주 DVC 캐시는 Git에 포함되지 않는다.
+`raw/` 전환 백업은 `backup/processed-path-backup-20261230/`에 있다.
+복원 전에 링크 대상과 백업 시점을 확인한다.
+
+- `original.db`와 `source.db`는 전환 전 MLflow DB 원본과 스냅샷이다.
+- `next.db`는 경로를 바꾼 시점의 DB다. 이후 실행은 운영 DB에서 확인한다.
+- `before/`와 `after/`에는 경로 변경 전후의 파일이 들어 있다. 전체 MLflow 아티팩트는 운영 저장소에 있다.
+- `supplement/`에는 혼합 2분할 폴더 2개와 메타데이터, 혼합 원본 링크, DVC 밖의 학습 YAML 11개가 들어 있다.
+
+데이터를 복원하려면 보조 자료와 외부 원본, 주 DVC 캐시가 필요하다.
+이전 `full/` 보조 자료도 [복원 검사](../../../../src/migrations/dataset_identity/restore_check.py)에서 읽을 수 있다.
+과거 Git 커밋에 저장한 포인터는 해당 시점의 `full/` 경로로 찾는다.
 
 다음 명령은 `data/interim/` 아래 빈 폴더에서 복원한 뒤 현행 파일과 대조한다.
 검증이 끝나면 임시 폴더를 제거한다.
 
 ```bash
-docker compose run --rm lab python -m src.migrations.dataset_identity.restore_check backup/current-20261230/supplement
+docker compose run --rm lab python -m src.migrations.dataset_identity.restore_check backup/processed-path-backup-20261230/supplement
 ```
 
 별도 작업 공간을 직접 복구하려면 다음 순서를 따른다.
@@ -110,8 +116,8 @@ docker compose run --rm lab python src/migrations/dataset_identity/links.py --ap
 
 ## 1. 추적 대상
 
-전체 데이터와 포인터는 `data/processed/full/`에 둔다. 작동 확인용 표본은 `data/processed/smoke/`에 둔다.
-이전 이름은 `full/` 안에 호환 링크로 남긴다. 학습 YAML은 `configs/data/`에서 관리한다.
+전체 데이터와 포인터는 `data/processed/raw/`에 둔다. 작동 확인용 표본은 `data/processed/smoke/`에 둔다.
+이전 이름은 `raw/` 안에 호환 링크로 남긴다. 학습 YAML은 `configs/data/`에서 관리한다.
 루트 호환 링크는 사용하지 않는다. 데이터셋 내부의 이미지 공유 링크는 유지한다.
 가공본의 `metadata.yaml` 및 학습 YAML에서 경로를 고치면 DVC 해시가 달라진다.
 이전 실행은 당시 포인터와 해시를 기록하므로 해당 Git 버전과 함께 확인한다.
@@ -176,21 +182,21 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 
 아래 표는 전환 전 포인터와 당시에 추적한 크기다.
 복구할 때는 [표준 이름](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)의 포인터를 먼저 확인한다.
-`person.dvc`와 `aihub101-ped.dvc`는 [101 표준본](../../../../data/processed/full/aihub101-person-s3-location-v1.dvc)으로 통합했다.
-[추출 프레임](../../../../data/processed/full/aihub110-frames-v1.dvc)과 [110 이미지 원본](../../../../data/processed/full/aihub110-person-100k-long640-s3-v1.dvc)도 경로가 바뀌었다.
+`person.dvc`와 `aihub101-ped.dvc`는 [101 표준본](../../../../data/processed/raw/aihub101-person-s3-location-v1.dvc)으로 통합했다.
+[추출 프레임](../../../../data/processed/raw/aihub110-frames-v1.dvc)과 [110 이미지 원본](../../../../data/processed/raw/aihub110-person-100k-long640-s3-v1.dvc)도 경로가 바뀌었다.
 
 | 이전 포인터 파일 | 대상 | 크기 |
 |---|---|---|
-| `data/processed/full/person.dvc` | 기준 데이터셋. 파일 6개 | 99,248,917 B |
+| `data/processed/raw/person.dvc` | 기준 데이터셋. 파일 6개 | 99,248,917 B |
 | `configs/data/person.yaml.dvc` | 기준 데이터셋 YAML | 289 B |
-| `data/processed/full/aihub101-ped.dvc` | AI Hub 101 가공 데이터. 파일 6개 | 99,248,987 B |
+| `data/processed/raw/aihub101-ped.dvc` | AI Hub 101 가공 데이터. 파일 6개 | 99,248,987 B |
 | `configs/data/aihub101-ped.yaml.dvc` | AI Hub 101 데이터셋 YAML | 295 B |
-| `data/processed/full/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,875 B |
+| `data/processed/raw/detect-person-all.dvc` | 101·110 혼합 데이터셋. 파일 8개. `images/` 링크는 빠진다 | 137,893,875 B |
 | `configs/data/detect-person-all.yaml.dvc` | 혼합 데이터셋 YAML | 408 B |
-| `data/processed/full/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
-| `data/processed/full/detect-person-all-640.dvc` | SSD 640 해상도 축소본. 파일 100,287개 ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,437 B (약 10.5 GiB) |
+| `data/processed/raw/aihub110-frames.dvc` | 110 MP4 추출 프레임. 파일 3,382개 | 7,709,053,236 B (약 7.2 GiB) |
+| `data/processed/raw/detect-person-all-640.dvc` | SSD 640 해상도 축소본. 파일 100,287개 ([ADR-0008](../adr/adr-0008-resized-ssd-training-copy.md)) | 11,313,392,437 B (약 10.5 GiB) |
 | `configs/data/detect-person-all-640.yaml.dvc` | 640 해상도 축소본 YAML | 428 B |
-| [detect-person-110-100k-640.dvc](../../../../data/processed/full/detect-person-110-100k-640.dvc) | 110 전용 v2가 공유하는 이미지 원본 포함. 파일 100,006개 | 11,685,555,413 B |
+| [detect-person-110-100k-640.dvc](../../../../data/processed/raw/detect-person-110-100k-640.dvc) | 110 전용 v2가 공유하는 이미지 원본 포함. 파일 100,006개 | 11,685,555,413 B |
 
 - 기존 3분할의 기본 파일 6개는 COCO JSON 3개, `manifest.csv`, `issues.csv`, `metadata.yaml`이다.
 - `detect-person-all`은 출처별 test JSON 2개가 더 있어 8개다.
@@ -223,7 +229,7 @@ RF-DETR은 클래스가 1종이고 분류층 출력 차원은 2다.
 - [링크 도구](../../../../src/migrations/dataset_identity/links.py)는 등록된 경로를 처리한다.
   보류 중인 `detect-person-all`의 내부 링크는 별도로 복원한다.
   [복원 시험 코드](../../../../src/migrations/dataset_identity/restore_check.py)는
-  보조 자료의 `data/processed/full/detect-person-all/images/`에서 링크를 복사한다.
+  보조 자료의 `data/processed/raw/detect-person-all/images/`에서 링크를 복사한다.
   `images/` 아래의 101·110 원본은 각각 `data/raw/`로 연결된다.
   `aihub110-frames`는 `../../aihub110-frames`를 거쳐 표준본을 읽는다.
 
@@ -268,7 +274,7 @@ docker compose run --rm lab sh -eu -c '
 
 ## 110 학습 라벨 보정 v3
 
-[110 v3](../../../../data/processed/full/aihub110-person-100k-long640-reviewed-s2-v2.dvc)는 v2의 이미지와 분할을 유지한다.
+[110 v3](../../../../data/processed/raw/aihub110-person-100k-long640-reviewed-s2-v2.dvc)는 v2의 이미지와 분할을 유지한다.
 검수 반영 2분할의 두 번째 릴리스다.
 이전 검수 이름은 `detect-person-110-100k-640-2split-v3`다.
 Train 70,000장에 275375–275386을 추가하고 이미지 66527의 264954를 제외했다.
@@ -283,8 +289,8 @@ DVC 캐시와 [110 v2의 공유 이미지](#2분할-v2)를 준비한 빈 복구 
 ```bash
 docker compose run --rm lab sh -ec '
   name=aihub110-person-100k-long640-reviewed-s2-v2
-  dvc checkout "data/processed/full/$name.dvc" "configs/data/$name.yaml.dvc"
-  cd data/processed/full
+  dvc checkout "data/processed/raw/$name.dvc" "configs/data/$name.yaml.dvc"
+  cd data/processed/raw
   test -d detect-person-110-100k-640-2split-v2/images
   ln -sT "$name" detect-person-110-100k-640-2split-v3
   ln -sT ../detect-person-110-100k-640-2split-v2/images "$name/images"
@@ -307,8 +313,8 @@ docker compose run --rm lab sh -ec '
 
 | 가공본 | DVC 디렉터리 MD5 앞 12자 | 파일 수 | 이미지 위치 |
 |---|---|---:|---|
-| [혼합 v2](../../../../data/processed/full/multisource-person-long640-filtered-s2-v1.dvc) | `c7cd16ea6711` | 7 | [혼합 원본](../../../../data/processed/full/detect-person-all-640.dvc) |
-| [110 v2](../../../../data/processed/full/aihub110-person-100k-long640-filtered-s2-v1.dvc) | `89b7ba55db2f` | 7 | [110 원본](../../../../data/processed/full/aihub110-person-100k-long640-s3-v1.dvc) |
+| [혼합 v2](../../../../data/processed/raw/multisource-person-long640-filtered-s2-v1.dvc) | `c7cd16ea6711` | 7 | [혼합 원본](../../../../data/processed/raw/detect-person-all-640.dvc) |
+| [110 v2](../../../../data/processed/raw/aihub110-person-100k-long640-filtered-s2-v1.dvc) | `89b7ba55db2f` | 7 | [110 원본](../../../../data/processed/raw/aihub110-person-100k-long640-s3-v1.dvc) |
 
 학습 YAML은 [혼합](../../../../configs/data/multisource-person-long640-filtered-s2-v1.yaml.dvc)과
 [110](../../../../configs/data/aihub110-person-100k-long640-filtered-s2-v1.yaml.dvc)의 포인터에서 복원한다.
@@ -325,7 +331,7 @@ DVC 캐시가 필요하다. 비추적 중간본은 생략한다.
 docker compose run --rm lab bash -eu -c '
 restore_pair() {
   local base=$1 label=$2 legacy=$3
-  local dir=data/processed/full
+  local dir=data/processed/raw
   dvc checkout "$dir/$base.dvc" "$dir/$label.dvc" "configs/data/$label.yaml.dvc"
   ln -sT "$label" "$dir/$legacy-2split-v2"
   ln -sT "../$base/images" "$dir/$label/images"
@@ -333,7 +339,7 @@ restore_pair() {
 }
 restore_pair detect-person-all-640 multisource-person-long640-filtered-s2-v1 detect-person-all-640
 restore_pair aihub110-person-100k-long640-s3-v1 aihub110-person-100k-long640-filtered-s2-v1 detect-person-110-100k-640
-ln -sT aihub110-person-100k-long640-s3-v1 data/processed/full/detect-person-110-100k-640'
+ln -sT aihub110-person-100k-long640-s3-v1 data/processed/raw/detect-person-110-100k-640'
 ```
 
 복원한 두 링크의 최종 경로를 확인한다.
@@ -341,9 +347,9 @@ ln -sT aihub110-person-100k-long640-s3-v1 data/processed/full/detect-person-110-
 ```bash
 docker compose run --rm lab sh -ec '
 for base in detect-person-all-640 detect-person-110-100k-640; do
-  target="data/processed/full/$base-2split-v2/images"
+  target="data/processed/raw/$base-2split-v2/images"
   test -d "$target"
-  test "$target" -ef "data/processed/full/$base/images"
+  test "$target" -ef "data/processed/raw/$base/images"
   readlink -f "$target"
 done'
 ```

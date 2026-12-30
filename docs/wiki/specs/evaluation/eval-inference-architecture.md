@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.5.0"
+version: "0.5.1"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "../src/tracking/layout.py", "../src/tracking/mlflow_views.py", "../src/tracking/eval.py", "../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/data/fingerprint.py", "../src/data/registry.py"]
@@ -270,8 +270,8 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    DS[(data/processed/full/multisource-person-long640-filtered-s2-v1/)] --> VAL[validate_dataset] --> VO[outputs/fiftyone/audit/val/데이터셋/]
-    DS --> MB[build_metadata] --> MD[(data/processed/full/metadata/데이터셋/)]
+    DS[(data/processed/raw/multisource-person-long640-filtered-s2-v1/)] --> VAL[validate_dataset] --> VO[outputs/fiftyone/audit/val/데이터셋/]
+    DS --> MB[build_metadata] --> MD[(data/processed/raw/metadata/데이터셋/)]
     RAW[(data/raw/ 101 원본 meta)] -.보강.-> MB
     REG[configs/eval/models.yaml] --> RI[run_inference]
     W[(프로젝트 루트의 weights/ 또는 학습 실행의 weights/)] --> RI

@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.13.0"
+version: "0.13.1"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["../src/tracking/review_links.py", "wiki/specs/evaluation/qualitative-evaluation.md", "../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
@@ -369,10 +369,10 @@ MLflow의 입력 태그에는 `dataset.`을 붙인다.
 기존 혼합 학습 5건의 원래 파일 주소에는 `full/`이 없다.
 [경로 해석기](../../../../src/utils/dataset_paths.py)가 로컬 파일 주소와 상대 경로를 해석한다.
 새 입력은 실제 데이터셋 경로로 기록한다.
-2026-12-24에 MLflow Dataset Source를 `file:///app/data/processed/full/<실제 폴더>`로 변경했다.
+2026-12-30에 MLflow Dataset Source를 `file:///app/data/processed/raw/<실제 폴더>`로 변경했다.
 Run의 `dataset.path`, `dataset.dvc_path`와 평가의 `dataset.annotation_file`은 현재 위치다.
-이전 이름과 경로는 `dataset.previous_name`, `dataset.previous_path`에서 확인한다.
-기존 `eval.annotation_file` 파라미터와 `dvc.metadata_path`는 실행 당시의 설정과 Git 리비전을 따른다.
+`dataset.previous_name`과 `dataset.previous_path`는 이전 이름과 새 루트 아래의 별칭을 표시한다.
+기존 `eval.annotation_file`과 `dvc.metadata_path`도 `raw/`로 옮겼다. 이전 커밋에서 포인터를 조회할 때는 당시 경로를 쓴다.
 이전 `run.json`의 실험명과 화면 이름이 다르면 MLflow Run ID로 대조한다.
 기존 모델 지표는 데이터셋 표시 이름만 변경했다. 값, 시각, 스텝과 데이터 지문을 유지했다.
 외부 도구에서는 [조회 명령](../../../../README.md#데이터셋과-과거-실행-찾기)의 `current_path`를 연다.

@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.16.0"
+version: "0.16.1"
 tags: [wiki, index]
 sources: ["wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
@@ -77,7 +77,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 주제별 규격은 [코드와 설정](specs/AGENTS.md#코드와-문서)을 따른다. 설계 이유는 결정 기록에서 찾는다.
 
 ### 데이터
-- [dataset-identity](specs/data/dataset-identity.md) — 표준 이름, 릴리스 키, 구성별 지문과 기존 실행의 대응
+- [dataset-identity](specs/data/dataset-identity.md) — 가공본 식별, 데이터셋 카탈로그, 계보와 실험 연결
 - [raw-manifest](specs/data/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
 - [dvc-tracking](specs/data/dvc-tracking.md) — 등록본 13개와 학습 설정 복구, 현행 보조 자료, 2분할 v2와 [110 보정 v3](specs/data/dvc-tracking.md#110-학습-라벨-보정-v3), 공유 이미지 복원, 외부 원본과 첫 50에폭·전체 100에폭 최고점 및 학습 종료본 복원
 - [metadata-schema](specs/data/metadata-schema.md) — 이미지·정답 상자별 메타데이터, 비교용 생성 기록과 해시

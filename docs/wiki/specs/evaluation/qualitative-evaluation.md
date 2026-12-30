@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.6.0"
+version: "0.6.1"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -79,7 +79,7 @@ run = Path(sys.argv[1])
 record = json.loads((run / "run.json").read_text())
 assert record["kind"] == "eval" and record["status"] == "completed"
 assert record["split"] == "val"
-meta = Path("data/processed/full/metadata") / record["dataset"]["name"]
+meta = Path("data/processed/raw/metadata") / record["dataset"]["name"]
 digest = hashlib.sha256((meta / "build.json").read_bytes()).hexdigest()
 assert digest[:12] == record["metadata_build_hash"]
 with (meta / "images.csv").open(encoding="utf-8") as stream:
@@ -216,14 +216,14 @@ flowchart LR
 각 등록의 검수 태그와 저장 뷰는 독립적으로 유지한다.
 검수 화면에서 실제 폴더 이름을 선택한다. 이전 이름은 `previous_name`에서 찾는다.
 101의 이전 `person`과 `person-2split` 등록에는 표준 폴더명 뒤에 `-history-person`을 붙였다.
-이미지는 `/data/processed/full/<실제 폴더>/images/`에서 읽는다.
+이미지는 `/data/processed/raw/<실제 폴더>/images/`에서 읽는다.
 기존 등록본을 삭제하거나 새로 등록하지 않는다.
 목록의 UID와 평가 분할을 함께 확인한다.
 v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
 [보존 모드](../../../../src/migrations/dataset_identity/preserve.yaml)의 `--preserve-existing`은 자동 보강과 새 결과 가져오기를 건너뛴다.
 등록 ID가 다르면 백업과 대조한다.
 
-[전체 목록](../../../../scripts/review/fiftyone/catalog.py)은 `full/`의 실제 폴더만 탐색한다.
+[전체 목록](../../../../scripts/review/fiftyone/catalog.py)은 `raw/`의 실제 폴더만 탐색한다.
 호환 링크와 확인용 표본은 자동 등록에서 제외한다.
 `review-`는 데이터 검수용이다. 평가와 비교는 모델명으로 찾는다.
 [폴더와 등록 이름](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)을 대조한다.

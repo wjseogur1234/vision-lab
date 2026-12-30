@@ -52,7 +52,10 @@ vision-lab/
 ├── data/
 │   ├── raw/                             # 읽기 전용 원본
 │   ├── interim/                         # 전처리 중간 파일
-│   ├── processed/                       # 가공 이미지와 정답
+│   ├── processed/
+│   │   ├── raw/                         # 전체 가공본과 DVC 포인터
+│   │   ├── smoke/                       # 파이프라인 확인용 소규모 표본
+│   │   └── catalog/                     # 자동 생성된 계보와 실험 목록
 │   └── registry/                        # 데이터셋 등록 정보
 ├── weights/                             # 외부 가중치
 ├── outputs/                             # 실험 기록과 검수 자료
@@ -124,9 +127,27 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 
 ### 가공 데이터 경로
 
+[데이터셋 카탈로그](data/processed/catalog/README.md)에서 원천별 구성을 확인한다.
+[계보](data/processed/catalog/lineage.md)의 실선은 부모와 파생본을 잇는다.
+실행 수를 누르면 학습·평가·비교 목록으로 이동한다.
+모델명은 MLflow Run을, 검수 링크는 FiftyOne 등록본을 연다.
+
+`data/raw/`는 외부 원본을 읽는 경로다. `data/processed/raw/`에는 학습·평가용 가공본을 둔다.
+기존 릴리스 키의 `full/`은 전체 데이터 프로필을 뜻한다. 물리 경로의 `raw/`와 대응한다.
+전처리 결과를 게시하거나 실행 색인을 바꾸면 [생성기](src/data/catalog.py)가 목록을 갱신한다.
+Git에는 생성 코드를 보관한다. 처음 설치하거나 DVC 복원 후에는 다음 명령으로 다시 만든다.
+
+```bash
+docker compose run --rm lab python -m data.catalog
+```
+
+실험 목록은 `outputs/workspace/detect/experiments.csv`를 읽는다.
+다른 장비에서 실험을 복원했거나 MLflow에서 직접 변경한 경우 [실험 색인](#데이터셋별-평가-색인)을 갱신한다.
+
+
 | 용도 | 위치 | 선택 방법 |
 |---|---|---|
-| 학습·평가·추론 | `data/processed/full/<이름>/` | 기본값 `dataset_scope=full` |
+| 학습·평가·추론 | `data/processed/raw/<이름>/` | 기본값 `dataset_scope=raw` |
 | 작동 확인용 표본 | `data/processed/smoke/<이름>/` | 전처리·평가 시 `dataset_scope=smoke` |
 | 이미지·객체 메타데이터 | 각 용도 폴더의 `metadata/<이름>/` | 평가와 같은 용도를 지정한다 |
 
@@ -140,16 +161,16 @@ docker compose run --rm lab python scripts/train/run_training.py experiment=smok
 스모크 설정의 기본값은 이전 표본 이름이다. 확인용 데이터와 YAML은 정리했다.
 실제 스모크 학습에는 [새 표본](#원본에서-새로-만들기)의 이름을 지정한다.
 COCO 생성과 분할 통합, 크기 변환은 이름에 독립된 `mini` 토큰이 있는 표본을 기본적으로 smoke에 둔다.
-분할 통합과 크기 변환은 `--scope smoke`로도 지정할 수 있다. 110 공유 프레임은 full에서 읽는다.
-과거 실행의 `run.json`, 파라미터와 아티팩트는 당시 값으로 보존한다.
-MLflow의 Dataset Source는 실제 폴더를 가리킨다. 이전 경로는 `dataset.previous_path` 태그에 있다.
+분할 통합과 크기 변환은 `--scope smoke`로도 지정할 수 있다. 110 공유 프레임은 raw에서 읽는다.
+2026-12-30에 기존 Run의 가공 경로와 관련 파일 해시도 갱신했다. Run ID와 지표 값은 유지했다.
+MLflow의 Dataset Source는 실제 폴더를 가리킨다. `dataset.previous_path`는 새 루트 아래 이전 이름을 가리킨다.
 [이전 경로 해석](src/utils/dataset_paths.py)은 학습 데이터 출처와 평가 입력을 읽을 때 적용한다.
-옮긴 폴더의 예전 위치에는 상대 링크를 유지한다.
+가공 데이터의 이전 이름은 `raw/` 안에 상대 링크로 유지한다. 이전 `full/` 폴더는 만들지 않는다.
 새 폴더와 기존 링크는 같은 데이터를 가리킨다.
 기존 경로로 파일을 수정하면 새 폴더에도 반영되므로 읽기 전용으로 사용한다.
 101의 `person`과 `person-2split`은 각각 `aihub101-person-s3-location-v1`과
 `aihub101-person-s2-location-v1`에 연결된다. 이전 FiftyOne 등록 ID는 별도로 유지한다.
-혼합 학습본은 `data/processed/full/detect-person-all-640`에서 읽는다.
+혼합 학습본은 `data/processed/raw/detect-person-all-640`에서 읽는다.
 기존 학습 5건의 MLflow 입력도 이 폴더를 가리킨다.
 외부 도구에서는 실행 조회 결과의 `current_path`를 사용한다.
 데이터셋 내부의 `images/` 링크와 복원 절차는
@@ -166,14 +187,14 @@ docker compose run --rm lab python src/migrations/dataset_identity/audit_dataset
 docker compose run --rm lab python scripts/eval/find_dataset_runs.py full/aihub110-person/100k-long640-filtered-s2/v1
 ```
 
-이전 혼합 학습의 원래 경로와 현재 경로는 다음 명령으로 대조한다.
+이전 혼합 학습의 입력 이름과 현재 경로는 다음 명령으로 대조한다.
 
 ```bash
 docker compose run --rm lab python scripts/eval/find_dataset_runs.py detect-person-all-640
 ```
 
-`original_path`는 당시 입력 경로다.
-`current_path`는 `data/processed/full/detect-person-all-640`이다.
+`original_path`는 당시 입력 이름을 현재 가공 루트 아래에 표시한다.
+`current_path`는 `data/processed/raw/detect-person-all-640`이다.
 `status=conflict`인 행은 `reason`을 확인한다. 새 키로 자동 연결하지 않는다.
 
 이력은 [실행 입력 색인](data/registry/run-inputs.csv)과 원본 Run으로 확인한다.
@@ -259,7 +280,7 @@ docker compose run --rm lab python scripts/data/propose_splits.py
 
 ### 기존 3분할에서 전환
 
-`data/processed/full/`과 `data/processed/smoke/` 아래의 기존 가공본 중 필요한 이름만 전달한다. 아래 예시는 네 가공본이 모두 있을 때 쓴다. 이미 만든 버전은 덮어쓰지 않는다.
+`data/processed/raw/`과 `data/processed/smoke/` 아래의 기존 가공본 중 필요한 이름만 전달한다. 아래 예시는 네 가공본이 모두 있을 때 쓴다. 이미 만든 버전은 덮어쓰지 않는다.
 
 ```bash
 docker compose run --rm lab python scripts/data/merge_validation.py person person-mini detect-person-all-640 detect-person-110-100k-640
@@ -676,7 +697,7 @@ FiftyOne은 두 평가가 연결되면 순위가 있는 개선·저하 사례를
 
 ## FiftyOne에서 가공 데이터셋 살펴보기
 
-아래 110 검수 서비스를 시작하면 같은 앱이 `data/processed/full`만
+아래 110 검수 서비스를 시작하면 같은 앱이 `data/processed/raw`만
 탐색한다. 각 폴더의 `metadata.yaml`,
 `manifest.csv`, COCO `annotations/{train,val,test}.json`을 읽는다.
 이미지는 복사하지 않는다. 원본 해상도는 축소 전 데이터셋을 선택해 확인한다.
@@ -697,12 +718,12 @@ FiftyOne은 두 평가가 연결되면 순위가 있는 개선·저하 사례를
 한 차례 등록을 마치면 5분 뒤 다시 탐색한다. 기존 데이터셋과 태그를 보존하므로
 입력을 바꿀 때는 새 버전 폴더로 내보낸다.
 
-이미지 주소는 `/data/processed/full/<실제 폴더>/images/<파일명>`이다.
+이미지 주소는 `/data/processed/raw/<실제 폴더>/images/<파일명>`이다.
 101은 검수 컨테이너에서만 원본을 읽기 전용으로 연결한다.
 새 환경에서 101을 복원한 뒤 빈 마운트 지점이 없으면 서비스 시작 전에 준비한다.
 
 ```bash
-docker compose run --rm lab mkdir -p data/processed/full/aihub101-person-s2-location-v1/images data/processed/full/aihub101-person-s3-location-v1/images
+docker compose run --rm lab mkdir -p data/processed/raw/aihub101-person-s2-location-v1/images data/processed/raw/aihub101-person-s3-location-v1/images
 ```
 
 ## AI Hub 110 검수 화면
