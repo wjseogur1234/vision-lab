@@ -51,6 +51,23 @@ def test_resolved_config_keeps_logging_but_prep_options_only_pass_job_values(com
         common.resolve_config(cfg)
 
 
+@pytest.mark.parametrize(("scope", "folder"), [("raw", "raw"), ("full", "raw"), ("smoke", "smoke")])
+def test_resolve_dataset_scope_before_interpolation(common, scope, folder):
+    cfg = OmegaConf.create({
+        "log_level": "INFO",
+        "log_levels": ["INFO"],
+        "dataset_scope": scope,
+        "dataset_dir": "data/processed/${dataset_scope}/people",
+    })
+    config = common.resolve_config(cfg)
+    assert config["dataset_scope"] == folder
+    assert config["dataset_dir"] == f"data/processed/{folder}/people"
+    assert cfg.dataset_scope == scope
+    cfg.dataset_scope = "catalog"
+    with pytest.raises(ValueError, match="dataset_scope"):
+        common.resolve_config(cfg)
+
+
 class UsageError(ValueError):
     pass
 

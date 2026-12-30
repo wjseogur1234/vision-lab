@@ -133,7 +133,7 @@ def test_ensure_experiment_dataset_external_model_and_baseline_config(tmp_path: 
     exp = client.get_experiment(exp_id)
     assert exp.tags["mlflow.experimentKind"] == EXPERIMENT_KIND
 
-    ds_dir = tmp_path / "data" / "processed" / "full" / "detect-person-all-640"
+    ds_dir = tmp_path / "data" / "processed" / "raw" / "detect-person-all-640"
     ds_dir.mkdir(parents=True)
     local_run_dir = tmp_path / "outputs" / "runs" / "detect" / "tr-001"
     local_run_dir.mkdir(parents=True)

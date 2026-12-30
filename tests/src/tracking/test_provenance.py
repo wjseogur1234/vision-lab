@@ -67,7 +67,7 @@ def test_collect_reads_metadata_split_hash_and_git_status(tmp_path: Path, splits
 
 
 def test_processed_alias_uses_real_name_without_editing_metadata(tmp_path):
-    folder = tmp_path / "data/processed/full/standard-v1"
+    folder = tmp_path / "data/processed/raw/standard-v1"
     folder.mkdir(parents=True)
     alias = folder.with_name("legacy")
     alias.symlink_to(folder.name, target_is_directory=True)

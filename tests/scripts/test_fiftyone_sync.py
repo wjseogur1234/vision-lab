@@ -111,7 +111,7 @@ def test_poll_retries_only_the_failed_run_and_recovers_after_outage(worker, monk
 
 @pytest.mark.parametrize("field", ["image_id", "coco_id"])
 def test_target_matches_split_ids_and_paths_for_both_catalog_schemas(tmp_path, monkeypatch, field):
-    folder = tmp_path / "full/people"
+    folder = tmp_path / "raw/people"
     (folder / "annotations").mkdir(parents=True)
     (folder / "annotations/val.json").write_text(json.dumps({
         "images": [{"id": 3, "file_name": "a.jpg"}, {"id": 8, "file_name": "b.jpg"}],

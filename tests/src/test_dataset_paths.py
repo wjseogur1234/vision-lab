@@ -9,14 +9,18 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.parametrize("name,scope", [
-    ("person-2split", "full"),
-    ("detect-person-110-100k-640-2split-v3", "full"),
+    ("person-2split", "raw"),
+    ("detect-person-110-100k-640-2split-v3", "raw"),
     ("person-mini-2split", "smoke"),
     ("detect-person-all-mini", "smoke"),
 ])
 def test_paths_and_previous_records(tmp_path, name, scope):
     expected = Path("data/processed") / scope / name
     assert dataset_path(name) == expected
+    if scope == "raw":
+        assert dataset_path(name, "full") == expected
+        legacy = Path("data/processed/full") / name
+        assert recorded_path(legacy, tmp_path) == tmp_path / expected
     for prefix in (Path("."), Path("/app"), tmp_path):
         old = prefix / "data/processed" / name
         assert recorded_path(old, tmp_path) == tmp_path / expected
@@ -43,7 +47,7 @@ def test_scope_and_custom_paths(tmp_path):
 
 def test_mlflow_input_resolves_without_link_at_processed_root(tmp_path):
     dataset = "detect-person-all-640"
-    expected = tmp_path / "data/processed/full" / dataset
+    expected = tmp_path / "data/processed/raw" / dataset
     expected.mkdir(parents=True)
     for ref in (f"file:///app/data/processed/{dataset}", expected.as_uri(), f"data/processed/{dataset}"):
         assert recorded_path(ref, tmp_path).samefile(expected)
@@ -52,7 +56,7 @@ def test_mlflow_input_resolves_without_link_at_processed_root(tmp_path):
         recorded_path("file://another-host/app/data/processed/demo", tmp_path)
 
 
-@pytest.mark.parametrize("scope", ["full", "smoke"])
+@pytest.mark.parametrize("scope", ["raw", "smoke"])
 def test_evaluation_and_preparation_agree(scope):
     args = [f"dataset_scope={scope}", "dataset=sample"]
     with initialize_config_dir(config_dir=str(ROOT / "configs/eval"), version_base=None):

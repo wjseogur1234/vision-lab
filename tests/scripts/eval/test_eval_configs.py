@@ -25,7 +25,7 @@ def test_hydra_configs_compose():
         assert v_cfg.dataset == "multisource-person-long640-filtered-s2-v1"
         assert v_cfg.output_dir == f"outputs/fiftyone/audit/val/{v_cfg.dataset}"
         legacy = compose(config_name="validate_dataset", overrides=["dataset=detect-person-all-640-2split-v2"])
-        assert legacy.dataset_dir == "data/processed/full/detect-person-all-640-2split-v2"
+        assert legacy.dataset_dir == "data/processed/raw/detect-person-all-640-2split-v2"
         m_cfg = compose(config_name="build_metadata")
         assert m_cfg.enrich_raw_meta is True
         assert v_cfg.splits == m_cfg.splits == ["train", "val"]
