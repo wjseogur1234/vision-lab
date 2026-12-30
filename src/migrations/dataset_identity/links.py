@@ -1,8 +1,9 @@
-"""복구한 실제 폴더에서만 누락된 호환 링크를 만든다. 기본 동작은 진단이다."""
+"""호환 링크를 복구하고 같은 이미지 폴더를 가리키는 링크를 단축한다. 기본 동작은 진단이다."""
 
 import os
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from src.migrations.dataset_identity.batches import require
 
@@ -51,18 +52,38 @@ def references(registry):
             )
             yield folder / rel, target
 
+    # 등록 보류 혼합본의 프레임 링크는 보조 자료에서 복원된다.
+    mixed = Path("data/processed/raw/detect-person-all")
+    images = mixed / "images"
+    if images.is_dir() and not mixed.is_symlink() and not images.is_symlink():
+        yield images / "aihub110-frames", "../../aihub110-frames-v1"
+
+
+def _replace(link, old, target):
+    with TemporaryDirectory(dir=link.parent) as tmp:
+        staged = Path(tmp) / "link"
+        staged.symlink_to(target, target_is_directory=True)
+        require(link.is_symlink() and link.readlink() == old, f"경로 충돌: {link}")
+        staged.replace(link)
+
 
 def materialize(registry, apply=False):
     links = dict(references(registry))
     missing = {}
+    updates = {}
     for link, target in links.items():
         if os.path.lexists(link):
-            require(link.is_symlink() and link.readlink() == Path(target), f"경로 충돌: {link}")
+            require(link.is_symlink(), f"경로 충돌: {link}")
+            if link.readlink() != Path(target):
+                require(link.name == "images" or link.parent.name == "images", f"경로 충돌: {link}")
+                updates[link] = link.readlink()
         else:
             missing[link] = target
     if not apply:
-        return list(missing) + [p for p in links if p.is_symlink() and not p.is_dir()]
+        broken = [p for p in links if p not in updates and p.is_symlink() and not p.is_dir()]
+        return [*missing, *updates, *broken]
     created = []
+    changed = []
     try:
         for link, target in missing.items():
             link.parent.mkdir(exist_ok=True, parents=True)
@@ -70,18 +91,25 @@ def materialize(registry, apply=False):
             created.append(link)
         for link in links:
             require(link.is_dir(), f"복원되지 않은 링크 대상: {link}")
+        for link in updates:
+            require(link.samefile(link.parent / links[link]), f"이미지 대상 불일치: {link}")
+        for link, old in updates.items():
+            _replace(link, old, links[link])
+            changed.append(link)
     except BaseException:
+        for link in reversed(changed):
+            _replace(link, Path(links[link]), updates[link])
         for link in reversed(created):
             if link.is_symlink() and link.readlink() == Path(missing[link]):
                 link.unlink()
         raise
-    return created
+    return created + changed
 
 
 if __name__ == "__main__":
     if sys.argv[1:] in ([], ["--apply"]):
         result = materialize(Registry.load(), bool(sys.argv[1:]))
-        print("생성한 링크" if sys.argv[1:] else "누락된 링크", len(result))
+        print("처리한 링크" if sys.argv[1:] else "확인할 링크", len(result))
         for p in result:
             print(p)
         if not sys.argv[1:] and result:

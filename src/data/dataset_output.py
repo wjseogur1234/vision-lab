@@ -1,11 +1,18 @@
 """가공 데이터셋의 어노테이션과 메타데이터를 저장한다."""
 
 import json
+import os
 import shutil
 from pathlib import Path
 
 from data.catalog import refresh_for
 from utils.file_io import write_yaml
+
+
+def link_images(root, source):
+    """파생본과 같은 깊이의 임시 폴더에서 실제 이미지 폴더를 직접 연결한다."""
+    target = (source / "images").resolve(strict=True)
+    (root / "images").symlink_to(os.path.relpath(target, root.resolve()), target_is_directory=True)
 
 
 def prepare_output_directory(destination: Path) -> Path:

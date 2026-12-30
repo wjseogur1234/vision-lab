@@ -10,7 +10,7 @@ from utils.file_io import read_json, read_yaml, sha256_file, write_yaml
 
 from .build_coco import write_config
 from .catalog import refresh_for
-from .dataset_output import write_annotations
+from .dataset_output import link_images, write_annotations
 
 
 def merge_validation(val, test):
@@ -112,7 +112,7 @@ def convert_dataset(source: Path, config_dir: Path, plan_dir: Path):
         meta["manifest_sha256"] = sha256_file(root / "manifest.csv")
         shutil.copyfile(source / "issues.csv", root / "issues.csv")
         if (source / "images").is_dir():
-            (root / "images").symlink_to(Path("..") / source.name / "images")
+            link_images(root, source)
             meta["image_root"] = str(dest / "images")
         write_yaml(root / "metadata.yaml", meta)
         root.rename(dest)

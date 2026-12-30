@@ -12,7 +12,7 @@ from utils.file_io import read_csv, read_yaml, sha256_file, write_csv, write_yam
 from .build_coco import write_config
 from .catalog import refresh_for
 from .dataset_input import read_dataset_inputs
-from .dataset_output import write_annotations
+from .dataset_output import link_images, write_annotations
 from .filter_validation import _check_inputs
 
 # v3에 승인한 두 검수표를 고정한다. 이후 검수 결과는 새 버전으로 분리한다.
@@ -103,7 +103,7 @@ def build_reviewed(source: Path, audit: Path, config_dir: Path, *, command: str)
         meta["split_plan_sha256"] = sha256_file(root / "splits.yaml")
         meta["manifest_sha256"] = sha256_file(root / "manifest.csv")
         write_yaml(root / "metadata.yaml", meta)
-        (root / "images").symlink_to(Path("..") / source.name / "images")
+        link_images(root, source)
         root.rename(dest)
     write_config(
         config, dest, dest / "images", ["train", "val"], "person",

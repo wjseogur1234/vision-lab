@@ -329,7 +329,11 @@ def write_dataset(
         for source in image_sources:
             if not source.is_dir():
                 raise FileNotFoundError(f"이미지 원본 폴더가 없습니다: {source}")
-            (images / source.name).symlink_to(os.path.relpath(source, images), target_is_directory=True)
+            # 외부 원본은 data/raw 마운트를 유지하고 가공 프레임의 별칭만 해소한다.
+            target = source.resolve(strict=True)
+            if not target.is_relative_to(Path("data/processed").resolve()):
+                target = source
+            (images / source.name).symlink_to(os.path.relpath(target, images), target_is_directory=True)
 
     summary = {}
     manifest_rows = []

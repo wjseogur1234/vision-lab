@@ -13,7 +13,7 @@ from .build_coco import write_config
 from .catalog import refresh_for
 from .child_zone import capture_group
 from .dataset_input import read_dataset_inputs
-from .dataset_output import write_annotations
+from .dataset_output import link_images, write_annotations
 
 
 def connected_videos(videos, pairs):
@@ -225,7 +225,7 @@ def filter_dataset(source: Path, config_dir: Path, policy: Path, *, command: str
         write_csv(root / "manifest.csv", list(rows[0]), kept)
         write_csv(root / "exclusions.csv", list(removed[0]), removed)
         shutil.copyfile(source / "issues.csv", root / "issues.csv")
-        (root / "images").symlink_to(Path("..") / source.name / "images")
+        link_images(root, source)
         write_yaml(root / "splits.yaml", plan)
         meta["split_plan_sha256"] = sha256_file(root / "splits.yaml")
         meta["manifest_sha256"] = sha256_file(root / "manifest.csv")
