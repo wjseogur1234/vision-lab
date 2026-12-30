@@ -32,7 +32,9 @@ from review_results import (
     review_release,
     review_rows,
 )
-from run_catalog import project_review
+from run_catalog import listings, project_review
+
+from tracking import review_links
 
 
 def _assign_views(dataset, version, previous):
@@ -68,6 +70,29 @@ def _save_view(dataset, name, view, metadata, *, legacy=None, color=None):
             return
         logger.warning("Keeping modified saved view %s", legacy)
     dataset.save_view(name, view, description=description, color=color, overwrite=False)
+
+
+def _link_views(dataset, version, kind, listing, uri):
+    """Publish only saved views that belong to the verified MLflow run."""
+    mid = version.get("mlflow_run_id")
+    run = listing.get(mid)
+    if (not run or run["local_id"] != version["run_id"] or run["kind"] != kind
+            or not run["finished"] or run["invalid"]):
+        return
+    eid = run["experiment_id"]
+    url = review_links.run_url(eid, mid)
+    slugs = {}
+    for key, name in version["views"].items():
+        info = dataset.get_saved_view_info(name)
+        old = info.get("description") or ""
+        title = run["experiment_name"] or version["experiment_name"]
+        description = review_links.view_description(old, version, title, url)
+        if old != description:
+            dataset.update_saved_view_info(name, {"description": description})
+        slugs[key] = fou.to_slug(name)
+    line = review_links.menu(dataset.name, slugs)
+    if review_links.sync_menu(uri, version, kind, eid, line):
+        logger.info("Linked %d saved views to MLflow %s", len(slugs), mid)
 
 
 def _attach_labels(dataset, val_view, labels, expected, sample_ids, version):
@@ -131,6 +156,7 @@ def _comparison_views(dataset, val_view, sample_ids, root, release=None):
         if previous != version:
             dataset.info["comparisons"] = {**records, uid: version}
             dataset.save()
+        yield version
 
 
 def import_results(dataset, release=None):
@@ -139,7 +165,19 @@ def import_results(dataset, release=None):
     with TemporaryDirectory(prefix="review-") as temporary:
         root = Path(temporary)
         project_review(root, uri, Path("/mlflow-artifacts"))
-        _import_results(dataset, root, release)
+        imported = _import_results(dataset, root, release)
+        if not imported:
+            return
+        try:
+            listing = listings(uri)
+        except (OSError, KeyError, ValueError):
+            logger.exception("MLflow link lookup failed. Retry at next startup")
+            return
+        for kind, version in imported:
+            try:
+                _link_views(dataset, version, kind, listing, uri)
+            except (OSError, KeyError, ValueError):
+                logger.exception("MLflow link deferred for %s", version["run_id"])
 
 
 def _import_results(dataset, root, release):
@@ -166,6 +204,7 @@ def _import_results(dataset, root, release):
     val_view = dataset.match(F("split") == "val")
     sample_ids = _get_val_sample_ids(val_view, images)
     logger.info("MLflow · %d matching validation runs for %s", len(runs), EVAL_DATASET)
+    imported = []
     for index, run_dir in enumerate(runs.values(), start=1):
         logger.info("MLflow · %d/%d %s", index, len(runs), run_dir.name)
         record, expected = _load_eval_run(run_dir, release)
@@ -188,8 +227,11 @@ def _import_results(dataset, root, release):
         if previous != version:
             dataset.info["evaluations"] = {**versions, key: version}
             dataset.save()
+        imported.append(("eval", version))
 
-    _comparison_views(dataset, val_view, sample_ids, root, release)
+    for version in _comparison_views(dataset, val_view, sample_ids, root, release):
+        imported.append(("compare", version))
+    return imported
 
 
 def _load_val_annotations():

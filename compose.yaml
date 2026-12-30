@@ -69,6 +69,8 @@ services:
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       REVIEW_RUNS: ${REVIEW_RUNS:-}
+      FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:-http://127.0.0.1:5151}
+      MLFLOW_PUBLIC_URL: ${MLFLOW_PUBLIC_URL:-http://127.0.0.1:5000}
     # 입력이 없으면 Docker가 root 소유의 빈 폴더를 만들지 않고 시작을 멈춘다.
     volumes:
       - type: bind
@@ -130,6 +132,11 @@ services:
       - type: bind
         source: ./src/tracking/run_identity.py
         target: /tracking/run_identity.py
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./src/tracking/review_links.py
+        target: /tracking/review_links.py
         read_only: true
         bind: {create_host_path: false}
       - type: bind

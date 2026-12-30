@@ -14,13 +14,11 @@ from urllib.parse import quote
 from mlflow import MlflowClient
 
 from tracking import common, layout, run_archive, rundir
+from tracking.review_links import HEADER, NOTE, SEPARATOR, existing_menu
 from tracking.run_identity import browser_url, run_route
 from utils.file_io import read_json, read_yaml, sha256_file
 
 logger = logging.getLogger(__name__)
-NOTE = "mlflow.note.content"
-HEADER = "**Vision Lab** · "
-SEPARATOR = "\n\n---"
 RESULTS = {
     "train": ("progress.json", "summary.json", "status.json"),
     "infer": ("predictions.json", "profiling/latency.json"),
@@ -116,6 +114,7 @@ def _files(folder, record, options, include_raw):
 
 def _description(old, record, home, files, related, *, log_artifacts):
     # 연구자가 입력한 본문과 무효 사유는 자동 구간 밖에 그대로 둔다.
+    review = existing_menu(old)
     if old.startswith(HEADER):
         _, sep, old = old.partition(SEPARATOR)
         if not sep:
@@ -133,7 +132,10 @@ def _description(old, record, home, files, related, *, log_artifacts):
         if name in files:
             menu.append(f"[{title}]({route}/artifactPath/{name})")
     menu.append(f"[결과물]({route}/artifacts)")
-    head = HEADER + " · ".join(menu)
+    head = HEADER
+    if review and record["kind"] in ("eval", "compare"):
+        head += review + "\n\n"
+    head += " · ".join(menu)
     body = "\n".join(f"- {role} [{_label(r)}]({_route(r)})" for role, r in related)
     note = head + ("\n\n" + body if body else "") + SEPARATOR + old
     if len(note) <= 8000:
