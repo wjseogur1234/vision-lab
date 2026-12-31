@@ -1,0 +1,36 @@
+# .env에서 COMPOSE_FILE=docker/compose.yaml:docker/compose.fiftyone-manual.yaml로 수동 모드를 선택한다.
+# 기존 fiftyone-state와 검수 앱, 자동 등록, MLflow 연결은 사용하지 않는다.
+services:
+  lab:
+    environment:
+      FIFTYONE_CATALOG_MODE: manual
+  fiftyone:
+    command:
+      - fiftyone
+      - app
+      - launch
+      - --remote
+      - --address
+      - 0.0.0.0
+      - --port
+      - "5151"
+      - --wait
+      - "-1"
+    depends_on: !reset {}
+    environment: !reset {}
+    volumes: !override
+      - fiftyone-manual-state:/state
+      # 공유 이미지의 보관 경로를 재사용한다. 등록 범위는 두 검증본의 val.json으로 제한한다.
+      - type: bind
+        source: ${DATA_DIR}/processed/raw/${MIX_VAL_DATASET:?MIX_VAL_DATASET 설정 필요}/images
+        target: /data/processed/raw/${MIX_VAL_DATASET}/images
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATA_DIR}/processed/raw/${AIHUB110_VAL_DATASET:?AIHUB110_VAL_DATASET 설정 필요}/images
+        target: /data/processed/raw/${AIHUB110_VAL_DATASET}/images
+        read_only: true
+        bind: {create_host_path: false}
+
+volumes: !override
+  fiftyone-manual-state:
