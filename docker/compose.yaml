@@ -1,20 +1,26 @@
 name: vision-lab
 
+# 루트 .env에서 두 이미지의 실행 계정과 앱 접속 주소를 읽는다.
+x-build-user: &build-user
+  UID: ${UID:-1000}
+  GID: ${GID:-1000}
+
+x-app-urls: &app-urls
+  MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:?루트 .env에 MLFLOW_TRACKING_URI 설정 필요}
+  MLFLOW_PUBLIC_URL: ${MLFLOW_PUBLIC_URL:?루트 .env에 MLFLOW_PUBLIC_URL 설정 필요}
+  FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:?루트 .env에 FIFTYONE_PUBLIC_URL 설정 필요}
+
 services:
   lab:
     build:
       context: ${PROJECT_DIR:?PROJECT_DIR 설정 필요}
       dockerfile: docker/Dockerfile
-      args:
-        UID: ${UID:-1000}
-        GID: ${GID:-1000}
+      args: *build-user
     image: vision-lab
     working_dir: /app
     environment:
+      <<: *app-urls
       PYTHONPATH: /app
-      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:?루트 .env에 MLFLOW_TRACKING_URI 설정 필요}
-      MLFLOW_PUBLIC_URL: ${MLFLOW_PUBLIC_URL:?루트 .env에 MLFLOW_PUBLIC_URL 설정 필요}
-      FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:?루트 .env에 FIFTYONE_PUBLIC_URL 설정 필요}
       REVIEW_DATASET: ${REVIEW_DATASET:?REVIEW_DATASET 설정 필요}
     volumes:
       - type: bind
@@ -89,14 +95,13 @@ services:
     build:
       context: ${PROJECT_DIR}/docker
       dockerfile: Dockerfile.fiftyone
+      args: *build-user
     init: true
     environment:
-      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:?루트 .env에 MLFLOW_TRACKING_URI 설정 필요}
+      <<: *app-urls
       REVIEW_RUNS: ${REVIEW_RUNS:-}
       REVIEW_SYNC_SECONDS: ${REVIEW_SYNC_SECONDS:-15}
       FIFTYONE_PLUGINS_DIR: /review/plugins
-      FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:?루트 .env에 FIFTYONE_PUBLIC_URL 설정 필요}
-      MLFLOW_PUBLIC_URL: ${MLFLOW_PUBLIC_URL:?루트 .env에 MLFLOW_PUBLIC_URL 설정 필요}
     # 입력이 없으면 Docker가 root 소유의 빈 폴더를 만들지 않고 시작을 멈춘다.
     volumes:
       - type: bind

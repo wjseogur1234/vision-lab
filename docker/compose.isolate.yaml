@@ -5,6 +5,7 @@ services:
     ipc: private
     shm_size: 8gb
     environment:
+      # isolated_runs.guard()가 확인하는 사본 전용 주소다. 운영 .env의 주소를 덮어쓴다.
       MLFLOW_TRACKING_URI: http://127.0.0.1:5500
       MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR: "false"
       MLFLOW_DISABLE_TELEMETRY: "true"
