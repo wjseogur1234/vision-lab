@@ -167,6 +167,8 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
     title = STAMP + " model-best"
     info = dict(vars(run.info), run_name=title, experiment_name="eval_110-f1", status="FINISHED")
     monkeypatch.setattr(catalog, "_runs", lambda uri: [(info, tags, "eval")])
+    monkeypatch.setenv("MLFLOW_PUBLIC_URL", "https://example.org/mlflow/")
+    monkeypatch.setenv("FIFTYONE_PUBLIC_URL", "https://example.org/review/")
     monkeypatch.setenv("REVIEW_DATASET", "people")
     write_yaml(Path("data/registry/datasets.yaml"), {
         "schema_version": 1, "releases": [{
@@ -183,9 +185,10 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
     assert row["experiment_name"] == "eval_110-f1"
     assert row["recorded_experiment_name"] == "old"
     assert row["mlflow_run_name"] == title
-    assert row["mlflow_url"] == f"http://127.0.0.1:5000/#/experiments/1/runs/{MID}"
+    assert row["mlflow_url"] == f"https://example.org/mlflow/#/experiments/1/runs/{MID}"
     assert row["fiftyone_search"] == "model · best"
     page = Path("outputs/reports/index.md").read_text()
+    assert "[FiftyOne](https://example.org/review)" in page
     assert f"[model-best]({row['mlflow_url']})" in page
     assert f"../workspace/detect/{STAMP}/run.json" in page
     assert row["fiftyone_search"] in page

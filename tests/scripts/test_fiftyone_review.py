@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+COMPOSE = ROOT / "docker" / "compose.yaml"
 REVIEW = ROOT / "scripts" / "review" / "fiftyone"
 
 # 모듈별로 import할 수 있는 같은 폴더의 모듈. import는 한 방향만 허용한다.
@@ -64,9 +65,32 @@ def test_only_results_imports_review_results():
 
 
 def _bind_mounts():
-    compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
+    compose = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))
     volumes = compose["services"]["fiftyone"]["volumes"]
     return [volume for volume in volumes if isinstance(volume, dict) and volume["type"] == "bind"]
+
+
+def _sources(mounts):
+    # 필수 변수 안내 문구를 제외한 바인드 경로를 비교한다.
+    return {
+        m["target"]: re.sub(r":\?[^}]+}", "}", m["source"])
+        for m in mounts
+    }
+
+
+def test_manual_review_uses_the_two_registered_image_folders():
+    # BaseLoader로 !override와 !reset이 있는 파일의 문자열 경로만 읽는다.
+    manual = COMPOSE.with_name("compose.fiftyone-manual.yaml")
+    services = yaml.load(manual.read_text(), Loader=yaml.BaseLoader)["services"]
+    volumes = services["fiftyone"]["volumes"]
+    mounts = [m for m in volumes if isinstance(m, dict)]
+    assert _sources(mounts) == {
+        f"/data/processed/raw/{name}/images": f"${{DATA_DIR}}/processed/raw/{name}/images"
+        for name in ("${MIX_VAL_DATASET}", "${AIHUB110_VAL_DATASET}")
+    }
+    for mount in mounts:
+        assert mount["read_only"] == "true"
+        assert mount["bind"]["create_host_path"] == "false"
 
 
 def test_bind_mounts_are_read_only_and_never_created():
@@ -86,26 +110,22 @@ def test_bind_mounts_are_read_only_and_never_created():
 
 
 def test_review_reads_training_tables_and_validation_runs_separately():
-    sources = {mount["target"]: mount["source"] for mount in _bind_mounts()}
-    assert sources["/dataset"] == "./data/processed/raw/aihub110-person-100k-long640-s3-v1"
-    assert sources["/registry"] == "./data/registry"
+    sources = _sources(_bind_mounts())
+    assert sources["/dataset"] == "${REVIEW_BASE_DIR}"
+    assert sources["/registry"] == "${DATA_DIR}/registry"
     for split in ("s2", "s3"):
-        assert sources[f"/data/processed/raw/aihub101-person-{split}-location-v1/images"] == "./data/raw"
-    assert "aihub110-person-100k-long640-filtered-s2-v1" in sources["/dataset/annotations"]
-    assert sources["/dataset/annotations"].startswith("./data/processed/raw/")
-    assert sources["/tracking/review_links.py"] == "./src/tracking/review_links.py"
-    assert sources["/tracking/run_identity.py"] == "./src/tracking/run_identity.py"
-    assert sources["/mlflow-artifacts"] == "./outputs/mlflow/artifacts"
+        images = f"/data/processed/raw/aihub101-person-{split}-location-v1/images"
+        assert sources[images] == "${DATA_DIR}/raw"
+    assert sources["/dataset/annotations"] == "${DATA_DIR}/processed/raw/${REVIEW_DATASET}/annotations"
+    assert sources["/tracking/review_links.py"] == "${PROJECT_DIR}/src/tracking/review_links.py"
+    assert sources["/tracking/run_identity.py"] == "${PROJECT_DIR}/src/tracking/run_identity.py"
+    assert sources["/mlflow-artifacts"] == "${OUTPUTS_DIR}/mlflow/artifacts"
+    assert sources["/audit"] == "${REVIEW_AUDIT_DIR}"
     assert "/eval" not in sources
-    service = yaml.safe_load((ROOT / "compose.yaml").read_text())["services"]["fiftyone"]
-    assert service["environment"]["MLFLOW_TRACKING_URI"] == "http://mlflow:5000"
-    assert sources["/audit"] == (
-        "./outputs/fiftyone/audit/train/detect-person-110-100k-640/train-review-v1"
-    )
 
 
 def test_mlflow_plugin_is_loaded_from_the_read_only_review_mount():
-    service = yaml.safe_load((ROOT / "compose.yaml").read_text())["services"]["fiftyone"]
+    service = yaml.safe_load(COMPOSE.read_text())["services"]["fiftyone"]
     assert service["environment"]["FIFTYONE_PLUGINS_DIR"] == "/review/plugins"
     plugin = REVIEW / "plugins" / "mlflow_run"
     manifest = yaml.safe_load((plugin / "fiftyone.yml").read_text())
@@ -122,12 +142,15 @@ def test_mlflow_plugin_is_loaded_from_the_read_only_review_mount():
 def test_container_runs_app_from_mounted_folder():
     dockerfile = (ROOT / "docker" / "Dockerfile.fiftyone").read_text(encoding="utf-8")
 
-    mounts = {mount["target"]: mount["source"] for mount in _bind_mounts()}
+    mounts = {
+        target: source.replace("${PROJECT_DIR}", str(ROOT))
+        for target, source in _sources(_bind_mounts()).items()
+    }
     command = re.search(r'^CMD \["python", "/review/(\S+)"\]$', dockerfile, re.MULTILINE)
 
     assert command, "Dockerfile.fiftyone must run a script from /review"
-    assert (ROOT / mounts["/review"] / command.group(1)) == REVIEW / "app.py"
-    assert (ROOT / mounts["/review_results.py"]).is_file()
+    assert (Path(mounts["/review"]) / command.group(1)).resolve() == REVIEW / "app.py"
+    assert Path(mounts["/review_results.py"]).is_file()
     # /review_results.py를 찾으려면 루트가 import 경로에 있어야 한다.
     assert re.search(r"\bPYTHONPATH=/(\s|$)", dockerfile)
     assert "PYTHONDONTWRITEBYTECODE=1" in dockerfile

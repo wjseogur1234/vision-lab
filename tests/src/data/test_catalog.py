@@ -6,7 +6,7 @@ from data.catalog import generate
 from data.dataset_output import finalize_dataset
 from tracking.run_index import refresh_index
 from utils.dataset_catalog import INDEX, REGISTRY
-from utils.file_io import read_csv, write_csv, write_json, write_yaml
+from utils.file_io import read_csv, read_yaml, write_csv, write_json, write_yaml
 
 
 def _registry(repo):
@@ -75,3 +75,55 @@ def test_catalog_refuses_directory_link(tmp_path):
     with pytest.raises(ValueError, match="링크"):
         generate(tmp_path)
     assert not list((data / "raw").iterdir())
+
+
+def test_manual_validation_only_links_matching_val_and_retains_mlflow(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIFTYONE_CATALOG_MODE", "manual")
+    monkeypatch.setenv("FIFTYONE_PUBLIC_URL", "http://localhost:5151/")
+    _registry(tmp_path)
+    reg = read_yaml(tmp_path / REGISTRY)
+    parent, child = reg["releases"]
+    parent["fiftyone"] = {"name": "old-app"}
+    child.update(counts={"train": 5, "val": 2}, split_digests={"val": "abc"})
+    write_yaml(tmp_path / REGISTRY, reg)
+    raw = tmp_path / "data/processed/raw"
+    (raw / "mixed").mkdir(parents=True)
+    (raw / "parent/images").mkdir(parents=True)
+    write_json(raw / "child/annotations/val.json", {})
+    (raw / "child/images").symlink_to("../parent/images")
+    meta = raw / "metadata/child"
+    write_json(meta / "build.json", {"counts": {"by_split": {"val": {"images": 2, "objects": 3}}}})
+    for name in ("images.csv", "objects.csv"):
+        (meta / name).touch()
+    record = {
+        "kind": "eval", "dataset": "alias", "dataset_uid": "ds-2", "release_key": "full/child",
+        "input_status": "verified", "run_name": "one", "record": "one/run.json", "model": "test",
+        "splits": "val", "status": "completed", "experiment_name": "eval_child",
+        "mlflow_url": "http://localhost:5000/#/experiments/8/runs/abc", "fiftyone_search": "old",
+    }
+    write_csv(tmp_path / INDEX, list(record), [record])
+    root = generate(tmp_path).parent
+    assert "/datasets/" not in (root / "README.md").read_text()
+    saved = {"name": "eval_child", "split_digest": "abc", "images": 2, "objects": 3}
+    page = generate(tmp_path, validation={"ds-2": saved}).read_text()
+    assert "[eval_child](http://localhost:5151/datasets/eval_child)" in page
+    assert "/experiments/8/runs?workflowType=machine_learning" in page
+    assert "old-app" not in page and "FiftyOne 검색어" not in page
+    assert "eval_child" in (root / "lineage.md").read_text()
+    assert read_csv(tmp_path / INDEX)[0]["fiftyone_search"] == "old"
+    assert not read_csv(root / "experiments.csv")[0]["fiftyone_search"]
+    current, = [r for r in read_csv(root / "datasets.csv") if r["fiftyone_url"]]
+    assert current["image_root"] == "data/processed/raw/parent/images"
+    assert current["fiftyone_split"] == "val" and current["fiftyone_objects"] == "3"
+    with pytest.raises(TypeError, match="등록 목록 형식"):
+        generate(tmp_path, validation=[])
+    for change in ({"split_digest": "bad"}, {"images": 3}, {"objects": 4}):
+        with pytest.raises(ValueError, match="검증본"):
+            generate(tmp_path, validation={"ds-2": {**saved, **change}})
+    assert generate(tmp_path).read_text() == page
+    assert "/datasets/" not in generate(tmp_path, validation={}).read_text()
+
+    monkeypatch.delenv("FIFTYONE_CATALOG_MODE")
+    automatic = generate(tmp_path).read_text()
+    assert "/datasets/old-app" in automatic and "FiftyOne 검색어" in automatic
+    assert "/datasets/eval_child" not in automatic
