@@ -45,6 +45,23 @@ def test_compose_only_passes_selected_variables_to_services():
             assert not {"RAW_DATA_DIR", "BACKUP_DIR", "COMPOSE_FILE"} & set(service.get("environment", {}))
 
 
+def test_lab_and_fiftyone_build_with_the_same_host_ids():
+    services = yaml.safe_load((DOCKER / "compose.yaml").read_text())["services"]
+    for name in ("lab", "fiftyone"):
+        build = services[name]["build"]
+        assert build["args"] == {"UID": "${UID:-1000}", "GID": "${GID:-1000}"}
+    image = (DOCKER / "Dockerfile.fiftyone").read_text()
+    assert 'chown "${UID}:${GID}" /state' in image
+    assert "USER ${UID}:${GID}" in image.splitlines()
+
+
+def test_isolated_migration_always_uses_its_local_mlflow_server():
+    override = yaml.load((DOCKER / "compose.isolate.yaml").read_text(), Loader=yaml.BaseLoader)
+    lab = override["services"]["lab"]
+    assert lab["network_mode"] == "none"
+    assert lab["environment"]["MLFLOW_TRACKING_URI"] == "http://127.0.0.1:5500"
+
+
 def test_compose_passes_app_addresses_and_keeps_fixed_local_ports():
     services = yaml.safe_load((DOCKER / "compose.yaml").read_text())["services"]
     assert services["mlflow"]["ports"] == ["127.0.0.1:5000:5000"]
