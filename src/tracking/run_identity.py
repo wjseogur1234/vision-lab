@@ -1,7 +1,9 @@
 """lab과 FiftyOne이 공유하는 실행 표시 규칙. 표준 라이브러리만 사용한다."""
 
+import os
 import re
 from datetime import datetime
+from urllib.parse import urlsplit
 
 STAMP = "%Y-%m-%d-%H-%M-%S-%f"
 REVIEW_ROLES = ("finetuned", "initial_baseline", "candidate", "current_best")
@@ -54,8 +56,18 @@ def run_route(experiment_id: str, run_id: str) -> str:
     return f"#/experiments/{experiment_id}/runs/{run_id}"
 
 
+def public_url(name: str, port: int) -> str:
+    """검수 화면과 실행 색인에서 함께 쓰는 브라우저 주소를 확인한다."""
+    base = os.environ.get(name, f"http://127.0.0.1:{port}").rstrip("/")
+    url = urlsplit(base)
+    if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
+            or url.query or url.fragment or any(c.isspace() or c in "()<>\\[]" for c in base)):
+        raise ValueError(f"잘못된 공개 주소: {name}")
+    return base
+
+
 def browser_url(uri: str, route: str) -> str:
     """Compose 내부 주소를 호스트에서 열 수 있는 주소로 바꾼다."""
     if uri.rstrip("/") == "http://mlflow:5000":
-        uri = "http://127.0.0.1:5000"
+        uri = public_url("MLFLOW_PUBLIC_URL", 5000)
     return f"{uri.rstrip('/')}/{route}"

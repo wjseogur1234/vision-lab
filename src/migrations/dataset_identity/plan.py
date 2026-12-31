@@ -81,7 +81,7 @@ def order(name):
 def main():
     check_baseline()
     STATE.mkdir(exist_ok=True)
-    for f in (REGISTRY, RUN_INPUTS, Path(".dvcignore"), Path("compose.yaml")):
+    for f in (REGISTRY, RUN_INPUTS, Path(".dvcignore"), Path("docker/compose.yaml")):
         dest = STATE / f.name
         if dest.exists():
             require(dest.read_bytes() == f.read_bytes(), "기준 파일 변경")

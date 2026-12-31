@@ -2,12 +2,11 @@
 
 import json
 import math
-import os
 import re
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-from tracking.run_identity import CASE_LABELS, run_route
+from tracking.run_identity import CASE_LABELS, public_url, run_route
 
 NOTE = "mlflow.note.content"
 HEADER = "**Vision Lab** · "
@@ -21,22 +20,13 @@ LABELS = {
 }
 
 
-def _public(name, port):
-    base = os.environ.get(name, f"http://127.0.0.1:{port}").rstrip("/")
-    url = urlsplit(base)
-    if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
-            or url.query or url.fragment or any(c.isspace() or c in "()<>\\[]" for c in base)):
-        raise ValueError(f"잘못된 공개 주소: {name}")
-    return base
-
-
 def run_url(eid, mid):
-    return _public("MLFLOW_PUBLIC_URL", 5000) + "/" + run_route(eid, mid)
+    return public_url("MLFLOW_PUBLIC_URL", 5000) + "/" + run_route(eid, mid)
 
 
 def menu(dataset, slugs):
     """실제로 저장된 뷰의 URL 슬러그만 사용한다."""
-    base = _public("FIFTYONE_PUBLIC_URL", 5151) + "/datasets/" + quote(dataset, safe="")
+    base = public_url("FIFTYONE_PUBLIC_URL", 5151) + "/datasets/" + quote(dataset, safe="")
     links = [
         f"[{label}]({base}?{urlencode({'view': slugs[key]})})"
         for key, label in LABELS.items() if slugs.get(key)

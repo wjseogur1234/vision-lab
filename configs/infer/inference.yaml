@@ -6,5 +6,5 @@ defaults:
 
 tracking:
   kind: mlflow
-  uri: http://mlflow:5000
+  uri: ${oc.env:MLFLOW_TRACKING_URI}
   log_artifacts: true

@@ -8,7 +8,7 @@ model_id: null
 model: person-detector
 version: null
 alias: null
-tracking_uri: http://mlflow:5000
+tracking_uri: ${oc.env:MLFLOW_TRACKING_URI}
 
 output_dir: outputs/models
 dry_run: true

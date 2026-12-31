@@ -1,7 +1,9 @@
+name: vision-lab
+
 services:
   lab:
     build:
-      context: .
+      context: ${PROJECT_DIR:?PROJECT_DIR 설정 필요}
       dockerfile: docker/Dockerfile
       args:
         UID: ${UID:-1000}
@@ -10,14 +12,31 @@ services:
     working_dir: /app
     environment:
       PYTHONPATH: /app
-      FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:-http://127.0.0.1:5151}
-      REVIEW_DATASET: ${REVIEW_DATASET:-aihub110-person-100k-long640-filtered-s2-v1}
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:?루트 .env에 MLFLOW_TRACKING_URI 설정 필요}
+      MLFLOW_PUBLIC_URL: ${MLFLOW_PUBLIC_URL:?루트 .env에 MLFLOW_PUBLIC_URL 설정 필요}
+      FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:?루트 .env에 FIFTYONE_PUBLIC_URL 설정 필요}
+      REVIEW_DATASET: ${REVIEW_DATASET:?REVIEW_DATASET 설정 필요}
     volumes:
-      - .:/app
-      - ./outputs/mlflow/artifacts:/app/outputs/mlflow/artifacts:ro
-      - ${RAW_DATA_DIR:?.env 파일에 RAW_DATA_DIR을 적는다}:${RAW_DATA_DIR}:ro
       - type: bind
-        source: ${BACKUP_DIR:-./outputs}
+        source: ${PROJECT_DIR}
+        target: /app
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATA_DIR:?DATA_DIR 설정 필요}
+        target: /app/data
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${OUTPUTS_DIR:?OUTPUTS_DIR 설정 필요}
+        target: /app/outputs
+        bind: {create_host_path: false}
+      - ${OUTPUTS_DIR}/mlflow/artifacts:/app/outputs/mlflow/artifacts:ro
+      - type: bind
+        source: ${RAW_DATA_DIR:?.env 파일에 RAW_DATA_DIR을 적는다}
+        target: ${RAW_DATA_DIR}
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${BACKUP_DIR:-${OUTPUTS_DIR}}
         target: ${BACKUP_DIR:-/mnt/vision-lab-backups}
         bind: {create_host_path: false}
     ipc: host
@@ -48,9 +67,9 @@ services:
       - --allowed-hosts
       - "mlflow:5000,localhost:5000,127.0.0.1:5000"
     volumes:
-      - ./outputs/mlflow:/mlflow
+      - ${OUTPUTS_DIR}/mlflow:/mlflow
       - type: bind
-        source: ./data/processed/raw
+        source: ${DATA_DIR}/processed/raw
         target: /app/data/processed/raw
         read_only: true
         bind: {create_host_path: false}
@@ -68,41 +87,41 @@ services:
       mlflow:
         condition: service_healthy
     build:
-      context: ./docker
+      context: ${PROJECT_DIR}/docker
       dockerfile: Dockerfile.fiftyone
     init: true
     environment:
-      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:?루트 .env에 MLFLOW_TRACKING_URI 설정 필요}
       REVIEW_RUNS: ${REVIEW_RUNS:-}
       REVIEW_SYNC_SECONDS: ${REVIEW_SYNC_SECONDS:-15}
       FIFTYONE_PLUGINS_DIR: /review/plugins
-      FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:-http://127.0.0.1:5151}
-      MLFLOW_PUBLIC_URL: ${MLFLOW_PUBLIC_URL:-http://127.0.0.1:5000}
+      FIFTYONE_PUBLIC_URL: ${FIFTYONE_PUBLIC_URL:?루트 .env에 FIFTYONE_PUBLIC_URL 설정 필요}
+      MLFLOW_PUBLIC_URL: ${MLFLOW_PUBLIC_URL:?루트 .env에 MLFLOW_PUBLIC_URL 설정 필요}
     # 입력이 없으면 Docker가 root 소유의 빈 폴더를 만들지 않고 시작을 멈춘다.
     volumes:
       - type: bind
-        source: ./data/processed
+        source: ${DATA_DIR}/processed
         target: /data/processed
         read_only: true
         bind: {create_host_path: false}
       # 101은 원본 이미지를 공유한다. 호스트의 images/는 빈 마운트 지점이다.
       - type: bind
-        source: ./data/raw
+        source: ${DATA_DIR}/raw
         target: /data/processed/raw/aihub101-person-s2-location-v1/images
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/raw
+        source: ${DATA_DIR}/raw
         target: /data/processed/raw/aihub101-person-s3-location-v1/images
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/registry
+        source: ${DATA_DIR}/registry
         target: /registry
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/raw
+        source: ${DATA_DIR}/raw
         target: /data/raw
         read_only: true
         bind: {create_host_path: false}
@@ -112,52 +131,52 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/processed/raw/aihub110-person-100k-long640-s3-v1
+        source: ${REVIEW_BASE_DIR:?REVIEW_BASE_DIR 설정 필요}
         target: /dataset
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./data/processed/raw/${REVIEW_DATASET:-aihub110-person-100k-long640-filtered-s2-v1}/annotations
+        source: ${DATA_DIR}/processed/raw/${REVIEW_DATASET}/annotations
         target: /dataset/annotations
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./outputs/fiftyone/audit/train/detect-person-110-100k-640/train-review-v1
+        source: ${REVIEW_AUDIT_DIR:?REVIEW_AUDIT_DIR 설정 필요}
         target: /audit
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./scripts/review/fiftyone
+        source: ${PROJECT_DIR}/scripts/review/fiftyone
         target: /review
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./src/eval/review_results.py
+        source: ${PROJECT_DIR}/src/eval/review_results.py
         target: /review_results.py
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./src/tracking/run_identity.py
+        source: ${PROJECT_DIR}/src/tracking/run_identity.py
         target: /tracking/run_identity.py
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./src/tracking/review_links.py
+        source: ${PROJECT_DIR}/src/tracking/review_links.py
         target: /tracking/review_links.py
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./src/tracking/run_catalog.py
+        source: ${PROJECT_DIR}/src/tracking/run_catalog.py
         target: /run_catalog.py
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./src/tracking/run_archive.py
+        source: ${PROJECT_DIR}/src/tracking/run_archive.py
         target: /run_archive.py
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ./outputs/mlflow/artifacts
+        source: ${OUTPUTS_DIR}/mlflow/artifacts
         target: /mlflow-artifacts
         read_only: true
         bind: {create_host_path: false}

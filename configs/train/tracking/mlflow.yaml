@@ -1,5 +1,5 @@
 kind: mlflow
-uri: http://mlflow:5000
+uri: ${oc.env:MLFLOW_TRACKING_URI}
 experiment: null  # experiment_name 미지정 시 사용할 수동 실험명
 log_artifacts: true
 log_config: true

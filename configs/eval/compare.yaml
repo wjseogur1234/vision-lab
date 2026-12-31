@@ -24,5 +24,5 @@ output_root: outputs/workspace/${task}
 tracking:
   kind: mlflow
   experiment: null
-  uri: http://mlflow:5000
+  uri: ${oc.env:MLFLOW_TRACKING_URI}
   log_artifacts: true

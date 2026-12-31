@@ -1,0 +1,46 @@
+# 원본 실행·가중치·DB를 가린다. 복제 서버는 컨테이너 내부에서만 연다.
+services:
+  lab:
+    network_mode: none
+    ipc: private
+    shm_size: 8gb
+    environment:
+      MLFLOW_TRACKING_URI: http://127.0.0.1:5500
+      MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR: "false"
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      PYTHONDONTWRITEBYTECODE: "1"
+      GIT_OPTIONAL_LOCKS: "0"
+    # 운영 아티팩트와 백업 마운트가 사본 위에 겹치지 않게 한다.
+    volumes: !override
+      - &input
+        type: bind
+        source: ${PROJECT_DIR}
+        target: /app
+        read_only: true
+        bind: {create_host_path: false}
+      - <<: *input
+        source: ${DATA_DIR}
+        target: /app/data
+      - <<: *input
+        source: ${RAW_DATA_DIR}
+        target: ${RAW_DATA_DIR}
+      - &copy
+        type: bind
+        source: ${MIGRATION_DIR:?MIGRATION_DIR 설정 필요}/outputs
+        target: /app/outputs
+        bind: {create_host_path: false}
+      - <<: *copy
+        source: ${MIGRATION_DIR}/weights
+        target: /app/weights
+      - <<: *copy
+        source: ${MIGRATION_DIR}/configs/data
+        target: /app/configs/data
+      - <<: *copy
+        source: ${MIGRATION_DIR}/registry
+        target: /app/data/registry
+      - <<: *copy
+        source: ${MIGRATION_DIR}/interim
+        target: /app/data/interim
+      - <<: *copy
+        source: ${MIGRATION_DIR}/smoke
+        target: /app/data/processed/smoke
