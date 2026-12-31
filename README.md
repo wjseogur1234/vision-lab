@@ -115,8 +115,12 @@ vision-lab/
 프로젝트 루트에서 `docker compose`를 실행하면 `.env`의 `COMPOSE_FILE`로 YAML을 찾는다.
 컨테이너 안의 프로젝트 루트는 `/app`이다.
 셸에 지정한 값이 파일보다 우선한다. 필수 변수가 비면 실행을 중단한다.
-`UID`와 `GID`는 [이미지의 lab 사용자](docker/Dockerfile)를 만들 때 쓴다.
-생략하면 둘 다 `1000`이다. 호스트의 `id -u`와 `id -g`가 다른 경우에만 지정한다.
+
+[Compose](docker/compose.yaml)는 루트 `.env`의 `UID`와 `GID`를 두 이미지에 전달한다.
+[lab](docker/Dockerfile)의 실행 계정과 [FiftyOne](docker/Dockerfile.fiftyone)의 실행 계정 및 새 `/state` 폴더에 적용한다.
+생략한 항목은 `1000`을 쓴다. 호스트에서 `id -u`와 `id -g`로 확인한다.
+ID 변경 후에는 `docker compose build lab fiftyone`으로 다시 빌드한다.
+기존 검수 볼륨의 소유권은 바뀌지 않으므로 재시작 전에 새 계정의 쓰기 권한을 확인한다.
 
 [Compose](docker/compose.yaml)가 서비스별 `environment`에 선언한 값만 컨테이너로 전달한다.
 `src/`와 작업 YAML은 실행 환경에서 값을 읽는다. `configs/`에는 별도 환경 파일을 두지 않는다.
