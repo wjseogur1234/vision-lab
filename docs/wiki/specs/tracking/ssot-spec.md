@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.7"
+version: "0.0.0-draft.8"
 tags: [ssot, experiment-tracking, logging, lineage, reproducibility]
 phase: [1, 2]
 sources:
@@ -33,9 +33,9 @@ sources:
   - ../src/eval/review_results.py
   - ../scripts/eval/index_runs.py
   - ../README.md
-  - ../compose.yaml
+  - ../docker/compose.yaml
 created: 2026-12-28
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # 실험 로그의 기준 원본과 복원 범위 (SSOT)
@@ -224,7 +224,7 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 | 미게시 작업 파일과 [입력 레지스트리](../data/dataset-identity.md) | 실행 당시 설정, 로그, 에폭 기록, 측정 시간, 입력 연결 근거 |
 | 예측·평가 파일과 가중치 | [기존 예측 재평가](../evaluation/eval-inference-architecture.md#기존-예측-재사용)는 새 실행을 만든다. 원본 평가를 보존한다. 가중치는 DVC 추적 범위를 확인한다 |
 | [DVC(Data Version Control) 추적 파일](../data/dvc-tracking.md#4-학습-기록과의-연결) | 해당 버전의 포인터와 캐시 또는 원격 데이터가 필요하다. [실행 기록](../../../../README.md#dvc-데이터-관리)은 추적 범위 밖이다 |
-| [MLflow](../../../../compose.yaml) | `outputs/mlflow/mlflow.db`의 시스템 지표와 등록 이력, `outputs/mlflow/artifacts/`의 업로드 파일 |
+| [MLflow](../../../../docker/compose.yaml) | `outputs/mlflow/mlflow.db`의 시스템 지표와 등록 이력, `outputs/mlflow/artifacts/`의 업로드 파일 |
 | [FiftyOne 검수 이력](../../../../README.md#기존-v2-검수-이력) | `fiftyone-state` 볼륨의 수동 태그와 수정 내역. 기존 등록본이 누락되면 검수 데이터베이스 백업이 필요하다 |
 | 연구자 기록 | `outputs/workspace/detect/EXPERIMENTS.md`가 없으면 제목과 링크만 만든다. 직접 쓴 메모와 별도 분석 파일은 재생성하지 않는다 |
 

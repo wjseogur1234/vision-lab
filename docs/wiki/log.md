@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.26.2"
+version: "0.27.0"
 tags: [wiki, log]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Log
@@ -13,6 +13,14 @@ updated: 2026-12-30
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-31] schema | 루트 환경 설정 통합과 검증본 카탈로그
+
+- [환경 구성](../../README.md#환경-구성)에서 Docker 경로와 검수 설정, 앱 주소를 루트 `.env` 하나로 통합했다.
+- 작업 YAML 5개는 `MLFLOW_TRACKING_URI`를 읽는다. [환경 예시](../../.env.example)에는 주석과 빈 변수만 둔다.
+- Compose 파일을 [docker](../../docker/)에 모았다. 프로젝트 루트에서 `docker compose`를 실행한다.
+- [카탈로그](specs/data/dataset-identity.md#64-실행-인덱스와-검수-등록)에 원천별 계보와 이미지 공유 경로를 표시했다.
+- [수동 검수](../../README.md#검증본만-수동으로-연결)는 두 평가 실험의 이름과 맞추고 검증 이미지와 정답, 메타데이터만 연결한다.
 
 ## [2026-12-30] schema | 공유 이미지 링크 단축
 

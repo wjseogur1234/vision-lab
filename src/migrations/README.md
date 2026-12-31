@@ -86,7 +86,11 @@ docker compose run --rm -T --no-deps \
 ```
 
 복원 성공 후 이름 전환 직전 판본(`fa3e4ae`)의 등록 목록과 검수 코드, Compose 설정을 함께 사용한다.
-보존 모드로 시작해 이전 등록 ID와 저장 뷰를 대조한다.
+[보존 모드](../../docker/compose.preserve.yaml)로 시작해 이전 등록 ID와 저장 뷰를 대조한다.
+[격리 설정](../../docker/compose.isolate.yaml)과
+[브라우저 검증 설정](../../docker/compose.mlflow-browser.yaml)도 `docker/`에 있다.
+프로젝트 루트에서 `--env-file .env`를 지정한다.
+예를 들어 `docker compose --env-file .env -f docker/compose.yaml -f docker/compose.preserve.yaml config --quiet`로 보존 모드를 확인한다.
   `physical/<UID>/verified.json`에는 이동한 inode와 전체 해시가 있다.
 - `held`의 원인과 재시도 조건은 `conflicts.csv`와 결과 보고서에 있다.
   전환 이후의 변경은 진행 기록에서 확인한다.
@@ -128,12 +132,18 @@ docker compose run --rm lab python scripts/eval/find_dataset_runs.py full/aihub1
 ## 복제 실행
 
 복제본이 준비된 경우에만 아래 형태로 실행한다.
+[호스트 경로](../../README.md#docker-호스트-경로)의 `MIGRATION_DIR`로 사본의 위치를 지정한다.
+예를 들어 `MIGRATION_COPY=isolated`를 먼저 지정한다.
+그다음 `MIGRATION_DIR=${OUTPUTS_DIR}/inventory/${MIGRATION_COPY}`를 지정한다.
+[격리 설정](../../docker/compose.isolate.yaml)은 사본 안의 DB와 아티팩트를 함께 사용한다.
+운영 MLflow 아티팩트와 외부 백업은 별도로 마운트하지 않는다.
 테스트 URI는 컨테이너 안의 `127.0.0.1:5500`이다.
 재개 단계는 복제본의 100에폭 종료본에서 한 번만 실행한다.
 운영 실행이나 운영 추적 서버로 바꾸지 않는다.
 
 ```bash
-docker compose -f compose.yaml -f src/migrations/dataset_identity/isolate.yaml run --rm -T --no-deps lab python src/migrations/dataset_identity/index_check.py
+docker compose --env-file .env -f docker/compose.yaml -f docker/compose.isolate.yaml \
+  run --rm -T --no-deps lab python src/migrations/dataset_identity/index_check.py
 ```
 
 ## 복구 및 롤백

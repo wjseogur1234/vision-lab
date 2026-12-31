@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.13.1"
+version: "0.13.2"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["../src/tracking/review_links.py", "wiki/specs/evaluation/qualitative-evaluation.md", "../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
 created: 2026-11-29
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # MLflow 실험 기록 규격
@@ -67,7 +67,7 @@ MLflow에서 experiment는 관련 run을 묶는다.
 
 ### 프로젝트 서버 설정
 
-- `compose.yaml`의 `mlflow` 서비스 1개가 SQLite DB에 쓴다.
+- `docker/compose.yaml`의 `mlflow` 서비스 1개가 SQLite DB에 쓴다.
 - 학습 컨테이너는 `http://mlflow:5000`으로 기록을 보낸다.
 - DB 파일은 `outputs/mlflow/mlflow.db`에 둔다.
 - artifact는 `outputs/mlflow/artifacts/`에 둔다.
@@ -118,7 +118,7 @@ MLflow 3.18의 기본 Run, 태그, 아티팩트와 실험 비교 화면을 쓴�
 - [검수 앱](../../../../scripts/review/fiftyone/results.py)이 뷰를 저장한 뒤 해당 Run의 첫 줄에 링크를 추가한다.
   원본 실행 ID와 상태를 대조한다. [공개 주소](../../../../.env.example)는 검수 앱 시작 시 적용한다.
   메모만 있고 자동 구간이 없으면 [기존 Run 보완](#기존-run-보완)을 실행한다.
-  실행 중인 앱이 다시 조회한다. [기본 간격](../../../../.env.example)은 15초다.
+  실행 중인 앱이 다시 조회한다. [조회 주기](../../../../.env.example)의 기본값은 15초다.
   [점수 메뉴](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 같은 Run의 지표를 읽는다.
   평가는 전체 분할, 비교는 B − A를 표시한다.
 - **Vision Lab**부터 구분선까지는 자동 갱신한다.

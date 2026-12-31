@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.7.2"
+version: "0.8.0"
 tags: [overview]
 sources: ["wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/records/experiments/detection-v2-results.md", "wiki/specs/adr/adr-0013-dataset-release-identity.md", "../configs/train/train.yaml", "../configs/detection.yaml"]
 created: 2026-11-16
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Overview — vision-lab
@@ -312,7 +312,9 @@ flowchart LR
 가중치와 미게시 파일은 작업 폴더에 남는다.
 
 > [!important] 기본 평가 대상은 혼합 v2다.
-> FiftyOne의 [기본 검수 설정](../../compose.yaml)은 110 전용 v2를 읽는다.
+> [수동 검수](../../README.md#검증본만-수동으로-연결)는 `eval_mix-f1`과 `eval_110-f1`의 `val`만 연다.
+> 이미지와 정답, 메타데이터를 본다.
+> FiftyOne의 [기본 검수 설정](../../docker/compose.yaml)은 110 전용 v2를 읽는다.
 > 라벨 보정본은 [110 v3 확인](../../README.md#보정된-v3-확인)을 따른다.
 > 혼합 v2의 정량 지표는 MLflow에서, 이미지별 판정은 로컬 평가 폴더에서 확인한다.
 

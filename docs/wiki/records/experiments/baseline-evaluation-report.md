@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.1.3"
+version: "0.1.4"
 tags: [evaluation, mlflow, fiftyone, outputs, baseline, benchmark, val, test, person-detection]
 phase: [2]
-sources: ["wiki/specs/tracking/ssot-spec.md", "../compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml", "wiki/records/datasets/dataset-migration-results.md"]
+sources: ["wiki/specs/tracking/ssot-spec.md", "../docker/compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-11
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # 보행자 검출 모델 비교 기준과 검증 현황

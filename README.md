@@ -29,22 +29,28 @@ flowchart TB
     E -->|평가 A와 B| C["비교 · B − A"]
     T & I & E & C --> M["MLflow · 실행 기록과 게시한 파일"]
     M --> U["MLflow UI · 지표와 연관 실행"]
-    M -->|게시된 평가·비교 자동 동기화| F["FiftyOne · 지표와 이미지별 검수"]
+    M -.->|자동 검수 모드| F["FiftyOne · 평가와 비교"]
     D -->|이미지와 정답| F
+    D -->|수동 검수 모드| V["FiftyOne · val 이미지와 정답, 메타데이터"]
 ```
 
-[MLflow](http://127.0.0.1:5000)에서 실행을 찾고 [FiftyOne](http://127.0.0.1:5151)에서 평가한 데이터셋의 전체 지표와 이미지별 판정을 확인한다.
+[MLflow](http://127.0.0.1:5000)에서 학습·평가·비교 이력을 찾는다.
+[FiftyOne](http://127.0.0.1:5151)은 [수동 검수](#검증본만-수동으로-연결)와 자동 검수 중 하나를 사용한다.
 [저장 구조와 검수 흐름](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)에서 실행별 원본과 작업 링크를 구분할 수 있다.
 
 ```text
 vision-lab/
-├── compose.yaml, docker/                # lab, mlflow, fiftyone 서비스
+├── .env                                 # Docker 경로와 검수 옵션, 앱 주소
+├── docker/                              # Dockerfile과 Compose 설정
+│   ├── compose.yaml                      # 기본 서비스
+│   ├── compose.fiftyone-manual.yaml      # 수동 검수
+│   └── compose.{isolate,mlflow-browser,preserve}.yaml  # 이관 검증
 ├── pyproject.toml, uv.lock              # 의존성과 버전
-├── configs/                             # data, prep, train, infer, eval, export
+├── configs/                             # 학습·추론·평가 등 작업별 YAML
 ├── scripts/                             # 실행 명령
 │   ├── data/, train/, infer/, eval/, export/
 │   ├── tracking/                        # 이관과 동기화
-│   └── review/fiftyone/                 # 검수 앱
+│   └── review/                          # val 등록과 자동 검수 앱
 ├── src/                                 # 처리 로직
 │   ├── data/, train/, infer/, eval/
 │   └── workflows/, tracking/, utils/
@@ -69,21 +75,107 @@ vision-lab/
 모든 명령은 프로젝트 루트에서 실행한다.
 전처리·학습·추론·평가는 `lab` 컨테이너에서 실행한다.
 
-1. `.env`가 없으면 예시 파일을 복사한다.
+1. 루트에 `.env`가 없으면 [환경 예시](.env.example)를 복사한다.
+   실제 환경 파일은 Git과 이미지 빌드에서 제외한다.
 
    ```bash
-   test -f .env || cp .env.example .env
+   test -f .env || install -m 600 .env.example .env
    ```
 
-2. `.env`의 `RAW_DATA_DIR`에 원본 데이터의 **상위 폴더 절대 경로**를 적는다.
-   [Compose 설정](compose.yaml)은 이 경로를 컨테이너의 같은 위치에 읽기 전용으로 연결한다.
-   설정만 출력할 때도 이 값이 필요하다.
-3. 이미지를 빌드하고 커밋 전 검사 훅을 등록한다.
+2. 같은 `.env`에 [호스트 경로와 검수 모드](#docker-호스트-경로)를 지정한다.
+   앱 주소도 함께 지정한다. 아래는 같은 호스트에서 접속할 때의 예시다.
+
+   ```dotenv
+   FIFTYONE_PUBLIC_URL=http://127.0.0.1:5151
+   MLFLOW_PUBLIC_URL=http://127.0.0.1:5000
+   MLFLOW_TRACKING_URI=http://mlflow:5000
+   ```
+
+   기존 설치에서는 원본과 백업 경로를 유지한다.
+   MLflow의 호스트 포트는 `5000`, FiftyOne은 `5151`로 고정한다.
+   공개 주소는 브라우저 링크에만 사용한다.
+3. 설정을 확인하고 이미지를 빌드한다.
 
    ```bash
+   docker compose config --quiet
    docker compose build lab
    git config --local core.hooksPath .githooks
    ```
+
+[환경 예시](.env.example)에는 주석과 빈 변수만 둔다.
+실제 값은 프로젝트 루트의 `.env` 한 곳에 적는다.
+
+| 구분 | 설정 내용 |
+|---|---|
+| Docker 실행과 호스트 경로 | `COMPOSE_FILE`, 빌드 사용자, [마운트 경로](#docker-호스트-경로) |
+| 앱 주소와 실험 추적 | `FIFTYONE_PUBLIC_URL`, `MLFLOW_PUBLIC_URL`, `MLFLOW_TRACKING_URI` |
+| FiftyOne 검수 | 기본 검수 경로, 동기화 옵션, [수동 검증본 이름](#검증본만-수동으로-연결) |
+| 이관 검증 | [격리 사본과 브라우저 설정](src/migrations/README.md#복제-실행) |
+
+프로젝트 루트에서 `docker compose`를 실행하면 `.env`의 `COMPOSE_FILE`로 YAML을 찾는다.
+컨테이너 안의 프로젝트 루트는 `/app`이다.
+셸에 지정한 값이 파일보다 우선한다. 필수 변수가 비면 실행을 중단한다.
+`UID`와 `GID`는 [이미지의 lab 사용자](docker/Dockerfile)를 만들 때 쓴다.
+생략하면 둘 다 `1000`이다. 호스트의 `id -u`와 `id -g`가 다른 경우에만 지정한다.
+
+[Compose](docker/compose.yaml)가 서비스별 `environment`에 선언한 값만 컨테이너로 전달한다.
+`src/`와 작업 YAML은 실행 환경에서 값을 읽는다. `configs/`에는 별도 환경 파일을 두지 않는다.
+
+- 브라우저 주소는 [실험·검수 링크](src/tracking/review_links.py)와 [카탈로그](src/utils/dataset_catalog.py)에 쓴다.
+- `MLFLOW_TRACKING_URI`는 학습·추론·평가·비교·내보내기와 자동 검수의 API 접속 주소다.
+  Hydra가 `${oc.env:MLFLOW_TRACKING_URI}`을 실행 시점에 해석한다.
+  브라우저 접속 주소만 바꿀 때는 내부 주소를 유지한다.
+  격리 검증은 복제 서버에만 연결한다.
+
+아래 명령은 학습을 시작하지 않고 적용할 설정을 출력한다.
+
+```bash
+docker compose run --rm --no-deps lab python scripts/train/run_training.py --cfg job --resolve
+```
+
+### Docker 호스트 경로
+
+`COMPOSE_FILE`의 파일 경로는 프로젝트 루트 기준이다.
+마운트와 빌드의 상대 경로는 첫 번째 YAML이 있는 `docker/` 기준이다.
+상위 변수는 참조하는 변수보다 먼저 둔다.
+`RAW_DATA_DIR`에는 `data/raw/`의 링크가 가리키는 외부 원본의 상위 폴더를 절대 경로로 적는다.
+이 폴더는 읽기 전용이다. 외부 백업을 쓸 때만 `BACKUP_DIR`에 절대 경로를 지정한다.
+
+아래는 저장소 안에서 데이터와 출력을 관리하는 경우의 설정이다.
+기본 Compose 파일을 먼저 해석하므로 수동 모드에서도 검수 경로 세 개를 지정한다.
+
+```dotenv
+COMPOSE_FILE=docker/compose.yaml
+PROJECT_DIR=..
+DATA_DIR=${PROJECT_DIR}/data
+OUTPUTS_DIR=${PROJECT_DIR}/outputs
+REVIEW_BASE_DIR=${DATA_DIR}/processed/raw/aihub110-person-100k-long640-s3-v1
+REVIEW_DATASET=aihub110-person-100k-long640-filtered-s2-v1
+REVIEW_AUDIT_DIR=${OUTPUTS_DIR}/fiftyone/audit/train/detect-person-110-100k-640/train-review-v1
+```
+
+- 수동 검수에서는 [검증본 설정](#검증본만-수동으로-연결)의 파일 목록과 두 등록 이름을 지정한다.
+- 격리 이관은 [사본 폴더](src/migrations/README.md#복제-실행)를 지정한다.
+  `MLFLOW_BROWSER_CONTAINER`는 브라우저 검증에서만 쓴다.
+- `OUTPUTS_DIR`을 변경하면 MLflow는 그 아래 `mlflow/`에 기록한다.
+  `lab`에서는 같은 폴더가 `/app/outputs/mlflow`로 보인다.
+
+`DATA_DIR`과 `OUTPUTS_DIR`을 변경할 때는 기존 하위 구조와 링크를 유지한다.
+경로 설정만으로 기존 데이터가 이동하지 않는다.
+아래 명령으로 실제 연결할 경로를 확인한다.
+실행 중인 서비스의 호스트 경로를 바꿨다면 확인 후 해당 서비스를 다시 생성한다.
+
+```bash
+docker compose --profile review config --quiet
+docker compose --profile review config
+```
+
+특정 YAML을 `-f`로 직접 선택할 때는 루트의 환경 파일도 명시한다.
+아래 명령은 기본 서비스만 선택해 설정을 검사한다.
+
+```bash
+docker compose --env-file .env -f docker/compose.yaml --profile review config --quiet
+```
 
 ### 원본 데이터 연결
 
@@ -99,7 +191,7 @@ docker compose run --rm lab ls -d "data/raw/$dataset/01.데이터"
 ```
 
 마지막 명령이 `01.데이터` 경로를 출력하면 컨테이너에서 원본을 읽을 수 있다.
-경로를 찾지 못하면 `.env`와 `raw_root`가 같은지 확인한다.
+경로를 찾지 못하면 `.env`의 `RAW_DATA_DIR`과 `raw_root`가 같은지 확인한다.
 [학습 전 검사](src/train/checks.py)는 `data/raw/`의 일반 폴더와 끊어진 링크를 거부한다.
 
 ## 빠른 시작
@@ -583,7 +675,8 @@ Run Name의 첫 공백 앞은 `outputs/workspace/detect/`의 시각 폴더명이
 |---|---|
 | 실행 폴더와 설정 | 시각을 눌러 `run.json`을 연다. 같은 폴더에서 `log.txt`와 `.hydra/`를 찾는다 |
 | MLflow 지표와 결과물 | 링크가 있는 모델명을 누른다. 비교는 A와 B 순서로 표시한다 |
-| 이미지 검수 | MLflow의 **Overview → Description → FiftyOne**에서 판정을 누른다. [Saved Views](http://127.0.0.1:5151)에서는 `FiftyOne 검색어`로 찾는다 |
+| 수동 검수 | [가공본과 실험 대응표](data/processed/catalog/README.md)에서 같은 이름의 평가 실험과 FiftyOne 검증본을 연다 |
+| 자동 검수 | MLflow의 **Overview → Description → FiftyOne**에서 판정을 누른다. [Saved Views](http://127.0.0.1:5151)에서는 `FiftyOne 검색어`로 찾는다 |
 
 검색어는 검증된 `full` 릴리스의 평가·비교 후보에 표시한다.
 새 실행은 [검수 앱에서 가져온 뒤](#데이터-버전과-모델-판정) 확인한다.
@@ -692,10 +785,46 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 MLflow에는 변화량, 두 평가 링크와 비교 결과표가 남는다. 로컬만 쓰려면 `tracking.kind=none`을 지정한다.
 
 110 검수에는 두 입력을 모두 110 v2로 평가하고 `dataset.ref=aihub110-person-100k-long640-filtered-s2-v1`을 지정한다.
-FiftyOne은 두 평가가 연결되면 순위가 있는 개선·저하 사례를 자동 등록한다. 비교 뷰의 점수는 B − A다.
+FiftyOne 자동 검수 모드에서는 두 평가가 연결되면 순위가 있는 개선·저하 사례를 자동 등록한다. 비교 뷰의 점수는 B − A다.
 두 평가 폴더와 원본 체크포인트가 필요하다. [검증 조건](docs/wiki/specs/evaluation/evaluation-protocol.md#10-비교-규칙)을 참고한다.
 
 ## FiftyOne에서 가공 데이터셋 살펴보기
+
+### 검증본만 수동으로 연결
+
+`.env`에서 다음 두 파일을 함께 선택한다. 가공본 이름은 [등록 목록](data/registry/datasets.yaml)과 맞춘다.
+
+```dotenv
+COMPOSE_FILE=docker/compose.yaml:docker/compose.fiftyone-manual.yaml
+MIX_VAL_DATASET=multisource-person-long640-filtered-s2-v1
+AIHUB110_VAL_DATASET=aihub110-person-100k-long640-filtered-s2-v1
+```
+
+[수동 설정](docker/compose.fiftyone-manual.yaml)은 별도 볼륨 `fiftyone-manual-state`를 사용한다.
+기존 자동 검수 볼륨 `fiftyone-state`는 유지한다.
+두 가공본의 `images`, `manifest.csv`, `annotations/val.json`과
+`data/processed/raw/metadata/<가공본>`이 필요하다.
+
+```bash
+docker compose up -d --build --wait fiftyone
+set -o pipefail
+docker compose run --rm --no-deps -T lab python scripts/review/validation_rows.py | \
+  docker compose exec -T fiftyone python -c "$(cat scripts/review/import_validation.py)" | \
+  docker compose run --rm --no-deps -T lab python -m data.catalog --fiftyone-val
+```
+
+[등록 도구](scripts/review/import_validation.py)는 같은 검증본을 다시 가져오면 기존 등록을 유지한다.
+이름은 MLflow의 [평가 실험명](src/tracking/layout.py)을 따른다.
+[eval_mix-f1](http://127.0.0.1:5151/datasets/eval_mix-f1)과
+[eval_110-f1](http://127.0.0.1:5151/datasets/eval_110-f1)에서
+`val` 이미지와 `ground_truth`, 이미지·객체 메타데이터를 확인한다.
+모델 예측과 평가·비교 결과는 가져오지 않는다.
+[카탈로그](data/processed/catalog/README.md)에서 원본 파일과 MLflow 실험을 연다.
+검수 목록만 다시 읽는 명령은 카탈로그 끝에 있다.
+
+### 전체 가공본 자동 검수
+
+아래 절차와 AI Hub 110 검수 화면은 `.env`에서 `COMPOSE_FILE=docker/compose.yaml`을 선택할 때 적용한다.
 
 아래 110 검수 서비스를 시작하면 같은 앱이 `data/processed/raw`만
 탐색한다. 각 폴더의 `metadata.yaml`,
@@ -829,7 +958,7 @@ train 70,000장과 val 27,389장을 표시한다.
 이름이 겹치면 새 실행의 뷰에 Run ID 앞 8자를 붙인다.
 [저장 뷰 설명](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 MLflow 원본 주소와 실행 시각을 확인한다.
 이전 시각 기반 북마크는 새 주소로 바꾼다.
-접속 주소를 바꾸려면 [.env 예시](.env.example)의 `FIFTYONE_PUBLIC_URL`과 `MLFLOW_PUBLIC_URL`을 설정한다.
+접속 주소를 바꾸려면 루트 `.env`의 `FIFTYONE_PUBLIC_URL`과 `MLFLOW_PUBLIC_URL`을 설정한다.
 `docker compose up -d fiftyone`으로 반영한다.
 
 DB는 `fiftyone-state` 볼륨에 유지한다. 별도 내보내기가 필요할 때만 `outputs/fiftyone/exports/`을 사용한다.

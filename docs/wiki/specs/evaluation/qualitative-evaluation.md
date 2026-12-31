@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.6.1"
+version: "0.7.0"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -15,7 +15,9 @@ sources:
   - ../scripts/review/fiftyone/target.py
   - ../scripts/review/fiftyone/catalog.py
   - ../scripts/review/fiftyone/app.py
-  - ../src/migrations/dataset_identity/preserve.yaml
+  - ../docker/compose.preserve.yaml
+  - ../docker/compose.fiftyone-manual.yaml
+  - ../scripts/review/import_validation.py
   - wiki/GLOSSARY.md
   - wiki/plans/phase_2/evaluation/evaluation-spec.md
   - wiki/specs/tracking/mlflow-tracking-spec.md
@@ -26,10 +28,15 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # 정성적 평가 방법
+
+> [!note] 검수 모드 확인
+> [수동 검수](../../../../README.md#검증본만-수동으로-연결)는 이미지·정답·메타데이터만 가져온다.
+> `eval_mix-f1`과 `eval_110-f1`은 각각 같은 이름의 MLflow 실험이 사용한 `val`이다.
+> 모델별 판정과 저장 뷰를 다루는 절차는 [자동 검수](../../../../README.md#전체-가공본-자동-검수)에 적용한다.
 
 정성 평가에서는 사람이 같은 장면의 정답과 예측을 대조한다.
 예를 들어 배경 이미지에 오검출이 많으면 실제 사람이 보이는지 먼저 살핀다.
@@ -220,14 +227,14 @@ flowchart LR
 기존 등록본을 삭제하거나 새로 등록하지 않는다.
 목록의 UID와 평가 분할을 함께 확인한다.
 v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
-[보존 모드](../../../../src/migrations/dataset_identity/preserve.yaml)의 `--preserve-existing`은 자동 보강과 새 결과 가져오기를 건너뛴다.
+[보존 모드](../../../../docker/compose.preserve.yaml)의 `--preserve-existing`은 자동 보강과 새 결과 가져오기를 건너뛴다.
 등록 ID가 다르면 백업과 대조한다.
 
 [전체 목록](../../../../scripts/review/fiftyone/catalog.py)은 `raw/`의 실제 폴더만 탐색한다.
 호환 링크와 확인용 표본은 자동 등록에서 제외한다.
 `review-`는 데이터 검수용이다. 평가와 비교는 모델명으로 찾는다.
 [폴더와 등록 이름](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)을 대조한다.
-[기본 서비스](../../../../compose.yaml)는 110 전용 v2의 라벨과 이미지를 연다.
+[기본 서비스](../../../../docker/compose.yaml)는 110 전용 v2의 라벨과 이미지를 연다.
 혼합 v2의 평가는 `multisource-person-long640-filtered-s2-v1`에서 연다.
 [실행 선택](../../../../README.md#데이터-버전과-모델-판정)은 `REVIEW_RUNS`로 제한할 수 있다.
 [실행 정보](../../../../src/eval/review_results.py)에서 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`를 읽는다.

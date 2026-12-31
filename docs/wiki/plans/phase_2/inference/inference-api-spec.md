@@ -1,12 +1,12 @@
 ---
 type: plan
-version: "0.1.1"
+version: "0.1.2"
 status: 진행
 tags: [api, inference, design]
 phase: [2]
 sources: ["wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/plans/phase_2/evaluation/evaluation-spec.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/GLOSSARY.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-12-11
-updated: 2026-12-29
+updated: 2026-12-31
 ---
 
 # 추론 API 설계
@@ -177,7 +177,7 @@ curl -sS -F 'image=@frame.jpg' -F 'conf=0.25' http://127.0.0.1:8000/v1/detect
 | 항목 | 설계 |
 |---|---|
 | 이미지 | `lab` 이미지를 쓴다. 새 이미지를 만들지 않는다 |
-| 서비스 | `compose.yaml`에 `api` 서비스를 더한다(구현 Phase) |
+| 서비스 | `docker/compose.yaml`에 `api` 서비스를 더한다(구현 Phase) |
 | 포트 | `127.0.0.1:8000`. 원격 접근은 SSH 포트 포워딩. MLflow와 같은 방식이다 |
 | 가중치 | `weights/`, `outputs/workspace/`를 읽기 전용으로 연결한다 |
 | GPU | `lab`과 같은 방식으로 할당한다 |

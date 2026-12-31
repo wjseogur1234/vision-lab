@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "1.5.4"
+version: "1.6.0"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
@@ -10,6 +10,8 @@ sources:
   - ../data/registry/run-inputs.csv
   - ../src/data/identity.py
   - ../src/data/catalog.py
+  - ../src/utils/dataset_catalog.py
+  - ../scripts/review/import_validation.py
   - ../src/data/registry.py
   - ../src/data/release.py
   - ../src/data/execution.py
@@ -17,7 +19,7 @@ sources:
   - ../src/tracking/provenance.py
   - ../src/utils/dataset_paths.py
 created: 2026-12-24
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # 데이터셋 식별·명명 및 실행 기록 연결 지침
@@ -352,11 +354,17 @@ canonical_name: aihub101-person-s2-location-v1
 
 | 파일 | 확인할 내용 |
 |---|---|
-| `README.md` | 원천별 폴더, 분할 크기, 검수 링크와 실행 목록 |
-| `lineage.md` | 원천, 부모 릴리스, 프레임과 가공 이력 |
-| `datasets.csv` | 데이터셋별 UID, 상태, 분할, DVC 포인터와 실행 수 |
+| `README.md` | MLflow 실험과 검수본 대응표, 원천별 폴더와 실행 목록 |
+| `lineage.md` | 원천별 파생 관계, 프레임 입력과 이미지 공유 경로 |
+| `datasets.csv` | UID, 상태, 분할, 이미지·메타데이터 경로, 검수 이름과 실행 수 |
 | `aliases.csv` | 이전 이름과 현재 경로 |
 | `experiments.csv` | 실행별 입력 경로, 학습과 두 비교 입력의 Run ID, MLflow 주소 |
+
+[수동 검수](../../../../README.md#검증본만-수동으로-연결)에서 이름은 MLflow 평가 실험명과 같다.
+[등록 도구](../../../../scripts/review/import_validation.py)가 검증본의 UID와 분할 해시, 이미지·객체 수를 읽는다.
+[생성기](../../../../src/utils/dataset_catalog.py)는 `outputs/fiftyone/manual/validation.json`에 마지막으로 확인한 목록을 저장한다.
+등록 정보와 건수가 일치하는 검증본만 연결한다.
+기존 실행 색인은 보존하고 카탈로그의 저장 뷰 검색어만 비운다.
 
 레지스트리의 `parent_ref`와 별칭을 먼저 확인한다.
 미등록 폴더는 `release.yaml`과 `metadata.yaml`에서 관계를 찾는다.

@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.15.0"
+version: "0.15.1"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
-sources: ["../src/tracking/review_links.py", "../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
+sources: ["../src/tracking/review_links.py", "../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../docker/compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
 created: 2026-12-11
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
@@ -300,7 +300,7 @@ MLflow에서 전체 지표를 비교한다. FiftyOne에서 지표와 이미지�
 
 > [!important] 평가한 데이터셋의 저장 뷰를 연다
 > [평가 기본값](../../../../configs/detection.yaml)은 혼합 `multisource-person-long640-filtered-s2-v1`이다.
-> [기본 검수 화면](../../../../compose.yaml)은 110 전용 `aihub110-person-100k-long640-filtered-s2-v1`이다.
+> [기본 검수 화면](../../../../docker/compose.yaml)은 110 전용 `aihub110-person-100k-long640-filtered-s2-v1`이다.
 > 각 결과가 해당 [검수 등록본](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에 자동으로 연결된다.
 > 혼합 평가에서 110 이미지를 골라도 표시되는 지표는 혼합 분할 전체 기준이다.
 
@@ -437,7 +437,7 @@ MLflow에는 각각 `figures/`와 `curves/`로 올린다.
 [가중치 업로드](mlflow-tracking-spec.md#53-artifacts)는 기본으로 끈다.
 [대조한 최고점](../data/dvc-tracking.md#12-100에폭-최고점-복원)은 학습 폴더와 DVC에서 찾는다.
 
-[Compose 설정](../../../../compose.yaml)은 서비스별 저장 위치를 분리한다.
+[Compose 설정](../../../../docker/compose.yaml)은 서비스별 저장 위치를 분리한다.
 MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 호스트에서는 두 서비스 모두 `127.0.0.1`로 접속한다.
 
@@ -498,7 +498,7 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 
 ### 7.4 평가 결과가 보이지 않을 때
 
-`.env`가 있는 프로젝트 루트에서 서비스 상태를 확인한다.
+`.env`를 설정한 뒤 프로젝트 루트에서 서비스 상태를 확인한다.
 
 ```bash
 docker compose --profile review ps --format "table {{.Service}}\t{{.State}}\t{{.Ports}}"

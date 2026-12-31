@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.4.2"
+version: "0.4.3"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
 sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/tracking/ssot-spec.md", "../src/tracking/layout.py", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../configs/train/train.yaml", "../configs/train/experiment/smoke.yaml"]
 created: 2026-11-26
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Phase 1 학습 구조 설계
@@ -74,7 +74,7 @@ updated: 2026-12-30
 | 데이터셋 설정 | `configs/data/<이름>.yaml` | `build_coco`가 만든다. 학습이 읽는다 |
 | LibreYOLO | 패키지 `libreyolo==1.8.0` | 모델, 데이터 로딩, 학습 루프 |
 | MLflow 클라이언트 | 패키지 `mlflow` (`libreyolo[mlflow]`) | 학습 중 서버로 기록한다 |
-| MLflow 서버 | `compose.yaml`의 `mlflow` 서비스 | 기록 저장, 웹 화면. DB는 SQLite 1개 |
+| MLflow 서버 | `docker/compose.yaml`의 `mlflow` 서비스 | 기록 저장, 웹 화면. DB는 SQLite 1개 |
 | 결과 | `outputs/workspace/detect/<timestamp>/` | 실행 기록, 설정, 로그, 지표, 체크포인트. [실행명 규칙](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙) |
 | 스윕 | `outputs/workspace/sweeps/detect/<스윕 ID>/` | Hydra의 `multirun.yaml`. 작업별 기록은 각 실행 폴더에 둔다. |
 | 기록 저장소 | `outputs/mlflow/` | `mlflow.db`, artifact 폴더 |
@@ -154,7 +154,7 @@ outputs/
 ├── reports/               # 실행 색인과 분석 자료
 ├── models/                # 내보내기를 실행할 때 생성
 └── mlflow/                # mlflow.db, artifacts/
-compose.yaml               # lab, mlflow, fiftyone 서비스
+docker/compose.yaml        # lab, mlflow, fiftyone 서비스
 ```
 
 - `pyproject.toml`의 wheel 대상에 학습 패키지를 추가했다. 지금 대상은 `src/utils`, `src/data`, `src/train`, `src/infer`, `src/eval`, `src/tracking`, `src/workflows`다.
@@ -543,7 +543,7 @@ outputs/YYYY-MM-DD/HH-MM-SS/
 
 ### 10.2 MLflow 서버 구성
 
-`compose.yaml`의 현재 `mlflow` 서비스를 줄여 적었다(2026-12-05 확인).
+[Compose 설정](../../../../docker/compose.yaml)의 `mlflow` 서비스를 줄여 적었다.
 
 ```yaml
 mlflow:
@@ -563,11 +563,13 @@ mlflow:
     - --allowed-hosts
     - "mlflow:5000,localhost:5000,127.0.0.1:5000"
   volumes:
-    - ./outputs/mlflow:/mlflow
+    - ${OUTPUTS_DIR}/mlflow:/mlflow
   ports:
     - "127.0.0.1:5000:5000"
 ```
 
+- [Docker 호스트 경로](../../../../README.md#docker-호스트-경로)에서 `OUTPUTS_DIR`을 지정한다.
+  `lab`은 이 경로를 `/app/outputs`로 읽는다.
 - 학습 컨테이너는 MLflow 서비스 한 곳에 기록을 보낸다.
 - SQLite는 쓰기 작업을 한 번에 하나씩 처리한다.
   동시 학습에서는 쓰기 요청이 서로 대기할 수 있다.

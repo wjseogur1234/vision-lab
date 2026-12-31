@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.16.1"
+version: "0.17.0"
 tags: [wiki, index]
-sources: ["wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
+sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Index
@@ -77,7 +77,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 주제별 규격은 [코드와 설정](specs/AGENTS.md#코드와-문서)을 따른다. 설계 이유는 결정 기록에서 찾는다.
 
 ### 데이터
-- [dataset-identity](specs/data/dataset-identity.md) — 가공본 식별, 데이터셋 카탈로그, 계보와 실험 연결
+- [dataset-identity](specs/data/dataset-identity.md) — 가공본 식별, 이미지 공유와 계보, MLflow 실험과 검수본 대응표
 - [raw-manifest](specs/data/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
 - [dvc-tracking](specs/data/dvc-tracking.md) — 등록본 13개와 학습 설정 복구, 현행 보조 자료, 2분할 v2와 [110 보정 v3](specs/data/dvc-tracking.md#110-학습-라벨-보정-v3), 공유 이미지 복원, 외부 원본과 첫 50에폭·전체 100에폭 최고점 및 학습 종료본 복원
 - [metadata-schema](specs/data/metadata-schema.md) — 이미지·정답 상자별 메타데이터, 비교용 생성 기록과 해시
@@ -90,7 +90,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 - [eval-inference-architecture](specs/evaluation/eval-inference-architecture.md) — 추론·평가 실행, 독립 비교, 추론용 모델 내보내기와 검증
 - [evaluation-protocol](specs/evaluation/evaluation-protocol.md) — 가중치 9개, v2 검증과 이전 test, 자동 검사와 수동 확인, 지표 계산
 - [quantitative-evaluation](specs/evaluation/quantitative-evaluation.md) — 정량 평가 방법. 전체·환경별 성능 비교와 검토 대상 선정
-- [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — MLflow 자동 동기화, FiftyOne 지표와 정성 사례 뷰, 실패 원인 검증
+- [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — 검증본 수동 연결, MLflow 자동 동기화와 정성 사례 검토
 
 ### 실험 기록
 - [ssot-spec](specs/tracking/ssot-spec.md) — MLflow 원본, 작업 폴더 링크, 색인의 현재 이름과 기록된 이름
