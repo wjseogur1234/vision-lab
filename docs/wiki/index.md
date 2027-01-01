@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.18.0"
+version: "0.19.0"
 tags: [wiki, index]
-sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
+sources: ["wiki/records/datasets/validation-overview.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
 updated: 2026-12-31
 ---
@@ -132,6 +132,7 @@ ADR은 결정 당시의 근거를 보존한다.
 
 ### 데이터셋
 - [dataset-migration-results](records/datasets/dataset-migration-results.md) — 이전 이름 대응표, 표준본 13개와 보류 4개, 실행·검수 기록 대조
+- [validation-overview](records/datasets/validation-overview.md) — 학습 이미지 제외와 원본·640 검증 쌍의 날씨·시간대·보행자 수 교차 분포
 - [aihub-101-cctv](records/datasets/aihub-101-cctv.md) — AI Hub 101 CCTV 이미지와 COCO 라벨, 보행자 범주 ID 7
 - [aihub-095-accident](records/datasets/aihub-095-accident.md) — AI Hub 095 사고 영상과 영상 단위 라벨, 상자 라벨 없음
 - [aihub-110-child-zone](records/datasets/aihub-110-child-zone.md) — AI Hub 110 어린이 보호구역 영상과 VOC XML, 프레임 대응

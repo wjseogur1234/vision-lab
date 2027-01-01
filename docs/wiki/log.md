@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.28.0"
+version: "0.29.0"
 tags: [wiki, log]
-sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/records/datasets/validation-overview.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
 updated: 2026-12-31
 ---
@@ -13,6 +13,10 @@ updated: 2026-12-31
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2026-12-31] query | 검증 데이터의 환경별 표본 분포
+
+- [검증 데이터 현황](records/datasets/validation-overview.md)에 학습 데이터 제외 근거와 80개 조건의 표본 수를 기록했다.
 
 ## [2026-12-31] schema | 새 val 실행 자동 연결과 과거 실행 선택
 
