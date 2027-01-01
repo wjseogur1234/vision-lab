@@ -153,6 +153,7 @@ def test_review_uses_only_published_valid_mlflow_runs(store, monkeypatch, tmp_pa
 
 
 def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypatch):
+    monkeypatch.delenv("FIFTYONE_CATALOG_MODE", raising=False)
     client, run, local, remote = store
     record = json.loads((local / "run.json").read_bytes())
     record.update(
@@ -195,6 +196,14 @@ def test_index_uses_current_mlflow_title_and_verified_workspace(store, monkeypat
     assert row["mlflow_url"] in Path("outputs/reports/lineage.md").read_text()
     assert entry() == row
 
+    monkeypatch.setenv("FIFTYONE_CATALOG_MODE", "val")
+    tags["fiftyone.status"] = "pending_selection"
+    assert not entry()["fiftyone_search"]
+    tags["fiftyone.status"] = "linked"
+    assert not entry()["fiftyone_search"]
+    tags["mlflow.note.content"] = "**Vision Lab** · **FiftyOne** · [view](/datasets/a)\n\n---"
+    assert entry()["fiftyone_search"] == "model · best"
+    monkeypatch.delenv("FIFTYONE_CATALOG_MODE")
     monkeypatch.setenv("REVIEW_DATASET", "another")
     assert entry()["fiftyone_search"] == "model · best"
     monkeypatch.setenv("REVIEW_DATASET", "old-people")
@@ -233,6 +242,7 @@ def test_sync_only_changes_legacy_workspace_tags(store):
 
 def test_review_projects_manifested_cases_and_rejects_modified_csv(store, tmp_path):
     client, run, local, remote = store
+    (local / "per_image.csv").write_text("image_id,tp,fp,fn\n3,1,0,0\n")
     table = local / "qualitative/cases.csv"
     table.parent.mkdir()
     table.write_text("case_type,image_id,file_name\ntp_sample,3,a.jpg\n")
@@ -245,6 +255,7 @@ def test_review_projects_manifested_cases_and_rejects_modified_csv(store, tmp_pa
     root = tmp_path / "project"
     projected = catalog.project_review_run(root, archive.STORE, MID, item)
     assert (projected / "qualitative/cases.csv").samefile(remote / "qualitative/cases.csv")
+    assert (projected / "per_image.csv").samefile(remote / "per_image.csv")
     assert not (projected / "log.txt").exists()
     (remote / "qualitative/cases.csv").write_text("changed")
     with pytest.raises(ValueError, match="해시"):

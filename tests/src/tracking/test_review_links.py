@@ -79,7 +79,16 @@ def test_toolbar_link_requires_the_current_verified_view(monkeypatch, group, kin
     def resolve(name=view):
         return review_links.saved_view_url("http://mlflow:5000", dataset, name)
 
+    expected = ["a.best"]
+    if kind == "eval":
+        version["model"] = expected[0]
+    else:
+        expected.append("a.best100")
+        version["sources"] = {
+            "run_a": {"model_id": expected[0]}, "run_b": {"model_id": expected[1]},
+        }
     assert resolve() == url
+    assert review_links.saved_view_details("http://mlflow:5000", dataset, view)["model_ids"] == expected
     assert saved[view]["description"] == description
     assert resolve("val") is None
     assert resolve(None) is None
@@ -160,3 +169,38 @@ def test_case_menu_preserves_researcher_notes_and_only_lists_available_cases():
     result = with_menu(old, labels)
     assert result.endswith("\n\nKeep me") and result.count("**FiftyOne**") == 1
     assert with_menu(result, labels) == result
+
+
+def test_pending_selection_preserves_notes_then_links_one_verified_run(monkeypatch):
+    old = menu("previous", {"all": "unavailable"})
+    memo = "\n\n연구자 메모와 [참고 링크](https://example.org)"
+    note = HEADER + "[실행 목록](index)" + SEPARATOR + memo
+    tags = {NOTE: with_menu(note, old), "kind": "eval", "local.run_id": "uid"}
+    sent = []
+
+    def verify(uri, version, kind, timeout):
+        assert version == {"mlflow_run_id": "mid", "run_id": "uid"}
+        return "1", tags, []
+
+    def write(uri, mid, key, value):
+        sent.append(key)
+        tags[key] = value
+        return True
+
+    monkeypatch.setattr(review_links, "_verified_run", verify)
+    monkeypatch.setattr(review_links, "_set_tag", write)
+    item = {"local_id": "uid", "kind": "eval", "experiment_id": "1"}
+    review_links.sync_status("uri", "mid", item, "pending_selection")
+    assert "fiftyone.review" in tags[NOTE] and "unavailable" not in tags[NOTE]
+    assert with_menu(tags[NOTE], "") == note
+    review_links.sync_status("uri", "mid", item, "pending_selection")
+    assert sent == [NOTE, "fiftyone.status"]
+    with pytest.raises(ValueError, match="No verified"):
+        review_links.sync_status("uri", "mid", item, "linked")
+    tags["fiftyone.review"] = "true"
+    new = menu("eval_people", {"all": "model-best-all"})
+    tags[NOTE] = with_menu(tags[NOTE], new)
+    review_links.sync_status("uri", "mid", item, "linked")
+    assert tags["fiftyone.status"] == "linked" and tags[NOTE] == with_menu(note, new)
+    review_links.sync_status("uri", "mid", item, "pending_selection")
+    assert tags["fiftyone.status"] == "linked"

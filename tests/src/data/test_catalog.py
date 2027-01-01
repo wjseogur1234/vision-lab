@@ -127,3 +127,28 @@ def test_manual_validation_only_links_matching_val_and_retains_mlflow(tmp_path, 
     automatic = generate(tmp_path).read_text()
     assert "/datasets/old-app" in automatic and "FiftyOne 검색어" in automatic
     assert "/datasets/eval_child" not in automatic
+
+
+def test_val_worker_catalog_shows_only_confirmed_saved_views(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIFTYONE_CATALOG_MODE", "val")
+    _registry(tmp_path)
+    reg = read_yaml(tmp_path / REGISTRY)
+    reg["releases"][1].update(counts={"val": 1}, split_digests={"val": "abc"})
+    write_yaml(tmp_path / REGISTRY, reg)
+    write_json(tmp_path / "data/processed/raw/child/annotations/val.json",
+               {"images": [{"id": 1}], "annotations": []})
+    run = {
+        "kind": "eval", "dataset": "alias", "dataset_uid": "ds-2", "release_key": "full/child",
+        "input_status": "verified", "run_name": "one", "record": "one/run.json", "model": "test",
+        "splits": "val", "status": "completed", "run_id": "selected", "fiftyone_search": "stale",
+    }
+    write_csv(tmp_path / INDEX, list(run), [run, dict(run, run_id="pending")])
+    saved = {"name": "eval_child", "split_digest": "abc", "images": 1, "objects": 0,
+             "views": {"selected": "test · all"}}
+    root = generate(tmp_path, validation={"ds-2": saved}).parent
+    page = generate(tmp_path).read_text()
+    assert "test · all" in page and "stale" not in page
+    assert "fiftyone.review=true" in page
+    assert (tmp_path / "outputs/fiftyone/val/validation.json").exists()
+    assert not (tmp_path / "outputs/fiftyone/manual/validation.json").exists()
+    assert [r["fiftyone_search"] for r in read_csv(root / "experiments.csv")] == ["test · all", ""]

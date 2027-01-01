@@ -16,10 +16,14 @@ REVIEW = ROOT / "scripts" / "review" / "fiftyone"
 
 # 모듈별로 import할 수 있는 같은 폴더의 모듈. import는 한 방향만 허용한다.
 ALLOWED_LOCAL_IMPORTS = {
-    "app": {"common", "ground_truth", "results", "catalog"},
+    "app": {"common", "ground_truth", "results", "catalog", "training"},
     "catalog": set(),
-    "ground_truth": {"common"},
-    "results": {"catalog", "common", "sync", "target"},
+    "ground_truth": {"common", "training"},
+    "training": set(),
+    "results": {"catalog", "common", "sidebar", "sync", "target", "validation"},
+    "validation": {"catalog", "target"},
+    "sidebar": {"features"},
+    "features": set(),
     "sync": set(),
     "target": {"catalog"},
     "common": set(),
@@ -154,3 +158,25 @@ def test_container_runs_app_from_mounted_folder():
     # /review_results.py를 찾으려면 루트가 import 경로에 있어야 한다.
     assert re.search(r"\bPYTHONPATH=/(\s|$)", dockerfile)
     assert "PYTHONDONTWRITEBYTECODE=1" in dockerfile
+
+
+def test_val_worker_shares_the_validation_volume_without_training_or_audit_mounts():
+    overlay = COMPOSE.with_name("compose.fiftyone-val.yaml")
+    services = yaml.load(overlay.read_text(), Loader=yaml.BaseLoader)["services"]
+    worker = services["fiftyone"]
+    assert worker["command"] == ["python", "/review/app.py", "--validation-only"]
+    assert all(s["environment"]["FIFTYONE_CATALOG_MODE"] == "val" for s in services.values())
+    volumes = worker["volumes"]
+    assert "fiftyone-manual-state:/state" in volumes
+    inputs = [m for m in volumes if isinstance(m, dict)]
+    assert {"/dataset", "/audit"}.isdisjoint(_sources(inputs))
+    assert "/data/raw" in _sources(inputs)
+    assert not any("/data/processed/raw/" in m["target"] for m in inputs)
+    assert {"/registry", "/data/processed", "/mlflow-artifacts", "/review"} <= _sources(inputs).keys()
+    assert all(m["read_only"] == "true" and m["bind"]["create_host_path"] == "false"
+               for m in inputs)
+    assert {v for v in volumes if isinstance(v, str)} == {
+        "fiftyone-manual-state:/state",
+        "${OUTPUTS_DIR}/fiftyone/val:/outputs/fiftyone/val",
+        "${DATA_DIR}/processed/catalog:/data/processed/catalog",
+    }

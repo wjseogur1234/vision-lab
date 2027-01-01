@@ -1,5 +1,6 @@
 """Incremental MLflow import behavior without a running FiftyOne instance."""
 
+import hashlib
 import importlib.util
 import json
 import sys
@@ -151,3 +152,173 @@ def test_target_matches_split_ids_and_paths_for_both_catalog_schemas(tmp_path, m
         target.for_record(record, {})
     with pytest.raises(ValueError, match="Unverified"):
         target.for_record(dict(record, dataset="unknown"), {})
+
+
+def test_counts_require_the_exact_images_and_verified_totals(tmp_path):
+    filters = _load("features")
+    table = tmp_path / "per_image.csv"
+    target = SimpleNamespace(images={4: {"file_name": "a.jpg"}}, annotations={4: {7: []}})
+    totals = {"tp": 1, "fp": 2, "fn": 0}
+
+    def load(rows):
+        table.write_text("image_id,file_name,gt,pred,tp,fp,fn\n" + rows)
+        record = {"per_image_sha256": hashlib.sha256(table.read_bytes()).hexdigest()[:12]}
+        return filters.read_counts(tmp_path, target, record, totals)
+
+    row = "4,a.jpg,1,3,1,2,0\n"
+    assert load(row) == {4: (1, 2, 0)}
+    with pytest.raises(ValueError, match="hash mismatch"):
+        filters.read_counts(tmp_path, target, {"per_image_sha256": "bad"}, totals)
+    with pytest.raises(ValueError, match="Wrong image"):
+        load(row.replace("a.jpg", "other.jpg"))
+    with pytest.raises(ValueError, match="Inconsistent"):
+        load(row + row)
+    with pytest.raises(ValueError, match="Incorrect split"):
+        load("")
+    with pytest.raises(ValueError, match="Incorrect split"):
+        load("4,a.jpg,1,2,0,2,1\n")
+
+
+def test_review_features_join_tp_and_fn_by_annotation_use_predicted_fp_and_keep_tags():
+    filters = _load("features")
+    target = SimpleNamespace(
+        images={5: {"width": 100, "height": 100}},
+        annotations={5: {2: [10, 10, 40, 40], 6: [0, 5, 10, 10]}},
+    )
+    run = {"run_id": "12345678-uuid", "prediction_field": "pred_x", "missed_field": "eval_x_fn"}
+    a = {"bounding_box": [.1, .1, .4, .4], "tags": ["accepted"]}
+    b = {"bounding_box": [0, .05, .1, .1]}
+    sample = {
+        "ground_truth": {"detections": [a, b]},
+        "pred_x": {"detections": [
+            dict(b, result="tp", coco_id=2), dict(a, result="fp"),
+        ]},
+        "eval_x_fn": {"detections": [dict(b, result="fn", coco_id=6)]},
+    }
+    original = json.dumps(sample)
+    tables = [(run, {5: (1, 1, 1)})]
+    patches = filters.patch_sample(sample, target, 5, tables, ({}, {}), True)
+    assert json.dumps(sample) == original
+    assert not any(k.endswith(("tags", "bounding_box")) for k in patches)
+    assert patches["pred_x.detections.0.size_bucket"] == "medium"
+    assert patches["pred_x.detections.1.area_px"] == 1600
+    assert patches["eval_x_fn.detections.0.size_bucket"] == "small"
+    assert patches["eval_x_fn.detections.0.touches_border"] is True
+    assert patches["ground_truth.detections.1.coco_id"] == 6
+    assert patches["density"] == "multiple"
+    assert [patches[f"{k}_12345678"] for k in ("tp", "fp", "fn")] == [1, 1, 1]
+    with pytest.raises(ValueError, match="Stored label mismatch"):
+        filters.patch_sample(sample, target, 5, [(run, {5: (1, 0, 1)})], ({}, {}), False)
+    a["bounding_box"][0] = 0.2
+    with pytest.raises(ValueError, match="Edited ground truth"):
+        filters.patch_sample(sample, target, 5, tables, ({}, {}), True)
+
+
+def test_history_freezes_completed_runs_and_opt_in_survives_restarts(worker, tmp_path, monkeypatch):
+    a, b, c, new, clone = (letter * 32 for letter in "abcde")
+    runs = {
+        a: _item("old-a"), b: _item("old-b"), c: _item("old-c", "compare"),
+        new: _item("new", finished=False),
+    }
+    history = tmp_path / "val/history.json"
+    known, imported, status = {}, [], {}
+    monkeypatch.setattr(worker, "listings", lambda uri: runs)
+    monkeypatch.setattr(worker, "project_review_run", lambda root, store, mid, run: root / mid)
+
+    def apply(path, item, ready):
+        imported.append(path.name)
+        return True
+
+    def report(uri, mid, item, value):
+        status[mid] = value
+
+    def poll(registered=()):
+        worker.synchronize("uri", tmp_path, known, apply, history_path=history,
+                           on_status=report, registered=registered)
+
+    poll()
+    assert not imported and status == dict.fromkeys((a, b, c), "pending_selection")
+    assert json.loads(history.read_bytes()) == {a: "old-a", b: "old-b", c: "old-c"}
+    runs[new]["finished"] = True
+    runs[clone] = _item("old-a")
+    runs[b]["review_selected"] = True
+    poll()
+    poll()
+    assert imported == [b, new] and status[new] == status[b] == "linked"
+    assert status[clone] == "pending_selection"
+    known.clear()
+    runs[b]["review_selected"] = False
+    poll(registered={b})
+    assert imported == [b, new, b, new]
+    assert new not in json.loads(history.read_bytes())
+    history.write_text("[]")
+    with pytest.raises(ValueError, match="Invalid review history"):
+        poll()
+    assert history.read_text() == "[]"
+
+
+def test_comparison_does_not_import_deferred_sources(worker, monkeypatch, tmp_path):
+    a, b, compare, other = (letter * 32 for letter in "abcd")
+    runs = {a: _item("a"), b: _item("b")}
+    path = tmp_path / "history.json"
+    worker.load_history(path, runs)
+    runs[compare] = _item("c", "compare")
+    runs[b]["review_selected"] = True
+    calls, known = [], {}
+    monkeypatch.setattr(worker, "listings", lambda uri: runs)
+    monkeypatch.setattr(worker, "project_review_run", lambda root, store, mid, run: root / mid)
+
+    def apply(folder, run, ready):
+        calls.append(folder.name)
+        if folder.name == compare:
+            run["source_ids"] = ["a", "b"]
+            assert "b" in ready
+            assert ("a" in run["deferred"]) != ("a" in ready)
+        return True
+
+    def poll():
+        worker.synchronize("uri", tmp_path, known, apply, history_path=path)
+
+    poll()
+    assert calls == [b, compare]
+    runs[other] = _item("d")
+    poll()
+    assert calls == [b, compare, other]
+    runs[a]["review_selected"] = True
+    poll()
+    poll()
+    assert calls == [b, compare, other, a, compare]
+
+
+def test_validation_labels_use_annotation_ids_even_if_order_differs():
+    features = _load("features")
+    target = SimpleNamespace(
+        images={7: {"width": 100, "height": 50}},
+        annotations={7: {1: [0, 0, 10, 10], 2: [10, 10, 20, 20]}},
+    )
+    boxes = [{"ann_id": 2, "bounding_box": [.1, .2, .2, .4]},
+             {"ann_id": 1, "bounding_box": [0, 0, .1, .2]}]
+    sample = {"ground_truth": {"detections": boxes}}
+    patches = features.patch_sample(sample, target, 7, [], ({}, {}), True)
+    assert patches["ground_truth.detections.0.coco_id"] == 2
+    assert patches["ground_truth.detections.1.coco_id"] == 1
+    assert "source_media_type" in features.IMAGE_FIELDS and "media_type" not in features.IMAGE_FIELDS
+
+
+def test_validation_release_chooses_only_a_verified_source_or_processed_images(tmp_path):
+    from scripts.review.validation_rows import validation_images
+
+    from utils.file_io import sha256_file
+
+    raw, source = tmp_path / "processed/raw", tmp_path / "raw"
+    folder = raw / "new-people"
+    folder.mkdir(parents=True)
+    metadata = folder / "metadata.yaml"
+    metadata.write_text("image_root: data/raw\n")
+    release = {"canonical_name": folder.name, "metadata_sha256": sha256_file(metadata)}
+    assert validation_images(release, raw, source) == source
+    metadata.write_text("image_root: /some/old/location\n")
+    with pytest.raises(ValueError, match="Different dataset metadata"):
+        validation_images(release, raw, source)
+    release["metadata_sha256"] = sha256_file(metadata)
+    assert validation_images(release, raw, source) == folder / "images"
