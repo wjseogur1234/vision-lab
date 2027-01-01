@@ -12,6 +12,14 @@ NOTE = "mlflow.note.content"
 HEADER = "**Vision Lab** · "
 SEPARATOR = "\n\n---"
 REVIEW = "**FiftyOne** · "
+REVIEW_TAG = "fiftyone.review"
+STATUS_TAG = "fiftyone.status"
+STATUS_TEXT = {
+    "pending_selection": "선택 대기 · 이 Run을 연결하려면 태그 `fiftyone.review`에 `true`를 입력하세요.",
+    "waiting": "비교에 필요한 평가 확인 중",
+    "excluded": "자동 검수 대상에서 제외 · val 분할과 평가 조건을 확인하세요.",
+    "error": "연결 오류 · FiftyOne 로그 확인 필요 · 자동 재시도 중",
+}
 VIEW_HEADER = "Vision Lab · MLflow\n"
 LABELS = {
     "all": "전체 평가", "tp": "정검출 TP", "fp": "오검출 FP", "fn": "미검출 FN",
@@ -91,6 +99,10 @@ def saved_view_details(uri, dataset, name):
         split = version.get("split", "val")
         return {
             "href": expected, "kind": kind, "split": split,
+            "model_ids": [version["model"]] if version.get("model") else [
+                source["model_id"] for source in version.get("sources", {}).values()
+                if source.get("model_id")
+            ],
             "metrics": _metrics(metrics, kind, split),
             "conf": version.get("conf"), "iou": version.get("iou"),
             "views": version["views"],
@@ -149,8 +161,36 @@ def sync_menu(uri, version, kind, eid, line):
     updated = with_menu(old, line)
     if old == updated:
         return False
-    body = json.dumps({"run_id": mid, "key": NOTE, "value": updated}).encode()
+    return _set_tag(uri, mid, NOTE, updated)
+
+
+def _set_tag(uri, mid, key, value):
+    body = json.dumps({"run_id": mid, "key": key, "value": value}).encode()
     url = uri.rstrip("/") + "/api/2.0/mlflow/runs/set-tag"
     request = Request(url, body, {"Content-Type": "application/json"})
     with urlopen(request, timeout=10):
         return True
+
+
+def sync_status(uri, mid, item, status):
+    """Only replace our own menu, and never publish a linked status ahead of the view."""
+    if item.get("review_status") == status and (
+        status == "linked" or item.get("review_menu") == REVIEW + STATUS_TEXT[status]
+    ):
+        return
+    identity = {"mlflow_run_id": mid, "run_id": item["local_id"]}
+    eid, tags, _ = _verified_run(uri, identity, item["kind"], timeout=10)
+    if eid != item["experiment_id"]:
+        raise ValueError(f"Different MLflow experiment for {mid}")
+    note = tags.get(NOTE, "")
+    if status == "linked":
+        if "](" not in existing_menu(note):
+            raise ValueError(f"No verified FiftyOne link for {mid}")
+    elif note.startswith(HEADER) and SEPARATOR in note:
+        if status == "pending_selection" and tags.get(REVIEW_TAG, "").strip().lower() == "true":
+            return
+        updated = with_menu(note, REVIEW + STATUS_TEXT[status])
+        if note != updated:
+            _set_tag(uri, mid, NOTE, updated)
+    if tags.get(STATUS_TAG) != status:
+        _set_tag(uri, mid, STATUS_TAG, status)

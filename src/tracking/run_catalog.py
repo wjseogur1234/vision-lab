@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from tracking.review_links import NOTE, existing_menu
+from tracking.review_links import NOTE, REVIEW_TAG, STATUS_TAG, existing_menu
 from tracking.run_identity import REVIEW_SPLITS
 
 if __package__:
@@ -85,7 +85,10 @@ def listings(uri):
             "experiment_name": info.get("experiment_name"),
             "artifact_uri": info["artifact_uri"],
             "manifest": tags[run_archive.TAG],
-            "linked": bool(existing_menu(tags.get(NOTE, ""))),
+            "review_menu": (menu := existing_menu(tags.get(NOTE, ""))),
+            "linked": "](" in menu,
+            "review_selected": tags.get(REVIEW_TAG, "").strip().lower() == "true",
+            "review_status": tags.get(STATUS_TAG),
         }
         for info, tags, kind in _runs(uri)
     }
@@ -142,7 +145,7 @@ def project_review_run(root, store, mid, item):
         return None
     names = {"run.json", *REVIEW_FILES[kind]}
     if kind == "eval":
-        names.add("qualitative/cases.csv")
+        names.update(("qualitative/cases.csv", "per_image.csv"))
     # The large predictions and matches are checked while streaming review_rows().
     # Cases have no separate hash in older run.json files.
     for key in (names & files.keys()) - {"predictions.json", "matches.jsonl", "run.json"}:

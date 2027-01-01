@@ -101,7 +101,11 @@ def _attach_ui(root: Path, rows: list[dict], repo: Path) -> None:
         row["mlflow_run_name"] = item["title"]
         row["mlflow_url"] = browser_url(run_archive.URI, run_route(eid, mid))
         if item["finished"] and (search := _review_search(row, path, base, review_uids)):
-            candidates.append((row, search))
+            if os.getenv("FIFTYONE_CATALOG_MODE") == "val":
+                if item["linked"] and item.get("review_status") == "linked" and row["splits"] == "val":
+                    row["fiftyone_search"] = search
+            else:
+                candidates.append((row, search))
     evaluations = {row["run_id"] for row, _ in candidates if row["kind"] == "eval"}
     for row, search in candidates:
         if row["kind"] == "eval" or {row["eval_a"], row["eval_b"]} <= evaluations:

@@ -20,6 +20,14 @@ VALIDATION = Path("outputs/fiftyone/manual/validation.json")
 SPLITS = ("train", "val", "test")
 
 
+def _automatic_val():
+    return os.getenv("FIFTYONE_CATALOG_MODE") == "val"
+
+
+def _validation_path():
+    return VALIDATION.parent.parent / "val" / VALIDATION.name if _automatic_val() else VALIDATION
+
+
 def _read(path):
     return (read_yaml(path) or {}) if path.is_file() else {}
 
@@ -65,9 +73,15 @@ def _review(item, folder, local, metadata, validation):
     if (not saved or not local or item.get("profile") != "full" or item.get("status") != "verified"
             or not digest or saved["split_digest"] != digest
             or saved["images"] != item.get("counts", {}).get("val")
-            or not metadata or not (folder / "annotations/val.json").is_file()):
+            or not (folder / "annotations/val.json").is_file()):
         return {}
-    val = read_json(metadata / "build.json")["counts"]["by_split"]["val"]
+    if not metadata:
+        if not _automatic_val():
+            return {}
+        coco = read_json(folder / "annotations/val.json")
+        val = {"images": len(coco["images"]), "objects": len(coco["annotations"])}
+    else:
+        val = read_json(metadata / "build.json")["counts"]["by_split"]["val"]
     return saved if all(saved[k] == val[k] for k in ("images", "objects")) else {}
 
 
@@ -222,8 +236,10 @@ def _validation_section(rows):
         return [*section, "등록 정보가 일치하는 검증본이 없습니다.", ""]
     section += [
         "FiftyOne 이름은 MLflow 평가 실험명과 맞췄습니다. 표시 범위는 `val`입니다.",
-        "이미지와 정답 박스(`ground_truth`), 이미지·객체 메타데이터만 연결합니다.",
-        "모델별 예측과 평가·비교 결과는 아래 MLflow 실행 목록에서 확인합니다.", "",
+        *(["새 val 평가·비교는 자동 연결됩니다. 과거 실행은 MLflow에서 `fiftyone.review=true`로 선택합니다.",
+           "아래 실행 목록에는 실제로 연결된 Saved View 이름만 표시합니다."] if _automatic_val() else
+          ["이미지와 정답 박스(`ground_truth`), 이미지·객체 메타데이터만 연결합니다.",
+           "모델별 예측과 평가·비교 결과는 아래 MLflow 실행 목록에서 확인합니다."]), "",
         "| FiftyOne | 가공본 | 이미지 | 정답 박스 | 원본 파일 |", "|---|---|---:|---:|---|",
     ]
     ancestors = set()
@@ -232,9 +248,10 @@ def _validation_section(rows):
         review = _link(row["fiftyone_name"], row["fiftyone_url"])
         folder = _link(row["name"], "../" + key)
         files = [_link("val.json", "../" + key + "/annotations/val.json")]
-        metadata = Path(row["metadata_path"]).relative_to(PROCESSED)
-        for table in ("images.csv", "objects.csv"):
-            files.append(_link(table, f"../{metadata}/{table}"))
+        if row["metadata_path"]:
+            metadata = Path(row["metadata_path"]).relative_to(PROCESSED)
+            for table in ("images.csv", "objects.csv"):
+                files.append(_link(table, f"../{metadata}/{table}"))
         section.append(f"| {review} | {folder} | {row['val']:,} | {row['fiftyone_objects']:,} "
                        f"| {' · '.join(files)} |")
         current = key
@@ -390,8 +407,9 @@ def _render(repo, rows, runs, grouped, *, manual):
         if not grouped[key]:
             continue
         title = key.replace("/", "-") if key else "연결 미확인"
-        search = "" if manual else " FiftyOne 검색어 |"
-        columns = 5 if manual else 6
+        hide_search = manual and not _automatic_val()
+        search = "" if hide_search else " FiftyOne 검색어 |"
+        columns = 5 if hide_search else 6
         top.extend([f"## {title}", "",
                     f"| 종류 | 모델 · MLflow | 실행 시각 | 분할 | 상태 |{search}",
                     "|---" * columns + "|"])
@@ -400,14 +418,16 @@ def _render(repo, rows, runs, grouped, *, manual):
             model = _link(label or run["model"], run.get("mlflow_url"))
             stamp = _link(run["run_name"], "../../../" + str(INDEX.parent / run["record"]))
             kind = KIND.get(run["kind"], run["kind"])
-            search = "" if manual else f" {_cell(run.get('fiftyone_search'))} |"
+            search = "" if hide_search else f" {_cell(run.get('fiftyone_search'))} |"
             top.append(f"| {kind} | {model} | {stamp} | {_cell(run['splits'])} | "
                        f"{_cell(run['status'])} |{search}")
         top.append("")
     top += ["## 카탈로그 갱신", "",
             "자동 생성 파일입니다. 직접 수정한 내용은 재생성 시 사라집니다.",
             "프로젝트 루트에서 `docker compose run --rm lab python -m data.catalog`을 실행합니다.", ""]
-    if manual:
+    if _automatic_val():
+        top += ["FiftyOne이 시작하거나 평가·비교를 연결하면 검증본과 Saved View 목록도 갱신합니다.", ""]
+    elif manual:
         top += ["검수 링크는 마지막으로 확인한 등록 목록과 분할·건수가 일치할 때 표시합니다.",
                 "FiftyOne 등록을 바꿨다면 아래 명령으로 목록만 다시 읽습니다.", "",
                 "```bash", "set -o pipefail",
@@ -418,11 +438,11 @@ def _render(repo, rows, runs, grouped, *, manual):
 
 
 def _validation_index(repo, entries):
-    if os.getenv("FIFTYONE_CATALOG_MODE") != "manual":
+    if os.getenv("FIFTYONE_CATALOG_MODE") not in {"manual", "val"}:
         if entries is not None:
-            raise ValueError("수동 검수 모드에서만 val 등록 목록을 저장할 수 있습니다")
+            raise ValueError("수동 검수 또는 val 자동 검수 모드에서만 등록 목록을 저장할 수 있습니다")
         return None
-    path = repo / VALIDATION
+    path = repo / _validation_path()
     if entries is None:
         entries = read_json(path) if path.is_file() else {}
     names = set()
@@ -452,16 +472,20 @@ def generate(repo=Path("."), *, validation=None):
         rows, aliases = _inventory(repo, entries)
         runs, grouped = _associate(repo, rows, aliases)
         if entries is not None:
-            # 원본 실행 색인은 보존하고 수동 검수 앱에서 쓸 수 없는 검색어만 비운다.
-            for run in runs:
-                if "fiftyone_search" in run:
-                    run["fiftyone_search"] = ""
+            # Only show the saved name of a Run registered on this exact val collection.
+            for key, items in grouped.items():
+                row = rows.get(key, {})
+                entry = entries.get(row.get("uid"), {}) if row.get("fiftyone_split") else {}
+                views = entry.get("views", {}) if _automatic_val() else {}
+                for run in items:
+                    if "fiftyone_search" in run:
+                        run["fiftyone_search"] = views.get(run.get("run_id"), "")
         overview, lineage = _render(repo, rows, runs, grouped, manual=entries is not None)
         if validation is not None:
             linked = {r["uid"] for r in rows.values() if r["fiftyone_split"]}
             if linked != set(entries):
                 raise ValueError("FiftyOne과 레지스트리의 검증본이 다릅니다")
-            dest = repo / VALIDATION
+            dest = repo / _validation_path()
             dest.parent.mkdir(parents=True, exist_ok=True)
             with TemporaryDirectory(dir=dest.parent) as tmp:
                 snapshot = Path(tmp) / dest.name
