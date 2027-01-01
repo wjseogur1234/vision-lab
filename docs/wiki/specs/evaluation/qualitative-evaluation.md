@@ -1,9 +1,12 @@
 ---
 type: spec
-version: "0.9.1"
+version: "0.10.0"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
+  - ../src/tracking/run_archive.py
+  - ../src/tracking/run_identity.py
+  - ../src/eval/qualitative.py
   - ../docker/compose.fiftyone-val.yaml
   - ../scripts/review/fiftyone/validation.py
   - ../scripts/review/validation_rows.py
@@ -39,7 +42,9 @@ updated: 2027-01-01
 # 정성적 평가 방법
 
 > [!note] 검수 모드 확인
-> [수동 검수](../../../../README.md#검증본만-수동으로-연결)는 이미지·정답·메타데이터만 가져온다.
+> [수동 검수](../../../../README.md#검증본만-수동으로-연결)는 처음에 이미지·정답·메타데이터만 가져온다.
+> 자동 검수 후 [수동 모드로 전환](../../../../README.md#기존-검증본을-수동-모드로-열기)해도 기존 결과는 남는다.
+> 이때는 등록 명령을 반복하지 않고 `--catalog`로 목록만 갱신한다.
 > `eval_mix-f1`과 `eval_110-f1`은 각각 같은 이름의 MLflow 실험이 사용한 `val`이다.
 > [val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)는 같은 검증본을 사용한다.
 > 새 실행과 직접 선택한 과거 실행의 모델별 판정과 비교를 추가한다.
@@ -187,7 +192,7 @@ FiftyOne은 `rank`가 있는 행과 연결한 모델의 예측·미검출 필드
 
 ### FiftyOne 저장 뷰
 
-[val 모드](../../../../README.md#val-평가와-비교-자동-연결)는 새 평가와 비교를 자동으로 가져온다.
+[val 모드](../../../../README.md#val-평가와-비교-자동-연결)는 MLflow에 게시를 마친 새 평가와 비교를 검사한다.
 평가 두 건을 게시한 뒤 [비교 명령](../../../../README.md#두-평가-실행-비교)을 실행해야 비교 Run이 생긴다.
 [첫 조회 때 완료된 실행](../tracking/ssot-spec.md#5-별도-보존이-필요한-기록)은 MLflow Run의 **Tags**에서 각각 선택한다.
 키는 `fiftyone.review`, 값은 `true`로 저장한다.
@@ -199,7 +204,8 @@ FiftyOne은 `rank`가 있는 행과 연결한 모델의 예측·미검출 필드
 
 ```mermaid
 flowchart LR
-    M["MLflow · 완료한 Run"] -->|신규| R["등록 ID와 val 분할 대조"]
+    P["평가 또는 비교 실행 중"] -->|완료 및 파일 게시| M["MLflow · FINISHED"]
+    M -->|신규| R["UID · val 분할 · 파일 검증"]
     M -->|과거| S["선택 대기"]
     S -->|fiftyone.review=true| R
     R --> E["평가 · 전체와 TP·FP·FN"]
@@ -208,10 +214,10 @@ flowchart LR
     M -->|저장 뷰를 열 때 조회| T["정량 지표와 원본 링크"]
 ```
 
-[동기화 작업](../../../../scripts/review/fiftyone/sync.py)은 앱 시작 직후와 각 작업이 끝난 뒤 MLflow를 조회한다.
-다음 조회까지 기본 15초를 기다린다.
+[동기화 작업](../../../../scripts/review/fiftyone/results.py)은 앱 시작 직후 MLflow를 조회한다.
+한 차례 동기화가 끝나면 기본 15초 뒤 다시 조회한다.
+실행 종료부터 화면 표시까지 걸리는 시간은 파일 크기에 따라 달라진다.
 설정은 [REVIEW_SYNC_SECONDS](../../../../.env.example)로 바꾼다.
-첫 등록은 예측 파일 크기에 따라 더 걸린다.
 새 뷰를 저장하면 열린 앱에 갱신을 알린다.
 다른 실행의 파일이 손상돼도 나머지 작업은 계속한다.
 오류가 난 Run은 60초 뒤부터 다시 시도한다.
@@ -224,7 +230,8 @@ val 모드의 대상은 검증된 `full` 릴리스의 전체 `val`이다.
 데이터 폴더만 추가하면 화면에 나타나지 않는다.
 [이미지 경로](../../../../scripts/review/validation_rows.py)는 `metadata.yaml`의 해시를 대조한 뒤 고른다.
 원본 참조는 `/data/raw`를 쓴다. 나머지는 가공본의 `images/`를 따른다.
-검증된 역할과 고정 조건(conf 0.25, IoU 0.50)을 확인한다.
+[평가 조건](../../../../src/tracking/run_identity.py)은 신뢰도 0.25, IoU 0.50이다.
+모델 역할은 `finetuned`, `initial_baseline`, `candidate`, `current_best` 중 하나여야 한다.
 평가에는 `predictions.json`, `matches.jsonl`, `metrics.json`, `per_image.csv`가 필요하다.
 비교에는 `comparison.csv`와 양쪽 평가가 필요하다.
 선택하지 않은 과거 평가는 출처와 해시만 대조한다.
@@ -297,7 +304,7 @@ MLflow의 `eval/<분할>/AP50-95`와 `eval/<분할>/fixed/f1`을 표시한다.
 사례가 있는 유형만 만들고 CSV 순서를 지킨다.
 같은 이미지가 여러 유형에 들어갈 수 있다.
 사례 파일이 없어도 전체와 TP·FP·FN은 열린다.
-원인과 검수 메모는 사람이 작성한다.
+원인과 검수 메모는 [별도 검토용 표](#검토용-표-만들기)에 작성한다.
 
 `test` 결과는 체크포인트 뒤에 `test`를 표시한다.
 비교 순서는 A, B다. 순위가 있는 방향만 만든다.
@@ -404,8 +411,54 @@ val 모드에서 이미지별 집계 해시가 없으면 연결 오류로 표시
 
 ## 5. 원인 가설을 기록하고 검증한다
 
-`cases.csv`의 `reason`은 자동 선별 근거다.
-검토자가 `review_cause`와 `review_note`를 채운다.
+### 검토용 표 만들기
+
+> [!warning] 평가 폴더의 `qualitative/cases.csv`는 읽기 전용으로 사용한다.
+> 기본 환경에서 게시한 파일은 [MLflow 원본을 가리키는 링크](../../../../src/tracking/run_archive.py)다.
+> 링크를 따라 원본을 편집하면 [검수 파일 해시 검사](../../../../src/tracking/run_catalog.py)가 실패한다.
+
+검토용 표는 직접 만든다. 아래 명령은 선별된 행의 식별자와 근거만 읽는다.
+프로젝트 루트에서 실행한다. 예시는 혼합 검증본의 YOLO9-P2-S BEST100 평가다.
+다른 평가를 검토하려면 [실행 목록](../../../../outputs/workspace/detect/experiments.csv)에서
+`kind=eval`인 행의 `run_name`으로 마지막 폴더명을 바꾼다.
+
+```bash
+RUN_DIR=outputs/workspace/detect/2026-12-23-13-47-42-741160
+docker compose run --rm --no-deps -T lab python - "$RUN_DIR" <<'PY'
+import csv
+import json
+import sys
+from pathlib import Path
+from uuid import UUID
+
+run = Path(sys.argv[1])
+record = json.loads((run / "run.json").read_bytes())
+if record["kind"] != "eval" or record["status"] != "completed":
+    raise SystemExit("완료된 평가 폴더를 지정하세요.")
+uid = str(UUID(record["run_id"]))
+with (run / "qualitative/cases.csv").open(encoding="utf-8-sig", newline="") as src:
+    rows = [(uid, r["case_type"], r["image_id"], r["reason"], "", "")
+            for r in csv.DictReader(src)]
+dest = Path("outputs/fiftyone/notes") / f"{uid}.csv"
+dest.parent.mkdir(parents=True, exist_ok=True)
+with dest.open("x", encoding="utf-8", newline="") as out:
+    writer = csv.writer(out)
+    writer.writerow(["run_id", "case_type", "image_id", "reason", "review_cause", "review_note"])
+    writer.writerows(rows)
+print(dest, len(rows))
+PY
+```
+
+출력한 `outputs/fiftyone/notes/<평가 UUID>.csv`를 연다.
+예시의 120행은 고유 이미지 116장에 해당한다.
+같은 이미지가 여러 유형에 들어가므로 `run_id`, `case_type`, `image_id`를 함께 유지한다.
+이미 파일이 있으면 `FileExistsError`로 중단한다. 기존 파일에서 검토를 이어 간다.
+원본 표가 없으면 [사례 선별 설정](#자동-선별-기준)을 확인한다.
+
+### 원인과 관찰 기록하기
+
+`reason`은 자동 선별 근거다.
+검토용 표의 `review_cause`와 `review_note`만 채운다.
 원인이 불분명하면 관찰한 사실과 추가 확인 사항을 메모한다.
 아래는 이미지 `5748`의 검토 기록 예시다.
 
@@ -417,9 +470,9 @@ val 모드에서 이미지별 집계 해시가 없으면 연결 오류로 표시
 
 예측을 재사용해 평가하면 새 실행에 사례 표가 생긴다.
 기존 표에 적은 검토 메모는 자동으로 옮겨지지 않는다.
-검토 결과는 실행 ID와 이미지 ID를 붙여 분석 보고서에 남긴다.
-MLflow에서 파일 기록을 켜면 평가 시점의 사례 목록이 올라간다.
-이미지와 이후 검토 메모는 로컬에서 관리한다.
+분석 보고서에도 평가 UUID와 사례 유형, 이미지 ID를 적는다.
+검토용 표는 MLflow나 FiftyOne에 자동으로 올라가지 않는다.
+[별도 백업](../tracking/ssot-spec.md#5-별도-보존이-필요한-기록)에 포함한다.
 [검토 항목과 원인 코드](eval-inference-architecture.md#53-평가-실행-폴더) · [저장 범위](../tracking/mlflow-tracking-spec.md#77-artifacts)
 
 후속 실험에서는 검토한 장면을 포함한 전체 `val`로 가설을 검증한다.

@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.0.0-draft.10"
+version: "0.0.0-draft.11"
 tags: [ssot, experiment-tracking, logging, lineage, reproducibility]
 phase: [1, 2]
 sources:
@@ -185,9 +185,13 @@ val 모드에서는 연결한 비교의 검색어를 표시한다. 미선택 과
 실행 폴더와 [과거 입력 색인](../../../../data/registry/run-inputs.csv)을 유지한다.
 [실행 기록 저장 코드](../../../../src/tracking/rundir.py)는 `schema_version=2`일 때 색인을 갱신한다.
 [게시 처리](../../../../src/tracking/mlflow_views.py) 후 웹 링크를 갱신한다.
-수동으로 다시 만들 때는 [같은 생성 코드](../../../../scripts/eval/index_runs.py)를 호출한다.
+수동 복원 명령은 [작업 링크 복원](../../../../scripts/eval/index_runs.py)을 먼저 실행한다.
+이 단계는 기본 Compose 서버 `http://mlflow:5000`에 접속한다.
+서버에 연결할 수 없으면 색인을 만들기 전에 중단한다.
+먼저 서버의 상태 검사가 끝날 때까지 기다린다.
 
 ```bash
+docker compose up -d --wait mlflow
 docker compose run --rm lab python scripts/eval/index_runs.py
 ```
 
@@ -237,6 +241,7 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 | [DVC(Data Version Control) 추적 파일](../data/dvc-tracking.md#4-학습-기록과의-연결) | 해당 버전의 포인터와 캐시 또는 원격 데이터가 필요하다. [실행 기록](../../../../README.md#dvc-데이터-관리)은 추적 범위 밖이다 |
 | [MLflow](../../../../docker/compose.yaml) | `outputs/mlflow/mlflow.db`의 시스템 지표와 등록 이력, `outputs/mlflow/artifacts/`의 업로드 파일 |
 | [val 검수 이력](../../../../README.md#val-평가와-비교-자동-연결) | `fiftyone-manual-state` 볼륨에 등록본과 검수 태그를 보관한다. `history.json`은 선택 기준을 복구할 때 필요하다 |
+| [직접 작성한 검토 기록](../evaluation/qualitative-evaluation.md#검토용-표-만들기) | `outputs/fiftyone/notes/<평가 UUID>.csv`를 별도 백업한다. MLflow의 선별 결과와 검수 DB에는 이 메모가 없다 |
 | [전체 가공본 검수 이력](../../../../README.md#기존-v2-검수-이력) | `fiftyone-state` 볼륨의 수동 태그와 수정 내역. 기존 등록본이 누락되면 검수 데이터베이스 백업이 필요하다 |
 | 연구자 기록 | `outputs/workspace/detect/EXPERIMENTS.md`가 없으면 제목과 링크만 만든다. 직접 쓴 메모와 별도 분석 파일은 재생성하지 않는다 |
 

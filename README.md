@@ -542,6 +542,9 @@ docker compose run --rm lab python scripts/train/run_training.py \
 | 전체 성능과 이미지별 판정 | 평가 폴더의 `metrics.json`, `per_image.csv`, `matches.jsonl` |
 | 환경별 성능 | 메타데이터가 있는 평가의 `slices.csv` |
 | 검토할 장면 | 평가의 `qualitative/cases.csv`, 비교의 `comparison.csv` |
+| 사람이 작성한 원인과 메모 | [검토 기록 작성](docs/wiki/specs/evaluation/qualitative-evaluation.md#검토용-표-만들기)으로 만든 `outputs/fiftyone/notes/<평가 UUID>.csv` |
+
+게시한 `cases.csv`는 MLflow 원본을 가리킨다. 검토 메모는 별도 표에만 쓴다.
 
 전체 평가에는 분할의 모든 이미지가 필요하다.
 일부 이미지만 추론하려면 단독 추론에서 `inference.limit`을 지정한다.
@@ -599,6 +602,7 @@ outputs/
 │   ├── audit/                       # train 검수표와 val 검사 결과
 │   ├── val/                         # history.json과 validation.json
 │   ├── manual/                      # 수동 검수의 validation.json
+│   ├── notes/                       # 직접 만든 평가별 검토 기록
 │   └── exports/                     # 선택적 내보내기
 └── reports/                         # 색인과 분석 자료
 ```
@@ -765,9 +769,11 @@ CSV에서 AP와 재현율은 0~1 단위다. 데이터셋 간 표에는 버전별
 `report_status=unavailable`은 지표 파일이 없거나 검증에 실패한 경우다.
 자동 생성 폴더의 `.auto-index`는 유지한다. 이 표시가 없는 기존 비어 있지 않은 데이터셋 폴더는 건너뛴다.
 
-아래 명령은 추론을 다시 실행하지 않고 저장된 기록에서 전체 색인을 복원한다.
+[색인 복원](docs/wiki/specs/tracking/ssot-spec.md#4-색인과-보고서-재생성)은 먼저 MLflow 서버에서 게시 목록을 조회한다.
+프로젝트 루트에서 서버가 준비된 뒤 실행한다. 추론은 다시 실행하지 않는다.
 
 ```bash
+docker compose up -d --wait mlflow
 docker compose run --rm lab python scripts/eval/index_runs.py
 ```
 
@@ -835,7 +841,8 @@ docker compose up -d --build fiftyone
 docker compose logs --tail=30 fiftyone
 ```
 
-앱이 시작할 때와 동기화가 끝난 뒤 기본 15초마다 MLflow를 조회한다.
+앱 시작 시 MLflow를 조회한다. 이후에는 동기화가 끝날 때마다 기본 15초를 기다린다.
+평가와 비교는 실행을 마치고 MLflow에 결과 파일까지 게시한 뒤에 가져온다.
 새 데이터셋의 첫 등록에는 이미지 크기와 정답을 확인하는 시간이 더 필요하다.
 이후 평가나 비교를 연결할 때 앱을 재시작할 필요가 없다.
 
@@ -876,19 +883,50 @@ AIHUB110_VAL_DATASET=aihub110-person-100k-long640-filtered-s2-v1
 수동 모드는 지정한 두 가공본의 이미지만 연결한다.
 다른 검증본의 이미지를 보려면 val 모드로 돌아간다.
 전체 가공본 모드의 볼륨 `fiftyone-state`는 유지한다.
-두 가공본의 `images`, `manifest.csv`, `annotations/val.json`과
-`data/processed/raw/metadata/<가공본>`이 필요하다.
+
+두 가공본의 `images/`를 준비하고 앱을 시작한다.
 
 ```bash
 docker compose up -d --build --wait fiftyone
+```
+
+[앱](http://127.0.0.1:5151)이 열리면 기존 검증본이 있는지 확인한다.
+처음 설치한 빈 DB라면 [최초 등록](#빈-검수-db에-처음-등록하기)으로 이동한다.
+
+#### 기존 검증본을 수동 모드로 열기
+
+기존 검증본은 앱에서 바로 연다. 아래 명령은 카탈로그만 갱신한다.
+각 가공본의 `annotations/val.json`과 `data/processed/raw/metadata/<가공본>/`이 필요하다.
+
+```bash
+set -o pipefail
+docker compose exec -T fiftyone python -c "$(cat scripts/review/import_validation.py)" --catalog | \
+  docker compose run --rm --no-deps -T lab python -m data.catalog --fiftyone-val
+```
+
+[카탈로그](data/processed/catalog/README.md)에서 두 검증본을 확인한다.
+이미 등록돼 있으면 여기서 마친다. `--catalog`는 이미지를 다시 가져오지 않는다.
+
+> [!warning] 자동 검수 이력이 있으면 최초 등록 명령을 다시 실행하지 않는다.
+> [등록 도구](scripts/review/import_validation.py)는 `dataset.info` 전체를 비교한다.
+> 자동 검수에서 추가한 `evaluations`, `comparisons`, `review_filters`가 있으면
+> 같은 입력도 `Keeping existing dataset with different inputs` 오류로 중단될 수 있다.
+> 기존 등록본을 삭제하지 않는다. 누락된 이력은 [검수 백업](docs/wiki/specs/tracking/ssot-spec.md#val-검수-복구-순서)을 확인한다.
+
+#### 빈 검수 DB에 처음 등록하기
+
+수동 모드로 앱을 시작한 뒤 실행한다.
+두 가공본의 `manifest.csv`, `annotations/val.json`과
+`data/processed/raw/metadata/<가공본>/`이 필요하다.
+
+```bash
 set -o pipefail
 docker compose run --rm --no-deps -T lab python scripts/review/validation_rows.py | \
   docker compose exec -T fiftyone python -c "$(cat scripts/review/import_validation.py)" | \
   docker compose run --rm --no-deps -T lab python -m data.catalog --fiftyone-val
 ```
 
-[등록 도구](scripts/review/import_validation.py)는 같은 검증본을 다시 가져오면 기존 등록을 유지한다.
-이름은 MLflow의 [평가 실험명](src/tracking/layout.py)을 따른다.
+이름은 MLflow의 [기본 평가 실험명](src/tracking/layout.py)을 따른다.
 [eval_mix-f1](http://127.0.0.1:5151/datasets/eval_mix-f1)과
 [eval_110-f1](http://127.0.0.1:5151/datasets/eval_110-f1)에서
 `val` 이미지와 `ground_truth`, 이미지·객체 메타데이터를 확인한다.
@@ -1000,7 +1038,7 @@ train 70,000장과 val 27,389장을 표시한다.
 
 기존 설치는 프로젝트 루트에서 `docker compose up -d fiftyone`으로 변경된 설정을 한 번 적용한다.
 이미 열려 있던 브라우저 탭은 새로고침한다.
-이후 FiftyOne은 실행 중에 새 평가와 비교를 자동으로 가져온다.
+이후 FiftyOne은 완료된 평가와 비교의 게시 파일을 확인해 가져온다.
 학습 중 검증은 독립 평가 Run을 만들지 않는다. [별도 평가](configs/eval/evaluate.yaml)를 실행한다.
 
 1. MLflow Run의 **Overview → Description → FiftyOne**에서 판정이나 사례를 누른다.

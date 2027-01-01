@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "1.7.1"
+version: "1.7.2"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
@@ -159,11 +159,34 @@ updated: 2027-01-01
 |---|---|
 | `metadata.yaml` | 기존 생성 이름, 출처, 분할 파일, 이미지 루트와 요약 통계 |
 | `release.yaml` | 표준 방식으로 새로 생성한 데이터의 식별 필드, 생성 작업 ID, 부모, 처리 조건, 지문 |
-| `manifest.csv` | 샘플당 한 행. 안정적인 sample_id, 원본 참조, 이미지 상대 경로, 이미지 해시, 그룹 정보 |
+| `manifest.csv` | 가공본의 이미지당 한 행. `file_name`, `split`과 원본 참조를 읽는다. [생성 방식](#가공본별-샘플-식별)마다 열이 다르다 |
 | `manifest.csv`의 `split` | 실제 분할 배정. 아래 논리 스키마의 `split.csv` 역할을 한다. |
-| `annotations/{train,val,test}.json` | 존재하는 분할별 COCO 정답. COCO image_id와 sample_id의 대응을 보존한다. |
+| `annotations/{train,val,test}.json` | 존재하는 분할별 COCO 정답. 같은 분할의 `file_name`으로 COCO 이미지 ID와 샘플을 연결한다 |
 | `configs/prep/splits/` | 분할 생성 방법, 그룹 기준, 목표 비율, 시드 등 입력 설정 |
 | [릴리스 목록](../../../../data/registry/datasets.yaml) | 키, 실제 경로, 데이터 포인터가 들어 있는 Git 커밋, DVC 포인터 경로, 전체 해시, 기존 이름, 이전 키, 변경 사유 |
+
+### 가공본별 샘플 식별
+
+[릴리스 목록](../../../../data/registry/datasets.yaml)에서 `frame_manifest`를 먼저 확인한다.
+이 값이 없으면 해당 가공본의 `manifest.csv` 첫 행을 읽는다.
+
+| 구분 | 식별자와 해시를 확인하는 방법 |
+|---|---|
+| [신규 표준 발급](../../../../src/data/release.py) | 발급 시 `sample_id`와 `image_sha256`을 추가한다 |
+| [기존 COCO 가공본](../../../../src/data/fingerprint.py) | `sample_id`가 없으면 정지 이미지는 `file_name`, 추출 프레임은 `<source>:<source_clip>#<mp4_index>`로 식별한다. 이미지 파일을 읽어 SHA-256을 계산한다 |
+| 분할 전 프레임 폴더 | `frame_manifest`가 가리키는 외부 목록에서 `media_type=video_frame`만 읽는다. `file_name`에서 `frame_prefix`를 떼면 프레임 폴더 안의 상대 경로가 된다 |
+
+2027-01-01 기준 등록본 13개 중 11개는 기존 COCO 가공본이다.
+평가 실험 `eval_mix-f1`과 `eval_110-f1`의 입력도 이 형식이다.
+기존 파일에 두 열을 추가하면 등록된 목록 해시가 달라진다.
+[지문 계산](#콘텐츠-확인과-복원)에는 등록 당시의 파일을 쓴다.
+
+나머지 2개는 아래 목록을 참조한다. 각 경로는 `data/processed/raw/` 기준이다.
+
+| 프레임 폴더 | 참조하는 목록 |
+|---|---|
+| `aihub110-frames-v1/` | `detect-person-all/manifest.csv` |
+| `aihub110-frames-filtered-v1/` | `detect-person-110-100k/manifest.csv` |
 
 ### metadata.yaml 작성 예시
 
@@ -393,6 +416,7 @@ canonical_name: aihub101-person-s2-location-v1
 카탈로그에는 해당 실행의 실제 저장 뷰 이름을 표시한다.
 [수동 검수](../../../../README.md#검증본만-수동으로-연결)는 `outputs/fiftyone/manual/validation.json`을 쓴다.
 이 모드에서는 모델별 검색어를 표시하지 않는다.
+자동 검수에서 수동 모드로 돌아갈 때는 [목록만 갱신](../../../../README.md#기존-검증본을-수동-모드로-열기)한다.
 
 레지스트리의 `parent_ref`와 별칭을 먼저 확인한다.
 미등록 폴더는 `release.yaml`과 `metadata.yaml`에서 관계를 찾는다.
@@ -400,8 +424,7 @@ canonical_name: aihub101-person-s2-location-v1
 보류한 혼합본은 별도로 표시한다. 다른 입력과 충돌하면 연결을 보류한다.
 [가공 데이터 경로](../../../../README.md#가공-데이터-경로)에서 갱신 방법을 확인한다.
 
-
-- `scripts/eval/index_runs.py`는 MLflow에서 작업 링크를 복원하고 outputs/workspace/detect를 대상으로 tracking.run_index.build_index를 호출한다. 원본 조사에서는 이 명령을 직접 실행하지 않는다. 별도 작업 공간에서 실행 폴더와 보고서 출력 경로를 격리한다.
+- [실행 색인 복원](../tracking/ssot-spec.md#4-색인과-보고서-재생성)은 MLflow 서버가 필요하다. 작업 링크와 보고서를 갱신하므로 읽기 전용 조사에서는 기존 색인을 확인한다.
 - `src/tracking/run_index.py`와 `dataset_reports.py`에서 원본 dataset, dataset_hash, split_hash, annotation_sha256 및 체크포인트 참조를 보존한다. 기존 보고서의 분할·데이터 해시별 그룹은 유지하고 새 UID 기준 검색은 별도 색인으로 제공한다. 전후 Run 누락, 중복, 링크 단절을 검사한다.
 - `scripts/review/fiftyone/training.py`는 /dataset의 val 해시로 VERSIONS를 조회한다. REVIEWED 분기는 v2 검증 분할을 요구하며 v3 접미사를 사용한다. 이 v3를 새 release 3으로 간주하지 않는다. 기존 검증 분할 조건을 유지한다.
 - EVAL_DATASET, DATASET_NAME, 물리 경로와 실제 등록 ID를 각각 기록한다. catalog.py의 watch_catalog는 폴더명과 파일 수정 시각에 의존한다. CURATED 예외와 browse-full- 이름 변경 경로가 있으므로 원본 DB에서 자동 등록을 돌려 매핑을 시험하지 않는다. 복제 DB에서 results.py의 import_results까지 실행해 View, 평가 키, 예측과 검수 필드가 유지되는지 확인한다.

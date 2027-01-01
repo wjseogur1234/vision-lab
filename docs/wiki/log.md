@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.30.0"
+version: "0.31.0"
 tags: [wiki, log]
 sources: ["wiki/records/datasets/validation-overview.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -13,6 +13,13 @@ updated: 2027-01-01
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2027-01-01] lint | 게시 원본 보존과 검수 모드 전환
+
+- [목차](index.md)와 [실험 디렉토리](specs/tracking/experiment-classification-log-design.md#디스크에서-원본과-링크-찾기)에 [검토용 표](specs/evaluation/qualitative-evaluation.md#검토용-표-만들기)를 연결했다.
+- [수동 모드 전환](../../README.md#기존-검증본을-수동-모드로-열기)과 초기 등록을 나눴다. [동기화 시점](specs/evaluation/eval-inference-architecture.md#56-비교-폴더)은 게시 완료 기준으로 명시했다.
+- [가공본별 샘플 식별](specs/data/dataset-identity.md#가공본별-샘플-식별)에 기존 형식과 프레임 목록을 구분했다.
+- [색인 복원](specs/tracking/ssot-spec.md#4-색인과-보고서-재생성)과 [그룹 이름 이관](specs/tracking/mlflow-tracking-spec.md#기존-그룹-이름-이관-2026-12-29)에 서버 준비 단계를 추가했다.
 
 ## [2027-01-01] lint | 데이터셋과 MLflow 실행, FiftyOne 검수 연결
 

@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.16.1"
+version: "0.16.2"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
 sources: ["../docker/compose.fiftyone-val.yaml", "../scripts/review/fiftyone/sync.py", "../src/tracking/review_links.py", "../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../docker/compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
@@ -366,6 +366,7 @@ outputs/
 │   │       ├── metrics.json → metrics.json
 │   │       ├── predictions.json → predictions.json
 │   │       ├── matches.jsonl → matches.jsonl
+│   │       ├── qualitative/cases.csv → qualitative/cases.csv
 │   │       ├── artifacts/figures/*.png → figures/*.png
 │   │       ├── profiling/latency.json → latency.json
 │   │       └── weights/                       # 기본 설정에서 로컬에 보관
@@ -375,6 +376,7 @@ outputs/
 ├── fiftyone/
 │   ├── val/{history.json,validation.json}     # 과거 실행 기준과 검증본 색인
 │   ├── manual/validation.json                 # 수동 등록 색인
+│   ├── notes/<평가 UUID>.csv                   # 직접 작성한 검토 기록
 │   ├── audit/{train,val}/
 │   └── exports/                               # 선택적 내보내기
 └── reports/
@@ -384,6 +386,9 @@ outputs/
         ├── summary.csv, leaderboard.md
         └── comparison.md, metadata.md
 ```
+
+선별 결과는 `qualitative/cases.csv`에서 읽는다.
+관찰과 원인은 [검토용 표](../evaluation/qualitative-evaluation.md#검토용-표-만들기)에 따로 쓴다.
 
 이관한 설치에는 `outputs/runs → workspace`, `outputs/data → fiftyone/audit` 호환 링크가 남을 수 있다.
 기존 `inventory/`는 정리했다. [데이터 복구](../data/dvc-tracking.md#복구-순서)와 [검수 복구](ssot-spec.md#val-검수-복구-순서)는 별도 절차를 따른다.

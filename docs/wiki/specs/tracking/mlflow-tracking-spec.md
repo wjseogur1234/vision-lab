@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.14.1"
+version: "0.14.2"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
 sources: ["../docker/compose.fiftyone-val.yaml", "../scripts/review/fiftyone/sync.py", "../src/tracking/review_links.py", "wiki/specs/evaluation/qualitative-evaluation.md", "../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
@@ -222,10 +222,17 @@ docker compose run --rm lab python scripts/tracking/sync_mlflow.py --apply
 ### 기존 그룹 이름 이관 (2026-12-29)
 
 이전 설치는 새 실행을 시작하기 전에 [이관 명령](../../../../scripts/tracking/rename_experiments.py)을 실행한다.
-첫 명령으로 대상과 태그 수를 확인한다. 이전 이름과 새 이름이 모두 있으면 중단한다.
+서버가 준비되면 `--apply` 없이 대상과 태그 수를 확인한다.
+이전 이름과 새 이름이 모두 있으면 중단한다.
 
 ```bash
+docker compose up -d --wait mlflow
 docker compose run --rm lab python scripts/tracking/rename_experiments.py
+```
+
+대상이 맞으면 변경을 적용하고 [색인](ssot-spec.md#4-색인과-보고서-재생성)을 다시 만든다.
+
+```bash
 docker compose run --rm lab python scripts/tracking/rename_experiments.py --apply
 docker compose run --rm lab python scripts/eval/index_runs.py
 ```

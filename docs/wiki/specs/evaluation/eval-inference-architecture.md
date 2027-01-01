@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.5.1"
+version: "0.5.2"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "../src/tracking/layout.py", "../src/tracking/mlflow_views.py", "../src/tracking/eval.py", "../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/data/fingerprint.py", "../src/data/registry.py"]
 created: 2026-12-11
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Phase 2 추론·평가 구조 설계
@@ -422,7 +422,7 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 | `dataset` | 데이터 이름, 경로, 버전, 라벨 파일 해시와 DVC 포인터 |
 | `protocol`, `inference` | 평가 기준과 실제 추론 조건 |
 | `mlflow` | 실험 ID, 실행 ID, 원본 학습의 MLflow 실행 ID |
-| `fiftyone` | 검수 데이터셋 이름, 예측 필드, 평가 키 |
+| `fiftyone` | 평가 당시의 데이터셋 이름, 예측 필드, 평가 키. 현재 연결 상태는 [MLflow 태그](../tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)에서 확인한다 |
 | `created_at`, `finished_at` | 한국 시각 및 시차 |
 
 `metrics.json`에서 평가 조건과 결과를 다음 순서로 확인한다.
@@ -470,14 +470,13 @@ JSON 배열의 원소 하나가 이미지 한 장에 해당한다. 한 줄에 �
 | `file_name`, `image_id` | 이미지 |
 | `reason` | 선별 근거 수치. 예: `fn=7`, `iou=0.52` |
 | `image_path` | 호환용 빈칸. 원본은 `file_name`으로 찾는다 |
-| `review_cause` | 사람이 검토한 실패 원인. 처음에는 비어 있다 |
-| `review_note` | 검토 메모 |
+| `review_cause`, `review_note` | 선별 시 비워 둔다. 검토자는 [별도 표](qualitative-evaluation.md#검토용-표-만들기)에 원인과 메모를 쓴다 |
 
 - 기본값으로 유형마다 최대 20장을 고른다. 같은 점수는 `file_name` 순이다. `tp_sample`은 seed 0으로 뽑는다.
 - [eval.qualitative](../../../../src/eval/qualitative.py)의 `select_cases`가 사례를 고른다. 이 함수는 파일을 쓰지 않는다.
   `write_cases`가 `select_cases`를 호출하고 `cases.csv`를 쓴다.
 - `review_cause` 값: `low_illumination`, `low_contrast`, `small_object`, `occlusion`, `motion_blur`, `background_confusion`, `annotation_error`, `localization_error`, `domain_shift`, `other`.
-- 코드는 `review_cause`를 채우지 않는다. 수치만으로 원인을 정하지 않는다.
+- 게시한 `cases.csv`는 MLflow 원본에 연결된다. 직접 편집하지 않는다.
 
 ### 5.4 지연 측정 `latency.json`
 
@@ -547,9 +546,12 @@ outputs/workspace/detect/<timestamp>/
 `experiments.csv`는 `eval_a`와 `eval_b`에 평가 실행의 UUID를 기록한다.
 [MLflow 연동](../../../../src/tracking/eval.py)은 비교 지표로 `delta/coco/AP50-95` 등 차이를 기록한다.
 [비교 Run](../tracking/mlflow-tracking-spec.md#8-비교-run)에서 두 원본 평가와 결과표를 연다.
-[검수 화면](../../../../scripts/review/fiftyone/results.py)은 같은 데이터셋과 분할의 두 평가를 연결한다.
-비교 Run이 게시되면 개선·저하 순위에 따라 뷰를 만든다.
-평가와 비교는 실행 중에 동기화된다. 도구 모음에서 정량 지표를 확인한다.
+[val 동기화](../../../../scripts/review/fiftyone/sync.py)는 실행 중인 Run을 건너뛴다.
+MLflow에서 정상 종료한 실행의 [게시 목록](../../../../src/tracking/run_catalog.py)을 확인한다.
+과거 실행은 [선택한 Run](../tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)만 가져온다.
+비교는 같은 검증본의 두 평가를 대조한 뒤 순위가 있는 방향의 뷰를 만든다.
+비교만 선택하면 미선택 과거 평가의 예측 필드는 추가하지 않는다.
+연결 후 [검수 화면](qualitative-evaluation.md#fiftyone-저장-뷰)에서 정량 지표를 확인한다.
 [저장 뷰 이름](qualitative-evaluation.md#fiftyone-저장-뷰)은 두 모델과 체크포인트 뒤에 `improved` 또는 `degraded`를 붙인다.
 원본 평가와 연결할 때 전체 UUID, 모델 ID와 예측·판정 파일 해시를 대조한다.
 
