@@ -1,0 +1,73 @@
+# 검증 분할만 연결한다. 기존 수동 검수 볼륨에 평가별 필터와 뷰를 추가한다.
+services:
+  lab:
+    environment:
+      FIFTYONE_CATALOG_MODE: val
+  fiftyone:
+    command: ["python", "/review/app.py", "--validation-only"]
+    environment:
+      FIFTYONE_CATALOG_MODE: val
+      PYTHONPATH: /review:/helpers:/src:/src/eval:/src/tracking
+    volumes: !override
+      - fiftyone-manual-state:/state
+      - type: bind
+        source: ${DATA_DIR}/processed
+        target: /data/processed
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATA_DIR}/raw
+        target: /data/raw
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${RAW_DATA_DIR}
+        target: ${RAW_DATA_DIR}
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATA_DIR}/registry
+        target: /registry
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATA_DIR}/registry
+        target: /data/registry
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${PROJECT_DIR}/scripts/review/fiftyone
+        target: /review
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${PROJECT_DIR}/scripts/review
+        target: /helpers
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${PROJECT_DIR}/src
+        target: /src
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${OUTPUTS_DIR}/mlflow/artifacts
+        target: /mlflow-artifacts
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${OUTPUTS_DIR}/workspace/detect
+        target: /outputs/workspace/detect
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${OUTPUTS_DIR}/reports
+        target: /outputs/reports
+        read_only: true
+        bind: {create_host_path: false}
+      # 이 두 경로에는 동기화 기준과 파생 색인만 기록한다.
+      - ${OUTPUTS_DIR}/fiftyone/val:/outputs/fiftyone/val
+      - ${DATA_DIR}/processed/catalog:/data/processed/catalog
+
+volumes: !override
+  fiftyone-manual-state:

@@ -1,15 +1,17 @@
 """
 Attaches per-model TP/FP/FN validation results to the review dataset.
 """
+import hashlib
 import os
 import time
 from http.client import HTTPException
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import fiftyone.core.fields as fof
 import fiftyone.core.labels as fol
 import fiftyone.core.utils as fou
-from catalog import REGISTRY, check_registration
+from catalog import REGISTRY, ROOT, check_registration, registration
 from common import RESULT_COLORS, logger, make_detection, read_json
 from fiftyone import ViewField as F
 from review_results import (
@@ -18,16 +20,20 @@ from review_results import (
     comparison_selections,
     evaluation_metadata,
     find_review_runs,
+    matches_release,
     review_record,
     review_release,
     review_rows,
 )
+from run_catalog import project_review_run
+from sidebar import ReviewFilters
 from sync import synchronize
 from target import ReviewTarget
 
 from tracking import review_links
 
 RUN_INPUTS = Path("/registry/run-inputs.csv")
+STORE = Path("/mlflow-artifacts")
 
 
 def _assign_views(dataset, version, previous):
@@ -188,11 +194,12 @@ def _evaluation(target, run, record):
     return version, changed or bool(missing)
 
 
-def _comparison(target, run, record):
+def _comparison(target, run, record, references=None):
     dataset = target.dataset
     selections = comparison_selections(
         run.parent, record["dataset"], target.annotation_hash,
-        dataset.info.get("evaluations", {}), release=target.release, split=target.split,
+        {**(references or {}), **dataset.info.get("evaluations", {})},
+        release=target.release, split=target.split,
     )
     for version, fields, groups in selections:
         uid = version["run_id"]
@@ -203,7 +210,8 @@ def _comparison(target, run, record):
             not dataset.has_saved_view(name) for name in version["views"].values()
         )
         if changed:
-            _ordered_views(target, version, old_views, groups, target.visible + fields)
+            visible = [f for f in fields if dataset.has_sample_field(f)]
+            _ordered_views(target, version, old_views, groups, target.visible + visible)
         if previous != version:
             dataset.info["comparisons"] = {**records, uid: version}
             dataset.save()
@@ -211,11 +219,88 @@ def _comparison(target, run, record):
     return None
 
 
-def import_results(dataset=None, release=None, *, known=None, refresh=None):
+def _reference(mid, item, release, annotation):
+    """Verify a comparison source without registering that historical evaluation."""
+    with TemporaryDirectory(prefix="review-ref-") as temp:
+        path = project_review_run(Path(temp), STORE, mid, item)
+        if not path:
+            raise ValueError(f"Missing comparison input {mid}")
+        record = review_record(path / "run.json")
+        if not find_review_runs(
+            path.parent, record["dataset"], annotation, release["counts"]["val"], release=release,
+        ):
+            raise ValueError(f"Different comparison input {mid}")
+        return evaluation_metadata(path, record, read_json(path / "metrics.json")["fixed"])
+
+
+def _validation_result(run, record, item, ready, targets):
+    """Gate all creation on a supported split, release identity and verified Run."""
+    from validation import validation_target
+
+    if record.get("split") != "val":
+        return False
+    ref = record["dataset"]
+    release = review_release(registration(ref), RUN_INPUTS)
+    if not release or not matches_release(record, ref, release):
+        raise ValueError(f"Unverified validation release: {ref}")
+    name = release["canonical_name"]
+    if Path(name).name != name or name in ("", ".", ".."):
+        raise ValueError(f"Invalid validation release: {name}")
+    raw = ROOT / "raw"
+    annotation = hashlib.sha256((raw / name / "annotations/val.json").read_bytes()).hexdigest()[:12]
+    if annotation != record.get("annotation_sha256"):
+        raise ValueError(f"Different validation annotations for {ref}")
+    references = {}
+    if record["kind"] == "eval":
+        if not find_review_runs(
+            run.parent, ref, annotation, release["counts"]["val"], release=release,
+        ):
+            return False
+        if not record.get("per_image_sha256") or not (run / "per_image.csv").is_file():
+            raise ValueError(f"No per-image metrics for {record['id']}")
+        build = record.get("metadata_build_hash")
+        if build:
+            path = raw / "metadata" / name / "build.json"
+            if hashlib.sha256(path.read_bytes()).hexdigest()[:12] != build:
+                raise ValueError(f"Different evaluation metadata for {ref}")
+        for filename in ("predictions.json", "matches.jsonl", "per_image.csv"):
+            with (run / filename).open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()[:12]
+            if digest != record[Path(filename).stem + "_sha256"]:
+                raise ValueError(f"Corrupt review input {filename}")
+    else:
+        item["source_ids"] = [
+            record["source_models"][side]["evaluation_run_id"] for side in ("run_a", "run_b")
+        ]
+        for uid in item["source_ids"]:
+            if uid in ready:
+                continue
+            source = item["deferred"].get(uid)
+            if not source:
+                return None
+            references["eval_" + uid[:8]] = _reference(*source, release, annotation)
+    target = validation_target(release, record, targets, item["experiment_name"])
+    if record["kind"] == "eval":
+        result = _evaluation(target, run, record)
+    else:
+        result = _comparison(target, run, record, references)
+    if result is None:
+        return False
+    version, changed = result
+    batch = ReviewFilters(target)
+    batch.include(run, record, version, changed)
+    published = batch.publish()
+    return target, version, changed or published
+
+
+def import_results(dataset=None, release=None, *, known=None, refresh=None, validation=None):
     """Sync all verified datasets, or just one dataset for offline migration checks."""
     uri = os.environ["MLFLOW_TRACKING_URI"]
     selected = {s.strip() for s in os.getenv("REVIEW_RUNS", "").split(",") if s.strip()}
     targets = {}
+    filters = {}
+    if known is None:
+        known = {}
     only = dataset.name if dataset is not None else None
     if release and dataset is not None:
         check_registration(dataset, release)
@@ -224,23 +309,35 @@ def import_results(dataset=None, release=None, *, known=None, refresh=None):
         record = review_record(run / "run.json")
         mid = record["mlflow"]["run_id"]
         kind = record["kind"]
-        if kind == "eval" and selected and not selected.intersection({mid, record["id"], run.name}):
-            return False
-        if kind == "compare" and any(
-            record["source_models"][side]["evaluation_run_id"] not in ready
-            for side in ("run_a", "run_b")
-        ):
-            return None
-        target = ReviewTarget.for_record(record, targets, only)
-        if target is None:
-            return False
-        if "verified_records" not in target.release:
-            target.release = review_release(target.release, RUN_INPUTS, target.split)
-        result = (_evaluation if kind == "eval" else _comparison)(target, run, record)
-        if result is None:
-            logger.info("MLflow · skipped %s: %s", kind, mid)
-            return False
-        version, changed = result
+        if validation is not None:
+            result = _validation_result(run, record, item, ready, targets)
+            if not result:
+                return result
+            target, version, changed = result
+            if changed or mid not in validation.registered:
+                validation.dirty = True
+        else:
+            if (kind == "eval" and selected
+                    and not selected.intersection({mid, record["id"], run.name})):
+                return False
+            if kind == "compare" and any(
+                record["source_models"][side]["evaluation_run_id"] not in ready
+                for side in ("run_a", "run_b")
+            ):
+                return None
+            target = ReviewTarget.for_record(record, targets, only)
+            if target is None:
+                return False
+            if "verified_records" not in target.release:
+                target.release = review_release(target.release, RUN_INPUTS, target.split)
+            result = (_evaluation if kind == "eval" else _comparison)(target, run, record)
+            if result is None:
+                logger.info("MLflow · skipped %s: %s", kind, mid)
+                return False
+            version, changed = result
+            if target not in filters:
+                filters[target] = ReviewFilters(target)
+            filters[target].include(run, record, version, changed)
         linked = _link_views(target.dataset, version, item, uri)
         if changed or linked:
             logger.info("MLflow · %s %s · %d views · %s", target.dataset.name, kind,
@@ -249,24 +346,57 @@ def import_results(dataset=None, release=None, *, known=None, refresh=None):
                 refresh()
         return True
 
-    revision = tuple(path.stat().st_mtime_ns if path.exists() else 0 for path in (REGISTRY, RUN_INPUTS))
-    synchronize(uri, Path("/mlflow-artifacts"), known if known is not None else {}, apply,
-                revision=revision)
+    revision = tuple(
+        path.stat().st_mtime_ns if path.exists() else 0 for path in (REGISTRY, RUN_INPUTS)
+    )
+    if validation is not None:
+        synchronize(uri, STORE, known, apply, revision=revision, history_path=validation.history,
+                    on_status=review_links.sync_status, registered=validation.registered)
+        return
+    synchronize(uri, STORE, known, apply, revision=revision)
+    for target, batch in filters.items():
+        try:
+            if batch.publish():
+                logger.info("Updated review filters for %s/%s", target.dataset.name, target.split)
+                if refresh:
+                    refresh()
+        except (OSError, KeyError, TypeError, ValueError, RuntimeError):
+            # Retry the failed batch without polling the entire split every 15 seconds.
+            for mid in batch.run_ids():
+                if mid in known:
+                    known[mid] = (known[mid][0], None, time.monotonic() + 60)
+            logger.exception("Could not publish filters for %s", target.dataset.name)
 
 
-def watch_results(session):
+def _refresh_catalog(catalog):
+    try:
+        catalog.refresh()
+    except (OSError, KeyError, ValueError, TypeError, RuntimeError):
+        logger.exception("FiftyOne · catalog update failed")
+
+
+def watch_results(session, *, validation=False):
     """Refresh open Apps over the existing session without changing their selection."""
     try:
         period = max(1, int(os.getenv("REVIEW_SYNC_SECONDS", "15")))
     except ValueError:
         period = 15
         logger.warning("Invalid REVIEW_SYNC_SECONDS, using %ds", period)
+    catalog = None
+    if validation:
+        from validation import ValidationCatalog
+
+        catalog = ValidationCatalog()
     known = {}
     logger.info("MLflow · watching published evaluations and comparisons every %ds", period)
     while True:
         try:
-            import_results(known=known, refresh=session.refresh)
-        except (OSError, HTTPException, ValueError, KeyError, TypeError):
+            if catalog is not None:
+                _refresh_catalog(catalog)
+            import_results(known=known, refresh=session.refresh, validation=catalog)
+            if catalog is not None and catalog.dirty:
+                _refresh_catalog(catalog)
+        except (OSError, HTTPException, ValueError, KeyError, TypeError, RuntimeError):
             logger.exception("MLflow · sync unavailable, retrying in %ds", period)
         time.sleep(period)
 

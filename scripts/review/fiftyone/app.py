@@ -7,7 +7,7 @@ launches the FiftyOne App.
 
 Runs in the ``fiftyone`` Compose service rather than ``lab``. Settings such
 as the dataset name, expected counts, and validation hash live in
-``common.py``.
+``training.py``. The validation-only worker does not load these settings.
 
 A saved dataset is reused only while its inputs are unchanged. Pass
 ``--rebuild`` to delete it, including review tags and edits, and import it
@@ -21,8 +21,7 @@ from threading import Thread
 
 import fiftyone as fo
 from catalog import check_registration, registration, watch_catalog
-from common import DATASET_NAME, LABEL_COUNTS, logger
-from ground_truth import check_dataset, import_dataset
+from common import logger
 from results import watch_results
 
 
@@ -39,6 +38,10 @@ def main():
         action="store_true",
         help="delete the saved dataset, including review tags, and import it again",
     )
+    startup.add_argument(
+        "--validation-only", action="store_true",
+        help="등록된 val 평가와 비교만 동기화하고 학습 검수본은 열지 않습니다.",
+    )
     args = parser.parse_args()
     if args.preserve_existing:
         # 서버에서 열거나 다시 읽을 때 SDK가 last_loaded_at을 갱신하지 않도록 한다.
@@ -48,6 +51,19 @@ def main():
     handler.setFormatter(logging.Formatter("%(message)s"))
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
+
+    if args.validation_only:
+        # Establish the embedded DB before forking the server so it inherits the
+        # same port. A dataset-free launch and the worker can otherwise race.
+        logger.info("Validation collections: %s", fo.list_datasets())
+        session = fo.launch_app(address="0.0.0.0", port=5151, remote=True)
+        Thread(target=watch_results, args=(session,), kwargs={"validation": True},
+               daemon=True).start()
+        session.wait(-1)
+        return
+
+    from ground_truth import check_dataset, import_dataset
+    from training import DATASET_NAME, LABEL_COUNTS
 
     row = registration(DATASET_NAME)
     if (args.preserve_existing or row and row.get("fiftyone")) and (

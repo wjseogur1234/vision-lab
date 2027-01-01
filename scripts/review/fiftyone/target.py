@@ -12,18 +12,21 @@ from catalog import ROOT, check_registration, registration
 class ReviewTarget:
     """Cache one split's COCO data and sample IDs for a single synchronization pass."""
 
-    def __init__(self, release, split):
+    def __init__(self, release, split, *, dataset=None, image_root=None):
         self.release = release
         self.split = split
         name = release["canonical_name"]
         if Path(name).name != name or name in ("", ".", ".."):
             raise ValueError(f"Invalid dataset name: {name}")
         folder = ROOT / "raw" / name
+        self.folder = folder
+        image_root = image_root or folder / "images"
         saved = release.get("fiftyone") or {}
-        dataset = fo.load_dataset(saved.get("name") or name)
-        check_registration(dataset, release)
-        if not dataset.persistent or not (saved or "catalog_inputs" in dataset.info):
-            raise ValueError(f"Waiting for catalog registration: {name}")
+        if dataset is None:
+            dataset = fo.load_dataset(saved.get("name") or name)
+            check_registration(dataset, release)
+            if not dataset.persistent or not (saved or "catalog_inputs" in dataset.info):
+                raise ValueError(f"Waiting for catalog registration: {name}")
         dataset.reload()
         self.dataset = dataset
         if not dataset.has_sample_field("ground_truth"):
@@ -52,7 +55,7 @@ class ReviewTarget:
             raise ValueError(f"Unexpected {split} split for {name}")
         for idx, path in zip(image_ids, paths):
             file = Path(self.images[idx]["file_name"])
-            if file.is_absolute() or ".." in file.parts or Path(path) != folder / "images" / file:
+            if file.is_absolute() or ".." in file.parts or Path(path) != image_root / file:
                 raise ValueError(f"Unexpected {split} filepath for {name}: {path}")
 
     @classmethod
@@ -67,5 +70,9 @@ class ReviewTarget:
             saved = release.get("fiftyone") or {}
             if only and (saved.get("name") or release["canonical_name"]) != only:
                 return None
-            targets[key] = cls(release, split)
+            # Several historical aliases can point to one registered collection.
+            canonical = (saved.get("name") or release["canonical_name"], split)
+            if canonical not in targets:
+                targets[canonical] = cls(release, split)
+            targets[key] = targets[canonical]
         return targets[key]

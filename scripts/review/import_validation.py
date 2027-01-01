@@ -22,11 +22,10 @@ MEDIA = Path("/data/processed/raw")
 DATASETS = ("eval_mix-f1", "eval_110-f1")
 
 
-def _samples(folder, count):
+def _samples(folder, rows):
     import fiftyone as fo
 
-    for _ in range(count):
-        fields, boxes = json.loads(sys.stdin.readline())
+    for fields, boxes in rows:
         rel = Path(fields["file_name"])
         if rel.is_absolute() or ".." in rel.parts or fields["split"] != "val":
             raise ValueError(f"Invalid validation image: {rel}")
@@ -84,15 +83,15 @@ def _check(dataset, counts):
         raise ValueError(f"Validation counts differ for {dataset.name}")
 
 
-def _validation_index(fo):
-    """Only report persistent validation datasets that passed the manual import."""
+def validation_index(fo, *, automatic=False):
+    """Only report persistent validation datasets with registered inputs."""
     entries = {}
-    for name in DATASETS:
+    for name in fo.list_datasets() if automatic else DATASETS:
         if not fo.dataset_exists(name):
             continue
         dataset = fo.load_dataset(name)
         info = dataset.info
-        if not dataset.persistent or info.get("split") != "val":
+        if not dataset.persistent or info.get("split") != "val" or not info.get("uid"):
             continue
         if dataset.distinct("split") != ["val"] or info["uid"] in entries:
             raise ValueError(f"Unexpected validation dataset: {name}")
@@ -100,7 +99,46 @@ def _validation_index(fo):
             "name": name, "split_digest": info["split_digest"],
             "images": len(dataset), "objects": dataset.count("ground_truth.detections"),
         }
+        if automatic:
+            entries[info["uid"]]["views"] = {
+                version["run_id"]: next(iter(version["views"].values()))
+                for group in ("evaluations", "comparisons")
+                for version in info.get(group, {}).values() if version.get("views")
+                and version["run_id"] in info.get("review_filters", {})
+            }
     return entries
+
+
+def create_validation(header, rows, *, image_root=None):
+    """Publish a new validation split only after image, label and field counts agree."""
+    import fiftyone as fo
+
+    name, info, counts = header["name"], header["info"], header["counts"]
+    canonical = info["canonical_name"]
+    folder = image_root or MEDIA / canonical / "images"
+    if fo.dataset_exists(name) or info["split"] != "val":
+        raise ValueError(f"Refusing to replace {name}")
+    dataset = fo.Dataset()
+    try:
+        print(f"Importing {name} / val", file=sys.stderr, flush=True)
+        dataset.info = info
+        dataset.description = _description(name, canonical)
+        dataset.default_classes = ["person"]
+        dataset.add_samples(
+            _samples(folder, rows), num_samples=counts["images"],
+            dynamic=True, progress=False,
+        )
+        _check(dataset, counts)
+        dataset.name = name
+        _layout(dataset)
+        dataset.save()
+        dataset.persistent = True
+        print(f"Saved {name}: {len(dataset)} images, {counts['objects']} boxes",
+              file=sys.stderr, flush=True)
+        return dataset
+    finally:
+        if not dataset.persistent:
+            dataset.delete()
 
 
 def main():
@@ -115,7 +153,7 @@ def main():
     import fiftyone as fo
 
     if sys.argv[1:] == ["--catalog"]:
-        print(json.dumps(_validation_index(fo)))
+        print(json.dumps(validation_index(fo)))
         return
     if sys.argv[1:]:
         raise ValueError("Only --catalog is supported")
@@ -141,26 +179,9 @@ def main():
 
         if fo.dataset_exists(name.removeprefix("eval_")):
             raise ValueError(f"Rename the existing validation dataset before importing {name}")
-        dataset = fo.Dataset(name)
-        try:
-            print(f"Importing {name} / val", file=sys.stderr, flush=True)
-            dataset.info = info
-            dataset.description = _description(name, canonical)
-            dataset.default_classes = ["person"]
-            dataset.add_samples(
-                _samples(folder, counts["images"]), num_samples=counts["images"],
-                dynamic=True, progress=False,
-            )
-            _check(dataset, counts)
-            _layout(dataset)
-            dataset.save()
-            dataset.persistent = True
-            print(f"Saved {name}: {len(dataset)} images, {counts['objects']} boxes",
-                  file=sys.stderr, flush=True)
-        finally:
-            if not dataset.persistent:
-                dataset.delete()
-    print(json.dumps(_validation_index(fo)))
+        rows = (json.loads(sys.stdin.readline()) for _ in range(counts["images"]))
+        create_validation(header, rows)
+    print(json.dumps(validation_index(fo)))
 
 
 if __name__ == "__main__":

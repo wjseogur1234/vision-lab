@@ -1,13 +1,15 @@
-"""Read only the two registered validation splits and stream their COCO labels and metadata."""
+"""Read registered validation splits and stream their COCO labels and metadata."""
 
 import csv
 import json
 from collections import defaultdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from data.metadata import (
     IMAGE_FIELDS,
     OBJECT_FIELDS,
+    build_metadata,
     density_bucket,
     size_bucket,
     touches_border,
@@ -78,14 +80,42 @@ def _join(coco, images, objects):
         raise ValueError("Incomplete validation metadata")
 
 
-def validation_data(release):
+def validation_images(release, raw, source):
+    """Use the verified raw-image reference, otherwise follow the processed images link."""
     name = release["canonical_name"]
-    alias = DATASET_ALIASES[name]
-    if (alias not in ALIASES or release["profile"] != "full"
-            or release["status"] != "verified" or Path(release["path"]) != RAW / name):
+    if Path(name).name != name or name in ("", ".", ".."):
+        raise ValueError(f"Invalid validation release: {name}")
+    folder = raw / name
+    path = folder / "metadata.yaml"
+    if sha256_file(path) != release["metadata_sha256"]:
+        raise ValueError(f"Different dataset metadata for {name}")
+    if read_yaml(path).get("image_root") == "data/raw":
+        return source
+    return folder / "images"
+
+
+def validation_data(release, *, raw=RAW, allow_derived=False):
+    name = release["canonical_name"]
+    if (Path(name).name != name or name in ("", ".", "..")
+            or release["profile"] != "full" or release["status"] != "verified"
+            or Path(release["path"]) != RAW / name):
         raise ValueError(f"Unexpected validation release: {name}")
-    folder = RAW / name
-    meta = RAW / "metadata" / name
+    folder = raw / name
+    meta = raw / "metadata" / name
+    if not meta.exists() and allow_derived:
+        # An evaluation without enrichment still has COCO and a verified manifest.
+        # Derive the basic val attributes without writing to the processed dataset.
+        with TemporaryDirectory() as temp:
+            meta = Path(temp) / "metadata"
+            build_metadata(folder, meta, splits=("val",), enrich_raw_meta=False)
+            header, rows = _validated_rows(release, folder, meta)
+            header["info"]["metadata_sha256"] = {}
+            return header, rows
+    return _validated_rows(release, folder, meta)
+
+
+def _validated_rows(release, folder, meta):
+    name = release["canonical_name"]
     build = read_json(meta / "build.json")
     val = folder / "annotations/val.json"
     annotation = sha256_file(val)

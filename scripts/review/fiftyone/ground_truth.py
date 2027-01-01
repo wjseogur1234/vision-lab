@@ -7,7 +7,9 @@ from collections import defaultdict
 
 import fiftyone as fo
 import fiftyone.core.labels as fol
-from common import (
+from common import logger, make_detection, read_json
+from fiftyone import ViewField as F
+from training import (
     AUDIT_DIR,
     DATASET_DIR,
     DATASET_NAME,
@@ -17,12 +19,8 @@ from common import (
     REBUILD_COMMAND,
     REVIEWED,
     SPLIT_SIZES,
-    logger,
-    make_detection,
-    read_json,
     source_fingerprint,
 )
-from fiftyone import ViewField as F
 
 
 def import_dataset():

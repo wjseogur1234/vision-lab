@@ -11,6 +11,18 @@
     ["recall", "Recall"], ["tp", "TP"], ["fp", "FP"], ["fn", "FN"],
   ];
 
+  // FiftyOne 1.22 keeps a heading and a placeholder for every excluded model.
+  // Only hide empty pairs in saved views, without changing the shared layout.
+  const compactGroups = `
+    [data-cy^="sidebar-group-"][data-cy*=" · "][data-cy$="-field"]:has(
+      + [data-cy="sidebar-field"] + [data-cy^="sidebar-group-"]
+    ) > div,
+    [data-cy^="sidebar-group-"][data-cy*=" · "][data-cy$="-field"]
+      + [data-cy="sidebar-field"]:has(+ [data-cy^="sidebar-group-"]) > div {
+      display: none;
+    }
+  `;
+
   function format(value, delta, count = false) {
     if (!Number.isFinite(value)) return "—";
     const number = count ? value.toLocaleString("en-US") : value.toFixed(4);
@@ -64,6 +76,9 @@
       },
         h(Typography, { variant: "subtitle2", sx: { fontWeight: 700 } }, title),
         h(Typography, { variant: "body2", sx: { my: 0.5, overflowWrap: "anywhere" } }, run.view),
+        ...(run.model_ids || []).map((id, index) => h(Typography, {
+          key: index, variant: "body2", sx: { fontFamily: "monospace", overflowWrap: "anywhere" },
+        }, (delta ? (index === 0 ? "A · " : "B · ") : "") + id)),
         h(Typography, { variant: "caption", color: "text.secondary" },
           caption + " · 전체 분할 기준 · TP/FP/FN은 상자 수"),
         h(Box, {
@@ -140,7 +155,8 @@
     }, "MLflow ↗");
     return h("span", {
       ref: wrapper, style: { display: "inline-flex", alignItems: "center", gap: 3 },
-    }, href && target.metrics ? h(Scores, { key: current, run: target }) : null, link);
+    }, current ? h("style", null, compactGroups) : null,
+    href && target.metrics ? h(Scores, { key: current, run: target }) : null, link);
   }
 
   registerComponent({
