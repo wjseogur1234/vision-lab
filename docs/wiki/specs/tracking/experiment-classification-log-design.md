@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.15.1"
+version: "0.16.0"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
-sources: ["../src/tracking/review_links.py", "../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../docker/compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
+sources: ["../docker/compose.fiftyone-val.yaml", "../scripts/review/fiftyone/sync.py", "../src/tracking/review_links.py", "../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../docker/compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
 created: 2026-12-11
 updated: 2026-12-31
 ---
@@ -308,7 +308,7 @@ MLflow에서 전체 지표를 비교한다. FiftyOne에서 지표와 이미지�
 |---|---|---|
 | 실행 설정, 가중치, 예측과 판정 확인 | `outputs/`의 로컬 파일 | `outputs/workspace/detect/<실행 시각>/` |
 | 학습 이력, 평가 지표, 모델 버전 비교 | [MLflow](http://127.0.0.1:5000) | `outputs/mlflow/mlflow.db`(SQLite), `outputs/mlflow/artifacts/` |
-| 정답과 예측 대조, 누락·오검출 검수 | [FiftyOne](http://127.0.0.1:5151) | Docker 볼륨 `fiftyone-state`의 MongoDB. 검수 태그, 가져온 라벨과 저장 뷰를 유지한다 |
+| 정답과 예측 대조, 누락·오검출 검수 | [FiftyOne](http://127.0.0.1:5151) | val 모드에서 Docker 볼륨 `fiftyone-manual-state`의 MongoDB. 검수 태그, 가져온 라벨과 저장 뷰를 유지한다 |
 | 평가에 사용한 데이터와 가중치 버전 확인 | [DVC 추적 목록](../data/dvc-tracking.md#1-추적-대상) | 데이터셋·가중치 옆의 `.dvc` 포인터와 로컬 캐시 |
 
 #### 실행 기록을 게시하는 순서
@@ -372,6 +372,7 @@ outputs/
 │   │           └── *.pt.dvc                   # DVC로 추적한 경우
 │   └── sweeps/
 ├── fiftyone/
+│   ├── val/{history.json,validation.json}
 │   ├── audit/{train,val}/
 │   └── exports/                               # 선택적 내보내기
 └── reports/
@@ -397,14 +398,20 @@ flowchart LR
     A & B --> E["predictions.json + matches.jsonl"]
     C --> V["comparison.csv"]
     E & V -->|/mlflow-artifacts · 읽기 전용| F["FiftyOne"]
-    M["MLflow REST API"] -->|완료된 실행 조회| F
-    D["data/processed · 이미지와 COCO 정답"] --> F
-    Q["fiftyone/audit · 검수표"] -->|/audit| F
-    F --> S["fiftyone-state 볼륨 · /state"]
+    M["MLflow REST API"] -->|새 val 실행| F
+    M -->|이전 실행| H["history.json 대조"]
+    H -->|fiftyone.review=true| F
+    D["data/processed · val 이미지와 정답, 메타데이터"] --> F
+    F --> S["fiftyone-manual-state 볼륨 · /state"]
+    F -->|연결 상태와 저장 뷰 링크| M
 ```
 
-앱 시작 시 [실행 목록](../../../../scripts/review/fiftyone/catalog.py)에서 활성 상태의 `FINISHED` 실행을 조회하고 검증에 통과한 결과를 가져온다.
-새 결과를 반영하려면 앱을 재시작한다. [저장 뷰](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서
+> [!note] 갱신됨
+> [val 모드](../../../../docker/compose.fiftyone-val.yaml)는 앱을 재시작하지 않아도 새 결과를 가져온다.
+> [동기화 작업](../../../../scripts/review/fiftyone/sync.py)은 완료한 새 실행과 선택한 과거 실행을 조회한다.
+> 검증본 UID와 분할을 대조한다. 학습 검수표는 열지 않는다.
+
+[저장 뷰](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서
 모델명으로 평가의 TP·FP·FN과 비교의 개선·악화 사례를 찾는다.
 검수 태그와 저장 뷰는 Docker 볼륨에 유지한다.
 
@@ -445,7 +452,7 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
   평가의 원본 예측과 판정은 [기본으로 게시한다](mlflow-tracking-spec.md#77-artifacts).
 - **FiftyOne**은 [동기화 작업](../../../../scripts/review/fiftyone/sync.py)으로 게시된 실행을 확인한다.
   앱 시작 직후 조회한다. 한 번의 처리가 끝나면 기본 15초 뒤에 다시 확인한다.
-  MLflow 아티팩트는 `/mlflow-artifacts`, 110 학습 검수표는 `/audit`에 읽기 전용으로 연결한다.
+  MLflow 아티팩트는 `/mlflow-artifacts`에서 읽는다. 전체 가공본 모드에서만 110 학습 검수표를 `/audit`에 연결한다.
   [검수 도구](../../../../src/eval/review_results.py)는 `predictions.json`의 상자에 `matches.jsonl`의 판정을 연결한다.
   이미지와 라벨도 읽기 전용이다. 검수 결과는 `/state`에 연결한 볼륨에 남는다.
   `outputs/`만 복사하면 이 볼륨의 편집 내용은 빠진다.
@@ -467,8 +474,8 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
    [서버 확인 조건](ssot-spec.md#1-같은-실행인지-확인한다)을 충족해야 링크가 생긴다.
 4. MLflow **Overview → Description → FiftyOne**에서 판정을 누른다.
    검수 앱에서는 **Saved Views**에 `fiftyone_search` 값을 입력한다.
-   검색어는 [가져오기 후보](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에 표시한다.
-   실제 등록 여부는 앱에서 확인한다.
+   실행 색인에는 생성 시점에 연결된 검증본의 검색어가 있다.
+   현재 상태는 [MLflow 태그](mlflow-tracking-spec.md#fiftyone-연결-상태)로 확인한다.
 5. 목록이나 확대 화면에서 **mAP · F1**을 누른다. 전체 지표와 검수 사례를 함께 본다.
    **MLflow ↗**를 누르면 해당 평가 또는 비교 Run이 새 탭에서 열린다.
 
@@ -489,9 +496,12 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
 신뢰도 0.25, IoU 0.50에서 오검출은 768건 줄었다. 미검출은 1,305건 늘었다.
 [이미지별 비교표](../../../../outputs/workspace/detect/2026-12-23-16-41-22-333576/comparison.csv)의 `image_id`로 사례를 대조한다.
 
-[FiftyOne의 110 검증 데이터셋](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1)에서
+위 세 평가·비교 Run은 과거 실행이다.
+비교 Run에 `fiftyone.review=true`를 지정하면 순위별 이미지가 열린다.
+두 모델의 예측도 보려면 평가 A와 B를 각각 선택한다.
+[eval_110-f1](http://127.0.0.1:5151/datasets/eval_110-f1)에서
 `rfdetr-s · epoch50 vs epoch100`을 검색한다.
-[개선 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-improved)와 [악화 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-degraded)를 각각 연다.
+`improved`와 `degraded`를 각각 연다.
 
 두 비교 뷰의 도구 모음에는 mAP 50–95 차이 −0.0097과 F1 차이 −0.0049가 보인다.
 **MLflow ↗**를 누르면 위 표의 `compare_110-f1` Run으로 돌아간다.
@@ -511,9 +521,9 @@ docker compose --profile review ps --format "table {{.Service}}\t{{.State}}\t{{.
 |---|---|
 | 로컬에만 평가 결과가 있다 | `tracking.kind`, `run.json`의 상태와 `mlflow.run_id`, `log.txt`를 확인한다. MLflow 사용 시 [평가 목적](mlflow-tracking-spec.md#74-description)을 `tracking.description.objective`에 입력한다 |
 | MLflow에서 학습 가중치에 `pretrained`가 표시된다 | [평가 기본값](../../../../configs/eval/evaluate.yaml)의 `tracking.change_method`가 `pretrained`다. 모델 ID에 맞게 [`tracking.change_target`과 `tracking.change_method`](mlflow-tracking-spec.md#73-확장-tags)를 지정한다 |
-| FiftyOne에 검수용 뷰만 있다 | 평가한 데이터셋의 `val` 또는 `test` 분할을 열었는지 확인한다. [연결 코드](../../../../src/eval/review_results.py)가 데이터셋 이름, 라벨 해시, 이미지 수, 고정 신뢰도 0.25와 짝짓기 IoU 0.50을 확인한다 |
-| 새 평가 뷰가 없다 | [검수 앱](../../../../README.md#데이터-버전과-모델-판정)의 데이터셋, `REVIEW_RUNS`와 평가 UUID를 대조한다. `--preserve-existing`으로 시작하면 새 결과를 가져오지 않는다. |
-| 개선·악화 뷰가 없다 | 양쪽 평가가 연결됐는지, `comparison.csv`에 해당 방향의 `rank`가 있는지 확인한다 |
+| FiftyOne에 검증 이미지만 있다 | [선택 대기](mlflow-tracking-spec.md#fiftyone-연결-상태)인지 확인한다. 검증본의 UID, val 분할과 고정 판정 조건을 대조한다 |
+| 새 평가 뷰가 없다 | [검수 설정](../../../../README.md#val-평가와-비교-자동-연결)을 확인한다. `docker compose logs fiftyone`에서 해당 Run ID를 찾는다 |
+| 개선·악화 뷰가 없다 | 비교 Run의 선택 여부와 양쪽 입력을 확인한다. `comparison.csv`에서 해당 방향의 `rank`를 찾는다 |
 
 ## 8. Experiment Lineage Structure
 

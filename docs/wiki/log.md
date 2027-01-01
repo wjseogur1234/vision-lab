@@ -1,6 +1,6 @@
 ---
 type: overview
-version: "0.27.0"
+version: "0.28.0"
 tags: [wiki, log]
 sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
@@ -14,6 +14,13 @@ updated: 2026-12-31
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
 
+## [2026-12-31] schema | 새 val 실행 자동 연결과 과거 실행 선택
+
+- [검수 앱](../../README.md#val-평가와-비교-자동-연결)은 기존 검증본을 재사용한다. 새 평가는 검증 분할만 등록한다.
+- [MLflow 상태](specs/tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)에 이전 평가 32건과 비교 22건을 선택 대기로 표시했다.
+- [비교 뷰](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 연결된 평가의 예측만 표시한다.
+- [카탈로그](specs/data/dataset-identity.md#64-실행-인덱스와-검수-등록)는 등록된 검증본과 저장 뷰를 표시한다.
+
 ## [2026-12-31] schema | 루트 환경 설정 통합과 검증본 카탈로그
 
 - [환경 구성](../../README.md#환경-구성)에서 Docker 경로와 검수 설정, 앱 주소를 루트 `.env` 하나로 통합했다.
@@ -21,6 +28,11 @@ updated: 2026-12-31
 - Compose 파일을 [docker](../../docker/)에 모았다. 프로젝트 루트에서 `docker compose`를 실행한다.
 - [카탈로그](specs/data/dataset-identity.md#64-실행-인덱스와-검수-등록)에 원천별 계보와 이미지 공유 경로를 표시했다.
 - [수동 검수](../../README.md#검증본만-수동으로-연결)는 두 평가 실험의 이름과 맞추고 검증 이미지와 정답, 메타데이터만 연결한다.
+
+## [2026-12-31] schema | FiftyOne 모델별 라벨과 오류 필터
+
+- [모델 그룹](specs/evaluation/qualitative-evaluation.md#모델별-라벨과-오류-필터)에 예측과 미검출, 이미지별 판정 수를 묶었다.
+- 환경과 장면, 상자 속성으로 사례를 좁히는 절차를 추가했다.
 
 ## [2026-12-30] schema | 공유 이미지 링크 단축
 

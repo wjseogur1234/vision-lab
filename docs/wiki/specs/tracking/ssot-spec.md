@@ -1,9 +1,11 @@
 ---
 type: spec
-version: "0.0.0-draft.8"
+version: "0.0.0-draft.9"
 tags: [ssot, experiment-tracking, logging, lineage, reproducibility]
 phase: [1, 2]
 sources:
+  - ../docker/compose.fiftyone-val.yaml
+  - ../scripts/review/fiftyone/validation.py
   - ../src/tracking/run_identity.py
   - ../src/tracking/run_archive.py
   - ../src/tracking/run_catalog.py
@@ -73,13 +75,15 @@ updated: 2026-12-31
 실험명은 바뀔 수 있다. 같은 실행인지는 ID로 확인한다.
 기본 Compose에서 게시한 실행에 웹 링크를 표시한다.
 서버를 조회할 수 없으면 웹 링크와 검색어를 비운다.
-검수 후보는 검증된 `full` 릴리스 ID와 `val` 또는 `test` 분할을 대조한다.
-`REVIEW_DATASET`은 기본으로 여는 110 검수본을 고른다.
+[val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)는 검증된 `full` 릴리스의 `val`을 대조한다.
+과거 목록의 기준은 `outputs/fiftyone/val/history.json`이다.
+선택과 연결 상태는 [MLflow 태그](mlflow-tracking-spec.md#fiftyone-연결-상태)에서 확인한다.
+전체 가공본 모드는 `test`도 지원한다. 이때 `REVIEW_DATASET`으로 110 검수본을 고른다.
 FiftyOne의 지표는 해당 MLflow Run에서 읽는다.
 검수 사례는 `qualitative/cases.csv`의 이미지 순서로 표시한다.
 완료 상태와 필수 파일 링크를 확인한다.
 평가는 모델 역할과 고정 임계값도 확인한다.
-비교는 양쪽 평가가 후보일 때만 검색어를 표시한다.
+val 모드에서는 연결한 비교의 검색어를 표시한다. 미선택 과거 평가는 출처만 확인한다.
 실제 등록 여부는 [검수 앱](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 확인한다.
 
 **실행 간 연결 확인**
@@ -225,6 +229,7 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 | 예측·평가 파일과 가중치 | [기존 예측 재평가](../evaluation/eval-inference-architecture.md#기존-예측-재사용)는 새 실행을 만든다. 원본 평가를 보존한다. 가중치는 DVC 추적 범위를 확인한다 |
 | [DVC(Data Version Control) 추적 파일](../data/dvc-tracking.md#4-학습-기록과의-연결) | 해당 버전의 포인터와 캐시 또는 원격 데이터가 필요하다. [실행 기록](../../../../README.md#dvc-데이터-관리)은 추적 범위 밖이다 |
 | [MLflow](../../../../docker/compose.yaml) | `outputs/mlflow/mlflow.db`의 시스템 지표와 등록 이력, `outputs/mlflow/artifacts/`의 업로드 파일 |
+| [val 검수 이력](../../../../README.md#val-평가와-비교-자동-연결) | `fiftyone-manual-state` 볼륨에 등록본과 검수 태그를 보관한다. `history.json`은 선택 기준을 복구할 때 필요하다 |
 | [FiftyOne 검수 이력](../../../../README.md#기존-v2-검수-이력) | `fiftyone-state` 볼륨의 수동 태그와 수정 내역. 기존 등록본이 누락되면 검수 데이터베이스 백업이 필요하다 |
 | 연구자 기록 | `outputs/workspace/detect/EXPERIMENTS.md`가 없으면 제목과 링크만 만든다. 직접 쓴 메모와 별도 분석 파일은 재생성하지 않는다 |
 

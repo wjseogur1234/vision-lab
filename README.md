@@ -11,7 +11,7 @@ AI Hub 101(시내도로)과 110(어린이 보호구역)의 사람 상자를 `per
 | 처음 설치하고 설정 확인 | [환경 구성](#환경-구성) → [빠른 시작](#빠른-시작) | 학습할 모델, 데이터셋, 에폭 수 |
 | 101 원본으로 한 에폭 학습 | [원본에서 새로 만들기](#원본에서-새로-만들기) → [학습](#학습) | `progress.json`, `weights/` |
 | 보관한 모델로 검증 | [DVC 데이터 관리](#dvc-데이터-관리) → [기존 가중치 평가](#기존-가중치-평가) | `metrics.json`, `per_image.csv` |
-| 두 모델의 오류 비교 | [두 평가 실행 비교](#두-평가-실행-비교) → [평가 지표와 사례](#데이터-버전과-모델-판정) | `comparison.csv`, FiftyOne 저장 뷰 |
+| 두 모델의 오류 비교 | [두 평가 실행 비교](#두-평가-실행-비교) → [평가 지표와 사례](#val-평가와-비교-자동-연결) | `comparison.csv`, FiftyOne 저장 뷰 |
 | 추론용 가중치 저장 | [모델 내보내기](#추론용-모델-내보내기) | `outputs/models/`의 `.pt` 파일 |
 
 [위키 목차](docs/wiki/index.md) · [용어집](docs/wiki/GLOSSARY.md) · [코드 배치](#코드-배치) · [커밋 전 검사](#커밋-전-검사)
@@ -29,13 +29,18 @@ flowchart TB
     E -->|평가 A와 B| C["비교 · B − A"]
     T & I & E & C --> M["MLflow · 실행 기록과 게시한 파일"]
     M --> U["MLflow UI · 지표와 연관 실행"]
-    M -.->|자동 검수 모드| F["FiftyOne · 평가와 비교"]
-    D -->|이미지와 정답| F
-    D -->|수동 검수 모드| V["FiftyOne · val 이미지와 정답, 메타데이터"]
+    M -->|새 val 실행| R["등록 UID · 분할 · 파일 확인"]
+    M -->|과거 실행| S["선택 대기"]
+    S -->|fiftyone.review=true| R
+    D -->|val 이미지 · 정답 · 메타데이터| F["FiftyOne · 평가 실험별 검증본"]
+    R -->|평가| P["모델별 예측과 오류 필터"]
+    R -->|비교| V["개선 · 악화 사례"]
+    P & V --> F
+    F -->|Saved View 링크와 상태| U
 ```
 
 [MLflow](http://127.0.0.1:5000)에서 학습·평가·비교 이력을 찾는다.
-[FiftyOne](http://127.0.0.1:5151)은 [수동 검수](#검증본만-수동으로-연결)와 자동 검수 중 하나를 사용한다.
+[FiftyOne](http://127.0.0.1:5151)에서 [새 val 실행과 선택한 과거 실행](#val-평가와-비교-자동-연결)을 확인한다.
 [저장 구조와 검수 흐름](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)에서 실행별 원본과 작업 링크를 구분할 수 있다.
 
 ```text
@@ -43,6 +48,7 @@ vision-lab/
 ├── .env                                 # Docker 경로와 검수 옵션, 앱 주소
 ├── docker/                              # Dockerfile과 Compose 설정
 │   ├── compose.yaml                      # 기본 서비스
+│   ├── compose.fiftyone-val.yaml         # val 평가와 비교 자동 연결
 │   ├── compose.fiftyone-manual.yaml      # 수동 검수
 │   └── compose.{isolate,mlflow-browser,preserve}.yaml  # 이관 검증
 ├── pyproject.toml, uv.lock              # 의존성과 버전
@@ -146,10 +152,10 @@ docker compose run --rm --no-deps lab python scripts/train/run_training.py --cfg
 이 폴더는 읽기 전용이다. 외부 백업을 쓸 때만 `BACKUP_DIR`에 절대 경로를 지정한다.
 
 아래는 저장소 안에서 데이터와 출력을 관리하는 경우의 설정이다.
-기본 Compose 파일을 먼저 해석하므로 수동 모드에서도 검수 경로 세 개를 지정한다.
+기본 Compose 파일을 먼저 해석하므로 val 모드와 수동 모드에서도 검수 경로 세 개를 지정한다.
 
 ```dotenv
-COMPOSE_FILE=docker/compose.yaml
+COMPOSE_FILE=docker/compose.yaml:docker/compose.fiftyone-val.yaml
 PROJECT_DIR=..
 DATA_DIR=${PROJECT_DIR}/data
 OUTPUTS_DIR=${PROJECT_DIR}/outputs
@@ -590,6 +596,7 @@ outputs/
 ├── workspace/detect/<timestamp>/    # 실행 중 파일, 게시 후 링크, 가중치
 ├── fiftyone/
 │   ├── audit/                       # train 검수표와 val 검사 결과
+│   ├── val/                         # history.json과 validation.json
 │   └── exports/                     # 선택적 내보내기
 └── reports/                         # 색인과 분석 자료
 ```
@@ -682,8 +689,8 @@ Run Name의 첫 공백 앞은 `outputs/workspace/detect/`의 시각 폴더명이
 | 수동 검수 | [가공본과 실험 대응표](data/processed/catalog/README.md)에서 같은 이름의 평가 실험과 FiftyOne 검증본을 연다 |
 | 자동 검수 | MLflow의 **Overview → Description → FiftyOne**에서 판정을 누른다. [Saved Views](http://127.0.0.1:5151)에서는 `FiftyOne 검색어`로 찾는다 |
 
-검색어는 검증된 `full` 릴리스의 평가·비교 후보에 표시한다.
-새 실행은 [검수 앱에서 가져온 뒤](#데이터-버전과-모델-판정) 확인한다.
+val 자동 검수에서는 연결을 마친 실행의 검색어를 [카탈로그](data/processed/catalog/README.md)에서 확인한다.
+실행 색인의 검색어는 색인을 생성한 시점의 상태다.
 게시 전이거나 서버를 조회하지 못한 실행에는 웹 링크가 없다.
 [색인 재생성](#데이터셋별-평가-색인)으로 다시 조회할 수 있다.
 
@@ -695,8 +702,8 @@ MLflow의 `figures/`와 `curves/` 원본을 링크로 연다.
 
 [outputs·MLflow·FiftyOne에서 같은 실행 찾기](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) · [재평가 전 저장 현황](docs/wiki/records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)
 
-기본 평가는 [혼합 v2](http://127.0.0.1:5151/datasets/multisource-person-long640-filtered-s2-v1)를 사용한다.
-FiftyOne을 시작하면 [110 전용 v2](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1)가 먼저 열린다.
+기본 평가는 [혼합 검증본](http://127.0.0.1:5151/datasets/eval_mix-f1)을 사용한다.
+110 전용 평가는 [110 검증본](http://127.0.0.1:5151/datasets/eval_110-f1)에서 확인한다.
 평가 결과는 각 데이터셋의 **Saved Views**에 들어간다.
 
 모든 실행을 `outputs/workspace/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
@@ -789,10 +796,53 @@ docker compose run --rm lab python scripts/eval/compare_models.py \
 MLflow에는 변화량, 두 평가 링크와 비교 결과표가 남는다. 로컬만 쓰려면 `tracking.kind=none`을 지정한다.
 
 110 검수에는 두 입력을 모두 110 v2로 평가하고 `dataset.ref=aihub110-person-100k-long640-filtered-s2-v1`을 지정한다.
-FiftyOne 자동 검수 모드에서는 두 평가가 연결되면 순위가 있는 개선·저하 사례를 자동 등록한다. 비교 뷰의 점수는 B − A다.
+val 자동 검수는 비교 Run에서 순위가 있는 개선·악화 사례를 가져온다. 비교 뷰의 점수는 B − A다.
 두 평가 폴더와 원본 체크포인트가 필요하다. [검증 조건](docs/wiki/specs/evaluation/evaluation-protocol.md#10-비교-규칙)을 참고한다.
 
 ## FiftyOne에서 가공 데이터셋 살펴보기
+
+### val 평가와 비교 자동 연결
+
+루트 `.env`에서 [val 설정](docker/compose.fiftyone-val.yaml)을 선택한다.
+
+```dotenv
+COMPOSE_FILE=docker/compose.yaml:docker/compose.fiftyone-val.yaml
+```
+
+프로젝트 루트에서 한 번 시작한다. 첫 설치에서는 색인 폴더도 만든다.
+
+```bash
+docker compose run --rm --no-deps lab mkdir -p outputs/fiftyone/val outputs/workspace/detect outputs/reports data/processed/catalog
+docker compose up -d --build fiftyone
+docker compose logs --tail=30 fiftyone
+```
+
+앱이 시작할 때와 동기화가 끝난 뒤 기본 15초마다 MLflow를 조회한다.
+새 데이터셋의 첫 등록에는 이미지 크기와 정답을 확인하는 시간이 더 필요하다.
+이후 평가나 비교를 연결할 때 앱을 재시작할 필요가 없다.
+
+| 원하는 작업 | 확인 방법 |
+|---|---|
+| 기존 이미지와 정답 확인 | [eval_mix-f1](http://127.0.0.1:5151/datasets/eval_mix-f1) 또는 [eval_110-f1](http://127.0.0.1:5151/datasets/eval_110-f1)을 연다 |
+| 과거 실행 하나만 등록 | MLflow에서 해당 Run의 **Tags**에 키 `fiftyone.review`, 값 `true`를 추가한다. 평가와 비교는 각각 선택한다 |
+| 새 모델의 평가 확인 | 같은 검증본의 [모델 그룹](docs/wiki/specs/evaluation/qualitative-evaluation.md#모델별-라벨과-오류-필터)과 **Saved Views**를 연다 |
+| 새 데이터셋의 평가 확인 | 검증된 등록본의 첫 val 평가가 게시되면 평가 실험명에 맞춘 검증본이 생긴다 |
+| 새 비교 확인 | 비교 Run의 **Description → FiftyOne**에서 개선·악화 사례를 연다. 선택하지 않은 과거 모델의 예측은 제외한다 |
+| 연결 상태 확인 | MLflow Run의 [`fiftyone.status`](docs/wiki/specs/tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)를 확인한다. `linked`이면 설명에서 저장 뷰를 연다 |
+
+이 모드는 [검증된 전체 가공본](data/registry/datasets.yaml)의 `val`만 사용한다.
+등록한 `metadata.yaml`이 `image_root: data/raw`를 지정하면 원본 경로를 읽는다.
+그 외에는 가공본의 `images/` 또는 공유 이미지 링크를 따른다.
+기본 판정 조건은 신뢰도 0.25, IoU 0.50이다.
+[평가 파일과 비교 조건](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 확인한다.
+비교를 생성하려면 [비교 작업](#두-평가-실행-비교)을 실행한다.
+
+첫 조회 때 완료된 평가·비교 ID를 `outputs/fiftyone/val/history.json`에 고정한다.
+이 파일은 백업에 포함한다. 재시작해도 선택 기준은 유지된다.
+`validation.json`은 검증본과 저장 뷰의 현재 목록이다.
+수동 검수와 같은 `fiftyone-manual-state` 볼륨에 태그와 뷰를 저장한다.
+등록 후 선택 태그를 제거해도 이미 가져온 결과는 유지한다.
+전체 가공본 모드의 `REVIEW_RUNS`는 val 모드에 적용하지 않는다.
 
 ### 검증본만 수동으로 연결
 
@@ -804,7 +854,8 @@ MIX_VAL_DATASET=multisource-person-long640-filtered-s2-v1
 AIHUB110_VAL_DATASET=aihub110-person-100k-long640-filtered-s2-v1
 ```
 
-[수동 설정](docker/compose.fiftyone-manual.yaml)은 별도 볼륨 `fiftyone-manual-state`를 사용한다.
+[수동 설정](docker/compose.fiftyone-manual.yaml)은 val 모드와 같은 `fiftyone-manual-state`를 사용한다.
+이미 등록한 결과는 남는다. 새 평가와 비교의 동기화만 멈춘다.
 기존 자동 검수 볼륨 `fiftyone-state`는 유지한다.
 두 가공본의 `images`, `manifest.csv`, `annotations/val.json`과
 `data/processed/raw/metadata/<가공본>`이 필요하다.
@@ -860,6 +911,9 @@ docker compose run --rm lab mkdir -p data/processed/raw/aihub101-person-s2-locat
 ```
 
 ## AI Hub 110 검수 화면
+
+이 절은 전체 가공본 모드의 학습 라벨 검수용이다.
+현재 검증본에서 모델을 대조하려면 [val 자동 연결](#val-평가와-비교-자동-연결)을 사용한다.
 
 ### 보정된 v3 확인
 
@@ -951,6 +1005,9 @@ train 70,000장과 val 27,389장을 표시한다.
 - `outputs/mlflow/artifacts`를 읽기 전용으로 연결한다.
   `predictions.json`, `matches.jsonl`, `metrics.json`이 필요하다.
   `pred_<UUID 앞 8자>`에는 TP·FP, `eval_<UUID 앞 8자>_fn`에는 놓친 정답이 들어간다.
+- [모델별 라벨과 오류 필터](docs/wiki/specs/evaluation/qualitative-evaluation.md#모델별-라벨과-오류-필터)에서
+  모델·체크포인트별 예측과 미검출을 구분한다. 전체 모델 ID는 **mAP · F1**에서 확인한다.
+  `per_image.csv`의 이미지별 TP·FP·FN 개수와 장면·상자 속성을 함께 필터링한다.
 - [정성 사례](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 `qualitative/cases.csv`의 순서를 따른다.
   선별을 꺼도 전체·TP·FP·FN 뷰는 생성된다. 비교는 `comparison.csv`에서 순위가 있는 방향만 보여 준다.
 

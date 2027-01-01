@@ -1,9 +1,12 @@
 ---
 type: spec
-version: "0.7.0"
+version: "0.9.0"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
+  - ../docker/compose.fiftyone-val.yaml
+  - ../scripts/review/fiftyone/validation.py
+  - ../scripts/review/validation_rows.py
   - ../src/tracking/review_links.py
   - ../scripts/review/fiftyone/plugins/mlflow_run/__init__.py
   - ../scripts/review/fiftyone/plugins/mlflow_run/index.js
@@ -11,6 +14,8 @@ sources:
   - wiki/specs/tracking/experiment-classification-log-design.md
   - ../src/tracking/run_catalog.py
   - ../scripts/review/fiftyone/results.py
+  - ../scripts/review/fiftyone/sidebar.py
+  - ../scripts/review/fiftyone/features.py
   - ../scripts/review/fiftyone/sync.py
   - ../scripts/review/fiftyone/target.py
   - ../scripts/review/fiftyone/catalog.py
@@ -36,7 +41,8 @@ updated: 2026-12-31
 > [!note] 검수 모드 확인
 > [수동 검수](../../../../README.md#검증본만-수동으로-연결)는 이미지·정답·메타데이터만 가져온다.
 > `eval_mix-f1`과 `eval_110-f1`은 각각 같은 이름의 MLflow 실험이 사용한 `val`이다.
-> 모델별 판정과 저장 뷰를 다루는 절차는 [자동 검수](../../../../README.md#전체-가공본-자동-검수)에 적용한다.
+> [val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)는 같은 검증본을 사용한다.
+> 새 실행과 직접 선택한 과거 실행의 모델별 판정과 비교를 추가한다.
 
 정성 평가에서는 사람이 같은 장면의 정답과 예측을 대조한다.
 예를 들어 배경 이미지에 오검출이 많으면 실제 사람이 보이는지 먼저 살핀다.
@@ -175,12 +181,15 @@ F1이 같아도 서로 다른 사람을 검출할 수 있어 `gained_ids`와 `lo
 동률이면 FN·FP의 절대 변화량, 파일명, 이미지 ID 순으로 결정한다.
 `comparison.max_improved`와 `comparison.max_degraded`는 각 최대 순위이며 기본값은 10이다.
 0으로 지정해도 CSV에는 전체 장면이 남는다.
-FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 함께 보여 준다.
+FiftyOne은 `rank`가 있는 행과 연결한 모델의 예측·미검출 필드를 보여 준다.
 
 [비교 폴더](eval-inference-architecture.md#56-비교-폴더) · [비교 설정](../../../../configs/eval/compare.yaml)
 
 ### FiftyOne 저장 뷰
 
+과거 실행은 MLflow Run의 **Tags**에서 선택한다.
+키는 `fiftyone.review`, 값은 `true`로 저장한다.
+[연결 상태](../tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)가 `linked`로 바뀌면
 평가 Run의 **Overview → Description → FiftyOne**에서 사례를 연다.
 목록이나 확대 화면에서 **mAP · F1**을 누른다.
 점수와 다른 검수 사례가 함께 보인다.
@@ -188,11 +197,12 @@ FiftyOne은 `rank`가 있는 행을 두 실행의 예측·미검출 필드와 �
 
 ```mermaid
 flowchart LR
-    M["MLflow · 완료한 Run"] --> S["실행 중 새 게시물 확인"]
-    S --> R["등록 ID와 분할 대조"]
+    M["MLflow · 완료한 Run"] -->|신규| R["등록 ID와 val 분할 대조"]
+    M -->|과거| S["선택 대기"]
+    S -->|fiftyone.review=true| R
     R --> E["평가 · 전체와 TP·FP·FN"]
     E --> Q["cases.csv · 유형별 사례"]
-    E --> C["두 입력 연결 후 비교 · 개선·악화"]
+    R --> C["비교 · 두 평가의 출처 확인 후 개선·악화 표시"]
     M -->|저장 뷰를 열 때 조회| T["정량 지표와 원본 링크"]
 ```
 
@@ -205,10 +215,18 @@ flowchart LR
 오류가 난 Run은 60초 뒤부터 다시 시도한다.
 
 [가져오기 코드](../../../../scripts/review/fiftyone/results.py)는 게시가 끝난 유효한 Run만 읽는다.
-등록된 `full` 릴리스의 전체 `val` 또는 `test` 분할이 대상이다.
+val 모드의 대상은 검증된 `full` 릴리스의 전체 `val`이다.
+[검증본 등록](../../../../scripts/review/fiftyone/validation.py)은 UID와 분할 해시를 확인한다.
+기존 등록본은 그대로 쓴다. 새 릴리스는 평가 실험명으로 등록한다.
+데이터 폴더만 추가하면 화면에 나타나지 않는다.
+[이미지 경로](../../../../scripts/review/validation_rows.py)는 `metadata.yaml`의 해시를 대조한 뒤 고른다.
+원본 참조는 `/data/raw`를 쓴다. 나머지는 가공본의 `images/`를 따른다.
 검증된 역할과 고정 조건(conf 0.25, IoU 0.50)을 확인한다.
-평가에는 `predictions.json`, `matches.jsonl`, `metrics.json`이 필요하다.
+평가에는 `predictions.json`, `matches.jsonl`, `metrics.json`, `per_image.csv`가 필요하다.
 비교에는 `comparison.csv`와 양쪽 평가가 필요하다.
+선택하지 않은 과거 평가는 출처와 해시만 대조한다.
+해당 예측과 오류 필드는 등록하지 않는다.
+나중에 그 평가를 선택하면 기존 비교 뷰에 필드를 추가한다.
 컨테이너가 읽기 전용 아티팩트를 임시 경로에 연결한다.
 가져온 뒤 임시 링크를 지운다.
 무효 처리된 Run의 기존 뷰는 보존한다.
@@ -216,6 +234,9 @@ flowchart LR
 [이미지 연결](../../../../scripts/review/fiftyone/target.py)에는 `image_id` 또는 `coco_id`를 쓴다.
 같은 분할의 모든 ID와 파일 경로를 대조한다.
 데이터셋 이름만으로 일치 여부를 판단하지 않는다.
+#### 전체 가공본 모드의 등록 기준
+
+[전체 가공본 모드](../../../../README.md#전체-가공본-자동-검수)는 `val`과 `test`를 지원한다.
 [등록 목록](../../../../data/registry/datasets.yaml)의 `fiftyone`에서 이름과 등록 ID를 찾는다.
 통합한 101 폴더의 기존 등록은 `alias_history`에 있다.
 `person`과 `aihub101-ped`는 같은 3분할을 읽는다.
@@ -237,6 +258,9 @@ v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
 [기본 서비스](../../../../docker/compose.yaml)는 110 전용 v2의 라벨과 이미지를 연다.
 혼합 v2의 평가는 `multisource-person-long640-filtered-s2-v1`에서 연다.
 [실행 선택](../../../../README.md#데이터-버전과-모델-판정)은 `REVIEW_RUNS`로 제한할 수 있다.
+
+#### 저장 뷰와 원본 실행 대조
+
 [실행 정보](../../../../src/eval/review_results.py)에서 한국 시각 `YYYY-MM-DD-HH-MM-SS-ffffff`를 읽는다.
 `run_name`은 실행 폴더명과 일치해야 한다. [MLflow 표시 이름](../tracking/mlflow-tracking-spec.md#4-run-이름-규칙)은 폴더명과 모델 키로 확인한다. 예전 시각 단독 형식과 날짜·모델 형식도 읽는다.
 > [!note] 갱신됨 (2026-12-29)
@@ -293,7 +317,7 @@ MLflow가 응답하지 않았다면 서버가 복구된 뒤 해당 뷰를 다시
 뷰 설명 위쪽에 현재 실험명, 실행 시각과 MLflow Run 주소를 표시한다.
 아래쪽에는 기존 설명과 이전 실험명이 남을 수 있다.
 [링크 생성 코드](../../../../src/tracking/review_links.py)는 확인된 뷰만 MLflow 설명에 반영한다.
-링크가 없으면 검수 앱 로그와 [검수 설정](../../../../README.md#데이터-버전과-모델-판정)을 확인한다.
+링크가 없으면 검수 앱 로그와 [검수 설정](../../../../README.md#val-평가와-비교-자동-연결)을 확인한다.
 
 `train`, `val`, `review-pending-4`, `review-added-v1`, `review-votes-4plus`는 데이터 검수용 이름을 유지한다.
 
@@ -303,6 +327,58 @@ MLflow가 응답하지 않았다면 서버가 복구된 뒤 해당 뷰를 다시
 - 기존 자동 뷰의 실행 ID 또는 조건을 대조해 이름을 바꾼다. 필터와 기존 설명은 보존한다.
 - 전체 ID를 붙여도 이름이 겹치거나 평가 필드의 UUID 접두사가 충돌하면 가져오기를 중단한다.
 - 완료된 평가가 없으면 결과 뷰를 만들지 않는다. 재평가나 데이터셋 재생성은 필요하지 않다.
+
+### 모델별 라벨과 오류 필터
+
+다음은 과거 평가를 선택한 뒤의 예시다.
+[혼합 검증본](http://127.0.0.1:5151/datasets/eval_mix-f1)에서 `yolo9_p2-s · best100 · fn_heavy`를 연다.
+상단 **mAP · F1**에서 모델 ID를 확인한다.
+이 뷰의 모델은 `yolo9_p2-s.04c4875f.best100`이다.
+`9aa846ea`는 평가 UUID의 앞 8자리다.
+
+| 기존 LABELS | 현재 그룹 | 필드와 용도 |
+|---|---|---|
+| `ground_truth` | GROUND TRUTH | 모든 모델이 공유하는 정답 |
+| `pred_9aa846ea` | YOLO9-P2-S · BEST100 | `result`로 정검출(`tp`)과 오검출(`fp`) 구분 |
+| `eval_9aa846ea_fn` | YOLO9-P2-S · BEST100 | 놓친 정답 상자와 `best_iou` |
+| 신규 | YOLO9-P2-S · BEST100 | `tp_9aa846ea`, `fp_9aa846ea`, `fn_9aa846ea`는 이미지별 상자 수 |
+
+두 평가와 비교를 선택한 뒤 `improved`에서 두 그룹을 연다.
+BEST는 `7e5b4fa8`, BEST100은 `9aa846ea`다.
+공통 정답은 한 번만 표시한다.
+TP·FP·FN 전용 뷰는 해당 판정의 상자만 표시한다.
+이미지별 개수는 세 판정 모두 원래 값을 쓴다.
+
+오후의 혼잡한 장면에서 놓친 작은 사람을 찾으려면 다음과 같이 설정한다.
+
+1. **ENVIRONMENT**에서 `time_of_day = afternoon`을 선택한다.
+2. **SCENE**에서 `density = crowd`를 선택한다.
+3. **YOLO9-P2-S · BEST100**에서 `fn_9aa846ea`의 최솟값을 10으로 설정한다.
+4. `eval_9aa846ea_fn`을 펼친다. `size_bucket = small`을 선택한다.
+5. 화면 가장자리에 닿은 상자는 `touches_border = True`로 좁힌다.
+
+**SOURCE**에서 출처와 `source_media_type`을 고른다.
+**DATASET**에서 분할과 이미지 ID를 고른다.
+검증본의 가로·세로 크기는 **METADATA**에서 확인한다.
+**IMAGE**에서 해상도 분류를 고른다.
+일부 출처는 날씨와 시간대가 `missing`이다.
+[상자 속성](../../../../scripts/review/fiftyone/features.py)은 정답·TP·FN에 정답 상자 크기를 쓴다.
+FP는 예측 상자 크기를 쓴다. `area_px`는 픽셀 면적이다.
+
+[동기화 코드](../../../../scripts/review/fiftyone/sidebar.py)는 `per_image.csv`와 `metrics.json`을 대조한다.
+저장한 상자 수도 이미지별로 확인한다.
+평가에 기록한 빌드 해시로 [메타데이터](../data/metadata-schema.md)를 확인한다.
+`data/processed/raw/metadata/<대표 이름>/`의 `images.csv`와 `objects.csv`를 읽는다.
+분할과 이미지 ID, 파일명, 정답 ID와 좌표를 대조한다.
+빌드 기록이 없으면 COCO 정답에서 인원 구간과 상자 속성을 구한다.
+해시가 다른 자료는 연결하지 않는다.
+val 모드에서 이미지별 집계 해시가 없으면 연결 오류로 표시한다.
+
+[그룹 설정](../../../../scripts/review/fiftyone/sidebar.py)은 기존 예측 필드명을 유지한다.
+같은 그룹명이 겹치면 평가 UUID 앞 8자를 덧붙인다.
+필드의 `info.vision_lab`에 모델 ID와 두 실행 ID를 기록한다.
+자동 생성한 저장 뷰의 표시 필드만 확장한다.
+평가를 다시 실행하거나 MLflow 지표를 바꾸지 않는다.
 
 ### YOLO9-P2-S 검증 사례
 

@@ -1,9 +1,9 @@
 ---
 type: spec
-version: "0.13.2"
+version: "0.14.0"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
-sources: ["../src/tracking/review_links.py", "wiki/specs/evaluation/qualitative-evaluation.md", "../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
+sources: ["../docker/compose.fiftyone-val.yaml", "../scripts/review/fiftyone/sync.py", "../src/tracking/review_links.py", "wiki/specs/evaluation/qualitative-evaluation.md", "../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
 created: 2026-11-29
 updated: 2026-12-31
 ---
@@ -147,6 +147,27 @@ docker compose run --rm lab python scripts/tracking/sync_mlflow.py --apply
 새 실험의 첫 실행이 끝나면 기존 Run의 **전체 실행** 주소도 갱신한다.
 종료 처리에서 전송 오류가 나면 로컬 로그를 보존한다.
 서버와 실행 ID를 확인한 뒤 동기화 명령을 다시 실행한다.
+
+### FiftyOne 연결 상태
+
+[val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)에서 Run의 **Tags**를 확인한다.
+과거 실행은 원하는 평가 또는 비교에만 `fiftyone.review`를 추가한다.
+값을 `true`로 저장하면 다음 조회부터 연결한다.
+새로 완료한 val 평가와 비교에는 이 태그가 필요 없다.
+
+| `fiftyone.status` | 의미 | 다음 확인 |
+|---|---|---|
+| `pending_selection` | 처음 조회할 때 이미 완료한 실행 | 등록할 Run에만 선택 태그를 추가한다 |
+| `linked` | 검증을 마치고 저장 뷰를 연결했다 | **Description → FiftyOne**의 판정 또는 사례를 연다 |
+| `waiting` | 비교 원본 평가가 준비되지 않았다 | 양쪽 평가의 게시 상태와 파일을 확인한다 |
+| `excluded` | 검수 조건 밖이거나 표시할 사례가 없다 | 분할, 고정 조건, 필수 파일과 비교 순위를 확인한다 |
+| `error` | 동기화 도중 오류가 발생했다 | `docker compose logs fiftyone`에서 Run ID를 찾는다. 60초 후부터 다시 시도한다 |
+
+[연결 코드](../../../../src/tracking/review_links.py)는 서버의 Run ID와 상태를 확인한다.
+자동 설명에서 FiftyOne 안내나 링크만 바꾼다.
+다른 실행 링크와 사용자가 적은 메모는 보존한다.
+[동기화 작업](../../../../scripts/review/fiftyone/sync.py)은 학습 Run과 평가 수치를 수정하지 않는다.
+공개 주소가 바뀌면 실행 중인 컨테이너에 새 설정을 적용한다.
 
 ## 3. Experiment 이름 규칙
 

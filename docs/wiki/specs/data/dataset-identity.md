@@ -1,9 +1,12 @@
 ---
 type: spec
-version: "1.6.0"
+version: "1.7.0"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
+  - ../scripts/review/fiftyone/training.py
+  - ../docker/compose.fiftyone-val.yaml
+  - ../scripts/review/fiftyone/validation.py
   - wiki/specs/tracking/mlflow-tracking-spec.md
   - wiki/specs/adr/adr-0013-dataset-release-identity.md
   - ../data/registry/datasets.yaml
@@ -360,11 +363,13 @@ canonical_name: aihub101-person-s2-location-v1
 | `aliases.csv` | 이전 이름과 현재 경로 |
 | `experiments.csv` | 실행별 입력 경로, 학습과 두 비교 입력의 Run ID, MLflow 주소 |
 
-[수동 검수](../../../../README.md#검증본만-수동으로-연결)에서 이름은 MLflow 평가 실험명과 같다.
-[등록 도구](../../../../scripts/review/import_validation.py)가 검증본의 UID와 분할 해시, 이미지·객체 수를 읽는다.
-[생성기](../../../../src/utils/dataset_catalog.py)는 `outputs/fiftyone/manual/validation.json`에 마지막으로 확인한 목록을 저장한다.
+[val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)의 이름은 MLflow 평가 실험명과 맞춘다.
+[등록 도구](../../../../scripts/review/import_validation.py)가 UID와 분할 해시, 이미지·객체 수를 확인한다.
+[생성기](../../../../src/utils/dataset_catalog.py)는 `outputs/fiftyone/val/validation.json`을 읽는다.
 등록 정보와 건수가 일치하는 검증본만 연결한다.
-기존 실행 색인은 보존하고 카탈로그의 저장 뷰 검색어만 비운다.
+카탈로그에는 해당 실행의 실제 저장 뷰 이름을 표시한다.
+[수동 검수](../../../../README.md#검증본만-수동으로-연결)는 `outputs/fiftyone/manual/validation.json`을 쓴다.
+이 모드에서는 모델별 검색어를 표시하지 않는다.
 
 레지스트리의 `parent_ref`와 별칭을 먼저 확인한다.
 미등록 폴더는 `release.yaml`과 `metadata.yaml`에서 관계를 찾는다.
@@ -375,7 +380,7 @@ canonical_name: aihub101-person-s2-location-v1
 
 - `scripts/eval/index_runs.py`는 MLflow에서 작업 링크를 복원하고 outputs/workspace/detect를 대상으로 tracking.run_index.build_index를 호출한다. 원본 조사에서는 이 명령을 직접 실행하지 않는다. 별도 작업 공간에서 실행 폴더와 보고서 출력 경로를 격리한다.
 - `src/tracking/run_index.py`와 `dataset_reports.py`에서 원본 dataset, dataset_hash, split_hash, annotation_sha256 및 체크포인트 참조를 보존한다. 기존 보고서의 분할·데이터 해시별 그룹은 유지하고 새 UID 기준 검색은 별도 색인으로 제공한다. 전후 Run 누락, 중복, 링크 단절을 검사한다.
-- `scripts/review/fiftyone/common.py`는 /dataset의 val 해시로 VERSIONS를 조회한다. REVIEWED 분기는 v2 검증 분할을 요구하며 v3 접미사를 사용한다. 이 v3를 새 release 3으로 간주하지 않는다. 기존 검증 분할 조건을 유지한다.
+- `scripts/review/fiftyone/training.py`는 /dataset의 val 해시로 VERSIONS를 조회한다. REVIEWED 분기는 v2 검증 분할을 요구하며 v3 접미사를 사용한다. 이 v3를 새 release 3으로 간주하지 않는다. 기존 검증 분할 조건을 유지한다.
 - EVAL_DATASET, DATASET_NAME, 물리 경로와 실제 등록 ID를 각각 기록한다. catalog.py의 watch_catalog는 폴더명과 파일 수정 시각에 의존한다. CURATED 예외와 browse-full- 이름 변경 경로가 있으므로 원본 DB에서 자동 등록을 돌려 매핑을 시험하지 않는다. 복제 DB에서 results.py의 import_results까지 실행해 View, 평가 키, 예측과 검수 필드가 유지되는지 확인한다.
 
 ## 7. 학습 재개와 평가 비교 기준
