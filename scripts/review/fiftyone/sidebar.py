@@ -176,7 +176,7 @@ class ReviewFilters:
             self.build = None
         self.metadata = None
 
-    def include(self, run, record, version, changed):
+    def include(self, run, record, version, changed, fixed):
         uid = version["run_id"]
         if record["kind"] == "eval":
             if not record.get("per_image_sha256"):
@@ -187,7 +187,7 @@ class ReviewFilters:
                 raise ValueError("Conflicting metadata builds for the same evaluation split")
             signature = [SCHEMA, record["per_image_sha256"], build]
             if self.previous.get(uid) != signature or changed:
-                counts = read_counts(run, self.target, record, read_fixed(run))
+                counts = read_counts(run, self.target, record, fixed)
                 if build and self.metadata is None:
                     self.metadata = read_metadata(self.target, build)
                     self.build = build
@@ -236,7 +236,3 @@ class ReviewFilters:
         dataset.info["review_filters"] = {**dataset.info.get("review_filters", {}), **self.state}
         dataset.save()
         return True
-
-
-def read_fixed(run):
-    return json.loads((run / "metrics.json").read_bytes())["fixed"]

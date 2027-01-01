@@ -198,6 +198,34 @@ def review_release(release, path, split="val"):
     return {**release, "verified_records": verified}
 
 
+def review_metrics(run, record, dataset, val_hash, size, *, release=None, split="val"):
+    """Return the verified fixed-threshold metrics for a single projected evaluation."""
+    if run.is_symlink() or record.get("kind", record.get("run_kind", "eval")) != "eval":
+        return None
+    if (
+        not matches_release(record, dataset, release)
+        or record.get("split") != split
+        or record.get("role") not in REVIEW_ROLES
+        or record.get("status") != "completed"
+        or record.get("experiment_status") == "invalid"
+        or record.get("annotation_sha256") != val_hash
+    ):
+        return None
+    raw = (result_dir(run) / "metrics.json").read_bytes()
+    if release and hashlib.sha256(raw).hexdigest() != record.get("metrics_sha256"):
+        raise ValueError(f"검수용 평가 지표 해시 불일치: {run}")
+    metrics = json.loads(raw)
+    fixed = metrics["fixed"]
+    if (fixed["conf"], fixed["iou"]) != REVIEW_THRESHOLDS:
+        return None
+    if metrics["counts"]["images"] != size or any(
+        metrics["conditions"].get(key) != record.get(key)
+        for key in ("dataset", "split", "dataset_hash", "split_hash")
+    ):
+        raise ValueError(f"Inconsistent validation metrics: {run}")
+    return fixed
+
+
 def find_review_runs(
     root: Path, dataset: str, val_hash: str, size: int, selected=(), *, release=None, split="val",
 ):
@@ -212,8 +240,6 @@ def find_review_runs(
         if run.is_symlink():
             continue
         record = review_record(path)
-        if record.get("kind", record.get("run_kind", "eval")) != "eval":
-            continue
         keys = {str(run.relative_to(root)), record.get("id", "")}
         if mid := (record.get("mlflow") or {}).get("run_id"):
             keys.add(mid)
@@ -221,27 +247,8 @@ def find_review_runs(
             keys.add(run.name.split("__", 1)[0])
         if selected and not selected.intersection(keys):
             continue
-        if (
-            not matches_release(record, dataset, release)
-            or record.get("split") != split
-            or record.get("role") not in REVIEW_ROLES
-            or record.get("status") != "completed"
-            or record.get("experiment_status") == "invalid"
-            or record.get("annotation_sha256") != val_hash
-        ):
+        if review_metrics(run, record, dataset, val_hash, size, release=release, split=split) is None:
             continue
-        raw = (result_dir(run) / "metrics.json").read_bytes()
-        if release and hashlib.sha256(raw).hexdigest() != record.get("metrics_sha256"):
-            raise ValueError(f"검수용 평가 지표 해시 불일치: {run}")
-        metrics = json.loads(raw)
-        fixed = metrics["fixed"]
-        if (fixed["conf"], fixed["iou"]) != REVIEW_THRESHOLDS:
-            continue
-        if metrics["counts"]["images"] != size or any(
-            metrics["conditions"].get(key) != record.get(key)
-            for key in ("dataset", "split", "dataset_hash", "split_hash")
-        ):
-            raise ValueError(f"Inconsistent validation metrics: {run}")
         model = record["model"]
         if record.get("schema_version") == 2:
             model = record["run_id"]

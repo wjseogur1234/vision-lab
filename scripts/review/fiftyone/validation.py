@@ -2,10 +2,19 @@
 
 import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import fiftyone as fo
-from catalog import ROOT
+from catalog import ROOT, registration
 from import_validation import create_validation, validation_index
+from review_results import (
+    evaluation_metadata,
+    matches_release,
+    review_metrics,
+    review_record,
+    review_release,
+)
+from run_catalog import project_review_run
 from target import ReviewTarget
 from validation_rows import validation_data, validation_images
 
@@ -26,19 +35,14 @@ class ValidationCatalog:
     def refresh(self):
         if not self.dirty:
             return
-        entries = validation_index(fo, automatic=True)
-        self.registered = {
-            v["mlflow_run_id"]
-            for item in entries.values()
-            for group in ("evaluations", "comparisons")
-            for v in fo.load_dataset(item["name"]).info.get(group, {}).values()
-            if v["run_id"] in item["views"] and v.get("mlflow_run_id")
-        }
+        registered = set()
+        entries = validation_index(fo, automatic=True, registered=registered)
+        self.registered = registered
         generate(Path("/"), validation=entries)
         self.dirty = False
 
 
-def validation_target(release, record, targets, experiment):
+def validation_target(release, record, targets, experiment, annotation_sha256):
     """Reuse only the same verified release. Never fall back to a legacy registration."""
     uid = release["uid"]
     if uid in targets:
@@ -57,7 +61,7 @@ def validation_target(release, record, targets, experiment):
         )
         if record["kind"] == "eval" and re.fullmatch(r"eval_[a-zA-Z0-9_-]+", experiment or ""):
             header["name"] = experiment
-        if header["info"]["annotation_sha256"][:12] != record["annotation_sha256"]:
+        if header["info"]["annotation_sha256"] != annotation_sha256:
             raise ValueError(f"Different validation labels for {canonical}")
         matches.append(create_validation(header, rows, image_root=image_root))
     dataset, = matches
@@ -67,12 +71,11 @@ def validation_target(release, record, targets, experiment):
     expected = {
         "canonical_name": canonical, "release_key": release["release_key"],
         "split_digest": release["split_digests"]["val"],
-        "annotation_sha256": sha256_file(folder / "annotations/val.json"),
+        "annotation_sha256": annotation_sha256,
         "manifest_sha256": release["manifest_sha256"],
     }
     if (not dataset.persistent or dataset.distinct("split") != ["val"]
             or any(info.get(k) != v for k, v in expected.items())
-            or info["annotation_sha256"][:12] != record["annotation_sha256"]
             or sha256_file(folder / "manifest.csv") != info["manifest_sha256"]):
         raise ValueError(f"Different validation inputs for {dataset.name}")
     for key in ("build.json", "images.csv", "objects.csv"):
@@ -83,3 +86,67 @@ def validation_target(release, record, targets, experiment):
     target = ReviewTarget(release, "val", dataset=dataset, image_root=image_root)
     targets[uid] = target
     return target
+
+
+def _reference(mid, item, release, annotation, store):
+    """Verify a comparison source without registering that historical evaluation."""
+    with TemporaryDirectory(prefix="review-ref-") as temp:
+        path = project_review_run(Path(temp), store, mid, item)
+        if not path:
+            raise ValueError(f"Missing comparison input {mid}")
+        record = review_record(path / "run.json")
+        fixed = review_metrics(
+            path, record, record["dataset"], annotation, release["counts"]["val"], release=release,
+        )
+        if fixed is None:
+            raise ValueError(f"Different comparison input {mid}")
+        return evaluation_metadata(path, record, fixed)
+
+
+def prepare_validation(run, record, item, ready, targets, *, inputs, store):
+    """Check the release and all required files before creating a validation dataset."""
+    if record.get("split") != "val":
+        return False
+    ref = record["dataset"]
+    release = review_release(registration(ref), inputs)
+    if not release or not matches_release(record, ref, release):
+        raise ValueError(f"Unverified validation release: {ref}")
+    name = release["canonical_name"]
+    if Path(name).name != name or name in ("", ".", ".."):
+        raise ValueError(f"Invalid validation release: {name}")
+    raw = ROOT / "raw"
+    digest = sha256_file(raw / name / "annotations/val.json")
+    annotation = digest[:12]
+    if annotation != record.get("annotation_sha256"):
+        raise ValueError(f"Different validation annotations for {ref}")
+    references = {}
+    fixed = None
+    if record["kind"] == "eval":
+        fixed = review_metrics(run, record, ref, annotation, release["counts"]["val"], release=release)
+        if fixed is None:
+            return False
+        if not record.get("per_image_sha256") or not (run / "per_image.csv").is_file():
+            raise ValueError(f"No per-image metrics for {record['id']}")
+        build = record.get("metadata_build_hash")
+        if build:
+            path = raw / "metadata" / name / "build.json"
+            if sha256_file(path, 12) != build:
+                raise ValueError(f"Different evaluation metadata for {ref}")
+        for filename in ("predictions.json", "matches.jsonl", "per_image.csv"):
+            if sha256_file(run / filename, 12) != record[Path(filename).stem + "_sha256"]:
+                raise ValueError(f"Corrupt review input {filename}")
+    else:
+        item["source_ids"] = [
+            record["source_models"][side]["evaluation_run_id"] for side in ("run_a", "run_b")
+        ]
+        for uid in item["source_ids"]:
+            if uid in ready:
+                continue
+            source = item["deferred"].get(uid)
+            if not source:
+                return None
+            references["eval_" + uid[:8]] = _reference(*source, release, annotation, store)
+    target = validation_target(release, record, targets, item["experiment_name"], digest)
+    if target.annotation_hash != annotation or len(target.images) != release["counts"]["val"]:
+        raise ValueError(f"Different validation inputs for {ref}")
+    return target, fixed, references

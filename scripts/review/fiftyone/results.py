@@ -1,31 +1,27 @@
 """
 Attaches per-model TP/FP/FN validation results to the review dataset.
 """
-import hashlib
 import os
 import time
 from http.client import HTTPException
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import fiftyone.core.fields as fof
 import fiftyone.core.labels as fol
 import fiftyone.core.utils as fou
-from catalog import REGISTRY, ROOT, check_registration, registration
-from common import RESULT_COLORS, logger, make_detection, read_json
+from catalog import REGISTRY, check_registration
+from common import RESULT_COLORS, logger, make_detection
 from fiftyone import ViewField as F
 from review_results import (
     allocate_views,
     case_selections,
     comparison_selections,
     evaluation_metadata,
-    find_review_runs,
-    matches_release,
+    review_metrics,
     review_record,
     review_release,
     review_rows,
 )
-from run_catalog import project_review_run
 from sidebar import ReviewFilters
 from sync import synchronize
 from target import ReviewTarget
@@ -146,14 +142,14 @@ def _ordered_views(target, version, legacy, groups, fields):
                    version, legacy=legacy.get(key))
 
 
-def _evaluation(target, run, record):
+def _views_changed(dataset, previous, version):
+    return previous != version or any(
+        not dataset.has_saved_view(name) for name in version["views"].values()
+    )
+
+
+def _evaluation(target, run, record, expected):
     dataset = target.dataset
-    if not find_review_runs(
-        run.parent, record["dataset"], target.annotation_hash, len(target.images),
-        release=target.release, split=target.split,
-    ):
-        return None
-    expected = read_json(run / "metrics.json")["fixed"]
     groups = case_selections(run, target.images)
     key = "eval_" + record["id"][:8]
     versions = dataset.info.get("evaluations", {})
@@ -181,9 +177,7 @@ def _evaluation(target, run, record):
     if previous and "views" not in previous:
         base = record["model"].replace("_", "-") + "-" + record["id"][:8]
         legacy = {k: base if k == "all" else f"{base}-{k}" for k in ("all", *RESULT_COLORS)}
-    changed = previous != version or any(
-        not dataset.has_saved_view(name) for name in version["views"].values()
-    )
+    changed = _views_changed(dataset, previous, version)
     if changed:
         _evaluation_views(target, version, legacy, groups)
     if previous != version or key in pending:
@@ -206,9 +200,7 @@ def _comparison(target, run, record, references=None):
         records = dataset.info.get("comparisons", {})
         previous = records.get(uid)
         old_views = _assign_views(dataset, version, previous)
-        changed = previous != version or any(
-            not dataset.has_saved_view(name) for name in version["views"].values()
-        )
+        changed = _views_changed(dataset, previous, version)
         if changed:
             visible = [f for f in fields if dataset.has_sample_field(f)]
             _ordered_views(target, version, old_views, groups, target.visible + visible)
@@ -219,78 +211,28 @@ def _comparison(target, run, record, references=None):
     return None
 
 
-def _reference(mid, item, release, annotation):
-    """Verify a comparison source without registering that historical evaluation."""
-    with TemporaryDirectory(prefix="review-ref-") as temp:
-        path = project_review_run(Path(temp), STORE, mid, item)
-        if not path:
-            raise ValueError(f"Missing comparison input {mid}")
-        record = review_record(path / "run.json")
-        if not find_review_runs(
-            path.parent, record["dataset"], annotation, release["counts"]["val"], release=release,
-        ):
-            raise ValueError(f"Different comparison input {mid}")
-        return evaluation_metadata(path, record, read_json(path / "metrics.json")["fixed"])
-
-
-def _validation_result(run, record, item, ready, targets):
-    """Gate all creation on a supported split, release identity and verified Run."""
-    from validation import validation_target
-
-    if record.get("split") != "val":
-        return False
-    ref = record["dataset"]
-    release = review_release(registration(ref), RUN_INPUTS)
-    if not release or not matches_release(record, ref, release):
-        raise ValueError(f"Unverified validation release: {ref}")
-    name = release["canonical_name"]
-    if Path(name).name != name or name in ("", ".", ".."):
-        raise ValueError(f"Invalid validation release: {name}")
-    raw = ROOT / "raw"
-    annotation = hashlib.sha256((raw / name / "annotations/val.json").read_bytes()).hexdigest()[:12]
-    if annotation != record.get("annotation_sha256"):
-        raise ValueError(f"Different validation annotations for {ref}")
-    references = {}
+def _prepare_catalog(record, run, ready, targets, only, selected):
+    """Resolve an existing full-catalog split. A comparison requires both evaluations."""
     if record["kind"] == "eval":
-        if not find_review_runs(
-            run.parent, ref, annotation, release["counts"]["val"], release=release,
-        ):
+        if selected and selected.isdisjoint({record["mlflow"]["run_id"], record["id"], run.name}):
             return False
-        if not record.get("per_image_sha256") or not (run / "per_image.csv").is_file():
-            raise ValueError(f"No per-image metrics for {record['id']}")
-        build = record.get("metadata_build_hash")
-        if build:
-            path = raw / "metadata" / name / "build.json"
-            if hashlib.sha256(path.read_bytes()).hexdigest()[:12] != build:
-                raise ValueError(f"Different evaluation metadata for {ref}")
-        for filename in ("predictions.json", "matches.jsonl", "per_image.csv"):
-            with (run / filename).open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()[:12]
-            if digest != record[Path(filename).stem + "_sha256"]:
-                raise ValueError(f"Corrupt review input {filename}")
-    else:
-        item["source_ids"] = [
-            record["source_models"][side]["evaluation_run_id"] for side in ("run_a", "run_b")
-        ]
-        for uid in item["source_ids"]:
-            if uid in ready:
-                continue
-            source = item["deferred"].get(uid)
-            if not source:
-                return None
-            references["eval_" + uid[:8]] = _reference(*source, release, annotation)
-    target = validation_target(release, record, targets, item["experiment_name"])
-    if record["kind"] == "eval":
-        result = _evaluation(target, run, record)
-    else:
-        result = _comparison(target, run, record, references)
-    if result is None:
+    elif any(record["source_models"][side]["evaluation_run_id"] not in ready
+             for side in ("run_a", "run_b")):
+        return None
+    target = ReviewTarget.for_record(record, targets, only)
+    if target is None:
         return False
-    version, changed = result
-    batch = ReviewFilters(target)
-    batch.include(run, record, version, changed)
-    published = batch.publish()
-    return target, version, changed or published
+    if "verified_records" not in target.release:
+        target.release = review_release(target.release, RUN_INPUTS, target.split)
+    fixed = None
+    if record["kind"] == "eval":
+        fixed = review_metrics(
+            run, record, record["dataset"], target.annotation_hash, len(target.images),
+            release=target.release, split=target.split,
+        )
+        if fixed is None:
+            return False
+    return target, fixed, {}
 
 
 def import_results(dataset=None, release=None, *, known=None, refresh=None, validation=None):
@@ -305,39 +247,42 @@ def import_results(dataset=None, release=None, *, known=None, refresh=None, vali
     if release and dataset is not None:
         check_registration(dataset, release)
 
+    if validation is not None:
+        # The manual registration helpers are mounted only in the val overlay.
+        from validation import prepare_validation
+
     def apply(run, item, ready):
         record = review_record(run / "run.json")
         mid = record["mlflow"]["run_id"]
         kind = record["kind"]
         if validation is not None:
-            result = _validation_result(run, record, item, ready, targets)
-            if not result:
-                return result
-            target, version, changed = result
+            prepared = prepare_validation(
+                run, record, item, ready, targets, inputs=RUN_INPUTS, store=STORE,
+            )
+        else:
+            prepared = _prepare_catalog(record, run, ready, targets, only, selected)
+        if not prepared:
+            return prepared  # None waits for a dependency, False excludes this Run.
+        target, fixed, references = prepared
+        if kind == "eval":
+            result = _evaluation(target, run, record, fixed)
+        else:
+            result = _comparison(target, run, record, references)
+        if result is None:
+            logger.info("MLflow · skipped %s: %s", kind, mid)
+            return False
+        version, changed = result
+        # Val publishes immediately. Full-catalog mode batches all Runs for a split.
+        batch = filters.get(target)
+        if batch is None:
+            batch = ReviewFilters(target)
+        batch.include(run, record, version, changed, fixed)
+        if validation is None:
+            filters[target] = batch
+        else:
+            changed = batch.publish() or changed
             if changed or mid not in validation.registered:
                 validation.dirty = True
-        else:
-            if (kind == "eval" and selected
-                    and not selected.intersection({mid, record["id"], run.name})):
-                return False
-            if kind == "compare" and any(
-                record["source_models"][side]["evaluation_run_id"] not in ready
-                for side in ("run_a", "run_b")
-            ):
-                return None
-            target = ReviewTarget.for_record(record, targets, only)
-            if target is None:
-                return False
-            if "verified_records" not in target.release:
-                target.release = review_release(target.release, RUN_INPUTS, target.split)
-            result = (_evaluation if kind == "eval" else _comparison)(target, run, record)
-            if result is None:
-                logger.info("MLflow · skipped %s: %s", kind, mid)
-                return False
-            version, changed = result
-            if target not in filters:
-                filters[target] = ReviewFilters(target)
-            filters[target].include(run, record, version, changed)
         linked = _link_views(target.dataset, version, item, uri)
         if changed or linked:
             logger.info("MLflow · %s %s · %d views · %s", target.dataset.name, kind,
@@ -354,6 +299,11 @@ def import_results(dataset=None, release=None, *, known=None, refresh=None, vali
                     on_status=review_links.sync_status, registered=validation.registered)
         return
     synchronize(uri, STORE, known, apply, revision=revision)
+    _publish_batches(filters, known, refresh)
+
+
+def _publish_batches(filters, known, refresh):
+    """Publish the full catalog once per split, retrying only the affected Runs."""
     for target, batch in filters.items():
         try:
             if batch.publish():
@@ -361,7 +311,6 @@ def import_results(dataset=None, release=None, *, known=None, refresh=None, vali
                 if refresh:
                     refresh()
         except (OSError, KeyError, TypeError, ValueError, RuntimeError):
-            # Retry the failed batch without polling the entire split every 15 seconds.
             for mid in batch.run_ids():
                 if mid in known:
                     known[mid] = (known[mid][0], None, time.monotonic() + 60)
@@ -402,20 +351,7 @@ def watch_results(session, *, validation=False):
 
 
 def _load_result_labels(run_dir, record, images, annotations, sample_ids):
-    """Builds TP/FP/FN detections for each validation sample.
-
-    Args:
-        run_dir: the run directory
-        record: the run record
-        images: a dict mapping image IDs to COCO image dicts
-        annotations: a dict mapping image IDs to dicts of annotation ID to
-            bbox
-        sample_ids: a dict mapping image IDs to sample IDs
-
-    Returns:
-        a dict mapping result types to dicts of sample ID to
-        :class:`fiftyone.core.labels.Detections`
-    """
+    """Build TP/FP/FN detections keyed by sample ID."""
     labels = {key: {} for key in RESULT_COLORS}
     for image_id, boxes in review_rows(run_dir, record, images, annotations):
         image = images[image_id]

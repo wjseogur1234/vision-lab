@@ -1,16 +1,6 @@
-r"""One-time import of validation_rows.py output into the running manual FiftyOne App.
+"""Import validation_rows.py output once, or list manual datasets with --catalog.
 
-From the repository root, with the manual Compose overlay active:
-
-    set -o pipefail
-    docker compose run --rm --no-deps -T lab python scripts/review/validation_rows.py | \
-        docker compose exec -T fiftyone python -c "$(cat scripts/review/import_validation.py)" | \
-        docker compose run --rm --no-deps -T lab python -m data.catalog --fiftyone-val
-
-To refresh the catalog without importing, run the last two commands with --catalog
-immediately after the quoted python -c argument.
-
-No catalog watcher, review plugin or evaluation worker is involved.
+Run the manual Compose commands in README.md (검증본만 수동으로 연결).
 """
 
 import json
@@ -83,8 +73,8 @@ def _check(dataset, counts):
         raise ValueError(f"Validation counts differ for {dataset.name}")
 
 
-def validation_index(fo, *, automatic=False):
-    """Only report persistent validation datasets with registered inputs."""
+def validation_index(fo, *, automatic=False, registered=None):
+    """Collect saved views and their MLflow IDs together in automatic mode."""
     entries = {}
     for name in fo.list_datasets() if automatic else DATASETS:
         if not fo.dataset_exists(name):
@@ -100,12 +90,16 @@ def validation_index(fo, *, automatic=False):
             "images": len(dataset), "objects": dataset.count("ground_truth.detections"),
         }
         if automatic:
-            entries[info["uid"]]["views"] = {
-                version["run_id"]: next(iter(version["views"].values()))
-                for group in ("evaluations", "comparisons")
-                for version in info.get(group, {}).values() if version.get("views")
-                and version["run_id"] in info.get("review_filters", {})
-            }
+            views = {}
+            filters = info.get("review_filters", {})
+            for group in ("evaluations", "comparisons"):
+                for version in info.get(group, {}).values():
+                    if not version.get("views") or version["run_id"] not in filters:
+                        continue
+                    views[version["run_id"]] = next(iter(version["views"].values()))
+                    if registered is not None and version.get("mlflow_run_id"):
+                        registered.add(version["mlflow_run_id"])
+            entries[info["uid"]]["views"] = views
     return entries
 
 
