@@ -6,6 +6,7 @@ from urllib.parse import unquote, urlsplit
 PROCESSED = Path("data/processed")
 SCOPES = ("full", "smoke")
 FOLDERS = ("raw", "smoke")
+SPLITS = ("train", "val", "test")
 
 
 def profile_for(scope):

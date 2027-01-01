@@ -9,10 +9,10 @@ from pathlib import Path
 from PIL import Image
 
 from data.dataset_input import read_dataset_metadata, resolve_image_root
+from utils.dataset_paths import SPLITS
 from utils.file_io import sha256_file
 
 SCHEME = "vision-lab-v1"
-SPLITS = ("train", "val", "test")
 
 
 def digest(rows) -> str:
