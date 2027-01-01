@@ -19,30 +19,20 @@ AI Hub 101(시내도로)과 110(어린이 보호구역)의 사람 상자를 `per
 ## 실험 흐름과 디렉토리 구조
 
 ```mermaid
-flowchart TB
-    G["Git · 코드와 설정"] --> L["Docker Compose · lab"]
-    D["DVC · 데이터셋과 선택한 가중치"] --> L
-    L --> T["학습"]
-    T -->|체크포인트| E["평가"]
+flowchart LR
+    D["가공본"] --> T["학습"]
+    T -->|가중치| E["평가"]
     T --> I["단독 추론"]
-    I -->|예측 재사용 시| E
-    E -->|평가 A와 B| C["비교 · B − A"]
-    T & I & E & C --> M["MLflow · 실행 기록과 게시한 파일"]
-    M --> U["MLflow UI · 지표와 연관 실행"]
-    M -->|새 val 실행| R["등록 UID · 분할 · 파일 확인"]
-    M -->|과거 실행| S["선택 대기"]
-    S -->|fiftyone.review=true| R
-    D -->|val 이미지 · 정답 · 메타데이터| F["FiftyOne · 데이터셋 UID별 검증본"]
-    R -->|평가| P["모델별 예측과 오류 필터"]
-    R -->|비교| V["개선 · 악화 사례"]
-    P & V --> F
-    F -->|Saved View 링크와 상태| U
+    I -->|예측 재사용| E
+    E -->|평가 A와 B| C["비교"]
+    T & I & E & C --> M["MLflow"]
+    M -->|게시한 val 평가와 비교| F["FiftyOne"]
+    F -->|검수 링크| M
 ```
 
-[MLflow](http://127.0.0.1:5000)에서 학습·평가·비교 이력을 찾는다.
-[FiftyOne](http://127.0.0.1:5151)에서 [새 val 실행과 선택한 과거 실행](#val-평가와-비교-자동-연결)을 확인한다.
-[저장 구조와 검수 흐름](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)에서 실행별 원본과 작업 링크를 구분할 수 있다.
-학습, 평가, 비교는 각각 실행한다. 자동 연결은 MLflow에 게시한 평가와 비교를 대상으로 한다.
+학습, 독립 평가와 비교는 각각 실행한다.
+[MLflow](http://127.0.0.1:5000)에서 실행 이력을 찾는다.
+[FiftyOne](http://127.0.0.1:5151)은 [새 val 실행과 선택한 과거 실행](#val-평가와-비교-자동-연결)을 검수할 때 쓴다.
 
 ```text
 vision-lab/
@@ -109,19 +99,7 @@ vision-lab/
    git config --local core.hooksPath .githooks
    ```
 
-[환경 예시](.env.example)에는 주석과 빈 변수만 둔다.
-실제 값은 프로젝트 루트의 `.env` 한 곳에 적는다.
-
-| 구분 | 설정 내용 |
-|---|---|
-| Docker 실행과 호스트 경로 | `COMPOSE_FILE`, 빌드 사용자, [마운트 경로](#docker-호스트-경로) |
-| 앱 주소와 실험 추적 | `FIFTYONE_PUBLIC_URL`, `MLFLOW_PUBLIC_URL`, `MLFLOW_TRACKING_URI` |
-| FiftyOne 검수 | 기본 검수 경로, 동기화 옵션, [수동 검증본 이름](#검증본만-수동으로-연결) |
-| 이관 검증 | [격리 사본과 브라우저 설정](src/migrations/README.md#복제-실행) |
-
-프로젝트 루트에서 `docker compose`를 실행하면 `.env`의 `COMPOSE_FILE`로 YAML을 찾는다.
-컨테이너 안의 프로젝트 루트는 `/app`이다.
-셸에 지정한 값이 파일보다 우선한다. 필수 변수가 비면 실행을 중단한다.
+Compose는 셸에 지정한 값을 우선한다. 컨테이너의 프로젝트 루트는 `/app`이다.
 
 [Compose](docker/compose.yaml)는 루트 `.env`의 `UID`와 `GID`를 두 이미지에 전달한다.
 [lab](docker/Dockerfile)의 실행 계정과 [FiftyOne](docker/Dockerfile.fiftyone)의 실행 계정 및 새 `/state` 폴더에 적용한다.
@@ -129,20 +107,9 @@ vision-lab/
 ID 변경 후에는 `docker compose build lab fiftyone`으로 다시 빌드한다.
 기존 검수 볼륨의 소유권은 바뀌지 않으므로 재시작 전에 새 계정의 쓰기 권한을 확인한다.
 
-[Compose](docker/compose.yaml)가 서비스별 `environment`에 선언한 값만 컨테이너로 전달한다.
-`src/`와 작업 YAML은 실행 환경에서 값을 읽는다. `configs/`에는 별도 환경 파일을 두지 않는다.
-
-- 브라우저 주소는 [실험·검수 링크](src/tracking/review_links.py)와 [카탈로그](src/utils/dataset_catalog.py)에 쓴다.
-- `MLFLOW_TRACKING_URI`는 학습·추론·평가·비교·내보내기와 자동 검수의 API 접속 주소다.
-  Hydra가 `${oc.env:MLFLOW_TRACKING_URI}`을 실행 시점에 해석한다.
-  브라우저 접속 주소만 바꿀 때는 내부 주소를 유지한다.
-  격리 검증은 복제 서버에만 연결한다.
-
-아래 명령은 학습을 시작하지 않고 적용할 설정을 출력한다.
-
-```bash
-docker compose run --rm --no-deps lab python scripts/train/run_training.py --cfg job --resolve
-```
+[Compose](docker/compose.yaml)는 서비스별 `environment`에 선언한 값만 전달한다.
+Hydra는 `MLFLOW_TRACKING_URI`를 API 접속에 쓴다.
+브라우저 주소만 바꿀 때는 내부 주소를 유지한다.
 
 ### Docker 호스트 경로
 
@@ -247,7 +214,6 @@ docker compose run --rm lab python -m data.catalog
 실험 목록은 `outputs/workspace/detect/experiments.csv`를 읽는다.
 다른 장비에서 실험을 복원했거나 MLflow에서 직접 변경한 경우 [실험 색인](#데이터셋별-평가-색인)을 갱신한다.
 
-
 | 용도 | 위치 | 선택 방법 |
 |---|---|---|
 | 학습·평가·추론 | `data/processed/raw/<이름>/` | 기본값 `dataset_scope=raw` |
@@ -265,19 +231,8 @@ docker compose run --rm lab python -m data.catalog
 실제 스모크 학습에는 [새 표본](#원본에서-새로-만들기)의 이름을 지정한다.
 COCO 생성과 분할 통합, 크기 변환은 이름에 독립된 `mini` 토큰이 있는 표본을 기본적으로 smoke에 둔다.
 분할 통합과 크기 변환은 `--scope smoke`로도 지정할 수 있다. 110 공유 프레임은 raw에서 읽는다.
-2026-12-30에 기존 Run의 가공 경로와 관련 파일 해시도 갱신했다. Run ID와 지표 값은 유지했다.
-MLflow의 Dataset Source는 실제 폴더를 가리킨다. `dataset.previous_path`는 새 루트 아래 이전 이름을 가리킨다.
-[이전 경로 해석](src/utils/dataset_paths.py)은 학습 데이터 출처와 평가 입력을 읽을 때 적용한다.
-가공 데이터의 이전 이름은 `raw/` 안에 상대 링크로 유지한다. 이전 `full/` 폴더는 만들지 않는다.
-새 폴더와 기존 링크는 같은 데이터를 가리킨다.
-기존 경로로 파일을 수정하면 새 폴더에도 반영되므로 읽기 전용으로 사용한다.
-101의 `person`과 `person-2split`은 각각 `aihub101-person-s3-location-v1`과
-`aihub101-person-s2-location-v1`에 연결된다. 이전 FiftyOne 등록 ID는 별도로 유지한다.
-혼합 학습본은 `data/processed/raw/detect-person-all-640`에서 읽는다.
-기존 학습 5건의 MLflow 입력도 이 폴더를 가리킨다.
-외부 도구에서는 실행 조회 결과의 `current_path`를 사용한다.
-데이터셋 내부의 `images/` 링크와 복원 절차는
-[DVC 규격](docs/wiki/specs/data/dvc-tracking.md#2분할-v2)을 따른다.
+이전 이름은 `raw/` 안의 상대 링크다. 링크를 수정하면 같은 원본에 반영되므로 읽기 전용으로 쓴다.
+공유 이미지 경로는 [DVC 복원 절차](docs/wiki/specs/data/dvc-tracking.md#2분할-v2)에서 확인한다.
 
 ### 데이터셋과 과거 실행 찾기
 
@@ -300,12 +255,8 @@ docker compose run --rm lab python scripts/eval/find_dataset_runs.py detect-pers
 `current_path`는 `data/processed/raw/detect-person-all-640`이다.
 `status=conflict`인 행은 `reason`을 확인한다. 새 키로 자동 연결하지 않는다.
 
-이력은 [실행 입력 색인](data/registry/run-inputs.csv)과 원본 Run으로 확인한다.
-실행의 `dataset_hash`와 `split_hash`는 기존 의미를 유지한다.
-전체 구성은 `dataset_digest`, 실제 분할은 `split_digest`로 대조한다.
-평가용 `input_digest`는 실제 표본, COCO ID와 클래스 매핑을 포함한다.
-검증하지 못한 입력과 분할 간 중복은 신규 릴리스 자동 연결에서 제외한다.
-명명 규칙은 [ADR-0013](docs/wiki/specs/adr/adr-0013-dataset-release-identity.md)을 따른다.
+이력은 [실행 입력 색인](data/registry/run-inputs.csv)에서 확인한다.
+입력과 분할을 구분하는 기준은 [데이터셋 식별 규격](docs/wiki/specs/data/dataset-identity.md)을 따른다.
 
 준비한 자료에 맞는 절차를 하나 고른다.
 
@@ -588,24 +539,8 @@ MLflow를 쓰지 않을 때는 `tracking.kind=none`을 지정한다.
 
 ### 실험 파일 저장과 복원
 
-기본 Compose에서는 MLflow가 게시한 실험 기록을 원본으로 쓴다.
-[파일 목록과 해시](src/tracking/run_archive.py)를 확인한 뒤 작업 파일을 상대 링크로 바꾼다.
-학습을 재개하면 쓰기 전에 링크를 독립 파일로 바꾼다.
-
-```text
-outputs/
-├── mlflow/
-│   ├── mlflow.db
-│   └── artifacts/<experiment_id>/<mlflow_run_id>/artifacts/
-├── workspace/detect/<timestamp>/    # 실행 중 파일, 게시 후 링크, 가중치
-├── fiftyone/
-│   ├── audit/                       # train 검수표와 val 검사 결과
-│   ├── val/                         # history.json과 validation.json
-│   ├── manual/                      # 수동 검수의 validation.json
-│   ├── notes/                       # 직접 만든 평가별 검토 기록
-│   └── exports/                     # 선택적 내보내기
-└── reports/                         # 색인과 분석 자료
-```
+기본 Compose에서는 MLflow에 게시한 파일을 작업 폴더에서 상대 링크로 연다.
+[디렉토리 구조](docs/wiki/specs/tracking/experiment-classification-log-design.md#디스크에서-원본과-링크-찾기)에서 원본과 링크를 확인한다.
 
 이전 설치에서는 실행을 멈춘 뒤 아래 명령을 순서대로 실행한다.
 동기화할 때 이전 경로와 일치하는 MLflow 태그만 새 경로로 바꾼다.
@@ -633,35 +568,15 @@ val 모드에서는 [과거 실행 목록](docs/wiki/specs/tracking/ssot-spec.md
 
 ### MLflow에서 실행 찾기
 
-```bash
-docker compose up -d mlflow
-docker compose run --rm lab python scripts/tracking/sync_mlflow.py
-```
+`docker compose up -d --wait mlflow`로 서버를 시작한 뒤 [MLflow](http://127.0.0.1:5000)에서 실험과 Run을 연다.
+비교만 찾으려면 `tags.kind = 'compare'`로 거른다.
 
-두 번째 명령은 변경 예정 건수와 **전체 실행** 주소를 출력한다.
-새 실행이 끝나면 터미널에도 해당 Run과 전체 목록의 주소가 나온다.
+1. 실행 중에는 **Metrics**, 종료 후에는 **Overview → Description → 실행 로그**를 확인한다.
+2. **입력 (A)**와 **입력 (B)**로 두 평가를 연다. 평가의 **입력**은 원본 학습을 연다.
+3. **후속**으로 다음 실행을 찾는다. 설명이 접혀 있으면 **Show more**를 누른다.
 
-1. **전체 실행**에서 Run을 연다. `tags.kind = 'compare'`로 비교만 찾을 수 있다.
-2. **Overview → Description**에서 **실행 로그**나 **결과물**을 연다.
-   로그는 실행 종료 후에 올라간다. 진행 중인 학습은 **Metrics**에서 확인한다.
-3. 설명이 접혀 있으면 **Show more**를 누른다.
-   비교의 **입력 (A)**와 **입력 (B)**에서 각 평가로 이동한다.
-   평가의 **입력**에서 원본 학습을 찾는다. 반대 방향은 **후속**을 따른다.
-   기존 예측으로 평가했다면 **입력 (예측)**도 표시된다.
-
-기존 Run에 빠진 파일과 링크는 다음 명령으로 보완한다.
-대상은 로컬 실행 UUID와 MLflow Run ID를 대조할 수 있는 실행이다.
-
-```bash
-docker compose run --rm lab python scripts/tracking/sync_mlflow.py --apply
-```
-
-단독 추론도 기본으로 MLflow에 기록한다.
-로컬 전용으로 실행하려면 학습은 `tracking=none`, 추론·평가·비교는 `tracking.kind=none`을 쓴다.
-`tracking.log_artifacts=false`면 파일을 올리지 않는다.
-평가의 `predictions.json`과 `matches.jsonl`은 기본으로 게시한다. `tracking.log_predictions=false`로 제외하면 FiftyOne에서 가져올 수 없다.
-기존 평가에 추가하려면 위 명령에 `--include-raw`를 붙인다.
-[기록 범위와 재동기화](docs/wiki/specs/tracking/mlflow-tracking-spec.md#실행-로그와-연관-실행)를 참고한다.
+기존 Run의 링크나 파일이 빠졌다면 [동기화 명령](docs/wiki/specs/tracking/mlflow-tracking-spec.md#기존-run-보완)으로 먼저 변경 건수를 확인한다.
+예측을 게시하지 않은 평가는 동기화 명령에 `--include-raw --apply`를 추가한다.
 
 ### MLflow 실험 그룹
 
@@ -675,107 +590,40 @@ docker compose run --rm lab python scripts/tracking/sync_mlflow.py --apply
 | 혼합 filtered 2분할 v1 | — | [eval_mix-f1](http://127.0.0.1:5000/#/experiments/10) | [compare_mix-f1](http://127.0.0.1:5000/#/experiments/11) |
 | AI Hub 110 filtered 2분할 v1 | — | [eval_110-f1](http://127.0.0.1:5000/#/experiments/12) | [compare_110-f1](http://127.0.0.1:5000/#/experiments/13) |
 
-`eval_110-f1`에서 RF-DETR-S의 50·100에폭 평가를 찾는다.
-`compare_110-f1`에서 두 평가의 변화량을 확인한다.
-Run Name의 첫 공백 앞은 `outputs/workspace/detect/`의 시각 폴더명이다.
-실험 태그 `dataset.name`에서 데이터셋 전체 이름을 확인한다.
-연구 목적은 Run 태그 `experiment.objective`에서 찾는다.
-모델이나 임계값이 달라도 같은 그룹에 들어간다. 비교 전에 평가 조건을 대조한다.
-
-[자동 명명 규칙과 이전 설치의 이관 절차](docs/wiki/specs/tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)
+[RF-DETR-S 50·100에폭 예시](docs/wiki/specs/tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교)에서 평가와 비교 Run을 연다.
+모델과 임계값이 달라도 같은 그룹에 들어갈 수 있다. 비교 전 평가 조건을 대조한다.
 
 ### 실행 폴더와 로그
 
-[실행별 위치](outputs/reports/index.md#실행별-위치)에서 실행 시각 또는 모델명을 검색한다.
-`종류` 열로 학습·추론·평가·비교를 구분한다.
+[실행별 위치](outputs/reports/index.md#실행별-위치)에서 모델명 또는 시각을 검색한다.
 
-| 찾을 내용 | 같은 행에서 확인할 곳 |
+| 열 | 확인할 내용 |
 |---|---|
-| 실행 폴더와 설정 | 시각을 눌러 `run.json`을 연다. 같은 폴더에서 `log.txt`와 `.hydra/`를 찾는다 |
-| MLflow 지표와 결과물 | 링크가 있는 모델명을 누른다. 비교는 A와 B 순서로 표시한다 |
-| 수동 검수 | [가공본과 실험 대응표](data/processed/catalog/README.md)에서 같은 이름의 평가 실험과 FiftyOne 검증본을 연다 |
-| 자동 검수 | MLflow의 **Overview → Description → FiftyOne**에서 판정을 누른다. [Saved Views](http://127.0.0.1:5151)에서는 `FiftyOne 검색어`로 찾는다 |
+| 시각 | `run.json`을 연다. 같은 폴더에 `log.txt`, `.hydra/`와 [유형별 결과 파일](docs/wiki/specs/tracking/experiment-classification-log-design.md#71-로그-계층-구조)이 있다 |
+| 모델명 | 링크가 있으면 MLflow Run을 연다 |
+| FiftyOne 검색어 | 색인 생성 당시의 검색어다. 현재 저장 뷰는 MLflow의 **Description → FiftyOne**에서 연다 |
 
-val 자동 검수에서는 연결을 마친 실행의 검색어를 [카탈로그](data/processed/catalog/README.md)에서 확인한다.
-실행 색인의 검색어는 색인을 생성한 시점의 상태다.
-게시 전이거나 서버를 조회하지 못한 실행에는 웹 링크가 없다.
-[색인 재생성](#데이터셋별-평가-색인)으로 다시 조회할 수 있다.
-
-게시 후 작업 폴더의 `artifacts/figures/`와 `artifacts/curves/`에서
-MLflow의 `figures/`와 `curves/` 원본을 링크로 연다.
-학습 가중치는 실행의 `weights/`에 남는다. MLflow에는 기본적으로 가중치를 업로드하지 않는다.
-[MLflow에서 확인할 수 있는 항목](docs/wiki/specs/tracking/mlflow-tracking-spec.md#53-artifacts)과
-[전체 최고점 복원](docs/wiki/specs/data/dvc-tracking.md#12-100에폭-최고점-복원)을 참고한다.
-
-[outputs·MLflow·FiftyOne에서 같은 실행 찾기](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) · [재평가 전 저장 현황](docs/wiki/records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)
-
-기본 평가는 [혼합 검증본](http://127.0.0.1:5151/datasets/eval_mix-f1)을 사용한다.
-110 전용 평가는 [110 검증본](http://127.0.0.1:5151/datasets/eval_110-f1)에서 확인한다.
-평가 결과는 각 데이터셋의 **Saved Views**에 들어간다.
-
-모든 실행을 `outputs/workspace/<task>/YYYY-MM-DD-HH-MM-SS-ffffff/`에 둔다.
-`Asia/Seoul`의 시작 시각을 사용하고, 같은 경로가 있으면 다음 마이크로초를 확보한다.
-과거 기록에는 초까지만 있어 `000000`을 붙이고 `time_precision=seconds`로 표시했다.
-기본 실험명은 `<작업>_<데이터셋 약칭>`이다. `experiment_name`으로 직접 지정할 수 있다.
-이전 실험명은 `run.json`에서 확인한다. MLflow에서 같은 실행을 찾을 때는 `mlflow.run_id`를 사용한다.
-
-| 실행 종류 | 저장 내용 |
-|---|---|
-| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `weights/`에 둔다. |
-| `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
-| `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
-| `compare` | 두 평가를 참조한다. `metrics.json`은 전체 지표, `comparison.csv`는 이미지별 변화를 담는다. |
-| `smoke` | 검증용 학습 실행으로 분류한다. MLflow에 등록하지 않는다. |
-
-설정은 `.hydra/`, 상태·출처는 `run.json`, 실행 로그는 `log.txt`에서 읽는다.
-`kind`는 실행의 목적이고 `splits`는 실제 데이터 분할이다. 학습 중 검증을 위한 별도 실행은 없다.
-학습 재개는 원래 실행과 ID를 유지한다. 실행 목록 `experiments.csv`는 자동 갱신하고
-`EXPERIMENTS.md`는 연구자가 직접 편집한다.
-
-[실행 목록](outputs/workspace/detect/experiments.csv) · [실험 기록](outputs/workspace/detect/EXPERIMENTS.md) · [평가 보고서](docs/wiki/records/experiments/baseline-evaluation-report.md)
-
-예를 들어 YOLOX-S의 [실행 정보](outputs/workspace/detect/2026-12-08-15-11-23-000000/run.json)에서
-학습 데이터 버전과 재개 이력을 확인할 수 있다.
+연결을 마친 검증본은 [가공본 카탈로그](data/processed/catalog/README.md)에서 확인한다.
+서버를 조회할 수 없으면 색인에 웹 링크가 없다.
 
 ### 학습에서 평가와 비교까지 추적하기
 
-[통합 실험 색인](outputs/reports/lineage.md)에서 학습 모델과 시작 시각을 찾는다.
-학습 아래 표에서 가중치와 평가 데이터 분할을 확인하고 비교 열의 A 또는 B를 누르면
-두 평가와 비교 결과를 함께 볼 수 있다. 시각 링크는 해당 실행의 `run.json`을 연다.
-비교 번호는 색인 안에서만 사용한다. 실행을 인용할 때는 UUID를 사용한다.
-
-평가의 `source_run_id`와 비교의 `eval_a`, `eval_b`를 실행 목록의 `run_id`에 연결한다.
-학습을 특정할 수 없는 평가는 사전 학습 가중치와 함께 별도로 표시한다.
-실행을 저장하거나 아래 색인 복원 명령을 실행하면 자동으로 갱신된다.
-수동 메모는 [실험 기록](outputs/workspace/detect/EXPERIMENTS.md)에 남긴다.
+[통합 실험 색인](outputs/reports/lineage.md)에서 학습 모델과 시각을 찾는다.
+가중치와 평가 분할을 확인한 뒤 비교 열의 A 또는 B를 누른다.
+비교 번호는 색인 안에서만 쓴다. 인용에는 실행 UUID를 쓴다.
+학습이 확인되지 않는 평가는 사전 학습 가중치와 함께 별도로 표시한다.
+메모는 [수동 실험 기록](outputs/workspace/detect/EXPERIMENTS.md)에 남긴다.
 
 ### 데이터셋별 평가 색인
 
-[전체 색인](outputs/reports/index.md)에서 평가 또는 비교 실행이 있는 데이터셋을 고른다.
-검출 실행의 `run.json`을 저장할 때 `experiments.csv`와 함께 자동 갱신한다.
-원본 실행과 수동 문서 `EXPERIMENTS.md`는 그대로 둔다.
+[보고서](outputs/reports/index.md)에서 데이터셋을 고른다.
+`summary.csv`는 실패를 포함한 이력, `leaderboard.md`는 같은 조건의 AP50 순위다.
+`metadata.md`는 환경별 성능, `comparison.md`는 두 평가의 차이를 보여 준다.
+`cross-dataset/generalization.csv`는 조건별로 최근 유효 평가를 비교한다.
 
-| `outputs/reports/` 아래 경로 | 내용 |
-|---|---|
-| `<dataset>/summary.csv` | 반복 실행과 실패를 포함한 평가 이력, 가중치 해시, 평가 조건, 지연 시간, 실행 경로 |
-| `<dataset>/leaderboard.md` | 데이터 버전, 분할, 정답 및 평가 조건별로 mAP@50이 높은 순서 |
-| `<dataset>/metadata.md` | 출처·시간대·날씨별 AP50과 전체 대비 차이, 정밀도, 재현율, 오검출과 미검출, 검수 사례 링크 |
-| `<dataset>/comparison.md` | 완료된 비교 실행의 AP50, AP50–95, 정밀도와 재현율 변화(%p), 오검출과 미검출 변화(건) |
-| `cross-dataset/generalization.csv` | 같은 모델 ID, 가중치 해시, 분할명과 평가 조건별 AP50, AP50–95 및 실행명 |
-
-CSV에서 AP와 재현율은 0~1 단위다. 데이터셋 간 표에는 버전별로 가장 최근에 완료된
-유효한 평가를 싣는다. 가중치나 평가 조건의 출처가 부족하면 이 표에서 제외한다.
-진행 중이거나 실패·무효 처리된 실행은 순위에서 제외한다.
-`report_status=unavailable`은 지표 파일이 없거나 검증에 실패한 경우다.
-자동 생성 폴더의 `.auto-index`는 유지한다. 이 표시가 없는 기존 비어 있지 않은 데이터셋 폴더는 건너뛴다.
-
-[색인 복원](docs/wiki/specs/tracking/ssot-spec.md#4-색인과-보고서-재생성)은 먼저 MLflow 서버에서 게시 목록을 조회한다.
-프로젝트 루트에서 서버가 준비된 뒤 실행한다. 추론은 다시 실행하지 않는다.
-
-```bash
-docker compose up -d --wait mlflow
-docker compose run --rm lab python scripts/eval/index_runs.py
-```
+실행 기록을 저장하면 색인을 갱신한다.
+다른 장비에서 복원했다면 [MLflow를 시작하고 색인을 재생성](docs/wiki/specs/tracking/ssot-spec.md#4-색인과-보고서-재생성)한다.
+이 작업은 추론을 다시 실행하지 않는다.
 
 ## 두 평가 실행 비교
 
@@ -841,10 +689,8 @@ docker compose up -d --build fiftyone
 docker compose logs --tail=30 fiftyone
 ```
 
-앱 시작 시 MLflow를 조회한다. 이후에는 동기화가 끝날 때마다 기본 15초를 기다린다.
-평가와 비교는 실행을 마치고 MLflow에 결과 파일까지 게시한 뒤에 가져온다.
-새 데이터셋의 첫 등록에는 이미지 크기와 정답을 확인하는 시간이 더 필요하다.
-이후 평가나 비교를 연결할 때 앱을 재시작할 필요가 없다.
+앱 시작 시 조회하고 처리가 끝나면 기본 15초 뒤 다시 조회한다.
+MLflow에 결과 파일까지 게시해야 화면에 반영된다. 앱을 다시 시작할 필요는 없다.
 
 | 원하는 작업 | 확인 방법 |
 |---|---|
@@ -855,18 +701,9 @@ docker compose logs --tail=30 fiftyone
 | 새 비교 확인 | 비교 Run의 **Description → FiftyOne**에서 개선·악화 사례를 연다. 선택하지 않은 과거 모델의 예측은 제외한다 |
 | 연결 상태 확인 | MLflow Run의 [`fiftyone.status`](docs/wiki/specs/tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)를 확인한다. `linked`이면 설명에서 저장 뷰를 연다 |
 
-이 모드는 [검증된 전체 가공본](data/registry/datasets.yaml)의 `val`만 사용한다.
-등록한 `metadata.yaml`이 `image_root: data/raw`를 지정하면 원본 경로를 읽는다.
-그 외에는 가공본의 `images/` 또는 공유 이미지 링크를 따른다.
-기본 판정 조건은 신뢰도 0.25, IoU 0.50이다.
-[평가 파일과 비교 조건](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 확인한다.
-비교를 생성하려면 [비교 작업](#두-평가-실행-비교)을 실행한다.
-
-첫 조회에 성공하면 완료된 평가·비교 ID를 `outputs/fiftyone/val/history.json`에 고정한다.
-복구할 때는 [검수 볼륨과 이 파일](docs/wiki/specs/tracking/ssot-spec.md#val-검수-복구-순서)을 앱 시작 전에 함께 복원한다.
-같은 폴더의 `validation.json`은 등록본과 저장 뷰에서 다시 만드는 목록이다.
-등록 후 선택 태그를 제거해도 이미 가져온 결과는 유지한다.
-전체 가공본 모드의 `REVIEW_RUNS`는 val 모드에 적용하지 않는다.
+[연결 조건](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 통과한 전체 `val`만 가져온다.
+선택 태그를 지워도 이미 등록한 결과는 남는다.
+복구 전에 [검수 볼륨과 history.json](docs/wiki/specs/tracking/ssot-spec.md#val-검수-복구-순서)을 함께 준비한다.
 
 ### 검증본만 수동으로 연결
 
@@ -879,11 +716,8 @@ AIHUB110_VAL_DATASET=aihub110-person-100k-long640-filtered-s2-v1
 ```
 
 [수동 설정](docker/compose.fiftyone-manual.yaml)은 val 모드와 같은 `fiftyone-manual-state`를 사용한다.
-이미 등록한 결과는 남는다. 새 평가와 비교는 동기화하지 않는다.
-수동 모드는 지정한 두 가공본의 이미지만 연결한다.
+두 가공본의 이미지만 연결한다. 기존 결과는 남고 새 실행은 가져오지 않는다.
 다른 검증본의 이미지를 보려면 val 모드로 돌아간다.
-전체 가공본 모드의 볼륨 `fiftyone-state`는 유지한다.
-
 두 가공본의 `images/`를 준비하고 앱을 시작한다.
 
 ```bash
@@ -926,38 +760,20 @@ docker compose run --rm --no-deps -T lab python scripts/review/validation_rows.p
   docker compose run --rm --no-deps -T lab python -m data.catalog --fiftyone-val
 ```
 
-이름은 MLflow의 [기본 평가 실험명](src/tracking/layout.py)을 따른다.
-[eval_mix-f1](http://127.0.0.1:5151/datasets/eval_mix-f1)과
-[eval_110-f1](http://127.0.0.1:5151/datasets/eval_110-f1)에서
-`val` 이미지와 `ground_truth`, 이미지·객체 메타데이터를 확인한다.
-모델 예측과 평가·비교 결과는 가져오지 않는다.
-[카탈로그](data/processed/catalog/README.md)에서 원본 파일과 MLflow 실험을 연다.
-검수 목록만 다시 읽는 명령은 카탈로그 끝에 있다.
+두 검증본에서 `val` 이미지, `ground_truth`와 이미지·객체 메타데이터를 확인한다.
+이름은 MLflow의 평가 실험명과 같다. 최초 등록은 모델 예측이나 평가 결과를 가져오지 않는다.
 
 ### 전체 가공본 자동 검수
 
-아래 절차와 AI Hub 110 검수 화면은 `.env`에서 `COMPOSE_FILE=docker/compose.yaml`을 선택할 때 적용한다.
+`.env`에서 `COMPOSE_FILE=docker/compose.yaml`을 선택하고 [110 검수 서비스](#기존-v2-검수-이력)를 시작한다.
+`data/processed/raw/`의 실제 폴더를 탐색한다. 한 차례 등록 후 5분 뒤에 다시 찾는다.
 
-아래 110 검수 서비스를 시작하면 같은 앱이 `data/processed/raw`만
-탐색한다. 각 폴더의 `metadata.yaml`,
-`manifest.csv`, COCO `annotations/{train,val,test}.json`을 읽는다.
-이미지는 복사하지 않는다. 원본 해상도는 축소 전 데이터셋을 선택해 확인한다.
+1. [앱](http://127.0.0.1:5151)에서 폴더 이름을 고른다. 이전 101 검수 이력에는 `-history-person`이 붙는다.
+2. **Saved Views**에서 분할을 고른다. `camera`, `weather`, `num_persons`로 거른다.
+3. `reviewed` 태그를 붙이면 `review-unreviewed`에서 빠진다.
+   `review-needs-fix`는 `needs_fix`, `eda-background`는 사람이 없는 이미지다.
 
-1. 원격 접속 시 5151 포트를 전달하고 [앱](http://localhost:5151)을 연다.
-2. 메뉴에서 실제 폴더 이름을 고른다. 이전 주소는 새 이름으로 바꾼다.
-   101의 별도 검수 이력은 폴더 이름 뒤에 `-history-person`이 붙는다.
-   [등록 목록](data/registry/datasets.yaml)의 `previous_name`과 `registration_id`로 대조한다.
-   처음에는 등록에 시간이 걸린다. 새로고침하거나 `docker compose logs -f fiftyone`에서
-   `Catalog ready`와 `Catalog skipped`를 확인한다.
-3. Saved Views에서 분할을 선택하고 사이드바에서 `camera`, `weather`,
-   `num_persons` 등을 필터링한다. `ground_truth`로 사람 상자를 확인한다.
-4. 검수한 이미지에 샘플 태그 `reviewed`를 붙이면 `review-unreviewed` 보기에서 제외된다.
-   태그는 데이터셋별로 저장된다. 검수는 `review-`, 탐색은 `eda-`로 검색한다.
-   `review-needs-fix`는 `needs_fix` 태그를, `eda-background`는 사람이 없는 이미지를 보여준다.
-   110 전용 640 v2와 v3는 각 버전의 검수 서비스를 처음 실행할 때 등록된다.
-
-한 차례 등록을 마치면 5분 뒤 다시 탐색한다. 기존 데이터셋과 태그를 보존하므로
-입력을 바꿀 때는 새 버전 폴더로 내보낸다.
+검수 태그는 등록본별로 남는다. 입력이 바뀌면 새 버전 폴더를 사용한다.
 
 이미지 주소는 `/data/processed/raw/<실제 폴더>/images/<파일명>`이다.
 101은 검수 컨테이너에서만 원본을 읽기 전용으로 연결한다.
@@ -1033,56 +849,14 @@ train 70,000장과 val 27,389장을 표시한다.
 
 ### MLflow에서 게시한 지표와 사례 확인
 
-아래의 폴더명 링크와 `REVIEW_RUNS`는 전체 가공본 모드에서 사용한다.
-[val 모드](#val-평가와-비교-자동-연결)에서는 `fiftyone.status=linked`인 Run의 설명에서 화면을 연다.
+전체 가공본 모드에서는 `val`과 `test`를 검수한다.
+`REVIEW_DATASET`은 110 학습 라벨 검수본을 지정한다.
+`REVIEW_RUNS`에는 평가의 MLflow Run ID, 로컬 UUID 또는 폴더명을 쉼표로 구분해 넣는다.
+비우면 적격 평가를 모두 가져온다. 비교에는 양쪽 평가가 필요하다.
 
-기존 설치는 프로젝트 루트에서 `docker compose up -d fiftyone`으로 변경된 설정을 한 번 적용한다.
-이미 열려 있던 브라우저 탭은 새로고침한다.
-이후 FiftyOne은 완료된 평가와 비교의 게시 파일을 확인해 가져온다.
-학습 중 검증은 독립 평가 Run을 만들지 않는다. [별도 평가](configs/eval/evaluate.yaml)를 실행한다.
-
-1. MLflow Run의 **Overview → Description → FiftyOne**에서 판정이나 사례를 누른다.
-   FiftyOne에서 직접 찾을 때는 평가한 데이터셋을 열고 **Saved Views**에 모델과 체크포인트를 입력한다.
-2. 이미지 목록과 확대 화면 상단에서 **mAP · F1**을 누른다.
-   전체 분할의 mAP 50–95, AP50, F1, Precision, Recall과 TP·FP·FN 상자 수가 보인다.
-   비교 뷰는 각 지표의 차이(B − A)를 표시한다. 화면의 이미지 필터는 이 값을 바꾸지 않는다.
-3. **검수 사례**에서 다른 판정이나 사례 유형으로 이동한다.
-   [110 미검출 다수](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch100-fn-heavy)와
-   [혼합 배경 오검출](http://127.0.0.1:5151/datasets/multisource-person-long640-filtered-s2-v1?view=rfdetr-s-epoch100-negative-fp)은 같은 100에폭 체크포인트의 서로 다른 평가다.
-4. **MLflow ↗**를 누르면 해당 평가 또는 비교 Run이 새 탭에서 열린다.
-   창이 좁으면 **⌄ (More items)**에 들어간다. 일반 검수 뷰에서는 버튼이 비활성화된다.
-
-기본 조회 간격은 15초다. `.env`의 `REVIEW_SYNC_SECONDS`로 바꾼다.
-대용량 예측을 처음 가져올 때는 별도의 처리 시간이 걸린다.
-진행 상황은 `docker compose logs -f fiftyone`에서 Run ID로 확인한다.
-데이터셋 폴더를 찾는 5분 주기와 평가를 가져오는 주기는 별개다.
-
-- [등록된 데이터셋](data/registry/datasets.yaml)의 전체 `val` 또는 `test` 분할을 대조한다.
-  릴리스, 정답 해시, 이미지 수와 경로가 맞아야 한다. 고정 판정은 conf 0.25, IoU 0.50을 사용한다.
-- `REVIEW_DATASET`은 110 학습 검수본을 선택한다. 다른 데이터셋의 평가도 연결된다.
-  `REVIEW_RUNS`는 가져올 평가의 MLflow Run ID, UUID 또는 실행 폴더명을 쉼표로 구분한다.
-  비우면 조건에 맞는 평가를 모두 가져온다. 비교에는 양쪽 평가가 필요하다.
-- `outputs/mlflow/artifacts`를 읽기 전용으로 연결한다.
-  `predictions.json`, `matches.jsonl`, `metrics.json`이 필요하다.
-  `pred_<UUID 앞 8자>`에는 TP·FP, `eval_<UUID 앞 8자>_fn`에는 놓친 정답이 들어간다.
-- [모델별 라벨과 오류 필터](docs/wiki/specs/evaluation/qualitative-evaluation.md#모델별-라벨과-오류-필터)에서
-  모델·체크포인트별 예측과 미검출을 구분한다. 전체 모델 ID는 **mAP · F1**에서 확인한다.
-  `per_image.csv`의 이미지별 TP·FP·FN 개수와 장면·상자 속성을 함께 필터링한다.
-- [정성 사례](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 `qualitative/cases.csv`의 순서를 따른다.
-  선별을 꺼도 전체·TP·FP·FN 뷰는 생성된다. 비교는 `comparison.csv`에서 순위가 있는 방향만 보여 준다.
-
-| 검색어 | 실제 뷰 예시 |
-|---|---|
-| `rfdetr-s · epoch50` | [전체 평가](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-all) · [오검출](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-fp) · [미검출](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-fn) |
-| `rfdetr-s · epoch50 vs epoch100` | [개선 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-improved) · [악화 사례](http://127.0.0.1:5151/datasets/aihub110-person-100k-long640-filtered-s2-v1?view=rfdetr-s-epoch50-vs-epoch100-degraded) |
-
-이름이 겹치면 새 실행의 뷰에 Run ID 앞 8자를 붙인다.
-[저장 뷰 설명](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 MLflow 원본 주소와 실행 시각을 확인한다.
-이전 시각 기반 북마크는 새 주소로 바꾼다.
-접속 주소를 바꾸려면 루트 `.env`의 `FIFTYONE_PUBLIC_URL`과 `MLFLOW_PUBLIC_URL`을 설정한다.
-`docker compose up -d fiftyone`으로 반영한다.
-
-전체 가공본 모드의 DB는 `fiftyone-state` 볼륨에 유지한다. 별도 내보내기가 필요할 때만 `outputs/fiftyone/exports/`을 사용한다.
+설정을 바꾼 뒤 `docker compose up -d fiftyone`으로 반영한다.
+`docker compose logs -f fiftyone`에서 Run ID로 진행 상황을 확인한다.
+[저장 뷰](docs/wiki/specs/evaluation/qualitative-evaluation.md#저장-뷰와-원본-실행-대조)에서 모델명과 체크포인트로 찾는다.
 
 ## 추론용 모델 내보내기
 
@@ -1171,17 +945,9 @@ Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
 
 ## 코드 배치
 
-- `configs/`에 실행 설정을 둔다.
-- `scripts/`에서 명령 인자와 설정을 읽는다. 로그와 프로세스도 여기서 설정한다.
-- `src/`에 처리 로직을 둔다. 함수는 일반 Python 값을 받는다.
-- [`src/tracking/`](src/tracking/)에서 실행 폴더와 출처, MLflow 기록을 관리한다.
-  [tracking.session](src/tracking/session.py)이 실행 상태와 `log.txt`를 관리한다.
-  MLflow 기록에는 `tracking.train`과 `tracking.eval`을 쓴다. [실행 종료 처리](src/tracking/mlflow_views.py)가 로그와 연관 링크를 추가한다.
-  서버 연결과 모델 등록은 `tracking.common`을 공유한다.
-- `tests/src/`에서 처리 결과를 검사한다. `tests/scripts/`에서 명령과 설정을 검사한다.
-
-여러 모듈이 필요한 작업은 아래 함수로 실행한다.
-다른 실행 파일의 `main()`을 호출하지 않는다.
+`scripts/`는 명령과 설정을 읽고 `src/`는 작업을 수행한다.
+[실험 기록](src/tracking/)은 실행 폴더, 출처와 MLflow 연결을 관리한다.
+다른 스크립트의 `main()`을 호출하지 않고 작업별 함수를 쓴다.
 
 | 작업 | 호출할 함수 |
 |---|---|
@@ -1191,22 +957,12 @@ Git에는 `.dvc` 포인터와 DVC 설정을 기록한다.
 | 평가 결과 비교 | [eval.comparison.compare_runs](src/eval/comparison.py) |
 | 추론용 모델 내보내기 | [workflows.export.run_export](src/workflows/export.py) |
 
-[학습 재개](src/train/resume.py)는 저장된 설정과 체크포인트를 확인한다.
-[가중치 관리](src/train/weights.py)는 이전 경로를 해석하고 기준 가중치를 보존한다.
-
 ### 설정 파일
 
-| 경로 | 내용 |
-|---|---|
-| `configs/common.yaml` | 공통 Hydra와 로그 설정 |
-| [`configs/detection.yaml`](configs/detection.yaml) | 추론과 평가의 공통 모델, 데이터셋, 추론·지연 측정 설정 |
-| `configs/infer/`, `configs/eval/` | 단독 추론, 평가, 비교 설정과 모델 목록 |
-| `configs/prep/` | 전처리 단계별 실행 설정 |
-| `configs/prep/sources/` | 소스별 분할 생성 설정 |
-| `configs/prep/splits/` | 검토한 데이터셋 분할 계획 |
-| `configs/data/` | 학습용 LibreYOLO 데이터셋 YAML |
-| `configs/train/` | 학습, 모델, 실험, 추적 설정 |
-| [`configs/export/export.yaml`](configs/export/export.yaml) | 모델 선택, 파일명, 저장 위치와 출력 검증 |
+[configs/](configs/)에서 작업별 YAML을 찾는다.
+전처리는 `prep/`, 학습 데이터는 `data/`, 학습 옵션은 `train/`에 둔다.
+추론과 평가는 [공통 설정](configs/detection.yaml)에 `infer/` 또는 `eval/`을 적용한다.
+내보내기는 `export/export.yaml`을 사용한다.
 
 ## 커밋 전 검사
 

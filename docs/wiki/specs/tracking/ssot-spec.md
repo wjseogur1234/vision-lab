@@ -1,42 +1,14 @@
 ---
 type: spec
-version: "0.0.0-draft.11"
+version: "0.0.0-draft.12"
 tags: [ssot, experiment-tracking, logging, lineage, reproducibility]
 phase: [1, 2]
 sources:
-  - ../scripts/review/fiftyone/sync.py
-  - ../docker/compose.fiftyone-val.yaml
-  - ../scripts/review/fiftyone/validation.py
-  - ../src/tracking/run_identity.py
   - ../src/tracking/run_archive.py
   - ../src/tracking/run_catalog.py
-  - ../scripts/tracking/migrate_outputs.py
-  - ../src/tracking/mlflow_views.py
-  - ../scripts/tracking/sync_mlflow.py
-  - wiki/specs/adr/adr-0014-task-first-experiments.md
-  - wiki/specs/tracking/mlflow-tracking-spec.md
-  - wiki/specs/training/training-logging-design.md
-  - wiki/specs/data/dataset-identity.md
-  - wiki/specs/data/dvc-tracking.md
-  - wiki/specs/evaluation/evaluation-protocol.md
-  - wiki/specs/evaluation/qualitative-evaluation.md
-  - wiki/specs/evaluation/eval-inference-architecture.md
-  - ../src/train/resume.py
-  - ../src/tracking/session.py
-  - ../src/tracking/train.py
-  - ../src/tracking/rundir.py
-  - ../src/tracking/progress.py
-  - ../src/tracking/run_inputs.py
   - ../src/tracking/run_index.py
-  - ../src/tracking/lineage.py
-  - ../src/tracking/dataset_reports.py
-  - ../src/tracking/eval.py
-  - ../src/eval/pipeline.py
-  - ../src/eval/comparison.py
-  - ../src/eval/review_results.py
   - ../scripts/eval/index_runs.py
-  - ../README.md
-  - ../docker/compose.yaml
+  - ../scripts/review/fiftyone/sync.py
 created: 2026-12-28
 updated: 2027-01-01
 ---
@@ -76,16 +48,8 @@ updated: 2027-01-01
 실험명은 바뀔 수 있다. 같은 실행인지는 ID로 확인한다.
 기본 Compose에서 게시한 실행에 웹 링크를 표시한다.
 서버를 조회할 수 없으면 웹 링크와 검색어를 비운다.
-[val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)는 검증된 `full` 릴리스의 `val`을 대조한다.
-과거 목록의 기준은 `outputs/fiftyone/val/history.json`이다.
-선택과 연결 상태는 [MLflow 태그](mlflow-tracking-spec.md#fiftyone-연결-상태)에서 확인한다.
-전체 가공본 모드는 `test`도 지원한다. 이때 `REVIEW_DATASET`으로 110 검수본을 고른다.
-FiftyOne의 지표는 해당 MLflow Run에서 읽는다.
-검수 사례는 `qualitative/cases.csv`의 이미지 순서로 표시한다.
-완료 상태와 필수 파일 링크를 확인한다.
-평가는 모델 역할과 고정 임계값도 확인한다.
-val 모드에서는 연결한 비교의 검색어를 표시한다. 미선택 과거 평가는 출처만 확인한다.
-실제 등록 여부는 [검수 앱](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 확인한다.
+검색어는 색인을 만든 시점의 값이다.
+현재 연결 여부는 MLflow Run의 [검수 상태](mlflow-tracking-spec.md#fiftyone-연결-상태)로 확인한다.
 
 **실행 간 연결 확인**
 

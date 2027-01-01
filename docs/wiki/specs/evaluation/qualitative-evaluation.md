@@ -1,53 +1,18 @@
 ---
 type: spec
-version: "0.10.0"
+version: "0.10.1"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
-  - ../src/tracking/run_archive.py
-  - ../src/tracking/run_identity.py
   - ../src/eval/qualitative.py
-  - ../docker/compose.fiftyone-val.yaml
-  - ../scripts/review/fiftyone/validation.py
-  - ../scripts/review/validation_rows.py
-  - ../src/tracking/review_links.py
-  - ../scripts/review/fiftyone/plugins/mlflow_run/__init__.py
-  - ../scripts/review/fiftyone/plugins/mlflow_run/index.js
-  - wiki/specs/adr/adr-0015-fiftyone-saved-views.md
-  - wiki/specs/tracking/experiment-classification-log-design.md
-  - ../src/tracking/run_catalog.py
+  - ../src/eval/review_results.py
   - ../scripts/review/fiftyone/results.py
   - ../scripts/review/fiftyone/sidebar.py
-  - ../scripts/review/fiftyone/features.py
-  - ../scripts/review/fiftyone/sync.py
-  - ../scripts/review/fiftyone/target.py
-  - ../scripts/review/fiftyone/catalog.py
-  - ../scripts/review/fiftyone/app.py
-  - ../docker/compose.preserve.yaml
-  - ../docker/compose.fiftyone-manual.yaml
-  - ../scripts/review/import_validation.py
-  - wiki/GLOSSARY.md
-  - wiki/plans/phase_2/evaluation/evaluation-spec.md
-  - wiki/specs/tracking/mlflow-tracking-spec.md
-  - wiki/specs/evaluation/evaluation-protocol.md
-  - wiki/specs/evaluation/quantitative-evaluation.md
-  - wiki/specs/data/metadata-schema.md
-  - wiki/specs/evaluation/eval-inference-architecture.md
-  - wiki/records/experiments/baseline-evaluation-report.md
-  - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
 updated: 2027-01-01
 ---
 
 # 정성적 평가 방법
-
-> [!note] 검수 모드 확인
-> [수동 검수](../../../../README.md#검증본만-수동으로-연결)는 처음에 이미지·정답·메타데이터만 가져온다.
-> 자동 검수 후 [수동 모드로 전환](../../../../README.md#기존-검증본을-수동-모드로-열기)해도 기존 결과는 남는다.
-> 이때는 등록 명령을 반복하지 않고 `--catalog`로 목록만 갱신한다.
-> `eval_mix-f1`과 `eval_110-f1`은 각각 같은 이름의 MLflow 실험이 사용한 `val`이다.
-> [val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)는 같은 검증본을 사용한다.
-> 새 실행과 직접 선택한 과거 실행의 모델별 판정과 비교를 추가한다.
 
 정성 평가에서는 사람이 같은 장면의 정답과 예측을 대조한다.
 예를 들어 배경 이미지에 오검출이 많으면 실제 사람이 보이는지 먼저 살핀다.
@@ -192,27 +157,11 @@ FiftyOne은 `rank`가 있는 행과 연결한 모델의 예측·미검출 필드
 
 ### FiftyOne 저장 뷰
 
-[val 모드](../../../../README.md#val-평가와-비교-자동-연결)는 MLflow에 게시를 마친 새 평가와 비교를 검사한다.
-평가 두 건을 게시한 뒤 [비교 명령](../../../../README.md#두-평가-실행-비교)을 실행해야 비교 Run이 생긴다.
-[첫 조회 때 완료된 실행](../tracking/ssot-spec.md#5-별도-보존이-필요한-기록)은 MLflow Run의 **Tags**에서 각각 선택한다.
-키는 `fiftyone.review`, 값은 `true`로 저장한다.
-[연결 상태](../tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)가 `linked`로 바뀌면
-평가 또는 비교 Run의 **Overview → Description → FiftyOne**에서 사례를 연다.
-목록이나 확대 화면에서 **mAP · F1**을 누른다.
-점수와 다른 검수 사례가 함께 보인다.
-**MLflow ↗**로 원본 Run을 연다.
-
-```mermaid
-flowchart LR
-    P["평가 또는 비교 실행 중"] -->|완료 및 파일 게시| M["MLflow · FINISHED"]
-    M -->|신규| R["UID · val 분할 · 파일 검증"]
-    M -->|과거| S["선택 대기"]
-    S -->|fiftyone.review=true| R
-    R --> E["평가 · 전체와 TP·FP·FN"]
-    E --> Q["cases.csv · 유형별 사례"]
-    R --> C["비교 · 두 평가의 출처 확인 후 개선·악화 표시"]
-    M -->|저장 뷰를 열 때 조회| T["정량 지표와 원본 링크"]
-```
+[val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)에서 새 평가와 비교를 가져온다.
+과거 실행은 MLflow의 **Tags**에서 각각 `fiftyone.review=true`로 선택한다.
+[연결 상태](../tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)가 `linked`가 되면
+**Overview → Description → FiftyOne**에서 판정을 연다.
+목록이나 확대 화면의 **mAP · F1**에서 점수와 검수 사례를 확인한다.
 
 [동기화 작업](../../../../scripts/review/fiftyone/results.py)은 앱 시작 직후 MLflow를 조회한다.
 한 차례 동기화가 끝나면 기본 15초 뒤 다시 조회한다.
@@ -222,14 +171,8 @@ flowchart LR
 다른 실행의 파일이 손상돼도 나머지 작업은 계속한다.
 오류가 난 Run은 60초 뒤부터 다시 시도한다.
 
-[가져오기 코드](../../../../scripts/review/fiftyone/results.py)는 게시가 끝난 유효한 Run만 읽는다.
-val 모드의 대상은 검증된 `full` 릴리스의 전체 `val`이다.
-[검증본 등록](../../../../scripts/review/fiftyone/validation.py)은 UID와 분할 해시를 확인한다.
-같은 UID의 검증본을 재사용한다. 새 평가를 연결하면 그 안에 [모델별 필터](#모델별-라벨과-오류-필터)가 생긴다.
-처음 등록할 때의 [이름 규칙](../data/dataset-identity.md#64-실행-인덱스와-검수-등록)은 평가와 비교를 구분한다.
-데이터 폴더만 추가하면 화면에 나타나지 않는다.
-[이미지 경로](../../../../scripts/review/validation_rows.py)는 `metadata.yaml`의 해시를 대조한 뒤 고른다.
-원본 참조는 `/data/raw`를 쓴다. 나머지는 가공본의 `images/`를 따른다.
+검증된 `full` 릴리스의 전체 `val`이 대상이다.
+[검증본 등록](../data/dataset-identity.md#64-실행-인덱스와-검수-등록) 후 같은 UID의 검증본에 모델별 필터를 추가한다.
 [평가 조건](../../../../src/tracking/run_identity.py)은 신뢰도 0.25, IoU 0.50이다.
 모델 역할은 `finetuned`, `initial_baseline`, `candidate`, `current_best` 중 하나여야 한다.
 평가에는 `predictions.json`, `matches.jsonl`, `metrics.json`, `per_image.csv`가 필요하다.
@@ -248,27 +191,11 @@ val 모드의 대상은 검증된 `full` 릴리스의 전체 `val`이다.
 #### 전체 가공본 모드의 등록 기준
 
 [전체 가공본 모드](../../../../README.md#전체-가공본-자동-검수)는 `val`과 `test`를 지원한다.
-[등록 목록](../../../../data/registry/datasets.yaml)의 `fiftyone`에서 이름과 등록 ID를 찾는다.
-통합한 101 폴더의 기존 등록은 `alias_history`에 있다.
-`person`과 `aihub101-ped`는 같은 3분할을 읽는다.
-`person-2split`과 `aihub101-ped-2split`은 같은 2분할을 읽는다.
-각 등록의 검수 태그와 저장 뷰는 독립적으로 유지한다.
-검수 화면에서 실제 폴더 이름을 선택한다. 이전 이름은 `previous_name`에서 찾는다.
-101의 이전 `person`과 `person-2split` 등록에는 표준 폴더명 뒤에 `-history-person`을 붙였다.
-이미지는 `/data/processed/raw/<실제 폴더>/images/`에서 읽는다.
-기존 등록본을 삭제하거나 새로 등록하지 않는다.
-목록의 UID와 평가 분할을 함께 확인한다.
-v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
-[보존 모드](../../../../docker/compose.preserve.yaml)의 `--preserve-existing`은 자동 보강과 새 결과 가져오기를 건너뛴다.
-등록 ID가 다르면 백업과 대조한다.
-
-[전체 목록](../../../../scripts/review/fiftyone/catalog.py)은 `raw/`의 실제 폴더만 탐색한다.
-호환 링크와 확인용 표본은 자동 등록에서 제외한다.
-`review-`는 데이터 검수용이다. 평가와 비교는 모델명으로 찾는다.
-[폴더와 등록 이름](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)을 대조한다.
-[기본 서비스](../../../../docker/compose.yaml)는 110 전용 v2의 라벨과 이미지를 연다.
-혼합 v2의 평가는 `multisource-person-long640-filtered-s2-v1`에서 연다.
-[실행 선택](../../../../README.md#데이터-버전과-모델-판정)은 `REVIEW_RUNS`로 제한할 수 있다.
+`raw/`의 실제 폴더만 탐색한다. 호환 링크와 스모크 표본은 제외한다.
+같은 라벨을 읽어도 등록 ID별 검수 태그와 저장 뷰는 독립적이다.
+[이전 이름 대응표](../../records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더)에서 101의 별도 검수 이력을 찾는다.
+`--preserve-existing`은 자동 보강과 새 결과 가져오기를 건너뛴다.
+등록 ID가 다르면 검수 DB 백업과 대조한다.
 
 #### 저장 뷰와 원본 실행 대조
 
@@ -278,7 +205,6 @@ v2와 v3가 검증 정답을 공유해도 등록 ID는 다르다.
 > [ADR-0015](../adr/adr-0015-fiftyone-saved-views.md)에 따라 기존 시각 기반 이름을 바꿨다.
 > 이전 북마크는 MLflow에서 새 뷰를 열고 다시 저장한다.
 
-MLflow Run의 **Overview → Description → FiftyOne**에서 판정을 누른다.
 FiftyOne의 **Saved Views**에서는 [공통 검색어](../../../../src/tracking/run_identity.py)를 쓴다.
 [RF-DETR-S 평가 A와 비교](../tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교)의 예시는 다음과 같다.
 

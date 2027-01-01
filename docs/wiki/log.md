@@ -1,8 +1,8 @@
 ---
 type: overview
-version: "0.31.0"
+version: "0.32.0"
 tags: [wiki, log]
-sources: ["wiki/records/datasets/validation-overview.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
+sources: ["wiki/AGENTS.md"]
 created: 2026-11-16
 updated: 2027-01-01
 ---
@@ -13,6 +13,11 @@ updated: 2027-01-01
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2027-01-01] lint | 운영 문서의 중복 정리
+
+- [목차](index.md)는 주제별로 한 번씩 안내한다. 운영 문서의 `sources`에는 직접 근거만 남겼다.
+- 실행 명령은 [README](../../README.md), 결과 파일 표는 [로그 계층 구조](specs/tracking/experiment-classification-log-design.md#71-로그-계층-구조)로 모았다.
 
 ## [2027-01-01] lint | 게시 원본 보존과 검수 모드 전환
 

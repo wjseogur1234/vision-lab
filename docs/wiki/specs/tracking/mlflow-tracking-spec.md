@@ -1,9 +1,14 @@
 ---
 type: spec
-version: "0.14.2"
+version: "0.14.3"
 tags: [mlflow, experiment-tracking, training, evaluation, spec]
 phase: [1, 2]
-sources: ["../docker/compose.fiftyone-val.yaml", "../scripts/review/fiftyone/sync.py", "../src/tracking/review_links.py", "wiki/specs/evaluation/qualitative-evaluation.md", "../configs/train/train.yaml", "../configs/eval/compare.yaml", "../configs/detection.yaml", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/layout.py", "../scripts/tracking/rename_experiments.py", "../src/tracking/run_identity.py", "../src/tracking/run_index.py", "../src/tracking/run_archive.py", "../src/tracking/run_catalog.py", "../src/tracking/mlflow_views.py", "../scripts/tracking/sync_mlflow.py", "../src/workflows/detection.py", "../configs/infer/inference.yaml", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "../src/tracking/train.py", "../src/tracking/eval.py", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/GLOSSARY.md", "../src/utils/dataset_paths.py", "../scripts/eval/find_dataset_runs.py", "../data/registry/run-inputs.csv"]
+sources:
+  - ../src/tracking/layout.py
+  - ../src/tracking/train.py
+  - ../src/tracking/eval.py
+  - ../src/tracking/mlflow_views.py
+  - ../src/tracking/review_links.py
 created: 2026-11-29
 updated: 2027-01-01
 ---
@@ -118,9 +123,7 @@ MLflow 3.18의 기본 Run, 태그, 아티팩트와 실험 비교 화면을 쓴�
 - [검수 앱](../../../../scripts/review/fiftyone/results.py)이 뷰를 저장한 뒤 해당 Run의 첫 줄에 링크를 추가한다.
   원본 실행 ID와 상태를 대조한다. [공개 주소](../../../../.env.example)는 검수 앱 시작 시 적용한다.
   메모만 있고 자동 구간이 없으면 [기존 Run 보완](#기존-run-보완)을 실행한다.
-  실행 중인 앱이 다시 조회한다. [조회 주기](../../../../.env.example)의 기본값은 15초다.
-  [점수 메뉴](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)는 같은 Run의 지표를 읽는다.
-  평가는 전체 분할, 비교는 B − A를 표시한다.
+  지표는 [저장 뷰](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서 조회한다.
 - **Vision Lab**부터 구분선까지는 자동 갱신한다.
   연구 메모와 무효 사유는 구분선 아래에 둔다.
   긴 연결 목록은 `related.md`에 저장한다.
@@ -167,7 +170,7 @@ docker compose run --rm lab python scripts/tracking/sync_mlflow.py --apply
 [게시 목록 검사](../../../../src/tracking/run_catalog.py)에서 평가의 기본 파일은
 `predictions.json`, `matches.jsonl`, `metrics.json`이다.
 비교의 기본 파일은 `comparison.csv`다. 목록에 빠지면 `excluded`가 된다.
-이 단계를 통과한 평가도 [val 검사](../../../../scripts/review/fiftyone/results.py)에서
+이 단계를 통과한 평가도 [val 검사](../../../../scripts/review/fiftyone/validation.py)에서
 `per_image.csv`나 `per_image_sha256`이 없으면 `error`가 된다.
 [동기화 작업](../../../../scripts/review/fiftyone/sync.py)은 다른 Run을 계속 처리한다.
 
@@ -296,20 +299,7 @@ MLflow Runs 표의 Run Name은 마이크로초까지 포함한 실행 폴더명 
 실행 당시 실험명은 `run.json`에서 확인한다. 현재 이름은 MLflow에서 확인한다.
 로컬 UUID는 `run_id`, MLflow ID는 `mlflow.run_id`다.
 
-| 실행 종류 | 저장 내용 |
-|---|---|
-| `train` | `progress.json`에 에폭당 한 줄의 JSON으로 `train_*`와 실제 검증 에폭의 `val_*`를 기록한다. 가중치는 `weights/`에 둔다. |
-| `eval` | `metrics.json` 한 개와 `predictions.json`, `matches.jsonl`, 이미지·조건별 CSV와 그래프를 저장한다. |
-| `infer` | `predictions.json`에 예측을 저장한다. 이 예측을 평가할 때는 새 실행을 만들고 `source_prediction_run_id`를 남긴다. |
-| `compare` | 검증된 두 `eval`을 참조한다. MLflow에는 `delta/` 지표와 두 실행의 ID를 남긴다. |
-| `smoke` | 검증용 학습 실행으로 분류한다. MLflow에 등록하지 않는다. |
-
-설정은 `.hydra/`, 상태·출처는 `run.json`, 실행 로그는 `log.txt`에서 읽는다.
-`kind`는 실행의 목적이고 `splits`는 실제 데이터 분할이다. 학습 중 검증을 위한 별도 실행은 없다.
-학습 재개는 원래 실행과 ID를 유지한다. 실행 목록 `experiments.csv`는 자동 갱신하고
-`EXPERIMENTS.md`는 연구자가 직접 편집한다.
-
-[폴더 배정](../../../../src/tracking/layout.py) · [실행 색인](../../../../src/tracking/run_index.py)
+[실행 유형별 파일 표](experiment-classification-log-design.md#71-로그-계층-구조)에서 작업 폴더와 게시 내용을 대조한다.
 
 `run.json` 2판은 `dataset.dvc`에 포인터 경로, 해시와 해당 Git 리비전을 기록한다.
 이미지를 공유하는 v2 데이터는 `dataset.dvc.images`로 원본 포인터를 함께 기록한다.
@@ -499,23 +489,19 @@ Phase 2 평가의 기록 규칙이다(2026-12-11 추가).
 
 ### 7.3 확장 Tags
 
-기존 필수 태그 11개에 분류와 출처 정보를 추가한다.
-아래 표는 주요 태그다. [전체 태그 정의](experiment-classification-log-design.md#51-tagging-schema)
+[확장 태그 정의](experiment-classification-log-design.md#51-tagging-schema) 중 학습과 평가의 기본값이 다른 항목을 확인한다.
 
-| tag | 값 | 평가 Run | 신규 학습 Run (`extended_tags=true`) |
-|---|---|---|---|
-| `experiment.type` | `training`, `evaluation` | `evaluation` | `training` |
-| `experiment.objective` | 실행 목적 | 기본 `baseline_eval` | 기본 `baseline_train` |
-| `change.target` | [변경 대상 9종](../../../../src/tracking/schema.py) | 기본 `none` | 기본 `finetuning` |
-| `change.scope` | 변경 범위 | 기본 `single` | 기본 `single` |
-| `change.secondary_targets` | 추가 변경 대상 | 기본 `none` | 기본 `none` |
-| `current_best.run_id` | 기준 모델의 실행 ID | 기본 `none` | 기본 `none` |
-| `change.method` | 영문 소문자 snake_case. 예: `pretrained`, `vanilla_finetune` | 설정 값 | 설정 값(기본 `vanilla_finetune`) |
-| `model.role` | `initial_baseline`, `finetuned`, `current_best`, `candidate` | 레지스트리의 역할 | 설정 값(기본 `candidate`) |
-| `dataset.version` | `<dataset>@<dataset_hash>`. 예: `detect-person-all-640@1a2b3c4d5e6f` | 계산 | 계산 |
-| `baseline.run_id` | 비교 기준 실행의 MLflow ID | 기본 `none` | 기본 `none` |
-| `experiment.status` | `valid`, `invalid`, `failed`, `interrupted` | 7.8절 | 시작 `valid`, 예외 종료 `failed`, 중단 `interrupted` |
-| `train.run_id` | 학습 실행의 MLflow ID | 기준 가중치는 `none`. 학습 기록의 ID가 없으면 `unknown` | `none` |
+| 태그 | 평가 | 신규 학습 |
+|---|---|---|
+| `experiment.type` | `evaluation` | `training` |
+| `experiment.objective` | `baseline_eval` | `baseline_train` |
+| `change.target` | `none` | `finetuning` |
+| `change.method` | `pretrained` | `vanilla_finetune` |
+| `model.role` | 모델 레지스트리의 역할 | `candidate` |
+| `train.run_id` | 학습 Run ID. 기준 가중치는 `none`, 학습 ID 누락은 `unknown` | `none` |
+
+공통 기본값은 `change.scope=single`이다.
+`change.secondary_targets`, `baseline.run_id`, `current_best.run_id`는 기본값이 `none`이다.
 
 - MLflow tag 값은 문자열이다. 값이 없으면 `null` 대신 `none`을 쓴다.
 - 점이 든 tag를 검색할 때는 이름을 백틱으로 감싼다.
