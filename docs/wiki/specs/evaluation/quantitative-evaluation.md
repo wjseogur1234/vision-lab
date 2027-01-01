@@ -1,21 +1,14 @@
 ---
 type: spec
-version: "0.1.3"
+version: "0.1.4"
 tags: [quantitative-evaluation, metrics, slice-evaluation, person-detection]
 phase: [2]
 sources:
-  - ../configs/eval/compare.yaml
-  - wiki/records/experiments/detection-v2-results.md
-  - wiki/GLOSSARY.md
-  - wiki/plans/phase_2/evaluation/evaluation-spec.md
-  - wiki/specs/tracking/mlflow-tracking-spec.md
-  - wiki/specs/evaluation/evaluation-protocol.md
-  - wiki/specs/data/metadata-schema.md
-  - wiki/specs/evaluation/eval-inference-architecture.md
-  - wiki/records/experiments/baseline-evaluation-report.md
-  - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
+  - ../src/eval/metrics.py
+  - ../src/eval/slices.py
+  - ../src/eval/detection_comparison.py
 created: 2026-12-12
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # 정량적 평가 방법

@@ -1,11 +1,13 @@
 ---
 type: spec
-version: "0.2.0"
+version: "0.2.1"
 tags: [dataset, manifest, preprocessing]
 phase: [0]
-sources: ["wiki/records/datasets/aihub-095-accident.md", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/GLOSSARY.md", "../src/data/release.py", "wiki/specs/data/dataset-identity.md"]
+sources:
+  - ../configs/prep/build_raw_manifest.yaml
+  - ../src/data/raw_manifest.py
 created: 2026-11-24
-updated: 2026-12-24
+updated: 2027-01-01
 ---
 
 # 원본 대응표 (raw manifest) — AI Hub 095·101·110

@@ -1,11 +1,15 @@
 ---
 type: spec
-version: "0.3.2"
+version: "0.3.3"
 tags: [training, logging, hydra, mlflow, dvc]
 phase: [1]
-sources: ["../src/tracking/common.py", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/train/pipeline.py", "../data/registry/run-inputs.csv"]
+sources:
+  - ../src/tracking/train.py
+  - ../src/tracking/progress.py
+  - ../src/tracking/session.py
+  - ../src/train/resume.py
 created: 2026-12-04
-updated: 2026-12-29
+updated: 2027-01-01
 ---
 
 # 학습 실행 기록 설계

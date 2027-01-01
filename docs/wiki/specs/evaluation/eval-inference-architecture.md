@@ -1,9 +1,14 @@
 ---
 type: spec
-version: "0.5.2"
+version: "0.5.3"
 tags: [architecture, inference, evaluation, metadata]
 phase: [2]
-sources: ["wiki/specs/evaluation/qualitative-evaluation.md", "../src/tracking/layout.py", "../src/tracking/mlflow_views.py", "../src/tracking/eval.py", "../src/eval/pipeline.py", "../src/eval/inputs.py", "wiki/specs/training/training-architecture.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../src/data/fingerprint.py", "../src/data/registry.py"]
+sources:
+  - ../src/workflows/detection.py
+  - ../src/eval/inputs.py
+  - ../src/eval/pipeline.py
+  - ../src/eval/comparison.py
+  - ../src/workflows/export.py
 created: 2026-12-11
 updated: 2027-01-01
 ---

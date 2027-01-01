@@ -1,40 +1,20 @@
 ---
 type: overview
-version: "0.21.0"
+version: "0.22.0"
 tags: [wiki, index]
-sources: ["wiki/records/datasets/validation-overview.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
+sources: ["wiki/AGENTS.md"]
 created: 2026-11-16
 updated: 2027-01-01
 ---
 
 # Index
 
-vision-lab은 CCTV 영상에서 보행자를 검출한다.
-처음 참여한다면 [프로젝트 개요](overview.md)와 [환경 구성](../../README.md#환경-구성)부터 확인한다.
-
-| 할 일 | 시작할 곳 | 결과 확인 |
-|---|---|---|
-| 학습한 모델을 다시 평가한다 | [검증셋 준비](plans/phase_0/data/dataset-split-plan.md#현재-검증셋을-준비하는-방법) → [기존 가중치 평가](../../README.md#기존-가중치-평가) | [평가 지표](GLOSSARY.md#평가-지표) |
-| 검증본과 연결된 모델을 찾는다 | [데이터셋에서 검수 화면까지](overview.md#데이터셋에서-검수-화면까지) → [검증본 이름](specs/data/dataset-identity.md#64-실행-인덱스와-검수-등록) | [연결 상태와 조치](specs/tracking/mlflow-tracking-spec.md#fiftyone-연결-상태) |
-| 오류 사례를 검토하고 원인을 적는다 | [모델별 필터](specs/evaluation/qualitative-evaluation.md#모델별-라벨과-오류-필터) → [검토용 표 만들기](specs/evaluation/qualitative-evaluation.md#검토용-표-만들기) | [원인과 관찰 기록하기](specs/evaluation/qualitative-evaluation.md#원인과-관찰-기록하기) |
-| 검수 환경을 복구한다 | [모드별 볼륨](../../README.md#fiftyone에서-가공-데이터셋-살펴보기) → [val 검수 복구 순서](specs/tracking/ssot-spec.md#val-검수-복구-순서) | [별도 보존 자료](specs/tracking/ssot-spec.md#5-별도-보존이-필요한-기록) |
-| 같은 실행의 지표와 이미지 판정을 찾는다 | [실험 디렉토리 트리와 MLflow·FiftyOne 흐름도](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) | [실행별 위치](../../outputs/reports/index.md#실행별-위치) · [색인 열의 기준](specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다) |
-| RF-DETR-S의 50·100에폭 결과를 대조한다 | [학습·평가·비교 Run 열기](specs/tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교) | [전체 가중치별 결과](records/experiments/detection-v2-results.md#6-전체-가중치별-정량-평가) |
-| 데이터셋 이름과 이전 경로를 찾는다 | [표준 이름 읽기](GLOSSARY.md#표준-이름-읽기) → [이전 이름 대응표](records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더) | [실행별 입력](../../README.md#데이터셋과-과거-실행-찾기) |
-| 전체 데이터를 복구하거나 표본을 만든다 | [가공 데이터 경로](../../README.md#가공-데이터-경로) | [DVC 복구](specs/data/dvc-tracking.md#복구-순서) · [표본 생성](../../README.md#원본에서-새로-만들기) |
-| 새 모델을 학습한다 | [데이터 준비](overview.md#원자료에서-학습할-때) → [학습 명령](../../README.md#학습) | [실행 기록 조회](plans/phase_1/tracking/training-naming-plan.md#실제-실행-기록-확인) |
-| 두 모델의 차이를 분석한다 | [비교 조건](specs/evaluation/evaluation-protocol.md#10-비교-규칙) → [비교 명령](../../README.md#두-평가-실행-비교) | [수치 비교](specs/evaluation/quantitative-evaluation.md) · [이미지 검토](specs/evaluation/qualitative-evaluation.md) |
-
-계획은 앞으로 할 일과 완료 조건을 다룬다.
-스펙은 현재 구현을, 기록은 조사 시점의 결과를 설명한다.
-변경 이력은 [작업 기록](log.md)에서 찾는다.
-
-> [!note] 로컬 자료를 여는 방법
-> `outputs/`와 가공 데이터 링크는 해당 파일이 있는 환경에서 연다.
-> `127.0.0.1` 링크는 해당 서비스를 시작한 뒤 연다.
+실행 명령은 [README](../../README.md), 구현 기준은 아래 스펙에서 찾는다.
+해당 주제 한 곳에서 시작한다. 더 확인할 근거가 있을 때만 본문 링크를 연다.
+`sources`는 각 문서의 직접 근거다. 변경 이력은 [작업 기록](log.md)에 있다.
 
 ## 공통 — 개요, 용어
-- [overview](overview.md) — 프로젝트 목표와 진행 단계, 데이터 흐름, 실행 방법
+- [overview](overview.md) — 목표, 진행 단계, 데이터 흐름과 주요 결과
 - [GLOSSARY](GLOSSARY.md) — 보행자 검출, 데이터와 모델 비교, FPPI·LAMR과 알람 특이도
 
 ## 계획 — 요구사항, 작업 계획, 개선 전략
@@ -82,7 +62,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 ### 데이터
 - [dataset-identity](specs/data/dataset-identity.md) — 가공본별 샘플 식별, 프레임 참조, 이미지 공유와 계보, MLflow 실험과 검수본 대응표
 - [raw-manifest](specs/data/raw-manifest.md) — 원본 대응표의 열과 이미지·영상·라벨 누락 검사
-- [dvc-tracking](specs/data/dvc-tracking.md) — 등록본 13개와 학습 설정 복구, 현행 보조 자료, 2분할 v2와 [110 보정 v3](specs/data/dvc-tracking.md#110-학습-라벨-보정-v3), 공유 이미지 복원, 외부 원본과 첫 50에폭·전체 100에폭 최고점 및 학습 종료본 복원
+- [dvc-tracking](specs/data/dvc-tracking.md) — 데이터·공유 이미지·가중치의 추적 범위와 복구 순서
 - [metadata-schema](specs/data/metadata-schema.md) — 이미지·정답 상자별 메타데이터, 비교용 생성 기록과 해시
 
 ### 학습

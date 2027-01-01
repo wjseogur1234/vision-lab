@@ -1,11 +1,14 @@
 ---
 type: spec
-version: "0.4.3"
+version: "0.4.4"
 tags: [architecture, training, libreyolo, hydra, mlflow]
 phase: [1]
-sources: ["wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/tracking/ssot-spec.md", "../src/tracking/layout.py", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/records/libreyolo/libreyolo-models.md", "wiki/records/libreyolo/libreyolo-mlflow.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0002-scripts-by-output-stage.md", "wiki/specs/adr/adr-0003-training-run-naming.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/GLOSSARY.md", "../src/data/execution.py", "../configs/train/train.yaml", "../configs/train/experiment/smoke.yaml"]
+sources:
+  - ../configs/train/train.yaml
+  - ../src/train/pipeline.py
+  - ../src/train/runner.py
 created: 2026-11-26
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Phase 1 학습 구조 설계

@@ -1,27 +1,14 @@
 ---
 type: spec
-version: "1.7.2"
+version: "1.7.3"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
-  - ../scripts/review/validation_rows.py
-  - ../scripts/review/fiftyone/training.py
-  - ../docker/compose.fiftyone-val.yaml
-  - ../scripts/review/fiftyone/validation.py
-  - wiki/specs/tracking/mlflow-tracking-spec.md
-  - wiki/specs/adr/adr-0013-dataset-release-identity.md
   - ../data/registry/datasets.yaml
-  - ../data/registry/run-inputs.csv
   - ../src/data/identity.py
-  - ../src/data/catalog.py
-  - ../src/utils/dataset_catalog.py
-  - ../scripts/review/import_validation.py
   - ../src/data/registry.py
-  - ../src/data/release.py
-  - ../src/data/execution.py
-  - ../src/data/fingerprint.py
-  - ../src/tracking/provenance.py
-  - ../src/utils/dataset_paths.py
+  - ../src/utils/dataset_catalog.py
+  - ../scripts/review/fiftyone/validation.py
 created: 2026-12-24
 updated: 2027-01-01
 ---

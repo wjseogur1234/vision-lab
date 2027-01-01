@@ -1,11 +1,15 @@
 ---
 type: spec
-version: "0.1.1"
+version: "0.1.2"
 tags: [evaluation, protocol, metrics, baseline, object-detection]
 phase: [2]
-sources: ["../src/eval/comparison.py", "../src/eval/pipeline.py", "../src/eval/detection_comparison.py", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/records/libreyolo/libreyolo-metrics.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md", "wiki/records/experiments/detection-v2-results.md", "wiki/specs/data/dataset-identity.md"]
+sources:
+  - ../configs/eval/evaluate.yaml
+  - ../configs/eval/compare.yaml
+  - ../src/eval/metrics.py
+  - ../src/eval/comparison.py
 created: 2026-12-11
-updated: 2026-12-29
+updated: 2027-01-01
 ---
 
 # 평가 프로토콜

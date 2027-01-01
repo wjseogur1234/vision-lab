@@ -1,11 +1,14 @@
 ---
 type: spec
-version: "0.1.6"
+version: "0.1.7"
 tags: [dvc, data-versioning, dataset, weights]
 phase: [0, 1, 2]
-sources: ["../configs/eval/models.yaml", "wiki/records/libreyolo/libreyolo-models.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/GLOSSARY.md", "../data/registry/datasets.yaml", "../src/migrations/dataset_identity/restore_check.py", "wiki/records/datasets/dataset-migration-results.md"]
+sources:
+  - ../data/registry/datasets.yaml
+  - ../src/migrations/dataset_identity/restore_check.py
+  - ../configs/eval/models.yaml
 created: 2026-12-05
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # DVC — 가공 데이터와 가중치 추적

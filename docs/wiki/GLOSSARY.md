@@ -1,30 +1,13 @@
 ---
 type: glossary
-version: "0.2.2"
+version: "0.2.3"
 tags: [glossary, person-detection, dataset, training, inference, evaluation]
 sources:
-  - wiki/specs/evaluation/qualitative-evaluation.md
-  - wiki/specs/data/dataset-identity.md
-  - wiki/records/datasets/dataset-migration-results.md
   - ../configs/detection.yaml
-  - wiki/overview.md
-  - wiki/records/datasets/aihub-101-cctv.md
-  - wiki/specs/data/raw-manifest.md
-  - wiki/plans/phase_0/data/dataset-split-plan.md
-  - wiki/specs/adr/adr-0005-processed-dataset-names.md
-  - wiki/specs/adr/adr-0008-resized-ssd-training-copy.md
-  - wiki/specs/training/training-logging-design.md
-  - wiki/specs/tracking/experiment-classification-log-design.md
-  - wiki/plans/phase_1/baseline/baseline-spec.md
-  - wiki/plans/phase_2/evaluation/evaluation-spec.md
-  - wiki/specs/tracking/mlflow-tracking-spec.md
-  - wiki/specs/evaluation/evaluation-protocol.md
-  - wiki/specs/evaluation/eval-inference-architecture.md
-  - wiki/records/libreyolo/libreyolo-metrics.md
-  - wiki/specs/data/metadata-schema.md
-  - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
+  - ../src/eval/metrics.py
+  - ../src/tracking/run_identity.py
 created: 2026-12-12
-updated: 2026-12-29
+updated: 2027-01-01
 ---
 
 # vision-lab 용어집

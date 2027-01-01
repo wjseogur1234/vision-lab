@@ -1,11 +1,13 @@
 ---
 type: spec
-version: "0.1.1"
+version: "0.1.2"
 tags: [metadata, schema, slice-evaluation, dataset]
 phase: [2]
-sources: ["../src/data/metadata.py", "../src/eval/pipeline.py", "../src/eval/comparison.py", "wiki/records/datasets/aihub-101-cctv.md", "wiki/records/datasets/aihub-110-child-zone.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/GLOSSARY.md", "../configs/prep/build_metadata.yaml", "../src/data/execution.py"]
+sources:
+  - ../configs/prep/build_metadata.yaml
+  - ../src/data/metadata.py
 created: 2026-12-11
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # 메타데이터 스키마
