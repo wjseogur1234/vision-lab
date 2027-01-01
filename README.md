@@ -32,7 +32,7 @@ flowchart TB
     M -->|새 val 실행| R["등록 UID · 분할 · 파일 확인"]
     M -->|과거 실행| S["선택 대기"]
     S -->|fiftyone.review=true| R
-    D -->|val 이미지 · 정답 · 메타데이터| F["FiftyOne · 평가 실험별 검증본"]
+    D -->|val 이미지 · 정답 · 메타데이터| F["FiftyOne · 데이터셋 UID별 검증본"]
     R -->|평가| P["모델별 예측과 오류 필터"]
     R -->|비교| V["개선 · 악화 사례"]
     P & V --> F
@@ -42,6 +42,7 @@ flowchart TB
 [MLflow](http://127.0.0.1:5000)에서 학습·평가·비교 이력을 찾는다.
 [FiftyOne](http://127.0.0.1:5151)에서 [새 val 실행과 선택한 과거 실행](#val-평가와-비교-자동-연결)을 확인한다.
 [저장 구조와 검수 흐름](docs/wiki/specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기)에서 실행별 원본과 작업 링크를 구분할 수 있다.
+학습, 평가, 비교는 각각 실행한다. 자동 연결은 MLflow에 게시한 평가와 비교를 대상으로 한다.
 
 ```text
 vision-lab/
@@ -597,6 +598,7 @@ outputs/
 ├── fiftyone/
 │   ├── audit/                       # train 검수표와 val 검사 결과
 │   ├── val/                         # history.json과 validation.json
+│   ├── manual/                      # 수동 검수의 validation.json
 │   └── exports/                     # 선택적 내보내기
 └── reports/                         # 색인과 분석 자료
 ```
@@ -621,7 +623,8 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 32자리 MLflow Run ID를 사용한다. 기존 폴더 경로도 지원한다.
 
 **작업 폴더 전체를 삭제하지 않는다.** 가중치, 미전송 파일, 로컬 전용 실행과 수동 메모가 있다.
-MLflow DB와 아티팩트, 가중치, FiftyOne 볼륨은 함께 백업한다.
+MLflow DB와 아티팩트, 가중치, 사용 중인 FiftyOne 볼륨을 함께 백업한다.
+val 모드에서는 [과거 실행 목록](docs/wiki/specs/tracking/ssot-spec.md#val-검수-복구-순서)도 보존한다.
 공유 디스크가 없는 외부 서버나 별도 출력 루트에서는 로컬 파일을 유지한다.
 
 ### MLflow에서 실행 찾기
@@ -801,6 +804,21 @@ val 자동 검수는 비교 Run에서 순위가 있는 개선·악화 사례를 
 
 ## FiftyOne에서 가공 데이터셋 살펴보기
 
+루트 `.env`의 `COMPOSE_FILE`에서 검수 모드를 선택한다.
+아래 추가 파일은 `docker/compose.yaml` 뒤에 `:`으로 연결한다.
+
+| 목적 | 추가 파일 | `/state`에 연결하는 볼륨 |
+|---|---|---|
+| [새 val 평가와 비교를 자동으로 확인](#val-평가와-비교-자동-연결) | `docker/compose.fiftyone-val.yaml` | `fiftyone-manual-state` |
+| [두 검증본을 직접 등록하고 자동 동기화 중지](#검증본만-수동으로-연결) | `docker/compose.fiftyone-manual.yaml` | `fiftyone-manual-state` |
+| [전체 가공본과 기존 110 학습 라벨 검수](#전체-가공본-자동-검수) | 없음 | `fiftyone-state` |
+
+표에는 Compose 설정에 쓰는 볼륨 이름을 적었다.
+백업 전에 `docker compose --profile review config`에서
+`fiftyone`의 `/state`와 최상위 `volumes`의 실제 `name`을 확인한다.
+val과 수동 모드를 전환해도 등록된 태그와 뷰는 남는다.
+전체 가공본 모드의 검수 이력은 별도로 보관한다.
+
 ### val 평가와 비교 자동 연결
 
 루트 `.env`에서 [val 설정](docker/compose.fiftyone-val.yaml)을 선택한다.
@@ -826,7 +844,7 @@ docker compose logs --tail=30 fiftyone
 | 기존 이미지와 정답 확인 | [eval_mix-f1](http://127.0.0.1:5151/datasets/eval_mix-f1) 또는 [eval_110-f1](http://127.0.0.1:5151/datasets/eval_110-f1)을 연다 |
 | 과거 실행 하나만 등록 | MLflow에서 해당 Run의 **Tags**에 키 `fiftyone.review`, 값 `true`를 추가한다. 평가와 비교는 각각 선택한다 |
 | 새 모델의 평가 확인 | 같은 검증본의 [모델 그룹](docs/wiki/specs/evaluation/qualitative-evaluation.md#모델별-라벨과-오류-필터)과 **Saved Views**를 연다 |
-| 새 데이터셋의 평가 확인 | 검증된 등록본의 첫 val 평가가 게시되면 평가 실험명에 맞춘 검증본이 생긴다 |
+| 새 데이터셋의 평가 확인 | 첫 적격 실행을 가져오면 검증본이 생긴다. [카탈로그](data/processed/catalog/README.md)에서 UID와 [화면 이름](docs/wiki/specs/data/dataset-identity.md#64-실행-인덱스와-검수-등록)을 확인한다 |
 | 새 비교 확인 | 비교 Run의 **Description → FiftyOne**에서 개선·악화 사례를 연다. 선택하지 않은 과거 모델의 예측은 제외한다 |
 | 연결 상태 확인 | MLflow Run의 [`fiftyone.status`](docs/wiki/specs/tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)를 확인한다. `linked`이면 설명에서 저장 뷰를 연다 |
 
@@ -837,10 +855,9 @@ docker compose logs --tail=30 fiftyone
 [평가 파일과 비교 조건](docs/wiki/specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 확인한다.
 비교를 생성하려면 [비교 작업](#두-평가-실행-비교)을 실행한다.
 
-첫 조회 때 완료된 평가·비교 ID를 `outputs/fiftyone/val/history.json`에 고정한다.
-이 파일은 백업에 포함한다. 재시작해도 선택 기준은 유지된다.
-`validation.json`은 검증본과 저장 뷰의 현재 목록이다.
-수동 검수와 같은 `fiftyone-manual-state` 볼륨에 태그와 뷰를 저장한다.
+첫 조회에 성공하면 완료된 평가·비교 ID를 `outputs/fiftyone/val/history.json`에 고정한다.
+복구할 때는 [검수 볼륨과 이 파일](docs/wiki/specs/tracking/ssot-spec.md#val-검수-복구-순서)을 앱 시작 전에 함께 복원한다.
+같은 폴더의 `validation.json`은 등록본과 저장 뷰에서 다시 만드는 목록이다.
 등록 후 선택 태그를 제거해도 이미 가져온 결과는 유지한다.
 전체 가공본 모드의 `REVIEW_RUNS`는 val 모드에 적용하지 않는다.
 
@@ -855,8 +872,10 @@ AIHUB110_VAL_DATASET=aihub110-person-100k-long640-filtered-s2-v1
 ```
 
 [수동 설정](docker/compose.fiftyone-manual.yaml)은 val 모드와 같은 `fiftyone-manual-state`를 사용한다.
-이미 등록한 결과는 남는다. 새 평가와 비교의 동기화만 멈춘다.
-기존 자동 검수 볼륨 `fiftyone-state`는 유지한다.
+이미 등록한 결과는 남는다. 새 평가와 비교는 동기화하지 않는다.
+수동 모드는 지정한 두 가공본의 이미지만 연결한다.
+다른 검증본의 이미지를 보려면 val 모드로 돌아간다.
+전체 가공본 모드의 볼륨 `fiftyone-state`는 유지한다.
 두 가공본의 `images`, `manifest.csv`, `annotations/val.json`과
 `data/processed/raw/metadata/<가공본>`이 필요하다.
 
@@ -976,6 +995,9 @@ train 70,000장과 val 27,389장을 표시한다.
 
 ### MLflow에서 게시한 지표와 사례 확인
 
+아래의 폴더명 링크와 `REVIEW_RUNS`는 전체 가공본 모드에서 사용한다.
+[val 모드](#val-평가와-비교-자동-연결)에서는 `fiftyone.status=linked`인 Run의 설명에서 화면을 연다.
+
 기존 설치는 프로젝트 루트에서 `docker compose up -d fiftyone`으로 변경된 설정을 한 번 적용한다.
 이미 열려 있던 브라우저 탭은 새로고침한다.
 이후 FiftyOne은 실행 중에 새 평가와 비교를 자동으로 가져온다.
@@ -1022,7 +1044,7 @@ train 70,000장과 val 27,389장을 표시한다.
 접속 주소를 바꾸려면 루트 `.env`의 `FIFTYONE_PUBLIC_URL`과 `MLFLOW_PUBLIC_URL`을 설정한다.
 `docker compose up -d fiftyone`으로 반영한다.
 
-DB는 `fiftyone-state` 볼륨에 유지한다. 별도 내보내기가 필요할 때만 `outputs/fiftyone/exports/`을 사용한다.
+전체 가공본 모드의 DB는 `fiftyone-state` 볼륨에 유지한다. 별도 내보내기가 필요할 때만 `outputs/fiftyone/exports/`을 사용한다.
 
 ## 추론용 모델 내보내기
 

@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.8.0"
+version: "0.9.0"
 tags: [overview]
 sources: ["wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/plans/phase_0/data/dataset-split-plan.md", "wiki/specs/training/training-architecture.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0007-video-frames-image-root.md", "wiki/specs/adr/adr-0008-resized-ssd-training-copy.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/records/experiments/baseline-evaluation-report.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/records/experiments/detection-v2-results.md", "wiki/specs/adr/adr-0013-dataset-release-identity.md", "../configs/train/train.yaml", "../configs/detection.yaml"]
 created: 2026-11-16
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Overview — vision-lab
@@ -35,7 +35,7 @@ AI Hub 101과 110의 사람 상자를 한 클래스로 합친다.
 | 분할 기준 | 101은 장소, 110은 촬영 묶음. 양성 이미지 수 기준 목표는 train 70%, val 30% |
 | 기준 모델 | 미정. 후보 `yolo9_p2-s`, `dfine-s` ([baseline-spec](plans/phase_1/baseline/baseline-spec.md)). 기본 학습 설정은 `yolox-s` |
 | 실험 기록 | MLflow에서 작업과 데이터셋으로 묶고, 시각과 ID로 실행을 찾는다 |
-| 이미지 검수 | FiftyOne에서 전체 가공본의 이미지와 라벨을 확인한다. 모델 판정은 선택한 110 검수본과 일치할 때 연결한다 |
+| 이미지 검수 | [FiftyOne val 모드](../../README.md#val-평가와-비교-자동-연결)에서 검증 이미지와 정답, 메타데이터를 본다. 연결한 실행은 모델별 예측과 오류를 함께 본다 |
 | 데이터 버전 | DVC로 가공 데이터와 가중치를 추적한다 |
 | 실행 환경 | Docker `lab`에서 학습·평가, `fiftyone`에서 검수, `mlflow`에서 실험 기록 조회 |
 
@@ -78,6 +78,26 @@ AI Hub 101과 110의 사람 상자를 한 클래스로 합친다.
 </details>
 
 ## 3. 전체 흐름
+
+### 데이터셋에서 검수 화면까지
+
+```mermaid
+flowchart TB
+    A["data/raw<br/>외부 원본"] -->|전처리| B["data/processed/raw<br/>전체 가공본"]
+    B -->|UID와 분할 확인| D["data/registry<br/>등록 상태와 입력 이력"]
+    D --> K["data/processed/catalog<br/>계보와 관련 실행"]
+    B -->|학습 또는 기존 가중치 평가| W["outputs/workspace/detect<br/>실행별 작업 폴더"]
+    W -->|게시| M["MLflow<br/>지표와 결과 파일"]
+    M -->|실행 색인| K
+    M -->|신규 또는 직접 선택한 과거 실행| V["val 검증<br/>UID · 분할 · 결과 파일"]
+    B -->|이미지 · 정답 · 메타데이터| F["FiftyOne<br/>모델별 필터와 비교 뷰"]
+    V -->|검증 통과| F
+    F -->|검증본과 뷰 목록| K
+```
+
+[카탈로그](../../data/processed/catalog/README.md)에서 가공본의 계보와 관련 실행을 찾는다.
+`data/processed/smoke/`는 동작 확인용 표본이다.
+[데이터셋 등록 규격](specs/data/dataset-identity.md#64-실행-인덱스와-검수-등록)에서 검수 화면 이름을 확인한다.
 
 ### 기존 가중치로 평가할 때
 
@@ -302,7 +322,7 @@ flowchart LR
     E -->|평가 A와 B| C[비교]
     T & I & E & C --> W["실행별 작업 폴더<br/>workspace/detect/"]
     W -->|파일 게시| M[(MLflow)]
-    M -->|검증셋 평가와 비교| F[FiftyOne]
+    M -->|연결 조건을 통과한 val 평가와 비교| F[FiftyOne]
     W --> R["실행별 위치<br/>reports/index.md"]
     M -->|Run 링크| R
 ```
@@ -311,12 +331,13 @@ flowchart LR
 검증을 마친 파일은 작업 폴더에서 상대 링크로 연다.
 가중치와 미게시 파일은 작업 폴더에 남는다.
 
-> [!important] 기본 평가 대상은 혼합 v2다.
-> [수동 검수](../../README.md#검증본만-수동으로-연결)는 `eval_mix-f1`과 `eval_110-f1`의 `val`만 연다.
-> 이미지와 정답, 메타데이터를 본다.
-> FiftyOne의 [기본 검수 설정](../../docker/compose.yaml)은 110 전용 v2를 읽는다.
-> 라벨 보정본은 [110 v3 확인](../../README.md#보정된-v3-확인)을 따른다.
-> 혼합 v2의 정량 지표는 MLflow에서, 이미지별 판정은 로컬 평가 폴더에서 확인한다.
+> [!note] 갱신됨 · val 검수
+> 기본 평가 대상은 혼합 v2다. 두 평가를 비교하려면 [비교 작업](../../README.md#두-평가-실행-비교)을 따로 실행한다.
+> [val 모드](../../docker/compose.fiftyone-val.yaml)에서는 `eval_mix-f1`과 `eval_110-f1`을 사용한다.
+> 새 데이터셋은 첫 적격 실행을 가져올 때 등록한다.
+> 과거 실행은 [MLflow에서 각각 선택](specs/tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)한다.
+> `linked`가 되면 Run 설명에서 [저장 뷰](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)를 연다.
+> 기존 110 학습 라벨과 [보정본](../../README.md#보정된-v3-확인)은 전체 가공본 모드에서 확인한다.
 
 | 기록 | 위치 | 내용 |
 |---|---|---|
@@ -329,10 +350,13 @@ flowchart LR
 | 학습·평가·추론 스윕 | `outputs/workspace/sweeps/detect/<스윕 ID>/` | `multirun.yaml` |
 | [MLflow](http://127.0.0.1:5000) | `outputs/mlflow/` | 학습·추론·평가·비교의 설정, 지표, 태그와 게시한 파일 |
 | [실행별 위치](../../outputs/reports/index.md#실행별-위치) | `outputs/reports/` | 작업 폴더와 MLflow 링크, FiftyOne 검색어, [연관 실행](../../outputs/reports/lineage.md) |
-| [FiftyOne](http://127.0.0.1:5151) | Docker 볼륨 `fiftyone-state` | 데이터셋별 검수 태그와 저장 뷰, 110 검증 결과 |
+| [FiftyOne](http://127.0.0.1:5151) val·수동 검수 | Docker 볼륨 `fiftyone-manual-state` | 검증본, 검수 태그와 저장 뷰 |
+| [val 동기화](specs/tracking/ssot-spec.md#5-별도-보존이-필요한-기록) | `outputs/fiftyone/val/` | 과거 실행 기준 `history.json`과 재생성 가능한 색인 `validation.json` |
+| [전체 가공본 검수](../../README.md#전체-가공본-자동-검수) | Docker 볼륨 `fiftyone-state` | 기존 110 학습 라벨 등 별도 검수 이력 |
 | 모델 내보내기 | `outputs/models/` | `dry_run=false`로 검증을 통과한 추론용 가중치 |
 
 - MLflow는 작업과 데이터셋으로 실행을 묶는다. 혼합 학습 5건은 `train_mix-legacy`에 있다.
+- 해당 5건은 학습을 마쳤지만 과거 분할 간 이미지가 겹친다. [실행 완료와 입력 검증](specs/tracking/ssot-spec.md#3-값이-다를-때의-판단-순서)을 구분한다.
 - Run Name은 실행 폴더명으로 시작한다. 한국 시각을 마이크로초까지 기록한다.
 - 실행 ID와 상태는 `run.json`에서 확인한다. 로그는 `log.txt`에 합친다. 학습과 검증 이력은 `progress.json`에서 확인한다.
 - 재개 지표는 기존 MLflow Run에 이어 쓴다.

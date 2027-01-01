@@ -1,9 +1,10 @@
 ---
 type: spec
-version: "0.0.0-draft.9"
+version: "0.0.0-draft.10"
 tags: [ssot, experiment-tracking, logging, lineage, reproducibility]
 phase: [1, 2]
 sources:
+  - ../scripts/review/fiftyone/sync.py
   - ../docker/compose.fiftyone-val.yaml
   - ../scripts/review/fiftyone/validation.py
   - ../src/tracking/run_identity.py
@@ -37,7 +38,7 @@ sources:
   - ../README.md
   - ../docker/compose.yaml
 created: 2026-12-28
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 실험 로그의 기준 원본과 복원 범위 (SSOT)
@@ -158,6 +159,12 @@ val 모드에서는 연결한 비교의 검색어를 표시한다. 미선택 과
 [과거 입력 색인](../../../../data/registry/run-inputs.csv)의 `reason` 열에서 사유를 확인한다.
 [릴리스 연결 기준](mlflow-tracking-spec.md#검증된-릴리스의-입력)을 함께 본다.
 
+예를 들어 `train_mix-legacy`의 과거 학습은 `status=completed`다.
+당시 `detect-person-all-640`의 분할 간 이미지 중복으로 `input_status=conflict`가 남는다.
+학습 가중치를 사용한 v2 평가의 입력 상태는 해당 평가 행에서 따로 확인한다.
+[실행 색인](../../../../outputs/workspace/detect/experiments.csv)은 실행당 한 행이다.
+입력 색인은 같은 실행도 시도와 역할에 따라 여러 행으로 나뉜다.
+
 > [!warning] 서버에 연결할 수 없으면 무효 태그를 확인할 수 없다.
 > 기본 작업 경로의 링크는 색인을 만들 때 서버 상태를 조회한다.
 > 연결을 복구한 뒤 색인을 다시 만든다.
@@ -230,9 +237,24 @@ docker compose run --rm lab python scripts/eval/index_runs.py
 | [DVC(Data Version Control) 추적 파일](../data/dvc-tracking.md#4-학습-기록과의-연결) | 해당 버전의 포인터와 캐시 또는 원격 데이터가 필요하다. [실행 기록](../../../../README.md#dvc-데이터-관리)은 추적 범위 밖이다 |
 | [MLflow](../../../../docker/compose.yaml) | `outputs/mlflow/mlflow.db`의 시스템 지표와 등록 이력, `outputs/mlflow/artifacts/`의 업로드 파일 |
 | [val 검수 이력](../../../../README.md#val-평가와-비교-자동-연결) | `fiftyone-manual-state` 볼륨에 등록본과 검수 태그를 보관한다. `history.json`은 선택 기준을 복구할 때 필요하다 |
-| [FiftyOne 검수 이력](../../../../README.md#기존-v2-검수-이력) | `fiftyone-state` 볼륨의 수동 태그와 수정 내역. 기존 등록본이 누락되면 검수 데이터베이스 백업이 필요하다 |
+| [전체 가공본 검수 이력](../../../../README.md#기존-v2-검수-이력) | `fiftyone-state` 볼륨의 수동 태그와 수정 내역. 기존 등록본이 누락되면 검수 데이터베이스 백업이 필요하다 |
 | 연구자 기록 | `outputs/workspace/detect/EXPERIMENTS.md`가 없으면 제목과 링크만 만든다. 직접 쓴 메모와 별도 분석 파일은 재생성하지 않는다 |
 
 > [!warning] `outputs/reports/` 전체를 삭제하지 않는다.
 > 4절의 생성 파일과 별도 분석 자료가 같은 경로에 있다.
 > 예를 들어 `e50-vs-e100-v2/batch.log`는 색인 명령으로 복원되지 않는다.
+
+### val 검수 복구 순서
+
+2026-12-31의 검수 백업은 `backup/fiftyone-val-20261231/`에 있다.
+`manual-state.tar`에 `state/`가 들어 있다. 같은 폴더에 `history.json`이 있다.
+복구 전에는 백업 시점 이후에 추가한 검수 기록을 확인한다.
+
+1. [검수 모드](../../../../README.md#fiftyone에서-가공-데이터셋-살펴보기)를 확인한다.
+   val과 수동 모드는 `/state`에 같은 볼륨을 연결한다.
+2. 검수 앱을 중지한 상태에서 검수 DB와 `outputs/fiftyone/val/history.json`을 함께 복원한다.
+   이 파일이 없으면 [첫 조회 성공 시점](../../../../scripts/review/fiftyone/sync.py)에 완료된 실행으로 과거 목록을 다시 만든다.
+   이때 아직 등록하지 않은 신규 실행도 선택 대기로 바뀔 수 있다.
+3. val 모드를 시작한다. [검증본 색인](../../../../scripts/review/fiftyone/validation.py)이 다시 생성되면
+   `outputs/fiftyone/val/validation.json`의 UID, 검증본 이름과 뷰를 대조한다.
+   각 Run의 선택과 연결 상태는 [MLflow 태그](mlflow-tracking-spec.md#fiftyone-연결-상태)에서 확인한다.

@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.29.0"
+version: "0.30.0"
 tags: [wiki, log]
 sources: ["wiki/records/datasets/validation-overview.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md"]
 created: 2026-11-16
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Log
@@ -13,6 +13,14 @@ updated: 2026-12-31
 현재 절차는 [목차](index.md)에서 찾는다.
 이전 실행의 경로와 이름은 해당 날짜의 기록을 따른다.
 [기록 형식](AGENTS.md#indexmd--logmd)
+
+## [2027-01-01] lint | 데이터셋과 MLflow 실행, FiftyOne 검수 연결
+
+- [목차](index.md)와 [개요](overview.md#데이터셋에서-검수-화면까지)에 가공본부터 검수까지의 흐름을 연결했다.
+- [검수 모드](../../README.md#fiftyone에서-가공-데이터셋-살펴보기)별 볼륨과 [val 복구 순서](specs/tracking/ssot-spec.md#val-검수-복구-순서)를 구분했다.
+- [등록 규격](specs/data/dataset-identity.md)에 분할 중복과 검증본 재사용 기준을 반영했다.
+- [정성 평가](specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰), [연결 상태](specs/tracking/mlflow-tracking-spec.md#fiftyone-연결-상태), [실험 흐름도](specs/tracking/experiment-classification-log-design.md#평가-두-건에서-검수-화면까지)에 신규·과거 실행의 처리 조건을 맞췄다.
+- [이관 기록](records/datasets/dataset-migration-results.md#로컬-증거와-롤백)과 [재평가 전 기록](records/experiments/baseline-evaluation-report.md#평가와-검수-기록)에 이전 경로와 현재 확인 방법을 구분했다.
 
 ## [2026-12-31] query | 검증 데이터의 환경별 표본 분포
 

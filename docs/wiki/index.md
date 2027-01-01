@@ -1,10 +1,10 @@
 ---
 type: overview
-version: "0.19.0"
+version: "0.20.0"
 tags: [wiki, index]
 sources: ["wiki/records/datasets/validation-overview.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0015-fiftyone-saved-views.md", "wiki/specs/adr/adr-0014-task-first-experiments.md", "wiki/specs/tracking/experiment-classification-log-design.md", "../README.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/tracking/ssot-spec.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/AGENTS.md", "wiki/GLOSSARY.md", "wiki/records/datasets/dataset-migration-results.md", "wiki/specs/data/dataset-identity.md"]
 created: 2026-11-16
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Index
@@ -15,6 +15,8 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 | 할 일 | 시작할 곳 | 결과 확인 |
 |---|---|---|
 | 학습한 모델을 다시 평가한다 | [검증셋 준비](plans/phase_0/data/dataset-split-plan.md#현재-검증셋을-준비하는-방법) → [기존 가중치 평가](../../README.md#기존-가중치-평가) | [평가 지표](GLOSSARY.md#평가-지표) |
+| 검증본과 연결된 모델을 찾는다 | [데이터셋에서 검수 화면까지](overview.md#데이터셋에서-검수-화면까지) → [검증본 이름](specs/data/dataset-identity.md#64-실행-인덱스와-검수-등록) | [연결 상태와 조치](specs/tracking/mlflow-tracking-spec.md#fiftyone-연결-상태) |
+| 검수 환경을 복구한다 | [모드별 볼륨](../../README.md#fiftyone에서-가공-데이터셋-살펴보기) → [val 검수 복구 순서](specs/tracking/ssot-spec.md#val-검수-복구-순서) | [별도 보존 자료](specs/tracking/ssot-spec.md#5-별도-보존이-필요한-기록) |
 | 같은 실행의 지표와 이미지 판정을 찾는다 | [실험 디렉토리 트리와 MLflow·FiftyOne 흐름도](specs/tracking/experiment-classification-log-design.md#7-outputs와-mlflow-fiftyone에서-실행-찾기) | [실행별 위치](../../outputs/reports/index.md#실행별-위치) · [색인 열의 기준](specs/tracking/ssot-spec.md#1-같은-실행인지-확인한다) |
 | RF-DETR-S의 50·100에폭 결과를 대조한다 | [학습·평가·비교 Run 열기](specs/tracking/experiment-classification-log-design.md#rf-detr-s-50에폭과-100에폭-비교) | [전체 가중치별 결과](records/experiments/detection-v2-results.md#6-전체-가중치별-정량-평가) |
 | 데이터셋 이름과 이전 경로를 찾는다 | [표준 이름 읽기](GLOSSARY.md#표준-이름-읽기) → [이전 이름 대응표](records/datasets/dataset-migration-results.md#1-이전-이름과-현재-폴더) | [실행별 입력](../../README.md#데이터셋과-과거-실행-찾기) |
@@ -93,7 +95,7 @@ vision-lab은 CCTV 영상에서 보행자를 검출한다.
 - [qualitative-evaluation](specs/evaluation/qualitative-evaluation.md) — val 자동 검수와 과거 실행 선택, 모델별 라벨과 이미지·객체 오류 필터
 
 ### 실험 기록
-- [ssot-spec](specs/tracking/ssot-spec.md) — MLflow 원본, 작업 폴더 링크, 색인의 현재 이름과 기록된 이름
+- [ssot-spec](specs/tracking/ssot-spec.md) — MLflow 원본과 작업 링크, 실행·입력 상태 판독, 검수 백업과 복구
 - [mlflow-tracking-spec](specs/tracking/mlflow-tracking-spec.md) — 작업·데이터셋별 실험명, Run 기록과 기존 실험 이관
 - [experiment-classification-log-design](specs/tracking/experiment-classification-log-design.md) — outputs·MLflow·FiftyOne 조회, 실험 분류와 설정 차이
 

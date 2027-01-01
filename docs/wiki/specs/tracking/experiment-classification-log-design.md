@@ -1,11 +1,11 @@
 ---
 type: spec
-version: "0.16.0"
+version: "0.16.1"
 tags: [mlflow, fiftyone, outputs, logging, taxonomy, lineage, config-diff, dataset-tracking, model-registry, architecture]
 phase: [1, 2]
 sources: ["../docker/compose.fiftyone-val.yaml", "../scripts/review/fiftyone/sync.py", "../src/tracking/review_links.py", "../outputs/workspace/detect/2026-12-23-16-41-22-333576/metrics.json", "../outputs/workspace/detect/experiments.csv", "wiki/specs/adr/adr-0014-task-first-experiments.md", "../src/tracking/run_archive.py", "../scripts/review/fiftyone/catalog.py", "../src/tracking/mlflow_views.py", "../docker/compose.yaml", "../src/tracking/run_index.py", "../src/eval/review_results.py", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/adr/adr-0012-experiment-and-run-identity.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/specs/training/training-logging-design.md", "wiki/specs/evaluation/eval-inference-architecture.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/adr/adr-0004-short-run-dataset-names.md", "wiki/specs/adr/adr-0005-processed-dataset-names.md", "wiki/specs/adr/adr-0006-mlflow-experiment-names.md", "wiki/specs/adr/adr-0009-experiment-classification-and-log-separation.md", "wiki/specs/adr/adr-0010-local-folder-matches-mlflow-run-name.md", "wiki/specs/adr/adr-0011-detect-output-hierarchy-and-run-naming.md", "wiki/GLOSSARY.md", "../configs/detection.yaml", "../scripts/review/fiftyone/app.py"]
 created: 2026-12-11
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 실험 분류 및 로그 계층 분리 설계
@@ -296,12 +296,13 @@ Model Registry에 버전을 등록하려면 이 옵션을 켠다.
 [색인 열의 기준](ssot-spec.md#1-같은-실행인지-확인한다)에서 링크와 검색어가 비는 조건을 확인한다.
 MLflow에서 전체 지표를 비교한다. FiftyOne에서 지표와 이미지별 판정을 함께 확인한다.
 용어와 지표 이름은 [학습과 실험 기록](../../GLOSSARY.md#학습과-실험-기록)과 [평가 지표](../../GLOSSARY.md#평가-지표)를 참조한다.
-실제 저장 용량, 등록 모델과 뷰 개수는 [재평가 전 저장 현황](../../records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)에 있다.
+[재평가 전 저장 현황](../../records/experiments/baseline-evaluation-report.md#재평가-전-저장-현황)은 당시 수치다.
+현재 검증본과 연결한 실행은 [카탈로그](../../../../data/processed/catalog/README.md)에서 찾는다.
 
 > [!important] 평가한 데이터셋의 저장 뷰를 연다
 > [평가 기본값](../../../../configs/detection.yaml)은 혼합 `multisource-person-long640-filtered-s2-v1`이다.
-> [기본 검수 화면](../../../../docker/compose.yaml)은 110 전용 `aihub110-person-100k-long640-filtered-s2-v1`이다.
-> 각 결과가 해당 [검수 등록본](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에 자동으로 연결된다.
+> [val 모드](../../../../docker/compose.fiftyone-val.yaml)에서 혼합은 `eval_mix-f1`, 110 전용은 `eval_110-f1`을 연다.
+> 새 실행과 [직접 선택한 과거 실행](mlflow-tracking-spec.md#fiftyone-연결-상태)은 검증을 통과하면 연결된다.
 > 혼합 평가에서 110 이미지를 골라도 표시되는 지표는 혼합 분할 전체 기준이다.
 
 | 확인할 일 | 어디서 보는가 | 저장 위치 |
@@ -372,7 +373,8 @@ outputs/
 │   │           └── *.pt.dvc                   # DVC로 추적한 경우
 │   └── sweeps/
 ├── fiftyone/
-│   ├── val/{history.json,validation.json}
+│   ├── val/{history.json,validation.json}     # 과거 실행 기준과 검증본 색인
+│   ├── manual/validation.json                 # 수동 등록 색인
 │   ├── audit/{train,val}/
 │   └── exports/                               # 선택적 내보내기
 └── reports/
@@ -383,7 +385,8 @@ outputs/
         └── comparison.md, metadata.md
 ```
 
-이관한 설치에는 `outputs/runs → workspace`, `outputs/data → fiftyone/audit` 호환 링크와 기존 `inventory/`가 남을 수 있다.
+이관한 설치에는 `outputs/runs → workspace`, `outputs/data → fiftyone/audit` 호환 링크가 남을 수 있다.
+기존 `inventory/`는 정리했다. [데이터 복구](../data/dvc-tracking.md#복구-순서)와 [검수 복구](ssot-spec.md#val-검수-복구-순서)는 별도 절차를 따른다.
 
 #### 평가 두 건에서 검수 화면까지
 
@@ -395,13 +398,14 @@ flowchart LR
     T["RF-DETR-S 학습<br/>train_mix-legacy"] -->|50에폭| A["평가 A<br/>eval_110-f1"]
     T -->|100에폭| B["평가 B<br/>eval_110-f1"]
     A & B --> C["비교 · B − A<br/>compare_110-f1"]
-    A & B --> E["predictions.json + matches.jsonl"]
+    A & B --> E["예측 · 판정 · 지표<br/>이미지별 집계"]
     C --> V["comparison.csv"]
-    E & V -->|/mlflow-artifacts · 읽기 전용| F["FiftyOne"]
-    M["MLflow REST API"] -->|새 val 실행| F
-    M -->|이전 실행| H["history.json 대조"]
-    H -->|fiftyone.review=true| F
-    D["data/processed · val 이미지와 정답, 메타데이터"] --> F
+    E & V -->|게시| M["MLflow"]
+    M -->|신규 val 실행| R["UID · 분할 · 파일 검증"]
+    M -->|history.json에 있는 실행| H["과거 실행 선택 대기"]
+    H -->|fiftyone.review=true| R
+    R -->|통과| F["FiftyOne<br/>eval_110-f1"]
+    D["val 이미지 · 정답 · 메타데이터"] --> F
     F --> S["fiftyone-manual-state 볼륨 · /state"]
     F -->|연결 상태와 저장 뷰 링크| M
 ```
@@ -472,10 +476,9 @@ MLflow의 컨테이너 내부 주소는 `http://mlflow:5000`이다.
    이름 변경 전 기록은 `recorded_experiment_name`에 남는다.
    MLflow Run ID는 `run.json`의 `mlflow.run_id`와 대조한다.
    [서버 확인 조건](ssot-spec.md#1-같은-실행인지-확인한다)을 충족해야 링크가 생긴다.
-4. MLflow **Overview → Description → FiftyOne**에서 판정을 누른다.
+4. [연결 상태](mlflow-tracking-spec.md#fiftyone-연결-상태)가 `linked`이면 MLflow **Overview → Description → FiftyOne**에서 판정을 누른다.
    검수 앱에서는 **Saved Views**에 `fiftyone_search` 값을 입력한다.
    실행 색인에는 생성 시점에 연결된 검증본의 검색어가 있다.
-   현재 상태는 [MLflow 태그](mlflow-tracking-spec.md#fiftyone-연결-상태)로 확인한다.
 5. 목록이나 확대 화면에서 **mAP · F1**을 누른다. 전체 지표와 검수 사례를 함께 본다.
    **MLflow ↗**를 누르면 해당 평가 또는 비교 Run이 새 탭에서 열린다.
 

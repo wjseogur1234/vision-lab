@@ -1,6 +1,6 @@
 ---
 type: spec
-version: "0.9.0"
+version: "0.9.1"
 tags: [qualitative-evaluation, visualization, error-analysis, person-detection]
 phase: [2]
 sources:
@@ -33,7 +33,7 @@ sources:
   - wiki/records/experiments/baseline-evaluation-report.md
   - wiki/plans/phase_2/evaluation/error-analysis-strategy.md
 created: 2026-12-12
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 정성적 평가 방법
@@ -187,10 +187,12 @@ FiftyOne은 `rank`가 있는 행과 연결한 모델의 예측·미검출 필드
 
 ### FiftyOne 저장 뷰
 
-과거 실행은 MLflow Run의 **Tags**에서 선택한다.
+[val 모드](../../../../README.md#val-평가와-비교-자동-연결)는 새 평가와 비교를 자동으로 가져온다.
+평가 두 건을 게시한 뒤 [비교 명령](../../../../README.md#두-평가-실행-비교)을 실행해야 비교 Run이 생긴다.
+[첫 조회 때 완료된 실행](../tracking/ssot-spec.md#5-별도-보존이-필요한-기록)은 MLflow Run의 **Tags**에서 각각 선택한다.
 키는 `fiftyone.review`, 값은 `true`로 저장한다.
 [연결 상태](../tracking/mlflow-tracking-spec.md#fiftyone-연결-상태)가 `linked`로 바뀌면
-평가 Run의 **Overview → Description → FiftyOne**에서 사례를 연다.
+평가 또는 비교 Run의 **Overview → Description → FiftyOne**에서 사례를 연다.
 목록이나 확대 화면에서 **mAP · F1**을 누른다.
 점수와 다른 검수 사례가 함께 보인다.
 **MLflow ↗**로 원본 Run을 연다.
@@ -217,7 +219,8 @@ flowchart LR
 [가져오기 코드](../../../../scripts/review/fiftyone/results.py)는 게시가 끝난 유효한 Run만 읽는다.
 val 모드의 대상은 검증된 `full` 릴리스의 전체 `val`이다.
 [검증본 등록](../../../../scripts/review/fiftyone/validation.py)은 UID와 분할 해시를 확인한다.
-기존 등록본은 그대로 쓴다. 새 릴리스는 평가 실험명으로 등록한다.
+같은 UID의 검증본을 재사용한다. 새 평가를 연결하면 그 안에 [모델별 필터](#모델별-라벨과-오류-필터)가 생긴다.
+처음 등록할 때의 [이름 규칙](../data/dataset-identity.md#64-실행-인덱스와-검수-등록)은 평가와 비교를 구분한다.
 데이터 폴더만 추가하면 화면에 나타나지 않는다.
 [이미지 경로](../../../../scripts/review/validation_rows.py)는 `metadata.yaml`의 해시를 대조한 뒤 고른다.
 원본 참조는 `/data/raw`를 쓴다. 나머지는 가공본의 `images/`를 따른다.
@@ -234,6 +237,7 @@ val 모드의 대상은 검증된 `full` 릴리스의 전체 `val`이다.
 [이미지 연결](../../../../scripts/review/fiftyone/target.py)에는 `image_id` 또는 `coco_id`를 쓴다.
 같은 분할의 모든 ID와 파일 경로를 대조한다.
 데이터셋 이름만으로 일치 여부를 판단하지 않는다.
+
 #### 전체 가공본 모드의 등록 기준
 
 [전체 가공본 모드](../../../../README.md#전체-가공본-자동-검수)는 `val`과 `test`를 지원한다.

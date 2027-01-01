@@ -1,9 +1,10 @@
 ---
 type: spec
-version: "1.7.0"
+version: "1.7.1"
 tags: [dataset, identity, fingerprint, reproducibility]
 phase: [0, 1, 2]
 sources:
+  - ../scripts/review/validation_rows.py
   - ../scripts/review/fiftyone/training.py
   - ../docker/compose.fiftyone-val.yaml
   - ../scripts/review/fiftyone/validation.py
@@ -22,7 +23,7 @@ sources:
   - ../src/tracking/provenance.py
   - ../src/utils/dataset_paths.py
 created: 2026-12-24
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 데이터셋 식별·명명 및 실행 기록 연결 지침
@@ -34,7 +35,8 @@ updated: 2026-12-31
 
 > [!note] 갱신됨 (2026-12-24)
 > 지침 1.3의 명명 형식은 유지한다.
-> 1.4부터 FiftyOne 화면 이름은 실제 폴더에 맞춘다. ADR-0013의 기존 이름 유지 방침은 이전 이름을 등록 목록에 보존하는 방식으로 변경했다.
+> 1.4부터 전체 가공본 모드의 화면 이름은 실제 폴더에 맞춘다. 이전 이름은 등록 목록에 보존한다.
+> val 모드의 이름과 기존 등록본 재사용은 [6.4절](#64-실행-인덱스와-검수-등록)을 따른다.
 > 최초 검토 기준은 [b2242be](https://github.com/wjseogur1234/vision-lab/tree/b2242be8912fe7abd335706aeecafd83443e48e3)다.
 > 검증된 폴더 이동과 기존 실행 보존은 [ADR-0013](../adr/adr-0013-dataset-release-identity.md)을 따른다.
 > [전환 계획](../../plans/phase_2/data/dataset-migration-plan.md)과 [결과](../../records/datasets/dataset-migration-results.md)를 구분한다.
@@ -287,7 +289,7 @@ aihub110-video008-frame000021,val
 |---|---|
 | Hydra | 릴리스 키를 경로로 해석하고 metadata.yaml과 일치하는지 실행 전에 확인한다. |
 | DVC·Git | 실제 데이터와 포인터 이력을 보존한다. 외부 링크 대상까지 복원되는지 확인한다. |
-| FiftyOne | 실제 폴더 이름을 사용한다. 기존 등록 ID를 유지하고 이전 이름은 `previous_name`에 기록한다. 101의 별도 검수 이력에는 `-history-person`을 붙인다. 검수 결과를 학습에 반영할 때는 ID 목록과 수정 라벨을 확정한다. |
+| FiftyOne | [val 모드](#64-실행-인덱스와-검수-등록)는 UID와 분할로 검증본을 찾는다. [전체 가공본 모드](../evaluation/qualitative-evaluation.md#전체-가공본-모드의-등록-기준)는 폴더명과 이전 등록 이력을 쓴다. 검수 결과를 학습에 반영할 때는 ID 목록과 수정 라벨을 확정한다. |
 | MLflow | [실험명](../tracking/mlflow-tracking-spec.md#3-experiment-이름-규칙)은 작업과 데이터셋 약칭으로 정한다. 각 입력의 릴리스 키, 전체 해시, 분할안 ID, 사용 분할과 복원 참조를 기록한다. |
 
 학습과 평가 데이터가 다르면 `train_data.release_key`와 `eval_data.release_key`처럼 구분한다. 모델 비교 시 평가에 사용한 이미지·정답·분할의 해시와 평가 설정을 대조한다. 전체 해시가 다르더라도 평가 부분만 동일할 수 있으므로 평가용 부분 해시를 별도로 기록한다. 평가 입력이나 지표 설정이 다르면 동일 조건 순위표에서 분리한다.
@@ -333,7 +335,17 @@ canonical_name: aihub101-person-s2-location-v1
 - UID는 확정한 데이터 스냅샷 한 건을 식별한다. 데이터셋 계열 ID와 분리하고 재사용하지 않는다. 이름·경로만 바꾸면 유지하고 실제 구성이 변경되면 새 릴리스와 UID를 만든다.
 - 2절의 명명 규칙에 따라 표준 이름과 키를 생성한다. 별칭은 과거 입력을 찾는 용도다. 같은 프로필에서 한 이름이 여러 스냅샷을 가리키면 당시 커밋·포인터·해시로 구분한다. 최신 버전으로 자동 대체하지 않는다.
 - 실행 시 프로필과 UID 또는 키를 우선 사용한다. 별칭만 제공되면 후보가 하나이며 검증된 경우에만 자동 연결한다. 여러 참조가 서로 다르면 중단하고 충돌을 보고한다.
-- `unverified`는 근거 부족, `conflict`는 참조 충돌 또는 해시 불일치, `verified`는 복원과 대조 완료를 뜻한다. 미확정 항목은 과거 기록 조회만 허용하고 신규 키로 자동 재개하거나 동일 조건 비교에 합치지 않는다. 복원 근거와 검사 결과를 남긴다.
+
+| 등록 상태 | 판단 근거 | 후속 조치 |
+|---|---|---|
+| `verified` | 입력을 복원하고 대조했다 | 실행별 입력도 [6.3절](#63-실행별-입력-색인)에서 확인한다 |
+| `unverified` | 같은 입력임을 입증할 자료가 부족하다 | 당시 포인터와 해시를 확보한다 |
+| `conflict` | 참조 충돌, 해시 불일치 또는 분할 간 이미지 중복이 있다 | [등록 목록](../../../../data/registry/datasets.yaml)의 `reason`을 확인한다 |
+
+미확정 입력은 과거 기록 조회에만 쓴다.
+신규 키로 자동 재개하거나 동일 조건 비교에 합치지 않는다.
+분할 간 이미지가 겹치면 당시 배정을 보존한다.
+중복을 제거한 구성은 별도 릴리스로 등록한다.
 
 ### 6.3. 실행별 입력 색인
 
@@ -363,8 +375,19 @@ canonical_name: aihub101-person-s2-location-v1
 | `aliases.csv` | 이전 이름과 현재 경로 |
 | `experiments.csv` | 실행별 입력 경로, 학습과 두 비교 입력의 Run ID, MLflow 주소 |
 
-[val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)의 이름은 MLflow 평가 실험명과 맞춘다.
-[등록 도구](../../../../scripts/review/import_validation.py)가 UID와 분할 해시, 이미지·객체 수를 확인한다.
+[val 자동 검수](../../../../README.md#val-평가와-비교-자동-연결)는 같은 UID의 `val` 등록본을 찾는다.
+[등록 코드](../../../../scripts/review/fiftyone/validation.py)는 릴리스 키, 분할 해시, 정답과 매니페스트를 대조한다.
+기록된 메타데이터 해시가 있으면 함께 확인한다.
+
+| 등록 상황 | FiftyOne 화면 이름 |
+|---|---|
+| 같은 UID의 검증본이 이미 있음 | 기존 이름을 유지한다. MLflow 실험명을 바꿔도 자동으로 개명하지 않는다 |
+| 평가로 처음 등록 | MLflow 실험명 전체가 `eval_[a-zA-Z0-9_-]+`와 일치하면 그 이름을 쓴다 |
+| 다른 형식의 실험명 또는 비교로 처음 등록 | [데이터셋에서 계산한 기본 평가 실험명](../../../../scripts/review/validation_rows.py)을 쓴다 |
+
+예를 들어 `compare_110-f1`의 비교도 `eval_110-f1` 검증본에서 본다.
+모델과 체크포인트는 [저장 뷰](../evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)로 구분한다.
+
 [생성기](../../../../src/utils/dataset_catalog.py)는 `outputs/fiftyone/val/validation.json`을 읽는다.
 등록 정보와 건수가 일치하는 검증본만 연결한다.
 카탈로그에는 해당 실행의 실제 저장 뷰 이름을 표시한다.

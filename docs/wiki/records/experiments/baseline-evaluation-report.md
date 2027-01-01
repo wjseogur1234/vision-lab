@@ -1,11 +1,11 @@
 ---
 type: record
-version: "0.1.4"
+version: "0.1.5"
 tags: [evaluation, mlflow, fiftyone, outputs, baseline, benchmark, val, test, person-detection]
 phase: [2]
 sources: ["wiki/specs/tracking/ssot-spec.md", "../docker/compose.yaml", "wiki/specs/tracking/experiment-classification-log-design.md", "wiki/plans/phase_2/roadmap/phase2-plan.md", "wiki/specs/evaluation/evaluation-protocol.md", "wiki/specs/data/metadata-schema.md", "wiki/plans/phase_1/baseline/baseline-spec.md", "wiki/specs/tracking/mlflow-tracking-spec.md", "wiki/records/experiments/baseline-comparison-e50.md", "wiki/GLOSSARY.md", "wiki/specs/data/dvc-tracking.md", "wiki/specs/evaluation/qualitative-evaluation.md", "wiki/specs/evaluation/eval-inference-architecture.md", "../configs/eval/models.yaml", "../configs/detection.yaml", "wiki/records/datasets/dataset-migration-results.md"]
 created: 2026-12-11
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # 보행자 검출 모델 비교 기준과 검증 현황
@@ -340,9 +340,12 @@ YOLOX-S·YOLO9-S·P2에서는 등록한 평가 가중치와 다르다.
 
 [개별 평가와 비교 그룹](#비교-실행의-입력)에 v2 실행을 기록했다.
 MLflow에서 학습 중 `val/mAP50-95`와 독립 평가의 `eval/val/AP50-95`를 구분한다.
-[기존 검수 뷰](#fiftyone-데이터와-저장-뷰)는 그대로 유지한다.
-110 전용 v2의 판정은 [검수 앱](../../specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)을 다시 시작한 뒤 확인한다.
-혼합 v2의 판정은 [로컬 평가 실행](../../specs/evaluation/eval-inference-architecture.md#53-평가-실행-폴더)에서 확인한다.
+당시에는 [기존 검수 뷰](#fiftyone-데이터와-저장-뷰)를 유지했다.
+110 전용 v2는 앱 재시작 후, 혼합 v2는 [로컬 평가 폴더](../../specs/evaluation/eval-inference-architecture.md#53-평가-실행-폴더)에서 확인했다.
+
+> [!note] 갱신됨
+> 현재 [val 모드](../../specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰)에서는 두 검증본 모두 앱을 재시작할 필요가 없다.
+> 이 보고서의 과거 평가와 비교는 MLflow에서 각각 선택한다.
 
 ## 과거 평가 이력
 
@@ -355,7 +358,8 @@ MLflow에서 학습 중 `val/mAP50-95`와 독립 평가의 `eval/val/AP50-95`를
 
 2026-12-20에 로컬 추론 5건과 평가 26건을 정리했다.
 기존 비교 결과와 구 데이터 검사도 제거했다.
-[정리 목록](../../../../outputs/inventory/eval-removed-20261220.csv)에 파일 경로와 해시를 기록했다.
+당시 파일 경로와 해시는 `outputs/inventory/eval-removed-20261220.csv`에 기록했다.
+이후 `outputs/inventory/`를 정리해 현재 작업 폴더에는 이 목록이 없다.
 당시 [수동 기록](../../../../outputs/workspace/detect/EXPERIMENTS.md)에는 학습 5건이 있었다.
 각 실행의 `progress.json`과 `weights/`에 지표와 가중치를 보관한다.
 [FiftyOne 검수표 3개](../../../../outputs/fiftyone/audit/train/detect-person-110-100k-640/train-review-v1/)는 `outputs/fiftyone/audit/train/`에서 확인한다.

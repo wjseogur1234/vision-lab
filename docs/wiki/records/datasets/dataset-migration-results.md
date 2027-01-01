@@ -1,6 +1,6 @@
 ---
 type: record
-version: "0.1.1"
+version: "0.1.2"
 tags: [dataset, migration, dvc, mlflow, fiftyone]
 phase: [2]
 sources:
@@ -10,7 +10,7 @@ sources:
   - ../data/registry/run-inputs.csv
   - ../src/migrations/README.md
 created: 2026-12-24
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # 데이터셋 전환 결과와 이전 이름 찾기
@@ -97,17 +97,19 @@ updated: 2026-12-30
   이미지별 판정과 지표가 일치했다. 추론 시간은 달랐다.
 - **MLflow** — 기존 입력 42건과 원래 실행 ID를 대조했다.
   이전 파일 주소는 [실행 조회](../../../../README.md#데이터셋과-과거-실행-찾기)의 `current_path`로 찾는다.
-- **FiftyOne** — [기존 등록](../../specs/evaluation/qualitative-evaluation.md#fiftyone-저장-뷰) 17개를 보존했다.
+- **FiftyOne** — 전환 당시 [전체 가공본 모드의 등록](../../specs/evaluation/qualitative-evaluation.md#전체-가공본-모드의-등록-기준) 17개를 보존했다.
   프레임 폴더 2개는 검수 대상에서 빠진다.
   101은 사본을 합친 뒤에도 등록 4개와 저장 뷰 46개를 유지했다.
+  현재 [val 검수](../../../../README.md#val-평가와-비교-자동-연결)는 별도 볼륨을 사용한다.
 - **복구** — 사본 통합 후 DVC 포인터 19개와 별도 보존본을 사용했다.
   빈 작업 공간에 폴더 17개와 링크 23개를 복원했다.
   백업과 캐시는 같은 호스트에 있다. 원격 복원은 검증하지 않았다.
 
 ### 로컬 증거와 롤백
 
-아래 경로는 `outputs/inventory/` 기준이다.
-Git으로 받은 문서만으로는 백업을 복원할 수 없다.
+아래 표는 이관 당시 `outputs/inventory/`에 둔 자료다.
+이 폴더는 이후 정리했다. 당시 백업이 있어야 롤백할 수 있다.
+현행 복원은 [DVC 복구 순서](../../specs/data/dvc-tracking.md#복구-순서)를 따른다.
 
 | 확인할 내용 | 파일 |
 |---|---|
