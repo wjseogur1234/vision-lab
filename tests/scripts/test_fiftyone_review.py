@@ -63,9 +63,18 @@ def test_only_app_defines_main():
         assert defines_main == (name == "app"), name
 
 
-def test_only_results_imports_review_results():
-    for name, tree in _modules().items():
-        assert ("review_results" in _top_level_imports(tree)) == (name == "results"), name
+def test_validation_can_verify_inputs_but_only_results_builds_views_and_labels():
+    modules = _modules()
+    readers = {name for name, tree in modules.items() if "review_results" in _top_level_imports(tree)}
+    assert readers == {"results", "validation"}
+    imports = {
+        alias.name for node in ast.walk(modules["validation"])
+        if isinstance(node, ast.ImportFrom) and node.module == "review_results"
+        for alias in node.names
+    }
+    assert imports == {
+        "evaluation_metadata", "matches_release", "review_metrics", "review_record", "review_release",
+    }
 
 
 def _bind_mounts():

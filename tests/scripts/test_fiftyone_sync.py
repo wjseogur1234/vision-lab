@@ -290,6 +290,36 @@ def test_comparison_does_not_import_deferred_sources(worker, monkeypatch, tmp_pa
     assert calls == [b, compare, other, a, compare]
 
 
+def test_validation_index_collects_only_linked_runs_in_one_pass():
+    from unittest.mock import MagicMock
+
+    from scripts.review.import_validation import validation_index
+
+    fo = MagicMock()
+    fo.list_datasets.return_value = ["eval_mix-f1"]
+    fo.dataset_exists.side_effect = lambda name: name == "eval_mix-f1"
+    dataset = fo.load_dataset.return_value
+    dataset.distinct.return_value = ["val"]
+    dataset.count.return_value = 1
+    dataset.info = {
+        "uid": "mix", "split": "val", "split_digest": "abc",
+        "evaluations": {
+            "a": {"run_id": "a", "mlflow_run_id": "first", "views": {"all": "A"}},
+            "b": {"run_id": "b", "mlflow_run_id": "pending", "views": {"all": "B"}},
+        },
+        "comparisons": {
+            "c": {"run_id": "c", "mlflow_run_id": "both", "views": {"improved": "A vs B"}},
+        },
+        "review_filters": {"a": [1], "c": [1]},
+    }
+    registered = set()
+    entries = validation_index(fo, automatic=True, registered=registered)
+    fo.load_dataset.assert_called_once_with("eval_mix-f1")
+    assert entries["mix"]["views"] == {"a": "A", "c": "A vs B"}
+    assert registered == {"first", "both"}
+    assert "views" not in validation_index(fo)["mix"]
+
+
 def test_validation_labels_use_annotation_ids_even_if_order_differs():
     features = _load("features")
     target = SimpleNamespace(

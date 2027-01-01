@@ -16,6 +16,7 @@ from eval.review_results import (
     find_review_runs,
     matches_release,
     review_boxes,
+    review_metrics,
     review_record,
     review_release,
     review_rows,
@@ -289,6 +290,8 @@ def test_review_selection_checks_version_split_and_counts(tmp_path):
     create("run-026", experiment_status="invalid")
     assert not find_review_runs(tmp_path, dataset, "abc", 2)
     first = create("run-027__different-name")
+    assert review_metrics(first, record, dataset, "abc", 2) == metrics["fixed"]
+    assert review_metrics(first, dict(record, kind="compare"), dataset, "abc", 2) is None
     assert find_review_runs(tmp_path, dataset, "abc", 2) == {"dfine-s": first}
     with pytest.raises(ValueError, match="Inconsistent"):
         find_review_runs(tmp_path, dataset, "abc", 3)
